@@ -63,14 +63,15 @@ export function vorrat(art) {
   return zaehler;
 }
 
-test('Tier-Fallen: die richtige Antwort ist nicht öfter die längste oder kürzeste als durch Zufall', () => {
-  // Zufall: bei vier Antworten (Profi) 25 %, bei drei (Entdecker) 33 %. Entdecker hat etwas Spielraum (heute 35 und 38 %).
-  for (const [stufe, grenze] of [['profi', 0.25], ['entdecker', 0.4]]) for (const art of Object.keys(ART)) {
+// Je Spiel und Stufe ein eigener Test: Ein roter Fall verdeckt so die anderen nicht (Vorschlag karten-autor, Entwurf 2, Paket C).
+// Zufall: bei vier Antworten (Profi) 25 %, bei drei (Entdecker) 33 %. Entdecker hat etwas Spielraum (heute 35 und 38 %).
+for (const [stufe, grenze] of [['profi', 0.25], ['entdecker', 0.4]]) for (const art of Object.keys(ART)) {
+  test(`Tier-Fallen ${art} ${stufe}: die richtige Antwort ist nicht öfter die längste oder kürzeste als durch Zufall`, () => {
     const m = laengenMuster(art, stufe);
     assert.ok(m.laengste <= grenze, `${art} ${stufe}: richtige Antwort in ${(100 * m.laengste).toFixed(1)} % die einzige längste`);
     assert.ok(m.kuerzeste <= grenze, `${art} ${stufe}: richtige Antwort in ${(100 * m.kuerzeste).toFixed(1)} % die einzige kürzeste`);
-  }
-});
+  });
+}
 
 test('Tier-Fallen: Profi ist ohne Fachwissen nicht leichter als vor der Überarbeitung (R8)', () => {
   // 21,8 %: Stand vor der Überarbeitung (stufen-pruefer, 30.11.2026). Wer Fallen ändert, darf diesen Wert nur senken.
