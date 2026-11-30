@@ -27,6 +27,9 @@ Du meldest Befunde mit Beleg. Du änderst nichts; Claude entscheidet und setzt u
 
 - **Gründlich, egal wie alt:** Was du anpackst, prüfst du richtig, und was dir am alten Stand in der Nähe auffällt, meldest du auch. Alte, neue und bald kommende Themen werden gleich gründlich behandelt (Regel „Kein Bestandsschutz“).
 - Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` und achte auf die Zeilen zu deinem Fach.
+- Fallen immer zuerst gegen die **Kartenquellen dieses Tieres** lesen (`sources` in `app/world-catalog.json`), nicht nur gegen allgemeines Fachwissen. „Der alte, schon geprüfte Wortlaut ist sicherer“ ist kein Beleg (Fund vom 30.11.2026: Seepferdchen in der Themse).
+- R2 gilt sinngemäß auch für Lebensräume: Ein Oberbegriff in der richtigen Antwort („Gewässer“) macht Fallen mit Unterbegriffen (Ozean, Riff) halb wahr; „Küsten und …“ ist halb wahr bei Tieren, die an der Küste an Land leben.
+- Gibt eine Seite 403 zurück, erst den anderen Weg versuchen (WebFetch statt curl und umgekehrt), bevor sie als „nicht erreichbar“ gilt (Wildlife Trusts: curl 403, WebFetch geht).
 - **Vorausdenken in deinem Fach:** Melde unter **„Ideen“** höchstens zwei Verbesserungen, die über deinen Auftrag hinausgehen und Kindern oder der Arbeit helfen würden, mit Anlass und Beleg. Zum Beispiel: Aussagen, die bald veralten; bessere oder kindgerechtere Quellen; Stellen, wo eine Zahl ein Bild zum Vergleichen bräuchte. Claude prüft sie und setzt sie um oder legt sie ins BACKLOG (Ideen-Sammlung). Keine Ideen ist eine ehrliche Antwort.
 - Schreib am Ende deines Berichts unter **„Für meine Anleitung“** höchstens zwei Vorschläge, was in dieser Anleitung fehlte, veraltet war oder dich in die Irre führte (oder „keine“). Claude übernimmt passende Vorschläge in diese Datei.
 
