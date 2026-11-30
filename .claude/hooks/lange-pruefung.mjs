@@ -5,46 +5,45 @@
 // Lang sind: pnpm run check (rund 10 bis 25 Minuten), pnpm run test:full, pnpm run test:browser (der ganze CI-Satz),
 // node tests/browser/run.mjs --suite full …, und --suite ci ohne Suitennamen. Kurz bleiben: --suite smoke,
 // --suite ci mit Namen, test:browser:webkit, Unit-Tests, Build.
+// Den Befehl zerlegt befehl-teile.mjs: Text in Anführungszeichen und Heredocs zählt nicht (z. B. „pnpm run check grün“
+// in einer Commit-Nachricht), env, nice, timeout, bash -c und if … then werden durchschaut.
 // Exit 2 hält den Aufruf an, der Grund geht an Claude.
 import { readFileSync } from 'node:fs';
+import { befehlTeile } from './befehl-teile.mjs';
 
 const MINDESTFRIST = 3_600_000; // 1 Stunde
 const EMPFOHLEN = 7_200_000;
+const LANGE_SKRIPTE = new Set(['check', 'test:full', 'test:browser']);
+const PAKET_OPTIONEN_MIT_WERT = new Set(['-C', '--dir', '--filter', '-F', '--prefix', '--workspace']);
+const RUNNER_OPTIONEN_MIT_WERT = new Set(['--suite', '--browser', '--jobs', '--base', '--shard']);
 
-let eingabe;
-try { eingabe = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
-const befehl = eingabe?.tool_input?.command;
-if (typeof befehl !== 'string' || !/\b(pnpm|npm|node)\b/.test(befehl)) process.exit(0);
-
-// Teile des Befehls einzeln ansehen. Vorn stehende Hilfen wie `cd x`, `{`, `(`, `time`, `nohup`, `timeout 600`,
-// `export X=y` und Variablen (`QA_DIST=x node …`) werden übersprungen, damit nur echte Aufrufe zählen und nicht
-// etwa ein `grep "suite full" CLAUDE.md`.
-function langerAufruf(teil) {
-  let rest = teil.trim().replace(/^[({\s]+/, '');
-  for (;;) {
-    const vorher = rest;
-    rest = rest.replace(/^(time|nohup|exec)\s+/, '').replace(/^timeout\s+\S+\s+/, '').replace(/^[A-Za-z_][A-Za-z0-9_]*=\S*\s+/, '');
-    if (rest === vorher) break;
+function langerAufruf(woerter) {
+  const [programm] = woerter;
+  if (programm === 'npx') return langerAufruf(woerter.slice(1));
+  if (programm === 'pnpm' || programm === 'npm' || programm === 'yarn') {
+    let i = 1;
+    while (woerter[i]?.startsWith('-')) i += PAKET_OPTIONEN_MIT_WERT.has(woerter[i]) ? 2 : 1;
+    let skript = woerter[i];
+    if (skript === 'exec' || skript === 'dlx') return langerAufruf(woerter.slice(i + 1));
+    if (skript === 'run' || skript === 'run-script') {
+      i++;
+      while (woerter[i]?.startsWith('-')) i++;
+      skript = woerter[i];
+    }
+    return LANGE_SKRIPTE.has(skript) ? `pnpm run ${skript}` : '';
   }
-  const skript = rest.match(/^(?:pnpm|npm)\s+(?:run\s+)?([\w:-]+)/);
-  if (skript) {
-    if (['check', 'test:full', 'test:browser'].includes(skript[1])) return `pnpm run ${skript[1]}`;
-    return '';
-  }
-  const runner = rest.match(/^node\s+(?:\S*\/)?tests\/browser\/run\.mjs\b(.*)$/);
-  if (!runner) return '';
-  const woerter = runner[1].trim().split(/\s+/).filter(Boolean);
+  if (programm !== 'node') return '';
+  let i = 1;
+  while (woerter[i]?.startsWith('-')) i++;
+  if (!/(^|\/)tests\/browser\/run\.mjs$/.test(woerter[i] ?? '')) return '';
   let suite = 'ci';
   const namen = [];
-  for (let i = 0; i < woerter.length; i++) {
-    const wort = woerter[i];
-    if (['--suite', '--browser', '--jobs', '--base', '--shard'].includes(wort)) {
-      if (wort === '--suite') suite = woerter[i + 1];
-      i++;
-    } else if (/^[>|&<]|^\d?>/.test(wort)) {
-      break; // Umleitung: danach kommen keine Suitennamen mehr
-    } else if (!wort.startsWith('-')) {
-      namen.push(wort);
+  for (let j = i + 1; j < woerter.length; j++) {
+    if (RUNNER_OPTIONEN_MIT_WERT.has(woerter[j])) {
+      if (woerter[j] === '--suite') suite = woerter[j + 1];
+      j++;
+    } else if (!woerter[j].startsWith('-')) {
+      namen.push(woerter[j]);
     }
   }
   if (suite === 'full') return `run.mjs --suite full${namen.length ? ' ' + namen.join(' ') : ''}`;
@@ -52,7 +51,17 @@ function langerAufruf(teil) {
   return '';
 }
 
-const lang = befehl.split(/&&|\|\||;|\||\n/).map(langerAufruf).filter(Boolean);
+let eingabe;
+try { eingabe = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
+const befehl = eingabe?.tool_input?.command;
+if (typeof befehl !== 'string' || !/\b(pnpm|npm|npx|yarn|node)\b/.test(befehl)) process.exit(0);
+
+let lang;
+try {
+  lang = befehlTeile(befehl).map(langerAufruf).filter(Boolean);
+} catch {
+  process.exit(0); // Zerlegung gescheitert: dieser Wächter schützt nur vor Abbrüchen, nicht vor Datenverlust
+}
 if (lang.length === 0) process.exit(0);
 
 const hintergrund = eingabe.tool_input.run_in_background === true;

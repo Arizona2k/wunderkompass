@@ -1,50 +1,77 @@
 #!/usr/bin/env node
 // Push-Wächter (PreToolUse, Bash). Hält einen `git push` an, der gegen die Git- und Datenregeln aus CLAUDE.md
-// verstößt, bevor er GitHub erreicht. Geprüft werden alle Commits, die noch auf keinem Remote liegen (alle Branches,
-// auch die aus Nebenordnern: Worktrees teilen sich die Refs).
-//   1. Befehl: kein Force-Push, kein Löschen, kein --all/--mirror/--tags; Ziel ausgeschrieben und nur claude/... oder vorschau.
-//   2. Autor und Committer jedes Commits: nur „Claude <noreply@anthropic.com>“.
+// verstößt, bevor er GitHub erreicht. Den Befehl zerlegt befehl-teile.mjs (auch ( … ), timeout, bash -c, Umleitungen).
+//   1. Befehl: nur nach origin; kein Force-Push, kein Löschen, kein --all/--mirror/--tags; Ziel ausgeschrieben und nur
+//      claude/... oder vorschau. Commit und Push nicht im selben Aufruf (der neue Commit ließe sich vorher nicht prüfen).
+//   2. Für jede Quelle des Pushs alle Commits, die noch auf keinem Remote liegen: Autor und Committer nur
+//      „Claude <noreply@anthropic.com>“.
 //   3. Keine Leerzeichen am Zeilenende und keine Konfliktmarken (wie `git diff --check`).
-//   4. Daten: keine fremden E-Mail-Adressen, keine Schlüssel, keine echten Pass-Dateien. Wer mehr Muster prüfen will
-//      (z. B. den eigenen Namen), trägt sie in der Cloud-Umgebung als Variable WK_PRIVAT ein, getrennt durch „|“.
-//      Die Muster stehen so nie im Repository.
-// Exit 2 hält den Befehl an, der Grund geht an Claude. Steht kein `git push` im Befehl, endet der Wächter sofort.
+//   4. Daten in Änderungen und Commit-Nachrichten: keine fremden E-Mail-Adressen, keine Schlüssel, keine echten
+//      Pass-Dateien. Wer mehr Muster prüfen will (z. B. den eigenen Namen), trägt sie in der Cloud-Umgebung als
+//      Variable WK_PRIVAT ein, getrennt durch „|“. Die Muster stehen so nie im Repository.
+// Exit 2 hält den Befehl an, der Grund geht an Claude. Ein unerwarteter Fehler hält ebenfalls an (nie still durchlassen).
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { befehlTeile } from './befehl-teile.mjs';
 
 const NAME = 'Claude';
 const MAIL = 'noreply@anthropic.com';
-const ERLAUBTE_MAILS = /^(noreply@anthropic\.com|[^@\s]+@example\.(com|org|net))$/i;
+const ERLAUBTE_MAILS = /^(noreply@anthropic\.com|git@github\.com|[^@\s]+@example\.(com|org|net)|[^@\s]+@\d+x\.(webp|png|jpe?g|avif|svg|gif))$/i;
 const SCHLUESSEL = [/\bghp_[A-Za-z0-9]{20,}/, /\bgithub_pat_[A-Za-z0-9_]{20,}/, /\bsk-ant-[A-Za-z0-9_-]{10,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bAKIA[0-9A-Z]{16}\b/];
+const COMMIT_BEFEHLE = new Set(['commit', 'merge', 'cherry-pick', 'am', 'rebase', 'revert', 'pull']);
+// git-Optionen vor dem Unterbefehl, die einen eigenen Wert haben (git -C ordner push …).
+const GIT_OPTIONEN_MIT_WERT = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--super-prefix']);
+const PUSH_OPTIONEN_MIT_WERT = new Set(['-o', '--push-option', '--receive-pack', '--exec', '--repo']);
 
 function stopp(grund) {
   process.stderr.write(`Push-Wächter: ${grund}\n(Regeln: CLAUDE.md, „Feste Regeln“, Punkte Git, Daten und Datenschutz.)\n`);
   process.exit(2);
 }
 
-let eingabe;
-try { eingabe = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
-const befehl = eingabe?.tool_input?.command;
-if (typeof befehl !== 'string' || !/\bgit\b[^\n]*\bpush\b/.test(befehl)) process.exit(0);
+// Zerlegt einen git-Aufruf in globale Optionen, Unterbefehl und Rest.
+function gitAufruf(woerter) {
+  if (woerter[0] !== 'git') return null;
+  let i = 1;
+  while (i < woerter.length && woerter[i].startsWith('-')) i += GIT_OPTIONEN_MIT_WERT.has(woerter[i]) ? 2 : 1;
+  return { optionen: woerter.slice(1, i), unterbefehl: woerter[i], rest: woerter.slice(i + 1) };
+}
 
-// 1. Befehl in Teile zerlegen (&&, ||, ;, |, Zeilenumbruch) und jeden `git push` prüfen.
-const pushTeile = befehl.split(/&&|\|\||;|\||\n/)
-  .map(teil => teil.match(/^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*git(?:\s+-(?:C|c)\s+\S+)*\s+push\b(.*)$/))
-  .filter(Boolean)
-  .map(m => m[1]);
-if (pushTeile.length === 0) process.exit(0);
-
-const ohneAnfuehrung = wort => wort.replace(/^["']|["']$/g, '');
-for (const rest of pushTeile) {
-  const woerter = rest.trim().split(/\s+/).filter(Boolean).map(ohneAnfuehrung);
-  for (const option of woerter.filter(w => w.startsWith('-'))) {
-    if (/^(--force(-with-lease|-if-includes)?(=.*)?|-[a-zA-Z]*f[a-zA-Z]*)$/.test(option)) stopp(`Force-Push ist verboten („${option}“). Wird ein Push abgelehnt: git fetch origin <branch> und git merge, nicht überschreiben.`);
-    if (/^(--delete|-d|--prune)$/.test(option)) stopp(`Branches werden nicht per Push gelöscht („${option}“).`);
-    if (/^(--all|--mirror|--tags)$/.test(option)) stopp(`„${option}“ schiebt mehr als einen Branch. Bitte genau einen Branch nennen.`);
+function befehlPruefen(befehl) {
+  const teile = befehlTeile(befehl);
+  const aufrufe = teile.map(gitAufruf);
+  const pushes = [];
+  aufrufe.forEach((aufruf, index) => {
+    if (aufruf?.unterbefehl !== 'push') return;
+    const vorher = aufrufe.slice(0, index).find(a => COMMIT_BEFEHLE.has(a?.unterbefehl));
+    if (vorher) stopp(`„git ${vorher.unterbefehl}“ und „git push“ stehen im selben Aufruf. Bitte getrennt aufrufen: erst committen, dann pushen. Sonst kann der Wächter den neuen Commit nicht prüfen. (git commit-tree für die Vorschau ist erlaubt.)`);
+    pushes.push(aufruf);
+  });
+  if (pushes.length === 0) {
+    // Streng: ein `git … push`, das nicht als einfacher Aufruf erkannt wurde (z. B. find -exec git push).
+    const versteckt = teile.find(w => { const g = w.indexOf('git', 1); return g > 0 && w.indexOf('push', g) > g; });
+    if (versteckt) stopp(`„${versteckt.join(' ')}“ enthält einen Push, den der Wächter nicht prüfen kann. Bitte als einfachen Befehl schreiben: git push -u origin claude/<name>.`);
+    return [];
   }
-  // Das erste Wort ohne Bindestrich ist die Gegenstelle (origin), danach kommen die Ziele.
-  const ziele = woerter.filter(w => !w.startsWith('-')).slice(1);
+  return pushes.map(pushPruefen);
+}
+
+// Prüft Optionen und Ziele eines Pushs und liefert, was danach in Git zu prüfen ist.
+function pushPruefen({ optionen, rest }) {
+  const positionen = [];
+  for (let i = 0; i < rest.length; i++) {
+    const wort = rest[i];
+    if (!wort.startsWith('-') || wort === '-') { positionen.push(wort); continue; }
+    if (wort === '--') { positionen.push(...rest.slice(i + 1)); break; }
+    if (/^--force(-with-lease|-if-includes)?(=.*)?$/.test(wort) || /^-[a-zA-Z]*f/.test(wort)) stopp(`Force-Push ist verboten („${wort}“). Wird ein Push abgelehnt: git fetch origin <branch> und git merge, nicht überschreiben.`);
+    if (/^(--delete|--prune)$/.test(wort) || /^-[a-zA-Z]*d/.test(wort)) stopp(`Branches werden nicht per Push gelöscht („${wort}“).`);
+    if (/^(--all|--mirror|--tags|--branches)$/.test(wort)) stopp(`„${wort}“ schiebt mehr als einen Branch. Bitte genau einen Branch nennen.`);
+    if (wort.startsWith('--repo')) stopp('Bitte die Gegenstelle direkt nennen: git push origin <ziel>.');
+    if (PUSH_OPTIONEN_MIT_WERT.has(wort)) i++;
+  }
+  const [gegenstelle, ...ziele] = positionen;
   if (ziele.length === 0) stopp('Ziel-Branch im Befehl ausschreiben, z. B. `git push -u origin claude/<name>`. Ein bloßes `git push` hängt davon ab, in welchem Ordner und auf welchem Branch der Befehl läuft.');
+  if (gegenstelle !== 'origin') stopp(`Gepusht wird nur nach origin (hier: „${gegenstelle}“).`);
+  const quellen = [];
   for (const spec of ziele) {
     if (spec.startsWith('+')) stopp(`„${spec}“ ist ein Force-Push (Pluszeichen).`);
     const doppelpunkt = spec.lastIndexOf(':');
@@ -52,65 +79,86 @@ for (const rest of pushTeile) {
     const ziel = doppelpunkt > 0 ? spec.slice(doppelpunkt + 1) : spec;
     if (/[$`]/.test(ziel)) stopp(`Das Ziel „${ziel}“ steht in einer Variablen. Bitte ausschreiben, damit es vorher geprüft werden kann.`);
     const name = ziel.replace(/^refs\/heads\//, '');
-    if (name === 'HEAD') stopp('`HEAD` als Ziel ist nicht eindeutig. Bitte den Branch-Namen ausschreiben.');
+    if (name === 'HEAD' || name === '') stopp('`HEAD` als Ziel ist nicht eindeutig. Bitte den Branch-Namen ausschreiben.');
     if (name === 'main' || name === 'test-live') stopp(`Nie direkt nach „${name}“ pushen. Der Weg führt über einen PR nach test-live und das „ok“ des Nutzers.`);
-    if (!name.startsWith('claude/') && name !== 'vorschau') stopp(`Ziel „${name}“ ist nicht erlaubt. Gepusht wird nur nach claude/... und, für die Vorschau, nach vorschau.`);
+    if (!/^claude\/[\w./-]+$/.test(name) && name !== 'vorschau') stopp(`Ziel „${name}“ ist nicht erlaubt. Gepusht wird nur nach claude/... und, für die Vorschau, nach vorschau.`);
+    const quelle = doppelpunkt > 0 ? spec.slice(0, doppelpunkt) : spec;
+    // Eine Quelle in einer Variablen (Vorschau: "$V") ist ein neuer Commit aus dem Baum von HEAD: dann HEAD prüfen.
+    quellen.push(/[$`]/.test(quelle) ? 'HEAD' : quelle);
+  }
+  return { optionen: optionen.filter((_, i, a) => a[i] !== '-c' && a[i - 1] !== '-c'), quellen };
+}
+
+function gitPruefen(ordner, { optionen, quellen }) {
+  const git = (...args) => execFileSync('git', [...optionen, ...args], { cwd: ordner, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 });
+  for (const quelle of new Set(quellen)) {
+    try {
+      git('rev-parse', '--verify', '--quiet', `${quelle}^{commit}`);
+    } catch {
+      continue; // Quelle gibt es nicht: git push scheitert selbst, es geht nichts hinaus
+    }
+    const bereich = [quelle, '--not', '--remotes'];
+    const commits = git('log', '--format=%h%x09%an%x09%ae%x09%cn%x09%ce%x09%s', ...bereich).split('\n').filter(Boolean).map(z => z.split('\t'));
+    if (commits.length === 0) continue;
+
+    // 2. Autor und Committer.
+    const fremd = commits.filter(([, an, ae, cn, ce]) => an !== NAME || ae !== MAIL || cn !== NAME || ce !== MAIL);
+    if (fremd.length) {
+      const zeilen = fremd.slice(0, 8).map(([h, an, ae, cn, ce, s]) => `  ${h} Autor ${an} <${ae}>, Committer ${cn} <${ce}>: ${s}`).join('\n');
+      stopp(`Ungepushte Commits auf „${quelle}“ mit falschem Autor oder Committer (erlaubt ist nur ${NAME} <${MAIL}>):\n${zeilen}\nBeim letzten Commit: git -c user.name=${NAME} -c user.email=${MAIL} commit --amend --reset-author --no-edit. Bei älteren erst nachfragen.`);
+    }
+
+    // 3. Leerzeichen am Zeilenende und Konfliktmarken. git log --check endet bei Funden mit einem Fehler.
+    let pruefung = '';
+    try { pruefung = git('log', '--check', '--format=Commit %h %s', ...bereich); } catch (fehler) { pruefung = String(fehler.stdout || ''); }
+    if (pruefung.split('\n').some(zeile => zeile.trim() && !zeile.startsWith('Commit '))) {
+      stopp(`git diff --check meldet Probleme in ungepushten Commits auf „${quelle}“:\n${pruefung.trim().split('\n').slice(0, 15).join('\n')}`);
+    }
+
+    // 4. Daten in hinzugefügten Zeilen, Commit-Nachrichten und neuen Dateien.
+    const privat = (process.env.WK_PRIVAT || '').split('|').map(m => m.trim().toLowerCase()).filter(m => m.length >= 3);
+    const funde = [];
+    const textPruefen = (text, ort) => {
+      for (const mail of text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || []) {
+        if (!ERLAUBTE_MAILS.test(mail)) funde.push(`${ort}: E-Mail-Adresse (${mail.replace(/^(.).*@/, '$1…@')})`);
+      }
+      if (SCHLUESSEL.some(muster => muster.test(text))) funde.push(`${ort}: sieht aus wie ein Schlüssel oder Token`);
+      const klein = text.toLowerCase();
+      if (privat.some(muster => klein.includes(muster))) funde.push(`${ort}: enthält ein Muster aus WK_PRIVAT`);
+    };
+    let commit = '', datei = '';
+    for (const zeile of git('log', '-p', '--no-color', '--no-ext-diff', '--format=Commit %h', ...bereich).split('\n')) {
+      if (zeile.startsWith('Commit ')) { commit = zeile.slice(7); continue; }
+      if (zeile.startsWith('+++ ')) { datei = zeile.replace(/^\+\+\+ (b\/)?/, ''); continue; }
+      if (zeile.startsWith('+')) textPruefen(zeile.slice(1), `${commit} ${datei}`);
+    }
+    for (const eintrag of git('log', '--format=%h%x00%B%x01', ...bereich).split('\x01')) {
+      const [h, nachricht] = eintrag.split('\x00');
+      if (nachricht) textPruefen(nachricht, `${h.trim()} Commit-Nachricht`);
+    }
+    // Neue JSON-Dateien mit Pass-Kennung außerhalb der ausgedachten Testpässe.
+    for (const pfad of git('log', '--diff-filter=A', '--name-only', '--format=', ...bereich).split('\n').filter(Boolean)) {
+      if (!pfad.endsWith('.json') || pfad.startsWith('tests/fixtures/')) continue;
+      let inhalt = '';
+      try { inhalt = git('show', `${quelle}:${pfad}`); } catch { continue; } // später wieder gelöscht
+      if (/"earth-explorer"|erde-entdecken:save:v3|forscherpass:v2/.test(inhalt)) funde.push(`${pfad}: neue Datei sieht aus wie eine Pass-Datei`);
+    }
+    if (funde.length) {
+      stopp(`Möglicherweise private Daten in ungepushten Commits auf „${quelle}“:\n${[...new Set(funde)].slice(0, 12).map(f => '  ' + f).join('\n')}\nNur ausgedachte Testdaten ins Repository (CLAUDE.md, „Daten“). Bei einem Fehlalarm: Muster im Wächter ergänzen, nicht umgehen.`);
+    }
   }
 }
 
-const ordner = eingabe.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const git = (...args) => execFileSync('git', args, { cwd: ordner, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
-let liste;
+let eingabe;
+try { eingabe = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
+const befehl = eingabe?.tool_input?.command;
+if (typeof befehl !== 'string' || !/\bpush\b/.test(befehl)) process.exit(0);
+
 try {
-  liste = git('log', '--branches', '--not', '--remotes', '--format=%h%x09%an%x09%ae%x09%cn%x09%ce%x09%s');
-} catch {
-  process.exit(0); // kein Git-Ordner: nichts zu prüfen
-}
-const commits = liste.split('\n').filter(Boolean).map(zeile => zeile.split('\t'));
-if (commits.length === 0) process.exit(0);
-
-// 2. Autor und Committer.
-const fremd = commits.filter(([, an, ae, cn, ce]) => an !== NAME || ae !== MAIL || cn !== NAME || ce !== MAIL);
-if (fremd.length) {
-  const zeilen = fremd.slice(0, 8).map(([h, an, ae, cn, ce, s]) => `  ${h} Autor ${an} <${ae}>, Committer ${cn} <${ce}>: ${s}`).join('\n');
-  stopp(`Ungepushte Commits mit falschem Autor oder Committer (erlaubt ist nur ${NAME} <${MAIL}>):\n${zeilen}\nBeim letzten Commit: git -c user.name=${NAME} -c user.email=${MAIL} commit --amend --reset-author --no-edit. Bei älteren erst nachfragen.`);
-}
-
-// 3. Leerzeichen am Zeilenende und Konfliktmarken.
-let pruefung = '';
-try { pruefung = git('log', '--check', '--branches', '--not', '--remotes', '--format=Commit %h %s'); } catch (fehler) { pruefung = String(fehler.stdout || ''); }
-if (pruefung.split('\n').some(zeile => zeile.trim() && !zeile.startsWith('Commit '))) {
-  stopp(`git diff --check meldet Probleme in ungepushten Commits:\n${pruefung.trim().split('\n').slice(0, 15).join('\n')}`);
-}
-
-// 4. Daten in den hinzugefügten Zeilen und neuen Dateien.
-const diff = git('log', '-p', '--no-color', '--no-ext-diff', '--format=Commit %h', '--branches', '--not', '--remotes');
-const privat = (process.env.WK_PRIVAT || '').split('|').map(m => m.trim().toLowerCase()).filter(m => m.length >= 3);
-const funde = [];
-let commit = '', datei = '';
-for (const zeile of diff.split('\n')) {
-  if (zeile.startsWith('Commit ')) { commit = zeile.slice(7); continue; }
-  if (zeile.startsWith('+++ ')) { datei = zeile.replace(/^\+\+\+ (b\/)?/, ''); continue; }
-  if (!zeile.startsWith('+') || zeile.startsWith('+++')) continue;
-  const text = zeile.slice(1);
-  const ort = `${commit} ${datei}`;
-  for (const mail of text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || []) {
-    if (!ERLAUBTE_MAILS.test(mail)) funde.push(`${ort}: E-Mail-Adresse (${mail.replace(/^(.).*@/, '$1…@')})`);
-  }
-  if (SCHLUESSEL.some(muster => muster.test(text))) funde.push(`${ort}: sieht aus wie ein Schlüssel oder Token`);
-  const klein = text.toLowerCase();
-  if (privat.some(muster => klein.includes(muster))) funde.push(`${ort}: enthält ein Muster aus WK_PRIVAT`);
-}
-// Neue JSON-Dateien mit Pass-Kennung außerhalb der ausgedachten Testpässe.
-const neu = git('log', '--diff-filter=A', '--name-only', '--format=', '--branches', '--not', '--remotes').split('\n').filter(Boolean);
-for (const pfad of neu) {
-  if (!pfad.endsWith('.json') || pfad.startsWith('tests/fixtures/')) continue;
-  try {
-    const inhalt = git('show', `HEAD:${pfad}`);
-    if (/"earth-explorer"|erde-entdecken:save:v3|forscherpass:v2/.test(inhalt)) funde.push(`${pfad}: neue Datei sieht aus wie eine Pass-Datei`);
-  } catch { /* Datei nicht auf HEAD (anderer Branch): überspringen */ }
-}
-if (funde.length) {
-  stopp(`Möglicherweise private Daten in ungepushten Commits:\n${[...new Set(funde)].slice(0, 12).map(f => '  ' + f).join('\n')}\nNur ausgedachte Testdaten ins Repository (CLAUDE.md, „Daten“). Bei einem Fehlalarm: Muster im Wächter ergänzen, nicht umgehen.`);
+  const pruefungen = befehlPruefen(befehl);
+  const ordner = eingabe.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  for (const pruefung of pruefungen) gitPruefen(ordner, pruefung);
+} catch (fehler) {
+  stopp(`Unerwarteter Fehler im Wächter, darum angehalten: ${String(fehler?.message || fehler).split('\n')[0]}\nBitte die Ursache beheben (z. B. Ordner prüfen), nicht umgehen.`);
 }
 process.exit(0);

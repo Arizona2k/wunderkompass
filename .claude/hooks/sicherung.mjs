@@ -13,7 +13,9 @@ try { eingabe = JSON.parse(readFileSync(0, 'utf8')); } catch { /* ohne Eingabe w
 if (eingabe.stop_hook_active) process.exit(0);
 
 const ordner = eingabe.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+// Ohne trim beim Status: dort gehört das Leerzeichen am Zeilenanfang zur Spalte („ M datei“).
+const gitRoh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+const git = (cwd, ...args) => gitRoh(cwd, ...args).trim();
 let oben, aktuell;
 try {
   oben = realpathSync(git(ordner, 'rev-parse', '--show-toplevel'));
@@ -30,7 +32,7 @@ for (const block of liste) {
   if (!pfad || !existsSync(pfad) || /^prunable/m.test(block)) continue;
   if (realpathSync(pfad) === oben) continue;
   let status = '';
-  try { status = git(pfad, 'status', '--porcelain'); } catch { continue; }
+  try { status = gitRoh(pfad, 'status', '--porcelain').replace(/\n+$/, ''); } catch { continue; }
   if (status) {
     const zeilen = status.split('\n');
     funde.push(`Nebenordner ${pfad}: ${zeilen.length} ungesicherte oder unbekannte Datei(en), z. B. ${zeilen.slice(0, 3).map(z => z.slice(3)).join(', ')}`);

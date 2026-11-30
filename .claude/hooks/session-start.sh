@@ -7,11 +7,13 @@
 set -euo pipefail
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
 cd "${CLAUDE_PROJECT_DIR:-.}"
-quelle=$(jq -r '.source // ""' 2>/dev/null || true)
+# Mit node statt jq: node ist sicher da, jq nicht in jeder Umgebung.
+quelle=$(node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{process.stdout.write(String(JSON.parse(d).source||""))}catch{}})' 2>/dev/null || true)
 
 if [ -d /opt/node24/bin ]; then
   export PATH="/opt/node24/bin:$PATH"
-  if [ -n "${CLAUDE_ENV_FILE:-}" ]; then echo 'export PATH="/opt/node24/bin:$PATH"' >> "$CLAUDE_ENV_FILE"; fi
+  zeile='export PATH="/opt/node24/bin:$PATH"'
+  if [ -n "${CLAUDE_ENV_FILE:-}" ] && ! grep -qxF "$zeile" "$CLAUDE_ENV_FILE" 2>/dev/null; then echo "$zeile" >> "$CLAUDE_ENV_FILE"; fi
 fi
 
 # Vor der Installation, damit ein Fehler beim Installieren den Hinweis nicht verschluckt.
