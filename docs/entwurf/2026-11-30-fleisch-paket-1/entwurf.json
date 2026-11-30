@@ -1,0 +1,221 @@
+{
+ "diet": {
+  "animal-lion": "Zebras und Gnus",
+  "animal-cheetah": "Vor allem kleine Antilopen",
+  "animal-bengal-tiger": "Hirsche und Wildschweine",
+  "animal-jaguar": "Tapire und Gürteltiere",
+  "animal-polar-bear": "Vor allem Robben"
+ },
+ "nahrung": {
+  "animal-lion": {
+   "entdecker": [
+    "Pflanzen",
+    "Nektar und Pollen",
+    "Bambus"
+   ],
+   "profi": [
+    "Tapire und Gürteltiere",
+    "Vor allem kleine Antilopen",
+    "Vor allem kleine Fische",
+    "Insekten"
+   ]
+  },
+  "animal-cheetah": {
+   "entdecker": [
+    "Gräser und andere Pflanzen",
+    "Vorwiegend Pflanzen",
+    "Bambus"
+   ],
+   "profi": [
+    "Tapire und Gürteltiere",
+    "Vor allem Robben",
+    "Vor allem kleine Fische",
+    "Verschiedene wirbellose Meerestiere"
+   ]
+  },
+  "animal-bengal-tiger": {
+   "entdecker": [
+    "Blätter und andere Pflanzenteile",
+    "Bambus",
+    "Nektar und Pollen"
+   ],
+   "profi": [
+    "Zebras und Gnus",
+    "Tapire und Gürteltiere",
+    "Vor allem Robben",
+    "Vor allem kleine Antilopen"
+   ]
+  },
+  "animal-jaguar": {
+   "entdecker": [
+    "Gräser und andere Pflanzen",
+    "Eukalyptusblätter",
+    "Nektar und Pollen"
+   ],
+   "profi": [
+    "Zebras und Gnus",
+    "Vor allem kleine Antilopen",
+    "Vor allem Robben",
+    "Kleine wirbellose Tiere"
+   ]
+  },
+  "animal-polar-bear": {
+   "entdecker": [
+    "Nektar und Pollen",
+    "Bambus",
+    "Eukalyptusblätter"
+   ],
+   "profi": [
+    "Zebras und Gnus",
+    "Vor allem kleine Antilopen",
+    "Tapire und Gürteltiere",
+    "Vor allem kleine Fische"
+   ]
+  },
+  "animal-atlantic-puffin": {
+   "profi": [
+    "Ameisen und Termiten",
+    "Muscheln vom Meeresboden",
+    "Vor allem kleine Säugetiere",
+    "Vor allem Robben"
+   ]
+  },
+  "animal-barn-owl": {
+   "profi": [
+    "Hirsche und Wildschweine",
+    "Vor allem kleine Fische",
+    "Muscheln vom Meeresboden",
+    "Als erwachsenes Tier vor allem Pflanzen"
+   ]
+  },
+  "animal-african-savanna-elephant": {
+   "entdecker": [
+    "Zebras und Gnus",
+    "Insekten",
+    "Vor allem kleine Säugetiere"
+   ]
+  },
+  "animal-giraffe": {
+   "entdecker": [
+    "Krebse, Fische und andere kleine Meerestiere",
+    "Insekten",
+    "Zebras und Gnus"
+   ]
+  },
+  "animal-red-kangaroo": {
+   "entdecker": [
+    "Vor allem kleine Antilopen",
+    "Insekten",
+    "Fische, Vögel und auch tote Tiere"
+   ]
+  },
+  "animal-koala": {
+   "entdecker": [
+    "Hirsche und Wildschweine",
+    "Kleine Tiere",
+    "Fische, Vögel und auch tote Tiere"
+   ],
+   "profi": [
+    "Bambus",
+    "Algen und Zooplankton",
+    "Ameisen und Termiten",
+    "Hirsche und Wildschweine"
+   ]
+  },
+  "animal-honey-bee": {
+   "entdecker": [
+    "Vor allem Robben",
+    "Insekten",
+    "Fische, Vögel und auch tote Tiere",
+    "Je nach Gruppe verschiedene Beutetiere"
+   ],
+   "profi": [
+    "Eukalyptusblätter",
+    "Bambus",
+    "Algen und Zooplankton",
+    "Früchte, Blätter und auch Insekten"
+   ]
+  },
+  "animal-dromedary": {
+   "entdecker": [
+    "Vor allem Robben",
+    "Vor allem Insekten",
+    "Vor allem kleine Säugetiere",
+    "Je nach Gruppe verschiedene Beutetiere"
+   ]
+  },
+  "animal-okapi": {
+   "entdecker": [
+    "Tapire und Gürteltiere",
+    "Vor allem kleine Tiere",
+    "Krebse, Fische und andere kleine Meerestiere",
+    "Je nach Gruppe verschiedene Beutetiere"
+   ],
+   "profi": [
+    "Eukalyptusblätter",
+    "Bambus",
+    "Algen und Zooplankton",
+    "Hirsche und Wildschweine"
+   ]
+  },
+  "animal-western-lowland-gorilla": {
+   "profi": [
+    "Algen und Zooplankton",
+    "Eukalyptusblätter",
+    "Vor allem Robben",
+    "Fisch und Meerestiere"
+   ]
+  },
+  "animal-monarch-butterfly": {
+   "entdecker": [
+    "Ameisen und Termiten",
+    "Kleine Wassertiere",
+    "Krebse, Fische und andere kleine Meerestiere",
+    "Je nach Gruppe verschiedene Beutetiere"
+   ]
+  }
+ },
+ "aufloesung": {
+  "animal-lion": {
+   "futter": "Große Tiere wie Zebras schafft der Löwe, weil mehrere Löwinnen zusammen jagen. Sie schleichen sich von verschiedenen Seiten an. Manchmal stehlen Löwen anderen Jägern die Beute."
+  },
+  "animal-cheetah": {
+   "futter": "Mit seinem Tempo erwischt der Gepard flinke, kleine Antilopen. Er schleicht sich erst nah heran. Dann rennt er los, aber nur etwa 20 Sekunden lang."
+  },
+  "animal-bengal-tiger": {
+   "futter": "Der Tiger jagt am liebsten große Tiere. Er schleicht sich leise nah heran und sprintet dann kurz los. Mit einem Biss in den Nacken packt er die Beute."
+  },
+  "animal-jaguar": {
+   "futter": "Der Jaguar lauert nachts auf Tiere, die am Boden leben. Er springt sie aus dem Versteck an. Sein Biss ist so kräftig, dass er sogar harte Panzer knackt."
+  },
+  "animal-polar-bear": {
+   "futter": "Auf dem Meereis wartet der Eisbär an Löchern, wo Robben Luft holen. Seine feine Nase riecht eine Robbe sogar unter dem Schnee. Robben haben viel Fett, das gibt ihm viel Kraft."
+  },
+  "animal-common-chameleon": {
+   "futter": "Insekten fängt das Chamäleon mit seiner klebrigen Zunge. Es wartet still, bis ein Insekt sich nicht mehr bewegt. Dann schnellt die Zunge weit heraus."
+  },
+  "animal-atlantic-puffin": {
+   "zuhause": "Der Papageitaucher braucht beides: Land zum Brüten und Meer zum Fischen. An der Küste gräbt er Erdhöhlen, oft auf Inseln. Im Winter bleibt er draußen auf dem offenen Meer."
+  }
+ },
+ "legacyFood": {
+  "animal-lion": [
+   "Fleisch"
+  ],
+  "animal-cheetah": [
+   "Fleisch"
+  ],
+  "animal-bengal-tiger": [
+   "Fleisch"
+  ],
+  "animal-jaguar": [
+   "Fleisch"
+  ],
+  "animal-polar-bear": [
+   "Fleisch"
+  ]
+ },
+ "pvnPlus": [
+  "animal-garden-cross-spider"
+ ]
+}

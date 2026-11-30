@@ -8,3 +8,4 @@ Gehören zum Abschnitt „Stufen“ in `../../2026-11-30-tier-fallen-ueberarbeit
 - `node vorrat.cjs <ordner>`: wie oft jeder Fallentext in Profi-Listen steht.
 
 Vorlage für einen möglichen Unit-Test „ohne Fachwissen lösbar ≤ X %“ (Vorschlag im Bericht, „Für meine Anleitung“).
+- `node je-tier.cjs <ordner> [ids...]` (karten-autor, Fleisch-Paket 1): je Tier und Stufe einzige längste (L), einzige kürzeste (K), „Form einzigartig“ und wie viele Fallen dieselbe Futterart haben. Ziel: je Tier höchstens 33 % auf Entdecker und 25 % auf Profi.
