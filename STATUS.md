@@ -31,19 +31,36 @@ Fertig und in `test-live` (Einzelheiten im CHANGELOG; alter Stand mit allen Beri
 
 ## Nächster Schritt
 
-**Seit dem Merge der Haken (30.11.2026):** Der Tier-PR liegt auf `claude/tier-aufloesung-vorbereitung` (Übergabe `docs/entwurf/2026-11-25-uebergabe-pr120-tier.md`). Dort neu: der Fallen-Entwurf `docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-entwurf.md` (eingefroren) mit der Prüfdatei `…-tier-fallen-ueberarbeitung-pruefung.md` (alle drei Prüfberichte da; als Nächstes die Entscheidungstabelle in derselben Datei). Den Branch zuerst mit `test-live` zusammenführen; bei Konflikten in Helfer-Anleitungen, Kurzbefehlen, `CLAUDE.md`, `docs/fehler-nicht-wiederholen.md` und `docs/helfer-einsatzplan.md` gilt die Fassung aus `test-live` (vorher prüfen, ob etwas nur im Tier-Branch steht). Große Suiten für den Tier-PR: `core`, `offline-cold-full`, `playground`, `animals` und `challenge` ([Vorausdenken](docs/entwurf/2026-11-30-technik-vorausdenken-haken.md), D2).
+**Seit dem Merge der Haken (30.11.2026):** Der Tier-PR liegt auf `claude/tier-aufloesung-vorbereitung` (Stand `7294e14`, gepusht; `test-live` bis PR #120 ist schon drin). Zuerst `test-live` noch einmal hineinholen; bei Konflikten in Helfer-Anleitungen, Kurzbefehlen, `CLAUDE.md`, `docs/fehler-nicht-wiederholen.md` und `docs/helfer-einsatzplan.md` gilt die Fassung aus `test-live`.
+- **Erledigt dort:**
+  - Entscheidungen nach allen drei Prüfberichten: `docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-pruefung.md`, Abschnitt „Entscheidung“ (Regeln R1 bis R8, Tabelle je Fund, Abschnitt „Code im Tier-PR“).
+  - „Ganz schön knifflig“ erscheint nur, wenn es zur gezeigten Antwort passt; Spiele zählen je Runde (`vorschlagPasst`, `folgeFuerRunde` in `app/kern/stufe.ts`). `wissenskarte` und `spiel-fokus` sind in Chromium, Firefox und WebKit grün.
+  - Ausschluss „Profi vorerst nicht“ im Code vorbereitet (`profiVorerstNicht` in `app/world-game-runde.ts`, Test in `tests/world-game-runde.test.mjs`); die Liste selbst ist noch leer.
+  - Neuer Unit-Test `tests/tier-fallen-muster.test.mjs` (Länge, „ohne Fachwissen lösbar“ höchstens 21,8 %, Futterart nach R3). Er ist bis zum Einbau absichtlich rot (Futter Profi: 30,9 % einzige längste; Elefant). Nach dem Einbau kommt die Prüfung des Vorrats dazu (R6, Nutzung je Fallentext; heute steht „Ameisen und Termiten“ in 26 Profi-Listen).
+- **Als Nächstes:**
+  1. `karten-autor` schreibt Entwurf 2 nach R1 bis R8 nach `docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-entwurf-2.md`. Der erste Versuch am 30.11.2026 brach am Nutzungslimit ab, ohne Datei; neu beauftragen.
+  2. `fakten-pruefer`, `kinder-redaktion` und `stufen-pruefer` lesen nur die geänderten Stellen.
+  3. Einbau:
+     - Fallen und `profiVorerstNicht` ins JSON.
+     - Weg C: Altantworten je Spiel in `compatibleLegacy` (`app/world-game-habitats.mjs`; heute nur für `habitats`). Futter: Rotfuchs und Waschbär mit „Verschiedene tierische und pflanzliche Nahrung“. Lebensraum: Biene „Wiesen & Gärten“, Axolotl „Flüsse & Seen“.
+     - `habitatFilterLabel` (`app/world-selection-state.mjs`) und `equivalentAnimalHabitatsPage` (`tests/browser/learning-navigation.mjs:150`) anpassen. Der Axolotl kommt unter „Seen und Kanäle“, das Schnabeltier bleibt bei „Flüsse und Seen“.
+     - Auflösungstexte, Denkfrage, Tipp, DWDS-Quelle.
+     - `AUSNAHMEN['welt:food:profi']` in `tests/ratemuster.test.mjs` streichen.
+     - `export:data`.
+  4. Spieltest „Tierdetektiv – neue Spuren“, `check`, große Suiten `core`, `offline-cold-full`, `playground`, `animals`, `challenge` ([Vorausdenken](docs/entwurf/2026-11-30-technik-vorausdenken-haken.md), D2), `code-pruefer`, `schluss-pruefer`, Vorschau, PR.
 
 Phase 1 hat sechs Teilschritte: 1 Hülle (fertig) · 2 Wissenskarte (fertig) · **3 Kniffliger spielen** · 4 Weltenseiten und Bilder · 5 Startseite und Sammlung · 6 Feinschliff.
 
 1. **Tier-Auflösungen** (eigener PR) (Tierdetektiv, Tierzuhause, Futter), Kartenkorrekturen (Benz, Aufzug, Licht, Kühlschrank), Sätze nach falscher Antwort, Fallen bereinigen. Die [Endfassung](docs/entwurf/2026-11-25-tier-aufloesung-endfassung.md) liegt vor ([Texte mit Quellen](docs/entwurf/2026-11-25-tier-aufloesung-endfassung-texte.md), [Einbau-Datei](docs/entwurf/2026-11-25-tier-aufloesung-endfassung.json)); `fakten-pruefer` (zwei Pakete), `kinder-redaktion` und `stufen-pruefer` lesen seit 25.11.2026 nur die geänderten Stellen (Berichte als `…-tier-aufloesung-nachpruefung-*.md` sichern; fehlen sie, neu beauftragen). Offene Punkte für Claude stehen in der Endfassung, Abschnitt 5 (wirbellos-Formel 4-mal, „Deine Wahl“/„Deine Antwort“, Licht-Fixture `tests/fixtures/retained-optical-game-banks.json`, gestrichene Fallen in gespeicherten Runden). Einbau: `AUFLOESUNG` in `app/world-game-support.mjs`, `app/world-game-tier-fallen.json`, Kartenfelder, Rückmeldesätze; Tests `tests/world-game-learning-copy.test.mjs` und `tests/world-game-runde.test.mjs` anpassen.
-2. **Design-Umbau „Kompass“:** [Entwurf in sieben Schritten](docs/entwurf/2026-11-25-design-umbau.md) (freigegeben am 25.11.2026; Gegenlesen durch `code-pruefer`, Bericht `…-design-umbau-codepruefung.md`). Schritt 1 Farben, Fokus, Knöpfe (fertig, PR #120); als Nächstes 2 Schriften ([Vorprüfung](docs/entwurf/2026-11-30-schriften-vorpruefung.md): Pakete und Größen gemessen, Bricolage mit `opsz`, Größenbudget zweiteilig, Namensschutz von Andika, Ersatzschrift-Werte); 3 Hülle; 4 Start und Welten; 5 Karte; 6 Spielbrett mit Stempel am Spielende; 7 Rest und Aufräumen. [Bestand im Code](docs/entwurf/2026-11-25-design-umbau-bestand.md).
+2. **Design-Umbau „Kompass“:** [Entwurf in sieben Schritten](docs/entwurf/2026-11-25-design-umbau.md) (freigegeben am 25.11.2026; Gegenlesen durch `code-pruefer`, Bericht `…-design-umbau-codepruefung.md`). Schritt 1 Farben, Fokus, Knöpfe (fertig, PR #120); als Nächstes 2 Schriften ([Vorprüfung](docs/entwurf/2026-11-30-schriften-vorpruefung.md): Pakete und Größen gemessen, Bricolage mit `opsz`, Größenbudget zweiteilig, Ersatzschrift-Werte). **Entschieden (Claude, 30.11.2026), Andika:** eigener, umbenannter Zuschnitt aus der unveränderten Schrift von SIL. Ein Name ohne „Andika“ und „SIL“, z. B. „WunderKompass Text“; der Urheberhinweis bleibt. Grund: Die Lizenz schützt den Namen, und die Fontsource-Dateien sind schon zugeschnitten. Quelle: Andika 7.000, `https://software.sil.org/downloads/r/andika/Andika-7.000.zip` (am 30.11.2026 erreichbar, 10 MB, SHA-256 `88ba6ea41ef4a8e5214b090df8fa2983be1babe4843efaa99cdb6078b0e2c070`). Sie enthält TTF und WOFF2 in Regular, Medium, SemiBold und Bold; ob Fließtext 400 oder 500 wird, entscheidet der Bauplan mit Bild. Werkzeug: `fonttools`, nur zum Erzeugen, exakt gepinnt. Die Ersatzschrift-Werte neu rechnen: Die Vorprüfung rechnete mit 6.101. Der Bauplan für Schritt 2 steht noch aus. 3 Hülle; 4 Start und Welten; 5 Karte; 6 Spielbrett mit Stempel am Spielende; 7 Rest und Aufräumen. [Bestand im Code](docs/entwurf/2026-11-25-design-umbau-bestand.md).
 3. **PR 3 = Aufgaben 10 und 12** („Rekorde der Natur“, „Wetter und Klima“, „Sortiere die Zeit“, kleine Spiele zusammenlegen) mit dem [Experten-Nachtrag](docs/entwurf/2026-11-24-stimmt-das-experte-nachtrag-endfassung.md), nach Umbau-Schritt 2 und vor Schritt 6. Dann PR 4 = Länder ([Ideen](docs/entwurf/2026-11-24-laender-spiele-ideen.md)).
 4. **Bilder im Hintergrund** (BACKLOG Punkt 26): Mandela einbauen (`File:Nelson Mandela 1994.jpg`, [Bericht](docs/entwurf/2026-11-24-bilder-mandela.md)), dann Zeitreise und Erfindungen ([Nachsuche](docs/entwurf/2026-11-25-bilder-zeitreise-erfindungen-nachsuche.md)), vor Umbau-Schritt 4 ein freies Foto für „Wissenschaft & Weltall“.
 
 ## Helfer beim Einstieg
 
 Gleich nach `/weiter` starten diese Helfer im Hintergrund (Regel „Helfer starten mit jedem Chat“ in `CLAUDE.md`; wann wer wieder läuft: [Helfer-Einsatzplan](docs/helfer-einsatzplan.md)). Hier bei jedem Meilenstein nachführen.
-- `fakten-pruefer`, `kinder-redaktion`, `stufen-pruefer`: Nachprüfung der geänderten Fallen, sobald die Entscheidungstabelle im Tier-PR steht.
+- `karten-autor`: Entwurf 2 der Tier-Fallen nach R1 bis R8. Der Auftrag ist der Abschnitt „Entscheidung“ in `docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-pruefung.md`, die Messskripte liegen in `docs/entwurf/2026-11-30-tier-fallen-skripte/stufen-messung/`.
+- `fakten-pruefer`, `kinder-redaktion`, `stufen-pruefer`: Nachprüfung der geänderten Fallen, sobald Entwurf 2 vorliegt.
 - `spieltester`: beim Tier-PR „Tierdetektiv – neue Spuren“ am Handy, nach dem Einbau der Fallen.
 - `code-pruefer`, `schluss-pruefer`: Tier-PR vor dem PR-Link; dann Umbau-Schritt 2.
 - `design-pruefer`: Umbau-Schritt 2 (Schriften).
@@ -54,7 +71,6 @@ Gleich nach `/weiter` starten diese Helfer im Hintergrund (Regel „Helfer start
 
 ## Offene Fragen an den Nutzer
 
-- **Schrift Andika und ihr Namensschutz** (Umbau-Schritt 2, [Vorprüfung](docs/entwurf/2026-11-30-schriften-vorpruefung.md)): Die Lizenz schützt den Namen „Andika“; eine zugeschnittene Fassung darf streng genommen nicht so heißen. Empfehlung: eigener, umbenannter Zuschnitt (z. B. „WunderKompass Text“) oder die unveränderten Dateien von SIL.
 - **`spieltester`** ist Pilot (seit 24.11.2026); nach einigen Einsätzen gemeinsam entscheiden, ob er bleibt.
 - **`main` schützen** macht der Nutzer selbst; Claude prüft es nur vor einer Veröffentlichung nach `main`. **Engine-Schnellprüfung als Pflicht-Check?** Erst nach einigen ruhigen Wochen (BACKLOG).
 
