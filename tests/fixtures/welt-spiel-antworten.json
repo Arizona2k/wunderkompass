@@ -1,0 +1,730 @@
+{
+ "bedeutung": "Antworten, die in einem Welt-Spiel einmal richtig waren und die ein Kind als gewählte Antwort gespeichert haben kann (gameSessions[...].roundAnswer). Jede muss im eigenen Spiel beim eigenen Tier, Menschen oder Ding richtig bleiben: als heutige richtige Antwort oder als Alias in compatibleLegacy (app/world-game-habitats.mjs). Die Liste wächst nur: Ändert ein PR eine richtige Antwort, kommt die neue hier dazu, die alte bleibt.",
+ "stand": "test-live 5974f35 (30.11.2026) mit den älteren Aliassen von dort; ergänzt um die neuen richtigen Antworten des Tier-PR (30.11.2026)",
+ "spiele": {
+  "animal-detective": {
+   "animal-african-savanna-elephant": [
+    "Afrikanischer Savannenelefant"
+   ],
+   "animal-lion": [
+    "Löwe"
+   ],
+   "animal-cheetah": [
+    "Gepard"
+   ],
+   "animal-bengal-tiger": [
+    "Bengaltiger"
+   ],
+   "animal-giraffe": [
+    "Giraffe"
+   ],
+   "animal-giant-panda": [
+    "Großer Panda"
+   ],
+   "animal-western-lowland-gorilla": [
+    "Westlicher Flachlandgorilla"
+   ],
+   "animal-bornean-orangutan": [
+    "Borneo-Orang-Utan"
+   ],
+   "animal-polar-bear": [
+    "Eisbär"
+   ],
+   "animal-emperor-penguin": [
+    "Kaiserpinguin"
+   ],
+   "animal-blue-whale": [
+    "Blauwal"
+   ],
+   "animal-common-bottlenose-dolphin": [
+    "Großer Tümmler"
+   ],
+   "animal-orca": [
+    "Orca"
+   ],
+   "animal-common-octopus": [
+    "Gewöhnlicher Krake"
+   ],
+   "animal-green-sea-turtle": [
+    "Grüne Meeresschildkröte"
+   ],
+   "animal-red-kangaroo": [
+    "Rotes Riesenkänguru"
+   ],
+   "animal-koala": [
+    "Koala"
+   ],
+   "animal-jaguar": [
+    "Jaguar"
+   ],
+   "animal-honey-bee": [
+    "Westliche Honigbiene"
+   ],
+   "animal-axolotl": [
+    "Axolotl"
+   ],
+   "animal-whale-shark": [
+    "Walhai"
+   ],
+   "animal-garden-cross-spider": [
+    "Gartenkreuzspinne"
+   ],
+   "animal-dromedary": [
+    "Dromedar"
+   ],
+   "animal-white-tailed-eagle": [
+    "Seeadler"
+   ],
+   "animal-platypus": [
+    "Schnabeltier"
+   ],
+   "animal-short-beaked-echidna": [
+    "Kurzschnabeligel"
+   ],
+   "animal-okapi": [
+    "Okapi"
+   ],
+   "animal-meerkat": [
+    "Erdmännchen"
+   ],
+   "animal-ring-tailed-lemur": [
+    "Katta"
+   ],
+   "animal-north-american-beaver": [
+    "Nordamerikanischer Biber"
+   ],
+   "animal-walrus": [
+    "Walross"
+   ],
+   "animal-red-fox": [
+    "Rotfuchs"
+   ],
+   "animal-raccoon": [
+    "Waschbär"
+   ],
+   "animal-hedgehog": [
+    "Braunbrustigel"
+   ],
+   "animal-barn-owl": [
+    "Schleiereule"
+   ],
+   "animal-kingfisher": [
+    "Eisvogel"
+   ],
+   "animal-ostrich": [
+    "Afrikanischer Strauß"
+   ],
+   "animal-atlantic-puffin": [
+    "Papageitaucher"
+   ],
+   "animal-common-chameleon": [
+    "Europäisches Chamäleon"
+   ],
+   "animal-fire-salamander": [
+    "Feuersalamander"
+   ],
+   "animal-common-frog": [
+    "Grasfrosch"
+   ],
+   "animal-eastern-clown-anemonefish": [
+    "Echter Clownfisch"
+   ],
+   "animal-european-eel": [
+    "Europäischer Aal"
+   ],
+   "animal-monarch-butterfly": [
+    "Monarchfalter"
+   ],
+   "animal-garden-snail": [
+    "Gefleckte Weinbergschnecke"
+   ],
+   "animal-european-lobster": [
+    "Europäischer Hummer"
+   ],
+   "animal-common-cuttlefish": [
+    "Gewöhnliche Sepia"
+   ],
+   "animal-short-snouted-seahorse": [
+    "Kurzschnäuziges Seepferdchen"
+   ]
+  },
+  "food": {
+   "animal-african-savanna-elephant": [
+    "Pflanzen"
+   ],
+   "animal-lion": [
+    "Fleisch"
+   ],
+   "animal-cheetah": [
+    "Fleisch"
+   ],
+   "animal-bengal-tiger": [
+    "Fleisch"
+   ],
+   "animal-giraffe": [
+    "Pflanzen"
+   ],
+   "animal-giant-panda": [
+    "Bambus"
+   ],
+   "animal-western-lowland-gorilla": [
+    "Vorwiegend Pflanzen"
+   ],
+   "animal-bornean-orangutan": [
+    "Vorwiegend Pflanzen"
+   ],
+   "animal-polar-bear": [
+    "Fleisch"
+   ],
+   "animal-emperor-penguin": [
+    "Fisch und Meerestiere"
+   ],
+   "animal-blue-whale": [
+    "Krill"
+   ],
+   "animal-common-bottlenose-dolphin": [
+    "Fisch und Meerestiere"
+   ],
+   "animal-orca": [
+    "Je nach Gruppe verschiedene Beutetiere"
+   ],
+   "animal-common-octopus": [
+    "Meerestiere"
+   ],
+   "animal-green-sea-turtle": [
+    "Als erwachsenes Tier vor allem Pflanzen"
+   ],
+   "animal-red-kangaroo": [
+    "Pflanzen"
+   ],
+   "animal-koala": [
+    "Eukalyptusblätter"
+   ],
+   "animal-jaguar": [
+    "Fleisch"
+   ],
+   "animal-honey-bee": [
+    "Nektar und Pollen"
+   ],
+   "animal-axolotl": [
+    "Kleine Wassertiere"
+   ],
+   "animal-whale-shark": [
+    "Kleine Tiere im Plankton"
+   ],
+   "animal-garden-cross-spider": [
+    "Insekten"
+   ],
+   "animal-dromedary": [
+    "Gräser und andere Pflanzen"
+   ],
+   "animal-white-tailed-eagle": [
+    "Fische, Vögel und auch tote Tiere"
+   ],
+   "animal-platypus": [
+    "Kleine Wassertiere"
+   ],
+   "animal-short-beaked-echidna": [
+    "Ameisen und Termiten"
+   ],
+   "animal-okapi": [
+    "Blätter und andere Pflanzenteile"
+   ],
+   "animal-meerkat": [
+    "Vor allem kleine Tiere"
+   ],
+   "animal-ring-tailed-lemur": [
+    "Früchte, Blätter und auch Insekten"
+   ],
+   "animal-north-american-beaver": [
+    "Pflanzen und Rinde"
+   ],
+   "animal-walrus": [
+    "Vor allem wirbellose Bodentiere",
+    "Muscheln vom Meeresboden"
+   ],
+   "animal-red-fox": [
+    "Verschiedene tierische und pflanzliche Nahrung",
+    "Mäuse, Würmer und Beeren"
+   ],
+   "animal-raccoon": [
+    "Verschiedene tierische und pflanzliche Nahrung",
+    "Früchte, Nüsse und Krebse"
+   ],
+   "animal-hedgehog": [
+    "Kleine wirbellose Tiere",
+    "Käfer, Raupen und Würmer"
+   ],
+   "animal-barn-owl": [
+    "Vor allem kleine Säugetiere"
+   ],
+   "animal-kingfisher": [
+    "Vor allem kleine Fische"
+   ],
+   "animal-ostrich": [
+    "Vor allem Pflanzen, auch kleine Tiere"
+   ],
+   "animal-atlantic-puffin": [
+    "Vor allem kleine Fische"
+   ],
+   "animal-common-chameleon": [
+    "Vor allem Insekten"
+   ],
+   "animal-fire-salamander": [
+    "Kleine wirbellose Tiere"
+   ],
+   "animal-common-frog": [
+    "Kleine Tiere"
+   ],
+   "animal-eastern-clown-anemonefish": [
+    "Algen und Zooplankton"
+   ],
+   "animal-european-eel": [
+    "Kleine Wassertiere"
+   ],
+   "animal-monarch-butterfly": [
+    "Raupen: Seidenpflanzen; Falter: Nektar"
+   ],
+   "animal-garden-snail": [
+    "Pflanzliches Material"
+   ],
+   "animal-european-lobster": [
+    "Verschiedene wirbellose Meerestiere"
+   ],
+   "animal-common-cuttlefish": [
+    "Krebse, Fische und andere kleine Meerestiere"
+   ],
+   "animal-short-snouted-seahorse": [
+    "Kleine Beutetiere"
+   ]
+  },
+  "habitats": {
+   "animal-african-savanna-elephant": [
+    "Savanne"
+   ],
+   "animal-lion": [
+    "Savanne"
+   ],
+   "animal-cheetah": [
+    "Savanne"
+   ],
+   "animal-bengal-tiger": [
+    "Wald"
+   ],
+   "animal-giraffe": [
+    "Savanne"
+   ],
+   "animal-giant-panda": [
+    "Gebirge"
+   ],
+   "animal-western-lowland-gorilla": [
+    "Regenwald"
+   ],
+   "animal-bornean-orangutan": [
+    "Regenwald"
+   ],
+   "animal-polar-bear": [
+    "Arktis"
+   ],
+   "animal-emperor-penguin": [
+    "Antarktis"
+   ],
+   "animal-blue-whale": [
+    "Ozean",
+    "Antarktis"
+   ],
+   "animal-common-bottlenose-dolphin": [
+    "Ozean"
+   ],
+   "animal-orca": [
+    "Ozean",
+    "Arktis",
+    "Antarktis"
+   ],
+   "animal-common-octopus": [
+    "Küste"
+   ],
+   "animal-green-sea-turtle": [
+    "Küste"
+   ],
+   "animal-red-kangaroo": [
+    "Grasland"
+   ],
+   "animal-koala": [
+    "Wald"
+   ],
+   "animal-jaguar": [
+    "Regenwald"
+   ],
+   "animal-honey-bee": [
+    "Wiesen & Gärten",
+    "Wiesen und Gärten"
+   ],
+   "animal-axolotl": [
+    "Flüsse & Seen",
+    "Seen und Kanäle"
+   ],
+   "animal-whale-shark": [
+    "Ozean"
+   ],
+   "animal-garden-cross-spider": [
+    "Wiesen und Gärten"
+   ],
+   "animal-dromedary": [
+    "Wüste"
+   ],
+   "animal-white-tailed-eagle": [
+    "Küsten und Seen"
+   ],
+   "animal-platypus": [
+    "Flüsse und Seen"
+   ],
+   "animal-short-beaked-echidna": [
+    "Wälder und offene Landschaften"
+   ],
+   "animal-okapi": [
+    "Regenwald"
+   ],
+   "animal-meerkat": [
+    "Trockene offene Landschaften"
+   ],
+   "animal-ring-tailed-lemur": [
+    "Offene Wälder und trockene Landschaften"
+   ],
+   "animal-north-american-beaver": [
+    "Flüsse und Feuchtgebiete"
+   ],
+   "animal-walrus": [
+    "Arktische Küsten und Meere",
+    "Arktis"
+   ],
+   "animal-red-fox": [
+    "Wälder, Offenland und Siedlungen"
+   ],
+   "animal-raccoon": [
+    "Wälder und Siedlungsräume"
+   ],
+   "animal-hedgehog": [
+    "Hecken, Gärten und Waldränder"
+   ],
+   "animal-barn-owl": [
+    "Offene Landschaften"
+   ],
+   "animal-kingfisher": [
+    "Flussufer und Stillgewässer"
+   ],
+   "animal-ostrich": [
+    "Savannen und trockene offene Landschaften"
+   ],
+   "animal-atlantic-puffin": [
+    "Küsten und offenes Meer"
+   ],
+   "animal-common-chameleon": [
+    "Büsche und Bäume"
+   ],
+   "animal-fire-salamander": [
+    "Feuchte Wälder und Larvengewässer"
+   ],
+   "animal-common-frog": [
+    "Gewässer, Wälder und Gärten",
+    "Teiche, Wälder und Gärten"
+   ],
+   "animal-eastern-clown-anemonefish": [
+    "Korallenriffe mit Seeanemonen"
+   ],
+   "animal-european-eel": [
+    "Flüsse, Küsten und Atlantik"
+   ],
+   "animal-monarch-butterfly": [
+    "Blütenreiche Landschaften"
+   ],
+   "animal-garden-snail": [
+    "Gärten, Hecken und andere Verstecke"
+   ],
+   "animal-european-lobster": [
+    "Felsiger Meeresboden"
+   ],
+   "animal-common-cuttlefish": [
+    "Küstennaher Meeresboden"
+   ],
+   "animal-short-snouted-seahorse": [
+    "Küsten mit Haltestrukturen"
+   ]
+  },
+  "people": {
+   "person-marie_curie": [
+    "Marie Curie"
+   ],
+   "person-ada_lovelace": [
+    "Ada Lovelace"
+   ],
+   "person-grace_hopper": [
+    "Grace Hopper"
+   ],
+   "person-katherine_johnson": [
+    "Katherine Johnson"
+   ],
+   "person-tim_berners_lee": [
+    "Tim Berners-Lee"
+   ],
+   "person-karl_benz": [
+    "Karl (Carl) Benz"
+   ],
+   "person-bertha_benz": [
+    "Bertha Benz"
+   ],
+   "person-jane_goodall": [
+    "Jane Goodall"
+   ],
+   "person-albert_einstein": [
+    "Albert Einstein"
+   ],
+   "person-al_khwarizmi": [
+    "al-Chwarizmi (al-Khwarizmi)"
+   ],
+   "person-tu_youyou": [
+    "Tu Youyou"
+   ],
+   "person-cai_lun": [
+    "Cai Lun"
+   ],
+   "person-mae_jemison": [
+    "Mae Jemison"
+   ],
+   "person-johannes_gutenberg": [
+    "Johannes Gutenberg"
+   ],
+   "person-wangari_maathai": [
+    "Wangari Maathai"
+   ],
+   "person-charles_darwin": [
+    "Charles Darwin"
+   ],
+   "person-alexander_humboldt": [
+    "Alexander von Humboldt"
+   ],
+   "person-neil_armstrong": [
+    "Neil Armstrong"
+   ],
+   "person-mary_anning": [
+    "Mary Anning"
+   ],
+   "person-ibn_al_haytham": [
+    "Ibn al-Haytham"
+   ],
+   "person-maria_sibylla_merian": [
+    "Maria Sibylla Merian"
+   ],
+   "person-inge_lehmann": [
+    "Inge Lehmann"
+   ],
+   "person-henrietta_swan_leavitt": [
+    "Henrietta Swan Leavitt"
+   ],
+   "person-cecilia_payne_gaposchkin": [
+    "Cecilia Payne-Gaposchkin"
+   ],
+   "person-rosalind_franklin": [
+    "Rosalind Franklin"
+   ],
+   "person-jocelyn_bell_burnell": [
+    "Jocelyn Bell Burnell"
+   ],
+   "person-katsushika_hokusai": [
+    "Katsushika Hokusai"
+   ],
+   "person-murasaki_shikibu": [
+    "Murasaki Shikibu"
+   ],
+   "person-rachel_carson": [
+    "Rachel Carson"
+   ],
+   "person-octavia_butler": [
+    "Octavia E. Butler"
+   ],
+   "person-nelson_mandela": [
+    "Nelson Mandela"
+   ],
+   "person-chien_shiung_wu": [
+    "Chien-Shiung Wu"
+   ],
+   "person-lise_meitner": [
+    "Lise Meitner"
+   ],
+   "person-zaha_hadid": [
+    "Zaha Hadid"
+   ],
+   "person-rabindranath_tagore": [
+    "Rabindranath Tagore"
+   ],
+   "person-ibn_sina": [
+    "Ibn Sina"
+   ]
+  },
+  "records": {
+   "animal-blue-whale": [
+    "Blauwal"
+   ],
+   "animal-african-savanna-elephant": [
+    "Afrikanischer Savannenelefant"
+   ],
+   "animal-cheetah": [
+    "Gepard"
+   ],
+   "animal-giraffe": [
+    "Giraffe"
+   ],
+   "animal-common-octopus": [
+    "Oktopus"
+   ]
+  },
+  "technology": {
+   "invention-light": [
+    "Elektrisches Licht"
+   ],
+   "invention-car": [
+    "Das Auto"
+   ],
+   "invention-railway": [
+    "Die Eisenbahn"
+   ],
+   "invention-airplane": [
+    "Das Flugzeug"
+   ],
+   "invention-phone": [
+    "Das Telefon"
+   ],
+   "invention-computer": [
+    "Der Computer"
+   ],
+   "invention-internet": [
+    "Das Internet"
+   ],
+   "invention-compass": [
+    "Der Kompass"
+   ],
+   "invention-printing": [
+    "Der Buchdruck"
+   ],
+   "invention-rocket": [
+    "Die Rakete"
+   ],
+   "invention-satellite": [
+    "Der Satellit"
+   ],
+   "invention-smartphone": [
+    "Das Smartphone"
+   ],
+   "invention-camera": [
+    "Die Kamera"
+   ],
+   "invention-telescope": [
+    "Das Fernrohr"
+   ],
+   "invention-microscope": [
+    "Das Mikroskop"
+   ],
+   "invention-battery": [
+    "Die Batterie"
+   ],
+   "invention-generator": [
+    "Der Generator"
+   ],
+   "invention-transistor": [
+    "Der Transistor"
+   ],
+   "invention-refrigerator": [
+    "Der Kühlschrank"
+   ],
+   "invention-bicycle": [
+    "Das Fahrrad"
+   ],
+   "invention-elevator": [
+    "Der Aufzug"
+   ],
+   "invention-seismograph": [
+    "Der Seismograf"
+   ],
+   "invention-3d-printing": [
+    "Der 3D-Druck"
+   ],
+   "invention-sewing-machine": [
+    "Die Nähmaschine"
+   ]
+  },
+  "then-now": {
+   "invention-light": [
+    "Früher"
+   ],
+   "invention-light-today": [
+    "Heute"
+   ],
+   "invention-car": [
+    "Früher"
+   ],
+   "invention-car-today": [
+    "Heute"
+   ],
+   "invention-railway": [
+    "Früher"
+   ],
+   "invention-railway-today": [
+    "Heute"
+   ],
+   "invention-airplane": [
+    "Früher"
+   ],
+   "invention-airplane-today": [
+    "Heute"
+   ],
+   "invention-phone": [
+    "Früher"
+   ],
+   "invention-phone-today": [
+    "Heute"
+   ],
+   "invention-computer": [
+    "Früher"
+   ],
+   "invention-computer-today": [
+    "Heute"
+   ],
+   "invention-internet": [
+    "Früher"
+   ],
+   "invention-internet-today": [
+    "Heute"
+   ],
+   "invention-compass": [
+    "Früher"
+   ],
+   "invention-compass-today": [
+    "Früher und heute"
+   ],
+   "invention-printing": [
+    "Früher"
+   ],
+   "invention-printing-today": [
+    "Heute"
+   ],
+   "invention-rocket": [
+    "Früher"
+   ],
+   "invention-rocket-today": [
+    "Heute"
+   ],
+   "invention-satellite": [
+    "Früher"
+   ],
+   "invention-satellite-today": [
+    "Heute"
+   ],
+   "invention-smartphone": [
+    "Früher"
+   ],
+   "invention-smartphone-today": [
+    "Heute"
+   ]
+  }
+ }
+}

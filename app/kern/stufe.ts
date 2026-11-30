@@ -49,9 +49,20 @@ export const rundeNochSatz = (gespielt: Stufe, naechste: Stufe) => `Diese Runde 
 // Gezählt wird je Frage nur die erste Antwort; nach einem Stufenwechsel beginnt die Folge neu.
 // Es zählen nur Fragen genau der gewählten Stufe: Leichtere Fragen (z. B. die Hauptfrage auf einer Karte ohne Profi-Frage)
 // sagen nichts darüber, ob Profi zu leicht oder zu schwer ist. Sie lassen die Folge, wie sie ist.
-export type Folge = { stufe: Stufe | null; antworten: boolean[]; gezaehlt: string[]; gefragt: string[] };
+export type Folge = { stufe: Stufe | null; antworten: boolean[]; gezaehlt: string[]; gefragt: string[]; runde?: string };
 export type StufenVorschlag = { richtung: 'schwerer' | 'leichter'; ziel: Stufe; text: string };
 export const leereFolge = (): Folge => ({ stufe: null, antworten: [], gezaehlt: [], gefragt: [] });
+
+// Spiele zählen je Runde (Tier-Prüfung, 30.11.2026): Wechselt das Spiel oder die Runde, beginnt die Folge neu, auch die
+// Liste der gezählten Fragen. Sonst zählten Antworten aus „Wer frisst was?“ in „Tier & Lebensraum“ mit, und dieselbe
+// Tier-ID zählte dort nie mehr (der stufen-pruefer fand beides). Nur `gefragt` bleibt: Auch nach einem Umweg bekommt eine
+// Runde höchstens einen Vorschlag. Karten zählen weiter über mehrere Karten hinweg.
+export const folgeFuerRunde = (folge: Folge, runde: string): Folge =>
+  folge.runde === runde ? folge : { ...leereFolge(), gefragt: folge.gefragt, runde };
+
+// Ein Vorschlag passt nur zu der Antwort, nach der er kam: „leichter“ unter „Noch nicht ganz“, „schwerer“ unter „Richtig!“.
+// Ist die nächste Antwort auf dieselbe Frage richtig, verschwindet „leichter“ (kinder-redaktion und stufen-pruefer, 30.11.2026).
+export const vorschlagPasst = (vorschlag: StufenVorschlag, richtig: boolean): boolean => (vorschlag.richtung === 'schwerer') === richtig;
 
 export function mitErsterAntwort(folge: Folge, frage: string, richtig: boolean, stufe: Stufe, frageStufe: Stufe = stufe): Folge {
   if (frageStufe !== stufe || folge.gezaehlt.includes(frage)) return folge;

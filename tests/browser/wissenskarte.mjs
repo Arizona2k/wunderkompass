@@ -721,6 +721,13 @@ async function stimmtDas(page, {neuLaden, touch}) {
     const klasse = async name => (await bereichJetzt.getByRole('button', {name, exact: true}).getAttribute('class')) ?? '';
     assert.match(await klasse(falsch), /\bis-incorrect\b/, 'der getippte falsche Knopf ist als falsch markiert');
     assert.match(await klasse(richtig), /\bis-correct\b/, 'der passende Knopf ist als richtig markiert');
+    // Genau ein Zeichen je Knopf: das Kreuz kommt aus kern.css (::after), der Haken als Bild (Schlussprüfung PR #120, B1: vorher zwei Kreuze).
+    const zeichen = name => bereichJetzt.getByRole('button', {name, exact: true}).evaluate(knopf => {
+      const nach = getComputedStyle(knopf, '::after').content;
+      return knopf.querySelectorAll('svg').length + (nach && nach !== 'none' && nach !== 'normal' ? 1 : 0);
+    });
+    assert.equal(await zeichen(falsch), 1, 'der falsche Knopf zeigt genau ein Kreuz');
+    assert.equal(await zeichen(richtig), 1, 'der passende Knopf zeigt genau einen Haken');
   };
   await tippe(bereich.getByRole('button', {name: falsch, exact: true}), touch);
   await bereich.getByText(aufloesung, {exact: true}).waitFor(WARTEN);

@@ -16,9 +16,11 @@ export function resolveWorldSelection(route,previous,saved,categories){
  return previous&&worldSelectionCategory(previous.route,categories)===category?{...previous,route}:fresh;
 }
 
-/** Two authored wording variants denote the same selectable habitat group. */
+/** Older wording variants still stored in a saved filter lead to today's habitat group. */
 export function habitatFilterLabel(value){
  if(value==='Wiesen & Gärten')return 'Wiesen und Gärten';
  if(value==='Flüsse & Seen')return 'Flüsse und Seen';
+ // Grasfrosch seit 30.11.2026 genauer (Tier-Fallen Entwurf 2, Paket C).
+ if(value==='Gewässer, Wälder und Gärten')return 'Teiche, Wälder und Gärten';
  return value;
 }

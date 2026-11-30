@@ -240,9 +240,10 @@ function Kartenkoerper({topic: t, actions: a, onTopic, embedded}: InhaltProps) {
         leer={wahl.leer}
         onAntwort={merke}
         kopf={a.onStufe ? <StufenWahl stufe={stufe} spielt={gespielteStufe(fragen, stufe)} onStufe={a.onStufe} hinweis={stufenHinweis(fragen, stufe)}/> : null}
-        vorschlag={vorschlag && a.onStufe ? (
+        vorschlag={vorschlag && a.onStufe ? richtig => (
           <StufenVorschlagHinweis
             vorschlag={vorschlag}
+            richtig={richtig}
             onJa={() => stufeWechseln(() => { schliessen(); a.onStufe?.(vorschlag.ziel); }, artikel.current)}
             onNein={() => {
               // Noch im Klick schließen, dann gleich auf „Rate mal!“: So liegt der Fokus nie auf <body> (Technik-Prüfung WebKit-Fund, Befund 3b).
@@ -250,7 +251,7 @@ function Kartenkoerper({topic: t, actions: a, onTopic, embedded}: InhaltProps) {
               artikel.current?.querySelector<HTMLElement>('.rate-mal')?.focus();
             }}
           />
-        ) : null}
+        ) : undefined}
       />
 
       <section className="world-short wissenskarte-abschnitt" tabIndex={-1}>

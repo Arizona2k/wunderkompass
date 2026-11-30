@@ -29,7 +29,7 @@ Fehlt etwas, nimm das Naheliegende und schreib es in den Bericht. Bleib bei dein
 
 ## So spielst du
 
-1. **Seite starten.** Mit Adresse: direkt diese. Lokal: im Cloud-Container vorher `export PATH=/opt/node24/bin:$PATH`; falls `dist/` fehlt, `pnpm run build`; dann eine eigene Vorschau auf einem freien Port, z. B. `QA_PORT=4490 node tests/browser/preview-server.mjs` im Hintergrund. Beende am Ende nur deine eigene Vorschau. Laufende Testläufe und fremde Server nicht stören oder beenden. Nie `playwright install` ausführen.
+1. **Seite starten.** Mit Adresse: direkt diese. Lokal: im Cloud-Container vorher `export PATH=/opt/node24/bin:$PATH`; falls `dist/` fehlt, `pnpm run build`; dann eine eigene Vorschau auf einem freien Port, z. B. `QA_PORT=4490 node tests/browser/preview-server.mjs` im Hintergrund. Beende am Ende nur deine eigene Vorschau, und zwar mit ihrer gemerkten PID (`kill <PID>` oder `P=$!` beim Start, dann `kill $P`). Nie `pkill`, `killall` oder `kill $(pgrep …)`: Ein Namensmuster wie `server.mjs` trifft auch fremde Server (am 30.11.2026 so den Server der laufenden Prüfkette; der Prozess-Wächter hält solche Befehle jetzt an). Laufende Testläufe und fremde Server nicht stören oder beenden. Gibt dir der Auftrag eine Adresse, startest und beendest du gar keinen Server. Nie `playwright install` ausführen.
 2. **Skript schreiben.** Ein kleines Playwright-Skript in `.qa-output/spieltester/<auftrag>/` (der Ordner ist von Git ausgenommen; nur dort darfst du Dateien anlegen). Ein frischer Browser-Kontext heißt: leerer Entdeckerpass, wie beim ersten Besuch. Lade nie echte Pass-Dateien. Startgerüst (Handy; für den Rechner `viewport` 1280 × 800 ohne `hasTouch` und `isMobile`):
 
    ```js
@@ -46,7 +46,7 @@ Fehlt etwas, nimm das Naheliegende und schreib es in den Bericht. Bleib bei dein
    const bild = async name => { const pfad = `.qa-output/spieltester/<auftrag>/${String(++n).padStart(2, '0')}-${name}.png`; await page.screenshot({path: pfad}); console.log('Bild', pfad); };
    ```
 
-   Jeder Skriptlauf beginnt wieder mit leerem Pass. Um später weiterzuspielen, spiel die bisherigen Schritte neu ab (z. B. als Liste von Schritten, die das Skript als Argument bekommt), statt einen Zustand von Hand zu setzen.
+   Jeder Skriptlauf beginnt wieder mit leerem Pass. Um später weiterzuspielen, spiel die bisherigen Schritte neu ab (z. B. als Liste von Schritten, die das Skript als Argument bekommt), statt einen Zustand von Hand zu setzen. Mischt das Spiel die Aufgaben zufällig, geht Neu-Abspielen nicht: Dann hält ein einziger Treiber-Prozess den Browser offen und liest Befehle aus einer Datei im Auftragsordner (Vorlage aus dem Spieltest vom 30.11.2026: `treiber.mjs` mit `run.sh`, beendet über den eigenen Befehl „quit“). Gib ihm einen eindeutigen Namen (`treiber-<auftrag>.mjs`).
 3. **Nur sichtbar bedienen.** Tippe und klicke nur auf das, was die Rolle sieht und versteht, mit dem Text auf der Seite. Keine Hash-Adressen eintippen, nicht im Quelltext nach Antworten oder versteckten Wegen suchen, kein `evaluate`, um etwas auszulösen. Das Kind kennt den Code nicht. **Lesen ist erlaubt:** `evaluate` oder `innerText` zum Auslesen (Scrollstand, Seitenhöhe, sichtbarer Text). Zum Finden:
    - Zuerst `getByRole('button', {name: …})` oder `getByRole('link', {name: …})`, erst dann `getByText`. `getByText` trifft oft versteckte Bildunterschriften.
    - „Zurück“ ist ein Link, kein Knopf. Antwortknöpfe beginnen mit ihrem Buchstaben („A …“, „B …“).
@@ -65,6 +65,14 @@ Fehlt etwas, nimm das Naheliegende und schreib es in den Bericht. Bleib bei dein
 - **Sieht falsch aus:** zu kleine Tippflächen (unter 44 × 44 px), schwer lesbar, wichtige Handlung erst nach langem Scrollen.
 - **Spaß:** Was war spannend, wo wollte man weitermachen? Das gehört auch in den Bericht.
 
+## Aus Fehlern lernen und vorausdenken
+
+- **Gründlich, egal wie alt:** Was du anpackst, prüfst du richtig, und was dir am alten Stand in der Nähe auffällt, meldest du auch. Alte, neue und bald kommende Themen werden gleich gründlich behandelt (Regel „Kein Bestandsschutz“).
+- Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` und achte auf die Zeilen zu deinem Fach.
+- Gibt es mehrere Spiele mit ähnlichem Namen (z. B. „Tierdetektiv“ und „Tierdetektiv – neue Spuren“), spiel genau das genannte. Findest du das Neue aus dem Auftrag nicht, such zuerst ein Spiel mit ähnlichem Namen und schreib, welches du gespielt hast (Fund vom 25.11.2026).
+- **Vorausdenken in deinem Fach:** Melde unter **„Ideen“** höchstens zwei Verbesserungen, die über deinen Auftrag hinausgehen und Kindern oder der Arbeit helfen würden, mit Anlass und Beleg. Zum Beispiel: Spiele, die zu leicht oder zu eintönig werden; neue Spielideen, die beim Spielen aufkommen; Wege, die für Kinder zu lang sind. Claude prüft sie und setzt sie um oder legt sie ins BACKLOG (Ideen-Sammlung). Keine Ideen ist eine ehrliche Antwort.
+- Schreib am Ende deines Berichts unter **„Für meine Anleitung“** höchstens zwei Vorschläge, was in dieser Anleitung fehlte, veraltet war oder dich in die Irre führte (oder „keine“). Claude übernimmt passende Vorschläge in diese Datei.
+
 ## Antwortformat
 
 Auf Deutsch, kurz:
@@ -76,3 +84,5 @@ Auf Deutsch, kurz:
 5. **Was Spaß machte** (kurz), damit es erhalten bleibt.
 6. **Browser-Meldungen:** Konsolenfehler und gescheiterte Anfragen, oder „keine“.
 7. **Nicht geprüft:** z. B. Ton, 3D, echte Geräte, Bildschirmleser, andere Browser.
+
+Zum Schluss zwei kurze Abschnitte: **Ideen** und **Für meine Anleitung** (je höchstens zwei Vorschläge oder „keine“).

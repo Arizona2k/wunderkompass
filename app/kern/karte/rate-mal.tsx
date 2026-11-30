@@ -54,8 +54,9 @@ type RateMalProps = {
   // Jede Wahl melden (für die Stufen-Vorschläge zählt dort nur die erste je Frage, und nur auf der gewählten Stufe).
   onAntwort?: (frageId: string, korrekt: boolean, stufe: Stufe) => void;
   // Der Vorschlag steht in der Rückmeldung nach der Erklärung (und nach dem Schluss-Satz), vor den Knöpfen: Darunter
-  // übersahen Kinder ihn neben dem großen orangen Knopf (Design-Prüfung Teil A, Befund 2).
-  vorschlag?: ReactNode;
+  // übersahen Kinder ihn neben dem großen orangen Knopf (Design-Prüfung Teil A, Befund 2). Er bekommt die gezeigte Antwort
+  // (richtig oder nicht), denn „leichter“ passt nur unter „Noch nicht ganz“ (vorschlagPasst in ../stufe).
+  vorschlag?: (richtig: boolean) => ReactNode;
   // Unter der Überschrift, z. B. die Stufenwahl (Teilschritt 3, E2: „über Rate mal!“, ohne eigenen Kasten).
   kopf?: ReactNode;
 };
@@ -122,7 +123,7 @@ export default function RateMal({frage, ueberschrift: Ueberschrift, onLearn, onR
           </p>
           {/* Erst der Schluss, dann ein Vorschlag, dann die Knöpfe (kinder-redaktion 24.11.2026, Befund f). */}
           {richtig && schluss && <p className="rate-mal-schluss"><Compass size={22} aria-hidden="true"/><strong>{schluss.text}</strong></p>}
-          {vorschlag}
+          {vorschlag?.(richtig)}
           {richtig && (
             <div className="rate-mal-weiter">
               {onWeiter && <button type="button" className="primary-button" onClick={onWeiter}>Noch eine Frage</button>}

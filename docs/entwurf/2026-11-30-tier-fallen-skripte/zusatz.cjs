@@ -1,0 +1,27 @@
+// Ergänzungen gegen Texte, die (fast) nur als richtige Antwort vorkommen
+const fs=require('fs');const p=process.argv[2]+'/app/world-game-tier-fallen.json';const j=JSON.parse(fs.readFileSync(p));const N=j.nahrung;
+const add=(id,st,...x)=>{for(const t of x){if(N[id][st].includes(t))throw new Error('doppelt '+id+t);N[id][st].push(t);}};
+const rep=(id,st,a,b)=>{const l=N[id][st];const i=l.indexOf(a);if(i<0)throw new Error('fehlt '+id+a);if(b)l[i]=b;else l.splice(i,1);};
+const V='Verschiedene tierische und pflanzliche Nahrung';
+add('animal-african-savanna-elephant','profi',V,'Kleine Beutetiere');
+add('animal-koala','profi',V,'Kleine Beutetiere');
+add('animal-red-kangaroo','profi',V);
+add('animal-blue-whale','profi','Pflanzen');
+add('animal-cheetah','profi','Pflanzen');
+rep('animal-common-octopus','profi','Als erwachsenes Tier vor allem Pflanzen','Pflanzen');
+add('animal-lion','entdecker','Pflanzen');
+add('animal-jaguar','entdecker','Pflanzen');
+add('animal-koala','entdecker',V,'Krebse, Fische und andere kleine Meerestiere');
+add('animal-african-savanna-elephant','entdecker',V);
+add('animal-polar-bear','entdecker','Vor allem Pflanzen, auch kleine Tiere');
+add('animal-giraffe','entdecker','Krebse, Fische und andere kleine Meerestiere','Kleine wirbellose Tiere');
+add('animal-red-kangaroo','entdecker','Kleine wirbellose Tiere');
+rep('animal-blue-whale','profi','Insekten','Ameisen und Termiten');
+rep('animal-red-kangaroo','profi','Vor allem Insekten');
+rep('animal-garden-snail','profi','Insekten','Krill');
+rep('animal-ostrich','profi','Meerestiere');
+rep('animal-orca','profi','Früchte, Blätter und auch Insekten');
+rep('animal-common-bottlenose-dolphin','profi','Früchte, Blätter und auch Insekten','Pflanzliches Material');
+rep('animal-walrus','profi','Früchte, Blätter und auch Insekten');
+rep('animal-common-cuttlefish','profi','Früchte, Blätter und auch Insekten','Nektar und Pollen');
+fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');console.log('zusatz ok');
