@@ -3,6 +3,20 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 30.11.2026 – Tierspiele: Darum stimmt es, und kniffligere Fallen
+
+In „Tierdetektiv“, „Tier & Lebensraum“ und „Wer frisst was?“ erfahren Kinder nach „Richtig!“ in einem kurzen Satz, warum ihre Antwort stimmt. Nach einer falschen Antwort sagt das Spiel, zu welchem anderen Tier die Wahl passt, und stellt eine Denkfrage. Die falschen Antworten sind sicher falsch und auf Profi ähnlicher, ohne dass die Länge einer Antwort die Lösung verrät.
+
+- **Auflösungen** für alle 48 Tiere in drei Spielen (`app/world-game-tier-aufloesung.json`), geprüft von Fakten-Prüfung, Kinder-Redaktion und Stufen-Prüfung ([Endfassung](docs/entwurf/2026-11-25-tier-aufloesung-endfassung.md)); dazu Kartenkorrekturen bei Carl Benz, Auto, Aufzug, Licht, Kühlschrank und Clownfisch.
+- **Fallen neu** in zwei Runden ([Entwurf 1 mit Prüfung](docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-pruefung.md), [Entwurf 2 mit Prüfung und Entscheidungen](docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-entwurf-2-pruefung.md)): Jede Falle ist wörtlich die richtige Antwort eines anderen Tieres und für dieses Tier sicher falsch; halb richtige Fallen (z. B. „Fleisch“ bei Insektenfressern, Pflanzen beim Eisbären, Flüsse beim Seepferdchen) sind raus. Auf Profi ist die richtige Antwort nur noch in 2,8 % der Fälle die einzige längste (vorher 30,9 %), auf Entdecker in 25,2 % (vorher 35,1 %).
+- **Genauere richtige Antworten:** Fuchs „Mäuse, Würmer und Beeren“, Waschbär „Früchte, Nüsse und Krebse“, Walross „Muscheln vom Meeresboden“, Igel „Käfer, Würmer und Schnecken“, Grasfrosch „Teiche, Wälder und Gärten“, Axolotl „Seen und Kanäle“, Biene „Wiesen und Gärten“. Alte gespeicherte Antworten zählen weiter als richtig, nur im eigenen Spiel (`compatibleLegacy` je Spiel, neuer Unit-Test); die Kartenzeile „Nahrung“ sagt dasselbe wie das Spiel.
+- **Profi vorerst ohne 30 Tiere** bei „Wer frisst was?“: Für Tiere mit sehr allgemeiner Antwort („Pflanzen“, „Vorwiegend Pflanzen“ u. a.) gibt es keine drei ähnlichen und sicher falschen Fallen. Sie spielen weiter auf Entdecker; ihre Profi-Listen bleiben für gespeicherte Runden. Profi spielt 18 Tiere (eine Runde hat 8). Das nächste Paket bringt genauere Antworten, zuerst für Löwe, Gepard, Tiger, Jaguar und Eisbär („Fleisch“).
+- **„Ganz schön knifflig“** erscheint nur, wenn es zur gezeigten Antwort passt; Spiele zählen je Runde (`app/kern/stufe.ts`).
+- **Tipp und Denkfrage beim Futter:** Der Tipp fragt nach der Größe des Futters, die Denkfrage nach falscher Antwort auf Profi „Wie kommt dieses Tier an sein Futter?“; beide wiederholen sich nicht.
+- **Tests:** `tests/tier-fallen-muster.test.mjs` (Länge je Spiel und Stufe, „ohne Fachwissen lösbar“, Futterart nach R3); Ratemuster-Test ohne „verschiedene“ und „wirbellose“, dafür befristet „fleisch“ bis zum Fleisch-Paket.
+- **Arbeitsweise:** Limit-Haken ohne Fehlalarm bei Helferberichten; Lehren der Prüfer in den Anleitungen von `karten-autor`, `kinder-redaktion`, `fakten-pruefer`, `stufen-pruefer`.
+- **Messwerte:** folgen nach dem Merge.
+
 ## 30.11.2026 – Arbeitssystem: Haken und Kurzbefehle
 
 Für Kinder ändert sich auf der Seite nichts. Häufige Fehler beim Arbeiten fängt jetzt ein Werkzeug von selbst ab, statt dass jemand daran denken muss (Wunsch des Nutzers, 30.11.2026).
