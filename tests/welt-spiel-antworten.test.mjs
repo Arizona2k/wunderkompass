@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {worldGameBank} from '../app/world-game-bank.ts';
+import {worldGameBank,validWorldGameOrder,restoreWorldGameOrders} from '../app/world-game-bank.ts';
 import {worldGameAnswerCorrect} from '../app/world-game-habitats.mjs';
 import gespeichert from './fixtures/welt-spiel-antworten.json' with {type:'json'};
 
@@ -17,6 +17,28 @@ test('jede früher richtige Antwort eines Welt-Spiels bleibt im eigenen Spiel ri
    for(const antwort of antworten)assert.ok(worldGameAnswerCorrect(spiel,frage,antwort),spiel+': '+id+': „'+antwort+'“ gilt nicht mehr als richtig; Alias in compatibleLegacy nötig');
   }
  }
+});
+
+test('eine gespeicherte Runde mit alter Antwort zeigt nach dem Laden die heutige richtige Antwort',()=>{
+ // Idee des code-pruefer (Fleisch-Paket 1, 30.11.2026): Bisher prüfte das nur das Walross. Eine alte Runde hat die alte
+ // Antwort als roundAnswer und eine alte Reihenfolge ohne die heutige richtige Antwort. Beim Laden muss die Reihenfolge
+ // ersetzt werden (sonst fehlte die richtige Antwort), und die alte Wahl bleibt richtig.
+ let geprueft=0;
+ for(const[spiel,eintraege]of Object.entries(gespeichert.spiele)){
+  const pool=worldGameBank(spiel),ersatz=Object.fromEntries(pool.map(q=>[q.id,q.answers]));
+  for(const[id,antworten]of Object.entries(eintraege)){
+   const frage=pool.find(q=>q.id===id),heute=frage.answers[frage.correct];
+   for(const alt of antworten.filter(a=>a!==heute)){
+    const alteReihenfolge=[alt,...frage.answers.filter(a=>a!==heute)];
+    assert.ok(!validWorldGameOrder(alteReihenfolge,frage,pool,spiel),spiel+': '+id+': alte Reihenfolge ohne „'+heute+'“ darf nicht gültig sein');
+    const neu=restoreWorldGameOrders({[id]:alteReihenfolge},ersatz,pool,spiel)[id];
+    assert.ok(Array.isArray(neu)&&neu.includes(heute),spiel+': '+id+': nach dem Laden fehlt die heutige richtige Antwort');
+    assert.ok(worldGameAnswerCorrect(spiel,frage,alt),spiel+': '+id+': die gespeicherte Wahl „'+alt+'“ bleibt richtig');
+    geprueft++;
+   }
+  }
+ }
+ assert.ok(geprueft>=16,'zu wenige alte Antworten geprüft: '+geprueft); // Stand 30.11.2026: 7 Lebensraum, 9 Futter
 });
 
 test('jede heutige richtige Antwort steht in der Liste, damit sie beim nächsten Wechsel geschützt ist',()=>{
