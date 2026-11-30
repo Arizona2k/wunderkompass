@@ -7,7 +7,7 @@ description: Nach einem Merge nach test-live in WunderKompass – Test-Seite auf
 
 Der Merge ist erst fertig, wenn die Test-Seite den neuen Stand zeigt, die Unterlagen stimmen und der nächste Schritt klar ist.
 
-1. **Merge bestätigen:** Der PR ist gemergt (GitHub, `pull_request_read`). Merge-Commit notieren.
+1. **Merge bestätigen:** Der PR ist gemergt (`gh api repos/Arizona2k/wunderkompass/pulls/<n> --jq '.merged, .merge_commit_sha'`). Merge-Commit notieren.
 2. **Test-Seite:** `list_deployments` (Vercel, Branch `test-live`; Team und Projekt aus `CLAUDE.md`, Abschnitt Vercel). Ist der Merge-Commit `READY`, den Link der Test-Seite in den Bericht. Wenn nicht (Tageslimit, Build-Fehler):
    - In `STATUS.md` unter „Adressen“ eintragen: „Test-Seite noch auf Stand `<sha>`“.
    - Im Bericht sagen. Nachgezogen wird mit dem nächsten Merge. Keine Deployments von Hand.
