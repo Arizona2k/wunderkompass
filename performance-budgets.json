@@ -6,7 +6,9 @@
     "entryCssBytes": 350000,
     "entryCssGzipBytes": 60000,
     "largestJsBytes": 1750000,
-    "worldGeometryBytes": 1800000
+    "worldGeometryBytes": 1800000,
+    "fontBytesStart": 125000,
+    "fontBytes": 210000
   },
   "browser": {
     "homeJsBytes": 1065000,

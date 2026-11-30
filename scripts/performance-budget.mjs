@@ -11,7 +11,11 @@ export function measureBuild(dir){
  const size=(files,gzip=false)=>[...files].reduce((total,f)=>{const data=fs.readFileSync(path.join(dir,f));return total+(gzip?gzipSync(data).length:data.length);},0);
  const allJs=fs.readdirSync(path.join(dir,'assets')).filter(f=>f.endsWith('.js')).map(f=>'assets/'+f);
  const journeyData=fs.readdirSync(path.join(dir,'assets')).filter(f=>/^journey-inquiries-.*\.json$/.test(f)).map(f=>'assets/'+f);if(journeyData.length!==1)throw Error('One current journey inquiry payload required');
- return {journeyInquiryBytes:size(journeyData),journeyInquiryGzipBytes:size(journeyData,true),entryJsBytes:size(js),entryJsGzipBytes:size(js,true),entryCssBytes:size(css),entryCssGzipBytes:size(css,true),totalJsBytes:size(allJs),totalJsGzipBytes:size(allJs,true),largestJsBytes:Math.max(...allJs.map(f=>fs.statSync(path.join(dir,f)).size)),worldGeometryBytes:fs.statSync(path.join(dir,'world.json')).size,entryFiles:[...js],cssFiles:[...css]};
+ // Schriften (Bauplan Schritt 2, E6): genau sechs Dateien, sonst gälte ein fehlendes url() als bestanden (Vite warnt nur).
+ // Start = die drei latin-Dateien (Textschrift 500 und 700, Bricolage); latin-ext lädt nur bei Bedarf.
+ const fonts=fs.readdirSync(path.join(dir,'assets')).filter(f=>f.endsWith('.woff2')).map(f=>'assets/'+f);if(fonts.length!==6)throw Error('Genau sechs Schriftdateien erwartet, gefunden: '+fonts.length);
+ const startFonts=fonts.filter(f=>/^assets\/(wk-text|bricolage-grotesque)-latin-(?!ext)/.test(f));if(startFonts.length!==3)throw Error('Genau drei Start-Schriftdateien erwartet, gefunden: '+startFonts.length);
+ return {fontBytes:size(fonts),fontBytesStart:size(startFonts),journeyInquiryBytes:size(journeyData),journeyInquiryGzipBytes:size(journeyData,true),entryJsBytes:size(js),entryJsGzipBytes:size(js,true),entryCssBytes:size(css),entryCssGzipBytes:size(css,true),totalJsBytes:size(allJs),totalJsGzipBytes:size(allJs,true),largestJsBytes:Math.max(...allJs.map(f=>fs.statSync(path.join(dir,f)).size)),worldGeometryBytes:fs.statSync(path.join(dir,'world.json')).size,entryFiles:[...js],cssFiles:[...css]};
 }
 export function violations(metrics,budgets){return Object.entries(budgets).filter(([key,max])=>!Number.isFinite(metrics[key])||metrics[key]>max).map(([key,max])=>({metric:key,actual:metrics[key],maximum:max}));}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
