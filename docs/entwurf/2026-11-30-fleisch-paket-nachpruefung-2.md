@@ -40,11 +40,189 @@ Ich habe nichts geändert. Gelesen habe ich `docs/fehler-nicht-wiederholen.md`, 
 
 ## Fakten
 
-(Bericht folgt.)
+Bericht des `fakten-pruefer` (opus / high), eingegangen am 30.11.2026 gegen 18:45 Uhr.
+
+Fakten-Nachprüfung 2 (letzte Runde) zum Fleisch-Paket 1, Tierspiel „Wer frisst was?“
+
+Gelesen habe ich `docs/fehler-nicht-wiederholen.md`, meinen Bericht aus Runde 2 und die Entscheidung in `/home/user/wunderkompass/docs/entwurf/2026-11-30-fleisch-paket-nachpruefung-1.md` sowie die Messkopie `fleisch-v6`. Geändert habe ich nichts. Meine Arbeitsdateien liegen unter `/tmp/claude-0/-home-user-wunderkompass/7de6e109-9bac-548b-b14c-118353755f7d/scratchpad/fakten-r3/`.
+
+**Kurz:** Es gibt einen blockierenden Fund. Beim Dromedar stimmt die Falle „Krebse, Fische und andere kleine Meerestiere“ halb, und das belegt seine eigene Kartenquelle (SDZ: „they even eat fish“). Die Knochen aus dem Hinweis der Stufen-Prüfung betreffen dagegen keine Falle. Alle anderen geprüften Stellen stimmen.
+
+**1. Eisbär P „Kleine Tiere im Plankton“**
+- **Urteil:** stimmt, die Falle ist sicher falsch. Ich finde sie auch nach Kinderwissen nirgends halb wahr.
+- **Beleg:**
+  - WWF DE (ganze Seite gelesen), https://www.wwf.de/themen-projekte/artenlexikon/eisbaer/: Das ganze Nebenfutter heißt dort „An Land … selten auch Moschusochsen, Rentiere, kleine Nagetiere, Seevögel, Schalentiere und Fisch … Eiern, Seetang, Beeren und andere Pflanzenteile sowie Müll“, dazu Aas von Walen. Plankton, Krill, Quallen und Zooplankton kommen auf der Seite nicht vor.
+  - SDZ, https://animals.sandiegozoo.org/animals/polar-bear: „eat just about anything, if they have the opportunity … walrus, caribou, beached whales, grass, and seaweed“. Auch hier gibt es kein Plankton.
+  - Russell 1975, https://journalhosting.ucalgary.ca/index.php/arctic/article/download/65875/49789/186508, S. 125: Unter den Meerestieren stehen nur Tiere vom Boden: „Mussels … sea urchins … tunicates (Ascidiacea)“. Keine Krebschen und keine Quallen.
+  - Gormezano und Rockwell 2013, BMC Ecol, https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3923008/fullTextXML: kein Plankton. Ihre zweite Studie, Ecol Evol 2013 (https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3797495/fullTextXML), nennt als Meerestiere nur „Asteroidea (sea stars) 1 … Mytilus edulis 4“.
+  - Eine Suche nach Zooplankton, Flohkrebsen und Quallen bei Eisbären ergab keinen Treffer.
+- Die Falle gehört dem Walhai (Kartenzeile „Kleine Tiere im Plankton“). Auch in dieser Bedeutung (Krill, Fischeier, winzige Tiere im Wasser) frisst der Eisbär nichts davon.
+- **Vorschlag:** keiner.
+
+**4. Bengaltiger-Auflösung**
+- **Urteil:** stimmt.
+- **Beleg:** WWF DE, https://www.wwf.de/themen-projekte/artenlexikon/bengal-tiger: „Biss in den Nacken oder in die Kehle des Beutetieres“. Duden: Nacken ist „hinterer Teil des Halses“ (https://www.duden.de/rechtschreibung/Nacken), Kehle ist der „vordere … Teil des Halses“ (https://www.duden.de/rechtschreibung/Kehle). „Hals“ deckt also beides.
+- Satz 2 „Er bleibt gut versteckt, bis er ganz nah an der Beute ist.“ passt zu WWF: „auf ausreichend Deckung angewiesen … schleichen sie sich möglichst nah an ihre Beute heran“. Den „kurzen, finalen Sprint“ lässt der Text weg. Das ist erlaubt verkürzt und macht nichts falsch.
+- Satz 1 passt auch, WWF: „Präferenz für große Beutetiere“.
+- **Vorschlag:** keiner.
+
+**5. Eisbär-Auflösung „Fische fängt er nur selten.“**
+- **Urteil:** stimmt.
+- **Beleg:**
+  - WWF DE (Kartenquelle) zählt Fisch zu „selten auch“.
+  - Russell 1975: „Remains of fish were found in one scat. Only in Labrador have polar bears been known to consume fish in quantity“ (das ist eine Beobachtung von 1778).
+  - Gormezano und Rockwell 2013 (Ecol Evol): Fisch in 2 Kotproben, 0,3 %.
+  - Einzelne Eisbären können durchaus fischen (Dyck und Romberg 2007, dort zitiert). „Nur selten“ ist darum genau richtig, „nie“ wäre falsch.
+- Die Sätze 1 und 2 decken sich mit WWF („Löcher … bis ein Beutetier zum Luftholen auftaucht“, „besonders fetthaltigen Beutetieren“) und SDZ.
+- **Vorschlag:** keiner.
+
+**6. Jaguar-Kartenzeile „Kaimane sind mit Krokodilen verwandt, Wasserschweine mit Meerschweinchen.“**
+- **Urteil:** stimmt.
+- **Beleg:**
+  - Wikipedia DE, https://de.wikipedia.org/wiki/Kaimane: „Die Kaimane (Caimaninae) sind eine Unterfamilie der Alligatoren (Alligatoridae) innerhalb der Krokodile (Crocodylia).“ Für Kaimane ist „verwandt“ also eher zurückhaltend, aber nicht falsch.
+  - SDZ (https://animals.sandiegozoo.org/animals/capybara): „the capybara is a rodent, closely related to cavies and guinea pigs“.
+  - ADW (https://animaldiversity.org/accounts/Hydrochoerus_hydrochaeris/): „Family Caviidae“.
+- Eine Fehlvorstellung entsteht nicht. Der Satz räumt sogar die Fehlvorstellung „Wasserschwein = Schwein“ auf.
+- **Vorschlag:** keiner.
+
+**7. Gepard E „Eukalyptusblätter“**
+- **Urteil:** stimmt, die Falle ist sicher falsch.
+- **Beleg:** Smithsonian, https://nationalzoo.si.edu/animals/cheetah: „Cheetahs are carnivorous“.
+- **Vorschlag:** keiner.
+
+**8. Dromedar E-Fallen**
+- **„Zebras und Gnus“:** stimmt, sicher falsch. ADW, https://animaldiversity.org/accounts/Camelus_dromedarius/: „Dromedaries are herbivorous“. Wenn Kamele Knochen kauen, wie die Stufen-Prüfung anmerkte, ist das kein Fressen von Zebras. In beiden Kartenquellen steht dazu nichts.
+- **„Vor allem Insekten“:** stimmt, sicher falsch (ADW wie oben, „Primary Diet: herbivore“).
+- **„Je nach Gruppe verschiedene Beutetiere“:** stimmt, sicher falsch. Das Dromedar jagt keine Beute.
+- **„Krebse, Fische und andere kleine Meerestiere“: halb stimmend, muss raus (blockierend).**
+  - Beleg: SDZ (Kartenquelle des Dromedars), https://animals.sandiegozoo.org/animals/camel, Abschnitt „Habitat and Diet“: „These tough but flexible lips can break off and eat vegetation such as thorns or salty plants; they even eat fish.“
+  - Gegenprobe: An den Küsten Omans und Jemens füttert man Kamele seit Jahrhunderten mit getrockneten Sardinen. Das berichten Ibn Battuta und Worthington 1946 (https://fishconsult.org/?p=8952: „foddered to a large extent on dried sardines“) und Oman Observer (https://www.omanobserver.om/article/60894/Features/camel-milk-superfood). Diese drei sind nur Berichte, aber die Kartenquelle allein reicht schon.
+  - Der Satz in der Entscheidung (Nr. 8) „Alle Fallen sind beim Pflanzenfresser Dromedar sicher falsch“ stimmt darum nicht.
+- **Vorschlag:** Ersetzen durch **„Vor allem Robben“**. Die Falle ist sicher falsch, bleibt eine Meeres-Falle und ist „deutlich anders“. Ersatz zweiter Wahl: **„Kaimane und Gürteltiere“**. „Ameisen und Termiten“ wäre auch sicher falsch, stünde aber neben „Vor allem Insekten“ (zweimal Insekten). Die Messwerte prüft der `stufen-pruefer`.
+- **Beim Dromedar nie als Falle:** alles mit Fisch („Fische, Vögel und auch tote Tiere“, „Fisch und Meerestiere“, „Vor allem kleine Fische“ nur mit Vorsicht), außerdem alles mit Pflanzen ohne „vor allem“.
+
+**Nebenhinweis (Kein Bestandsschutz, nicht im Auftrag, nicht fertig geprüft):** Dromedar P hat „Eukalyptusblätter“ und „Algen und Zooplankton“. Verwilderte Dromedare in Australien fressen laut Berichten über 80 % der Pflanzenarten vor Ort (https://www.agric.wa.gov.au/pest-mammals/feral-camel, laut Suchtreffer). Ob Eukalyptus dazugehört, habe ich nicht belegt. Für Seetang bei Kamelen an der Küste habe ich nicht gesucht. Beides sollte in Paket 2 kurz geprüft werden.
+
+**Quellenlage:** Die Kartenquellen (WWF DE, SDZ, ADW, Smithsonian) tragen alle geprüften Auflösungen. Den Ausschlussgrund beim Dromedar liefert die eigene Kartenquelle SDZ. Beim Eisbär sind Russell 1975 und die beiden Gormezano-Studien stärker als die Zoo-Seiten.
+
+**Nicht geprüft:**
+- Knochenkauen bei Kamelen mit einer Quelle: nicht gesucht, weil es keine Falle betrifft.
+- Eukalyptus und Seetang beim Dromedar: siehe Nebenhinweis.
+- Ob „Hals“ und „Plankton“ für Kinder verständlich sind: Fach der `kinder-redaktion`.
+
+**Ideen**
+1. **Fallen von selbst gegen den Text der Kartenquellen abgleichen:** ein Skript, das die Kartenquellen jedes Tieres als Text zwischenspeichert und die Hauptwörter jeder Falle (fish/Fisch, crab/Krebs, insect/Insekt, seal/Robbe, plankton …) darin sucht. Ein Treffer heißt: Ein Mensch muss draufschauen. Anlass: Das „they even eat fish“ beim Dromedar stand in der Kartenquelle und ging durch eine Entscheidungsrunde. Ein Wortabgleich hätte es gefunden.
+2. **Dromedar-Kartenzeile „Nahrung: Gräser und andere Pflanzen“ prüfen.** ADW: „Dromedaries primarily browse, with shrubs and forbs composing up to 70% of their diet“, außerdem müsse ein Drittel salzige Pflanzen sein. Die Zeile stellt Gras voran, obwohl Sträucher die Hauptsache sind. Ein Vorschlag zur Prüfung durch die `kinder-redaktion`: „Vor allem Sträucher, dazu Gräser und salzige Pflanzen.“
+
+**Für meine Anleitung**
+1. **Auch beim reinen Pflanzenfresser** den ganzen Futterabsatz der Kartenquellen nach Tierfutter durchsuchen („even eat“, „also eat“, „occasionally“). Ein „ist Pflanzenfresser, also sind alle Tier-Fallen sicher falsch“ ist kein Beleg. Anlass: SDZ Kamel, „they even eat fish“.
+2. **Eigentümer einer Falle schnell finden:** Den Fallentext in `app/world-catalog.json` suchen (Feld `diet` oder Kartenzeile „Was frisst es?“ / „Nahrung“). So lässt sich die Falle nach Weg A in ihrer eigenen Bedeutung lesen („Kleine Tiere im Plankton“ gehört dem Walhai, „Krebse, Fische und andere kleine Meerestiere“ dem Gemeinen Tintenfisch).
+
+Quellen:
+- https://www.wwf.de/themen-projekte/artenlexikon/eisbaer/
+- https://animals.sandiegozoo.org/animals/polar-bear
+- https://journalhosting.ucalgary.ca/index.php/arctic/article/download/65875/49789/186508
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC3923008 (gelesen über Europe PMC)
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC3797495 (gelesen über Europe PMC)
+- https://www.wwf.de/themen-projekte/artenlexikon/bengal-tiger
+- https://www.duden.de/rechtschreibung/Nacken
+- https://www.duden.de/rechtschreibung/Kehle
+- https://de.wikipedia.org/wiki/Kaimane
+- https://animals.sandiegozoo.org/animals/capybara
+- https://animaldiversity.org/accounts/Hydrochoerus_hydrochaeris/
+- https://nationalzoo.si.edu/animals/cheetah
+- https://animaldiversity.org/accounts/Camelus_dromedarius/
+- https://animals.sandiegozoo.org/animals/camel
+- https://fishconsult.org/?p=8952
+- https://www.omanobserver.om/article/60894/Features/camel-milk-superfood
+- https://theculturetrip.com/asia/oman/articles/experience-eating-local-dhofar-oman
+- https://www.agric.wa.gov.au/pest-mammals/feral-camel
 
 ## Stufen
 
-(Bericht folgt.)
+Bericht des `stufen-pruefer` (opus / high), eingegangen am 30.11.2026 gegen 18:43 Uhr.
+
+### Stufen-Nachprüfung 2 (letzte Runde): Fleisch-Paket 1, „Wer frisst was?“
+
+Im Repository habe ich nichts geändert. Gemessen habe ich mit `messen-mit-r7.cjs`, `je-tier.cjs` und `kind-wasser.cjs` (mit „kaiman“) auf `fleisch-basis`, `fleisch-v5` und `fleisch-v6`. Die Kopie `fleisch-v6` stimmt Liste für Liste und bei jedem `diet` mit `entwurf.json` überein, ich habe 0 Abweichungen gefunden. Meine eigenen Dateien liegen nur im Scratchpad:
+- Probe-Kopie: `/tmp/claude-0/-home-user-wunderkompass/7de6e109-9bac-548b-b14c-118353755f7d/scratchpad/stufen-r3/` (Eisbär P mit „Krill“)
+- Skript: `/tmp/claude-0/-home-user-wunderkompass/7de6e109-9bac-548b-b14c-118353755f7d/scratchpad/klein-muster.cjs` (findet die Antwort, der als einziger ein Wort fehlt, das alle Fallen haben)
+
+#### Kurz
+Alle deine Zahlen stimmen. Beim Eisbären auf Profi rate ich, „Kleine Tiere im Plankton“ durch **„Krill“** zu ersetzen. Die Plankton-Falle schließen Kinder eher über die Größe aus (K). Außerdem bringt sie ein neues Wortmuster mit „klein“. Mit „Krill“ ist beides weg, und die Längen werden besser (0/0/0). Blockierend ist nichts.
+
+#### 1. Eisbär Profi: Einteilung der Fallen
+
+| Falle | Einteilung | Begründung |
+|---|---|---|
+| Zebras und Gnus | K | Warm und Afrika gegen Eis, das wissen auch Entdecker. |
+| Vor allem kleine Antilopen | K | Savanne. Wer „Antilope“ nicht kennt, rät, schließt aber nichts falsch aus. |
+| Vor allem kleine Fische | W | Echte Fehlvorstellung („Eisbären fangen Fische“), die Auflösung räumt sie jetzt auf. |
+| Kleine Tiere im Plankton | **eher K** | siehe unten |
+
+**Warum Plankton eher K ist:** Ohne Tipp liest ein Kind „Kleine Tiere im Plankton“ als krümelgroßes Futter. Der Eisbär ist für Kinder ein großer Jäger mit Zähnen und Pranken, damit fällt die Antwort weg. Der Satz „Große Tiere fressen nicht immer großes Futter“ macht sie nur für Kinder glaubhaft, die den Tipp öffnen. Auf Profi erscheint er aber nur auf Wunsch (`worldGameHint`, gleicher Text für alle Stufen). Deine Begründung in Nr. 1 („darum nicht über die Größe auszuschließen“) gilt also nur mit geöffnetem Tipp. Zum Vergleich: „Muscheln“ in v5 war W.
+
+**Entdecker-Niveau:** In der Runde {Zebras, Antilopen, Plankton} ist Plankton die einzige Falle, die Wissen bräuchte. Das sind **25 %** der Eisbär-Profi-Runden (v5: 0 %). Der Eisbär liegt damit wie Löwe und Gepard (B1).
+
+**Neues Ratemuster:** Drei von vier Fallen enthalten jetzt „klein“ (Antilopen, Plankton, Fische). In der Runde {Antilopen, Plankton, Fische} ist „Vor allem Robben“ die einzige Antwort ohne „klein“, das sind wieder 25 %. Gemessen über alle Profi-Runden mit Auffälligkeit dieser Art: 2,9 % in v5, 4,4 % in v6. Neu ist nur der Eisbär, Walross und Hummer („allem“) waren schon vorher da. Zusammen hat damit bis zu die Hälfte der Eisbär-Runden eine Abkürzung.
+
+**Bessere Meeres-Falle:** Vorschlag im Wortlaut: `["Zebras und Gnus","Vor allem kleine Antilopen","Krill","Vor allem kleine Fische"]`
+
+Gemessen in `stufen-r3`:
+- Eisbär P: L 0 / K 0 / Form 0 (vorher 0/25/0).
+- In jeder Runde steht eine Meeres-Falle („Krill“ oder „Fische“).
+- „Robben“ ist nie mehr die einzige Antwort ohne „klein“.
+- Profi gesamt: kürzeste 13,2 → 11,8 %, L und Form unverändert. Krill wird 3× genutzt (höchste Nutzung bleibt 8), Kinderlogik Wasser bleibt bei 12,5 %.
+
+Krill ist W, auch für Kinder, die das Wort kennen: Sie verbinden es mit Eis, Pinguinen und Walen. Der Kommentar über dem Tipp (`app/world-game-support.mjs`, über `food:`) belegt das: „am Meer, auf dem Eis“ führte Kinder beim Eisbären zu Krill. Wer das Wort nicht kennt, kann es nicht ausschließen.
+
+Dein Einwand („zu kurz“) wiegt aus meiner Sicht leichter. Dass die richtige Antwort nie die kürzeste ist, nutzt kein Kind als Regel. Dagegen ist „große Antwort fürs große Tier“ eine echte Kinderregel. Krill steht nicht in der Fakten-Liste „Nie als Falle“. In der Basis stand Krill schon bei Eisbär P. Die Fakten-Kurzprüfung braucht es trotzdem (Eisbär und Krill).
+
+Die anderen Meeres-Texte im Vorrat scheiden aus, so wie du schreibst. „Meerestiere“, „Kleine Wassertiere“ und „Fisch und Meerestiere“ stehen nicht wörtlich in der Fakten-Liste. Sie stimmen aber halb, denn auch Robben und Fische sind Meeres- und Wassertiere (R4).
+
+#### 2. Nachmessung der Gesamtwerte und je Tier
+
+| Wert | deine Zahl | gemessen |
+|---|---|---|
+| Entdecker L/K/Form, Basis → v5 → v6 | 25,2 → 26,3 → 27,0 / 15,8 → 14,7 → 14,7 / 31,0 → 33,6 → 31,9 | stimmt |
+| Profi L/K/Form | 2,8 → 5,9 → 5,9 / 15,3 → 13,2 → 13,2 / 26,4 → 26,5 → 26,5 | stimmt |
+| Profi: kein Text ab 60 %; höchste Nutzung | 9 → 8 → 8 | stimmt |
+| Wasser Profi / Entdecker, v5 = v6 | 12,5 / 9,7 | stimmt |
+| Gepard E | 33/0/33 | stimmt |
+| Dromedar E | 17/17/17 | stimmt |
+| Eisbär P | 0/25/0, „wie vorher“ | stimmt |
+
+Zwei Sätze sollten ergänzt werden (Fehlerliste, Zeile 56):
+- **Profi-Menge nennen:** Basis 18 gespielte Tiere, v5 und v6 17 (die Spinne ist „Profi vorerst nicht“).
+- **Wasser-Zeile ohne Vorher-Wert:** Gegen die Basis ist das ein Anstieg. Vorschlag: „Kinderlogik Wasser (mit „kaiman“): Profi 5,6 % (9 Landtiere) → 12,5 % (6 Landtiere), Entdecker 7,4 % (26) → 9,7 % (24). Der Anstieg kommt vom Gepard P (25 %) und auf Entdecker von Biene, Okapi und Monarchfalter (je 17 %).“
+  - Profi in Summen gerechnet: Basis Löwe und Ameisenigel, zusammen 50 Punkte auf 9 Tiere. v6 Löwe, Gepard und Ameisenigel, zusammen 75 Punkte auf 6 Tiere.
+  - Jaguar, Eisbär und Spinne fallen aus der Menge.
+
+Achtung beim Nachmessen: `laenge.cjs` beachtet „Profi vorerst nicht“ **nicht**. Es zeigt für die Basis Profi 22,9 % statt 2,8 %. Die Gesamtwerte stammen richtig aus `messen-mit-r7.cjs`.
+
+#### Tabelle je Tier (L/K/Form in %)
+
+| Tier | Stufe | vorher | neu | Urteil | Vorschlag |
+|---|---|---|---|---|---|
+| Eisbär | P | 0/25/0 (v5, Muscheln) | 0/25/0 | Zahlen gleich. Plankton eher K: 25 % Runden auf Entdecker-Niveau, 25 % mit dem „klein“-Muster | `["Zebras und Gnus","Vor allem kleine Antilopen","Krill","Vor allem kleine Fische"]` → 0/0/0 |
+| Gepard | E | 0/0/33 (v5) | 33/0/33 | ok. Längste und einzige Form fallen in dieselbe Runde, beide Pflanzenfallen sind jetzt konkrete Pflanzen | – |
+| Dromedar | E | 17/17/100 | 17/17/17 | gut. Alle Fallen sind beim Pflanzenfresser sicher falsch, kein Wort der eigenen Tiergruppe mehr | – |
+
+#### 3. Neue Ratemuster durch die drei Listen
+- **Eisbär P:** das „klein“-Muster (oben). Es ist das einzige neue.
+- **Gepard E und Dromedar E:** keine neuen Muster. „Zebras und Gnus“ kommt auf Entdecker jetzt 1× richtig (Löwe) und 2× als Falle vor (Biene, Dromedar), Quote etwa 50 %. Unkritisch.
+
+#### Unsicher
+- Ob 8- bis 10-Jährige „Plankton“ ohne Tipp über die Größe ausschließen und ob sie „Krill“ kennen, ist meine Einschätzung und keine Messung. Klären können das nur echte Kinder.
+- Eisbär und Krill (Fakten), und ob Krill überhaupt in der Arktis vorkommt, prüft der `fakten-pruefer`.
+
+#### Ideen
+1. **Untere Grenze für Längen auf Profi.** Die richtige Antwort ist nur in 5,9 % der Runden die einzige längste und in 13,2 % die einzige kürzeste, Zufall wären je etwa 25 %. In rund 81 % der Runden liegt sie also in der Mitte. Ein Kind, das die längste und die kürzeste streicht, trifft dann mit etwa 40 % statt 25 %. Das Muster stand schon in der Basis (2,8/15,3). Vorschlag: In `tests/tier-fallen-muster.test.mjs` zusätzlich eine untere Grenze (z. B. je mindestens 10 %), oder den Anteil „richtige liegt in der Mitte“ messen.
+2. **Messung für die Antwort ohne das gemeinsame Fallenwort** (`klein-muster.cjs`) in `messen-mit-r7.cjs` aufnehmen. Anlass: Das „klein“-Muster beim Eisbären hat keines der vorhandenen Skripte gesehen, weil die Wort-Quote nur Wörter zählt, die in einer einzigen Antwort stehen.
+
+#### Für meine Anleitung
+1. Tipps erscheinen auf Profi und Experte nur auf Wunsch (`worldGameHint` in `app/world-game-support.mjs`). Bei der K/W-Einteilung nicht annehmen, dass ein Kind den Tipp gelesen hat.
+2. Gesamtwerte nur mit `messen-mit-r7.cjs` messen, denn `laenge.cjs` beachtet „Profi vorerst nicht“ nicht. Bei Mittelwerten immer die Basis und die Menge (Zahl der Tiere) mitnennen, auch bei `kind-wasser.cjs`.
 
 ## Entscheidung
 
