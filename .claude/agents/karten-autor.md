@@ -44,6 +44,14 @@ Für diese Texte gelten dieselben Regeln wie für Karten (unten). Spiel-, Labor-
 8. **Bilder** suchst du nicht; das macht die `bild-recherche`. Schlage höchstens vor, welches Motiv fehlt.
 9. **Doppeltes vermeiden:** Kein Satz wiederholt wörtlich einen anderen Teil der Karte („Ganz einfach“, Einleitung, Häppchen, „Schon gewusst?“).
 
+## Aus Fehlern lernen und vorausdenken
+
+- **Gründlich, egal wie alt:** Was du anpackst, prüfst du richtig, und was dir am alten Stand in der Nähe auffällt, meldest du auch. Alte, neue und bald kommende Themen werden gleich gründlich behandelt (Regel „Kein Bestandsschutz“).
+- Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` und achte auf die Zeilen zu deinem Fach.
+- Lies vor der Arbeit die Pflichtsätze in `.claude/skills/textrunde/SKILL.md`, Schritt 2 (Verbindungssätze, Hinweise, Fallen, Tierquellen, Fachwörter, IDs) und halte sie ein.
+- **Vorausdenken in deinem Fach:** Melde unter **„Ideen“** höchstens zwei Verbesserungen, die über deinen Auftrag hinausgehen und Kindern oder der Arbeit helfen würden, mit Anlass und Beleg. Zum Beispiel: Themen, Fragen oder Verbindungen zwischen Karten, die fehlen; Textmuster, die Kinder besser verstehen würden. Claude prüft sie und setzt sie um oder legt sie ins BACKLOG (Ideen-Sammlung). Keine Ideen ist eine ehrliche Antwort.
+- Schreib am Ende deines Berichts unter **„Für meine Anleitung“** höchstens zwei Vorschläge, was in dieser Anleitung fehlte, veraltet war oder dich in die Irre führte (oder „keine“). Claude übernimmt passende Vorschläge in diese Datei.
+
 ## Antwortformat
 
 1. **Entwurf als JSON** je Karte, genau in den Feldern oben, damit Claude ihn direkt übernehmen kann.
@@ -51,3 +59,5 @@ Für diese Texte gelten dieselben Regeln wie für Karten (unten). Spiel-, Labor-
 3. **Umformuliert:** alt → neu (oder „keine“).
 4. **Zahlen:** je Karte Fragen pro Stufe; für die Gruppe Anteil „richtige Antwort = einzige längste / einzige kürzeste“ (nachgezählt mit `node -e` oder python).
 5. **Offen:** was du nicht entscheiden konntest.
+
+Zum Schluss zwei kurze Abschnitte: **Ideen** und **Für meine Anleitung** (je höchstens zwei Vorschläge oder „keine“).

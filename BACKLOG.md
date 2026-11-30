@@ -382,6 +382,11 @@ Ziel: Kinder finden in Sekunden etwas Spannendes und können sofort etwas tun. Z
 - **Paket-Wächter auch für `overrides` und Peer-Angaben** (Code-Prüfung Technik-PR, Kann 3): `tests/pakete.test.mjs` prüft nur `dependencies`, `devDependencies`, `optionalDependencies`. Die `overrides` in `pnpm-workspace.yaml` sind heute alle exakt. Klein, nur bei Anlass. Offen auch, ob pnpm 11 `saveExact: true` aus `pnpm-workspace.yaml` liest (Bauplan Punkt 5, nicht geprüft); der Wächter fängt es so oder so.
 - **Schreibt `pagehide` noch fertig?** (Code-Prüfung Technik-PR, „Nicht geprüft“): Ob die letzte Speicher-Transaktion beim Schließen eines Tabs in echten Browsern fertig wird, hat niemand gemessen. Das Journal (localStorage) ist in jedem Fall schon geschrieben, darum kein Verlust; nur messen, wenn es Hinweise auf fehlende Stände gibt.
 - **Lint auf alle Browser-Testdateien** (Befund 8): erledigt am 23.11.2026. `pnpm run lint` prüft das ganze Repository (`eslint .`), nicht mehr eine Liste.
+- **Aus dem Vorausdenken des `technik-pruefer` (30.11.2026,** [Bericht](docs/entwurf/2026-11-30-technik-vorausdenken-haken.md)**):** erledigt sind die Haken, `no-news` gekürzt (B3) und die ungenutzten Skripte `typecheck:fast` und `lint:fast` entfernt (K2). Offen:
+  - **„Grün“ belegbar machen** (B1): `zeiten-*.json` schreibt Commit, Zeitpunkt und Suiten mit, dazu eine Zeile in `.qa-output/browser/zeiten-verlauf.jsonl` und ein kleiner Befehl, der zeigt, welche Suiten für `HEAD` grün sind. Heute wird die Datei bei jedem Lauf überschrieben, der Beleg für einen Commit geht verloren (etwa 30 bis 45 Minuten).
+  - **Ratemuster nach Länge, Fallen-Vorrat und Futterart als Unit-Test** (B2 und Bericht des `stufen-pruefer` zu den Tier-Fallen): geplant im Tier-PR, vor dem Einbau der neuen Fallen; Vorlage `docs/entwurf/2026-11-30-tier-fallen-skripte/stufen-messung/` (auf dem Tier-Branch).
+  - **Unit-Tests schneller** (K3): `tests/browser-warten.test.mjs` braucht 9 von 13,5 s mit echten Wartezeiten; mit kürzeren Werten oder einer Schein-Uhr rund 5 s. Kein Muss.
+  - **Paket-Update-Runde** (K4) nach Umbau-Schritt 2, als eigener PR: viele kleine Updates (vite, tailwind, react, axe-core), große Sprünge (TypeScript 7, ESLint 10) einzeln; jede Version mindestens 7 Tage alt.
 
 ## Medien mit offenen Rechten
 
@@ -399,6 +404,8 @@ Ziel: Kinder finden in Sekunden etwas Spannendes und können sofort etwas tun. Z
 ## Ideen-Sammlung
 
 Erst nach Durchsicht durch `ideen-scout`, `kinder-redaktion` und `fakten-pruefer` einplanen.
+
+**Werkzeuge für Bilder und 3D (Frage des Nutzers, 30.11.2026):** Higgsfield nein: Es kostet Geld, und der freie Plan erlaubt keine kommerzielle Nutzung (Regel „Kostenlos“; Quellen: Hilfe-Seite „What does the free plan include“ und „Higgsfield pricing explained“ auf higgsfield.ai). Blender ja, später: frei (GPL), läuft im Container ohne Bildschirm und kann eigene 3D-Schaubilder rendern (Erdschichten, Sonnensystem, Herz, Vulkan), gekennzeichnet als eigene Illustration. Erst wenn ein Thema ein Schaubild braucht, das es nicht als freies Original gibt; zuerst gilt „Immer zuerst Originalfotos“.
 
 **Dunkler Modus „Nachtkarte“ (Frage des Nutzers, 25.11.2026):** Entschieden (Zeitpunkt wählt Claude): Schritt 8 nach dem Design-Umbau, wenn alle Farben über die Kern-Werte laufen; folgt der Geräte-Einstellung, ohne neues Pass-Feld. Einzelheiten im [Umbau-Entwurf](docs/entwurf/2026-11-25-design-umbau.md), Abschnitt „Später: Schritt 8“.
 

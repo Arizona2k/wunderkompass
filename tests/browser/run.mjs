@@ -5,7 +5,8 @@
 //   --base    nur mit --suite smoke: eine schon laufende Adresse prüfen, kein eigener Server
 //   --shard   nur mit --suite full und einem Browser: eine Gruppe aus shards.mjs (CI-Job „Vollprüfung“)
 //   name …    nur diese Suiten
-// Am Ende steht eine Zeiten-Datei in .qa-output/browser/zeiten-<suite>-<browser>[-<gruppe>].json.
+// Am Ende steht eine Zeiten-Datei in .qa-output/browser/zeiten-<suite>-<browser>[-<gruppe>].json
+// (mit Commit und Uhrzeit), dazu eine Zeile in .qa-output/browser/zeiten-verlauf.jsonl.
 // Umgebung: QA_DIST (anderer Build-Ordner), QA_PLAYWRIGHT_MODULE, QA_BROWSER_EXECUTABLE (nur Chromium),
 //   QA_FRAME_DELAY_MS (Stresslauf: jedes Bild der Seite kommt so viel später, stresslauf.mjs).
 
@@ -22,6 +23,7 @@ const {browserErrorsComplete, browserErrorsSettled, BROWSER_ERROR_FIELDS, meldeB
 const {installiereSeitenwechsel, WARTEZEITEN} = await import('../../scripts/seitenwechsel.mjs');
 const fs = await import('node:fs/promises');
 const {existsSync} = await import('node:fs');
+const {execFileSync} = await import('node:child_process');
 const path = await import('node:path');
 
 // Ältere Testmodule lesen dist/ und build/ relativ zum Arbeitsordner.
@@ -147,13 +149,28 @@ async function runSuite(suite, {engine, browser, browserType, launchOptions}) {
 }
 
 // Dauer je Suite für das Ausgleichen der Gruppen (shards.mjs); die CI lädt die Datei als Artefakt hoch.
+// `commit` und `fertig` belegen, für welchen Stand ein Lauf grün war (docs/fehler-nicht-wiederholen.md, „Grün“).
+// Die Datei wird beim nächsten Lauf derselben Art überschrieben; jede Zeile in zeiten-verlauf.jsonl bleibt.
 async function writeTimes() {
   const name = ['zeiten', options.suite, options.browser, options.shard].filter(Boolean).join('-') + '.json';
   const file = path.join(PROJECT, '.qa-output', 'browser', name);
   const sekunden = Number(((performance.now() - runStarted) / 1000).toFixed(1));
-  const data = {stufe: options.suite, browser: options.browser, gruppe: options.shard, jobs: options.jobs, ...(bildVerzoegerungMs ? {stresslaufMs: bildVerzoegerungMs} : {}), sekunden, suiten: times};
+  const data = {stufe: options.suite, browser: options.browser, gruppe: options.shard, jobs: options.jobs, ...(bildVerzoegerungMs ? {stresslaufMs: bildVerzoegerungMs} : {}), commit: gitStand(), fertig: new Date().toISOString(), ...(options.base ? {adresse: options.base} : {}), sekunden, suiten: times};
   await fs.mkdir(path.dirname(file), {recursive: true});
   await fs.writeFile(file, JSON.stringify(data, null, 2) + '\n');
+  await fs.appendFile(path.join(path.dirname(file), 'zeiten-verlauf.jsonl'), JSON.stringify(data) + '\n');
+}
+
+// HEAD des Arbeitsordners; „+geändert“, wenn Dateien außerhalb von .qa-output nicht gesichert sind.
+// Geprüft wird der gebaute Stand (dist/): Wer nach dem Build noch ändert, sieht es hier nicht.
+function gitStand() {
+  try {
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: PROJECT, encoding: 'utf8'}).trim();
+    const offen = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], {cwd: PROJECT, encoding: 'utf8'}).trim();
+    return offen ? `${head}+geändert` : head;
+  } catch {
+    return 'unbekannt';
+  }
 }
 
 // Führt `work` für alle Einträge aus, höchstens `limit` gleichzeitig. Ergebnisse in Eingabereihenfolge.

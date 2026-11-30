@@ -2,7 +2,9 @@ import {createSave,SAVE_KEY} from '../../app/progress-storage.ts';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {inSucheTippen} from './harness.mjs';
-const NEWS_REMOVAL_WIDTHS=[320,360,390,768,1024,1440,1920];
+// Der Schutz (keine Nachrichten, alte #news-Links führen nach Hause, der Pass bleibt) hängt nicht von der Breite ab.
+// Darum zwei Fälle statt 14: schmal mit großer Schrift und breit mit normaler. Überlauf der Startseite in vier Breiten prüft kern-huelle.
+const NEWS_REMOVAL_CASES=[{width:320,large:true},{width:1440,large:false}];
 const REMOVED_NEWS_ROUTES=['news','news/girl-day-2026','news/unknown'];
 const absent=async p=>{
  assert.equal(await p.locator('.news-preview,.news-page,[data-news-id],a[href^="#news"]').count(),0,'removed news has no active view, article or link');
@@ -10,7 +12,7 @@ const absent=async p=>{
 };
 export async function newsRemovalFlow(browser,base,ready,monitor,report,shots){
  const observed=[],requests=[];
- for(const width of NEWS_REMOVAL_WIDTHS)for(const large of [false,true]){
+ for(const {width,large} of NEWS_REMOVAL_CASES){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});const pass=createSave();pass.progress.settings.largeText=large;pass.progress.notes=[{id:'old-note',text:'Synthetische erhaltene Notiz.',at:'2026-10-18T00:00:00.000Z'}];pass.progress.favorites=['topic:person-albert_einstein'];pass.progress.gameSessions.memory={cards:[1,2],flipped:[0]};await context.addInitScript(({pass,key})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(pass));},{pass,key:SAVE_KEY});const p=await context.newPage();monitor(p);
   p.on('request',r=>{if(/arizona2k\.github\.io\/wunderkompass-news|\/assets\/news-[^/]+\.(?:js|json|css)/.test(r.url()))requests.push(r.url());});
   try{
@@ -32,10 +34,10 @@ export async function newsRemovalFlow(browser,base,ready,monitor,report,shots){
    }
    await p.reload();await ready(p);await p.locator('.discovery-hero').waitFor();await absent(p);
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('erde-entdecken:save:v3')).progress),passBefore,'legacy news routes never change the existing pass');
-   if(!large&&[320,1440].includes(width))await p.screenshot({path:path.join(shots,'news-removed-'+width+'.png'),fullPage:true});
+   await p.screenshot({path:path.join(shots,'news-removed-'+width+'.png'),fullPage:true});
    observed.push({width,large,home:true,search:true,updates:true,routes,reload:true,passPreserved:true});
   }finally{await context.close();}
  }
- assert.deepEqual(requests,[]);report.newsRemoval={observed,noNewsRequests:true};assert.equal(new Set(observed.map(c=>c.width+':'+c.large)).size,NEWS_REMOVAL_WIDTHS.length*2,'every width checked normal and large');
- report.checks.push('News removed: all seven widths normal/large, no homepage/news/search entry or news request; legacy routes and reload return home while preserving the pass');
+ assert.deepEqual(requests,[]);report.newsRemoval={observed,noNewsRequests:true};assert.equal(observed.length,NEWS_REMOVAL_CASES.length,'every case checked');
+ report.checks.push('News removed: 320 px large and 1440 px normal, no homepage/news/search entry or news request; legacy routes and reload return home while preserving the pass');
 }

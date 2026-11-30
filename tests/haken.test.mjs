@@ -1,0 +1,153 @@
+// Haken aus .claude/hooks: Befehlszerlegung, Push-Wächter, Wächter für lange Prüfungen, Sicherungs- und Zeit-Haken.
+// Die Fälle stammen aus den Prüfberichten (docs/entwurf/2026-11-30-haken-codepruefung.md, …-haken-schlusspruefung-fable.md).
+// Git-Prüfungen laufen in einem Wegwerf-Repository mit ausgedachten Daten. Adressen und Schlüssel werden erst zur
+// Laufzeit zusammengesetzt, sonst hielte der Push-Wächter diese Datei selbst an.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { befehlTeile } from '../.claude/hooks/befehl-teile.mjs';
+
+const HAKEN = fileURLToPath(new URL('../.claude/hooks/', import.meta.url));
+const LEER = mkdtempSync(path.join(tmpdir(), 'wk-haken-leer-'));
+const PRIVAT = 'erfundenername';
+const fremdeMail = ['jemand', 'firma.de'].join('@');
+
+function haken(name, eingabe, umgebung = {}) {
+  const lauf = spawnSync(process.execPath, [path.join(HAKEN, name)], {
+    input: JSON.stringify(eingabe), encoding: 'utf8', env: { ...process.env, WK_PRIVAT: PRIVAT, ...umgebung },
+  });
+  return { exit: lauf.status, text: `${lauf.stdout}${lauf.stderr}` };
+}
+const push = (command, cwd = LEER) => haken('push-waechter.mjs', { tool_input: { command }, cwd });
+const lang = (command, extra = {}) => haken('lange-pruefung.mjs', { tool_input: { command, ...extra }, cwd: LEER });
+
+test('Befehlszerlegung: Umleitungen, Klammern, Vorsätze, bash -c, Anführungszeichen und Heredocs', () => {
+  assert.deepEqual(befehlTeile('git push -u origin claude/x 2>&1 | tail -2'), [['git', 'push', '-u', 'origin', 'claude/x'], ['tail', '-2']]);
+  assert.deepEqual(befehlTeile('(timeout 60 git push origin main) > /tmp/log 2>&1'), [['git', 'push', 'origin', 'main']]);
+  assert.deepEqual(befehlTeile('bash -c "env A=1 nice -n 5 pnpm run check"'), [['pnpm', 'run', 'check']]);
+  assert.deepEqual(befehlTeile('git push origin "":claude/x'), [['git', 'push', 'origin', ':claude/x']]);
+  assert.deepEqual(befehlTeile('git commit -m "Betreff\n\ngit push origin main"'), [['git', 'commit', '-m', 'Betreff\n\ngit push origin main']]);
+  assert.deepEqual(befehlTeile("cat > x.md <<'EOF'\ngit push origin main\nEOF\necho fertig"), [['cat'], ['echo', 'fertig']]);
+  assert.deepEqual(befehlTeile('V=$(git rev-parse HEAD) && git push origin "$V":refs/heads/vorschau'), [['git', 'rev-parse', 'HEAD'], ['git', 'push', 'origin', '$V:refs/heads/vorschau']]);
+  assert.deepEqual(befehlTeile('if true; then pnpm run check; fi'), [['true'], ['pnpm', 'run', 'check'], ['fi']]);
+});
+
+test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen', () => {
+  const verboten = [
+    'git push origin main', '(git push origin main)', '{ git push origin main; }', 'time git push origin main',
+    'timeout 60 git push origin main', 'command git push origin main', 'sudo git push origin main',
+    'bash -c "git push origin main"', 'git --no-pager push origin main', 'git --git-dir=.git push origin main',
+    'git push origin HEAD:refs/heads/test-live', 'git push origin claude/x main', 'git push origin feature/x',
+    'git push origin +claude/x', 'git push --force origin claude/x', 'git push -uf origin claude/x',
+    'git push origin claude/x --force-with-lease', 'git push origin :claude/x', 'git push origin "":claude/x',
+    "git push origin '':claude/x", 'git push --delete origin claude/x', 'git push --all origin',
+    'git push', 'git push origin', 'git push origin HEAD', 'git push upstream claude/x', 'git push origin "claude/$NAME"',
+    'git add -A && git commit -qm x && git push origin claude/x', 'git merge y && git push origin claude/x',
+    'find . -name x -exec git push origin claude/x \\;',
+  ];
+  for (const befehl of verboten) assert.equal(push(befehl).exit, 2, befehl);
+});
+
+test('Push-Wächter lässt erlaubte Formen und bloßen Text durch', () => {
+  const erlaubt = [
+    'git push -u origin claude/x 2>&1 | tail -2', 'git push origin claude/x > /tmp/log 2>&1', 'git push origin claude/x 2>/dev/null',
+    'git diff --check && git push -u origin claude/x', 'git push origin claude/x && git log -1',
+    'git push origin refs/heads/claude/x', 'git push origin HEAD:refs/heads/claude/x', 'git push -o ci.skip origin claude/x',
+    'git fetch origin vorschau && V=$(git -c user.name=Claude -c user.email=noreply@anthropic.com commit-tree \'HEAD^{tree}\' -p origin/vorschau -m "Vorschau: x, Stand $(git rev-parse --short HEAD)" -m \'Zeilen\') && git push origin "$V":refs/heads/vorschau',
+    'git commit -m "Betreff\n\ngit push origin main ist verboten"', "cat > x.md <<EOF\ngit push origin main\nEOF",
+    'git log --grep push', 'grep -n "git push" CLAUDE.md',
+  ];
+  for (const befehl of erlaubt) assert.equal(push(befehl).exit, 0, `${befehl}\n${push(befehl).text}`);
+});
+
+test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer Frist', () => {
+  const langeLaeufe = [
+    'pnpm run check', 'pnpm check', 'pnpm --silent run check', 'env QA_DIST=x pnpm run check', 'if true; then pnpm run check; fi',
+    'bash -c "pnpm run check"', 'pnpm -C /x run check', 'pnpm run test:full -- --browser all', 'pnpm run check 2>&1 | tail -30',
+    'nice node tests/browser/run.mjs --suite full core', 'pnpm exec node tests/browser/run.mjs --suite full',
+    'node tests/browser/run.mjs --suite ci 2>&1 | tail', 'QA_FRAME_DELAY_MS=150 node tests/browser/run.mjs --suite ci',
+  ];
+  for (const befehl of langeLaeufe) assert.equal(lang(befehl).exit, 2, befehl);
+  const kurz = [
+    'pnpm test', 'pnpm run build', 'pnpm run test:browser:webkit', 'node tests/browser/run.mjs --suite smoke',
+    'node tests/browser/run.mjs --suite ci kontrast', 'node tests/browser/run.mjs --suite ci --browser firefox kontrast 2>&1 | tail',
+    'git commit -m "Betreff\n\npnpm run check grün"', 'grep "suite full" CLAUDE.md', 'echo "node tests/browser/run.mjs --suite full"',
+    "gh pr create --body \"$(cat <<'EOF'\n## Prüfung\npnpm run check grün (it's ok)\nEOF\n)\"",
+  ];
+  for (const befehl of kurz) assert.equal(lang(befehl).exit, 0, befehl);
+  assert.equal(lang('pnpm run check', { run_in_background: true }).exit, 2, 'Hintergrund ohne Frist');
+  assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 600000 }).exit, 2, 'zu kurze Frist');
+  assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 3600000 }).exit, 0);
+  assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 7200000 }).exit, 0);
+});
+
+test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
+  const basis = mkdtempSync(path.join(tmpdir(), 'wk-haken-git-'));
+  t.after(() => rmSync(basis, { recursive: true, force: true }));
+  const arbeit = path.join(basis, 'arbeit');
+  const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd: arbeit, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const als = (name, mail) => ({ GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: mail, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: mail });
+  const commit = (datei, inhalt, nachricht = 'Probe', wer = als('Claude', 'noreply@anthropic.com')) => {
+    mkdirSync(path.dirname(path.join(arbeit, datei)), { recursive: true });
+    writeFileSync(path.join(arbeit, datei), inhalt);
+    git('add', datei);
+    execFileSync('git', ['-c', 'commit.gpgsign=false', 'commit', '-qm', nachricht], { cwd: arbeit, env: { ...process.env, ...wer } });
+  };
+  execFileSync('git', ['init', '-q', '--bare', path.join(basis, 'remote.git')]);
+  execFileSync('git', ['init', '-q', '-b', 'claude/basis', arbeit]);
+  git('remote', 'add', 'origin', path.join(basis, 'remote.git'));
+  commit('a.txt', 'Anfang\n');
+  git('push', '-q', 'origin', 'claude/basis');
+  const zweig = (name, ...schritte) => { git('checkout', '-q', '-b', name, 'claude/basis'); for (const s of schritte) s(); };
+
+  zweig('claude/fremd', () => commit('a.txt', 'zwei\n', 'Probe', als('Fremd', 'fremd@example.org')));
+  const fremd = push('git push origin claude/fremd', arbeit);
+  assert.equal(fremd.exit, 2);
+  assert.match(fremd.text, /claude\/fremd/);
+  zweig('claude/sauber', () => commit('b.txt', 'sauber\n'));
+  assert.equal(push('git push -u origin claude/sauber', arbeit).exit, 0, 'ein fremder Commit auf einem anderen Branch hält nicht an');
+  assert.equal(push(`git -C ${arbeit} push origin claude/fremd`).exit, 2, 'mit -C aus einem Ordner ohne Git');
+
+  zweig('claude/leer', () => commit('c.txt', 'Zeile mit Leerzeichen am Ende \n'));
+  assert.equal(push('git push origin claude/leer', arbeit).exit, 2);
+  zweig('claude/mail', () => commit('d.txt', `Kontakt ${fremdeMail}\n`));
+  assert.equal(push('git push origin claude/mail', arbeit).exit, 2);
+  zweig('claude/nachricht', () => commit('e.txt', 'x\n', `Betreff\n\nGemeldet von ${fremdeMail}`));
+  assert.equal(push('git push origin claude/nachricht', arbeit).exit, 2, 'Adresse in der Commit-Nachricht');
+  zweig('claude/privat', () => commit('f.txt', `Gruß an ${PRIVAT}\n`));
+  assert.equal(push('git push origin claude/privat', arbeit).exit, 2, 'Muster aus WK_PRIVAT');
+  zweig('claude/pass', () => commit('wunderkompass-pass.json', '{"app":"earth-explorer"}\n'));
+  assert.equal(push('git push origin claude/pass', arbeit).exit, 2);
+  zweig('claude/harmlos', () => {
+    commit('tests/fixtures/testpass.json', '{"app":"earth-explorer"}\n');
+    commit('g.txt', `Bild icon@2x.webp, ${['beispiel', 'example.com'].join('@')}\nCo-Authored-By: Claude <noreply@anthropic.com>\n`);
+  });
+  assert.equal(push('git push origin claude/harmlos', arbeit).exit, 0, 'Testpass, Bildname, Beispieladresse');
+
+  git('checkout', '-q', '--detach', 'claude/fremd');
+  assert.equal(push('git push origin HEAD:refs/heads/claude/neu', arbeit).exit, 2, 'losgelöster HEAD mit fremdem Commit');
+  git('checkout', '-q', 'claude/sauber');
+  assert.equal(push('V=$(git commit-tree "HEAD^{tree}" -p HEAD -m x) && git push origin "$V":refs/heads/vorschau', arbeit).exit, 0);
+
+  // Sicherungs-Wächter: Nebenordner mit geänderter Datei, voller Dateiname in der Meldung.
+  const neben = path.join(basis, 'neben');
+  git('worktree', 'add', '-q', neben, 'claude/basis');
+  writeFileSync(path.join(neben, 'a.txt'), 'geändert\n');
+  const sicherung = haken('sicherung.mjs', { cwd: arbeit });
+  assert.equal(sicherung.exit, 2);
+  assert.match(sicherung.text, /z\. B\. a\.txt/);
+  assert.equal(haken('sicherung.mjs', { cwd: arbeit, stop_hook_active: true }).exit, 0);
+});
+
+test('Zeit- und Limit-Haken: deutsche Zeit immer, Hinweis auf /sichern bei hoher Prozentzahl', () => {
+  const kontext = prompt => JSON.parse(haken('zeit-und-limit.mjs', { prompt }).text).hookSpecificOutput.additionalContext;
+  assert.match(kontext('Hallo'), /^Deutsche Zeit: /);
+  assert.doesNotMatch(kontext('Hallo, go'), /sichern/);
+  for (const prompt of ['bin bei 90 %', '87,5 Prozent', 'Nutzungslimit fast erreicht', 'bei 99%, go']) assert.match(kontext(prompt), /\/sichern/, prompt);
+});
+
+test.after(() => rmSync(LEER, { recursive: true, force: true }));
