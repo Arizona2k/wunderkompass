@@ -15,7 +15,7 @@
   "aenderungen": "zugeschnitten auf die Bereiche unten, ohne Hinting, umbenannt",
   "bereiche": {
     "latin": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+221A, U+2248, U+FEFF, U+FFFD",
-    "latin-ext": "U+0100-024F, U+1E00-1EFF, U+2020, U+2113"
+    "latin-ext": "U+0100-024F, U+1E00-1EFF, U+2020, U+2070-209F, U+2113"
   },
   "dateien": [
     {
@@ -38,8 +38,8 @@
       "datei": "wk-text-latin-ext-500.woff2",
       "teil": "latin-ext",
       "gewicht": 500,
-      "bytes": 24036,
-      "sha256": "7335e77cad94c864b6dba5720ac0e6a6a1c693308d8f3878a856eeb2b0e14373",
+      "bytes": 25956,
+      "sha256": "4f79b2ce7f25a219bebfa06ea6fd73314c3d8b5e2216247b10a24d6c372e8db2",
       "namen": {
         "1": "WunderKompass Text Medium",
         "3": "WunderKompass: WunderKompass Text Medium: 7.000",
@@ -48,7 +48,7 @@
         "16": "WunderKompass Text",
         "17": "Medium"
       },
-      "zeichen": "U+0100-0148, U+014A-024F, U+1E00-1EFF, U+2020, U+2113"
+      "zeichen": "U+0100-0148, U+014A-024F, U+1E00-1EFF, U+2020, U+2070-2071, U+2074-208E, U+2090-209C, U+2113"
     },
     {
       "datei": "wk-text-latin-700.woff2",
@@ -68,15 +68,15 @@
       "datei": "wk-text-latin-ext-700.woff2",
       "teil": "latin-ext",
       "gewicht": 700,
-      "bytes": 23112,
-      "sha256": "ee1c574fee9aa37583a7a3a7919bbd78d27b8d94c7de2ccdf0cc952d401349e3",
+      "bytes": 24996,
+      "sha256": "37641dfcae874edb4e110236d046238ee3c2227f32fafd8bd97dfdf6d438e9e9",
       "namen": {
         "1": "WunderKompass Text",
         "3": "WunderKompass: WunderKompass Text Bold: 7.000",
         "4": "WunderKompass Text Bold",
         "6": "WunderKompassText-Bold"
       },
-      "zeichen": "U+0100-0148, U+014A-024F, U+1E00-1EFF, U+2020, U+2113"
+      "zeichen": "U+0100-0148, U+014A-024F, U+1E00-1EFF, U+2020, U+2070-2071, U+2074-208E, U+2090-209C, U+2113"
     }
   ]
 }

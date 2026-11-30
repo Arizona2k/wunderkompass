@@ -32,6 +32,8 @@ function texteDerApp() {
     }
   };
   for (const ort of ['app', 'components', 'lib']) weiter(join(wurzel, ort));
+  // Bildnachweise mit Namen zeigt die Seite ebenfalls an (wie TEXTDATEIEN in zuschnitt.py).
+  for (const ch of readFileSync(join(wurzel, 'public/world/photo-credits.json'), 'utf8')) { const c = ch.codePointAt(0); if (c > 0xff && !zeichen.has(c)) zeichen.set(c, 'public/world/photo-credits.json'); }
   return zeichen;
 }
 
@@ -66,4 +68,15 @@ test('jeder lateinische Buchstabe aus den Texten der App steht in der Schrift', 
     assert.deepEqual(fehlt.map(c => `${String.fromCodePoint(c)} (U+${c.toString(16).toUpperCase().padStart(4, '0')}, ${app.get(c)})`), [],
       `${teil} ${gewicht}: Zeichen fehlen in der Schrift; Bereich in scripts/schriften/zuschnitt.py erweitern und neu erzeugen`);
   }
+});
+
+// Zeichen außerhalb beider Bereiche kommen aus der Systemschrift. Das ist nur für diese bewusst gewählten Zeichen in Ordnung:
+// Griechisch (Δ π), sechs kyrillische Buchstaben und drei chinesische Zeichen in Namen und Bildnachweisen, ✓ und 🌍.
+const AUS_DER_SYSTEMSCHRIFT = new Set([...'Δπ', ...'Аавдеш', ...'景淵黃', '✓', '🌍'].map(z => z.codePointAt(0)));
+
+test('jedes andere Zeichen über U+00FF liegt in einem Bereich der Schrift oder steht bewusst auf der Liste für die Systemschrift', () => {
+  const bereiche = new Set(Object.values(beschreibung.bereiche).flatMap(b => [...bereichZuZahlen(b)]));
+  const fremd = [...texteDerApp()].filter(([c]) => c > 0xff && !bereiche.has(c) && !AUS_DER_SYSTEMSCHRIFT.has(c));
+  assert.deepEqual(fremd.map(([c, ort]) => `${String.fromCodePoint(c)} (U+${c.toString(16).toUpperCase().padStart(4, '0')}, ${ort})`), [],
+    'Neues Zeichen ohne Schrift: Bereich in scripts/schriften/zuschnitt.py erweitern und neu erzeugen, oder bewusst in AUS_DER_SYSTEMSCHRIFT aufnehmen');
 });

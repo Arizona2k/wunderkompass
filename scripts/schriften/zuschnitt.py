@@ -35,16 +35,19 @@ NAME = 'WunderKompass Text'
 NAME_PS = 'WunderKompassText'
 STAERKEN = {500: 'Medium', 700: 'Bold'}
 # latin: Bereich von Google Fonts und Fontsource (wie bisher bei Nunito), dazu Pfeile und zwei Rechenzeichen aus den Texten.
-# latin-ext: lateinische Erweiterungen A und B und „Latin Extended Additional“; deckt ā ă ī ł ń ō ū ż ș Ṭ ạ.
+# latin-ext: lateinische Erweiterungen A und B und „Latin Extended Additional“; deckt ā ă ī ł ń ō ū ż ș Ṭ ạ. Dazu hoch- und
+# tiefgestellte Zeichen (H₂O, CO₂): Sie kosten je Datei rund 2 KB und stehen selten, darum nicht in der Datei für den Start.
 BEREICHE = {
     'latin': 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, '
              'U+2000-206F, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+221A, U+2248, U+FEFF, U+FFFD',
-    'latin-ext': 'U+0100-024F, U+1E00-1EFF, U+2020, U+2113',
+    'latin-ext': 'U+0100-024F, U+1E00-1EFF, U+2020, U+2070-209F, U+2113',
 }
 # Diese Namenseinträge nennen den Schriftnamen; sie dürfen weder „Andika“ noch „SIL“ enthalten.
 NAMENS_IDS = (1, 3, 4, 6, 16, 17, 21, 22)
 VERBOTEN = re.compile(r'andika|\bsil\b', re.IGNORECASE)
 TEXTORTE = ('app', 'components', 'lib')
+# Diese Dateien außerhalb von app/ zeigt die Seite ebenfalls an (Bildnachweise mit Namen).
+TEXTDATEIEN = ('public/world/photo-credits.json',)
 TEXTENDUNGEN = {'.json', '.ts', '.tsx', '.mjs', '.css', '.html'}
 
 
@@ -121,6 +124,8 @@ def texte_der_app():
         for pfad in (WURZEL / ort).rglob('*'):
             if pfad.suffix in TEXTENDUNGEN and pfad.is_file():
                 zeichen.update(ord(c) for c in pfad.read_text(encoding='utf-8'))
+    for datei in TEXTDATEIEN:
+        zeichen.update(ord(c) for c in (WURZEL / datei).read_text(encoding='utf-8'))
     # Steuerzeichen (Zeilenende, Tabulator) zeichnet keine Schrift.
     return {c for c in zeichen if c >= 0x20 and not 0x7F <= c <= 0x9F}
 
