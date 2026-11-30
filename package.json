@@ -18,9 +18,7 @@
     "test:browser:webkit": "node tests/browser/run.mjs --suite ci --browser webkit --jobs 2 offline-cold backup",
     "test:full": "node scripts/export-content.mjs && node tests/browser/run.mjs --suite full",
     "test:smoke": "node tests/browser/run.mjs --suite smoke",
-    "check": "pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build && pnpm run test:browser && pnpm run test:browser:webkit",
-    "typecheck:fast": "tsc --noEmit --incremental --tsBuildInfoFile work/typecheck.tsbuildinfo",
-    "lint:fast": "eslint . --max-warnings 0 --cache --cache-location work/eslint-cache"
+    "check": "pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build && pnpm run test:browser && pnpm run test:browser:webkit"
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",
