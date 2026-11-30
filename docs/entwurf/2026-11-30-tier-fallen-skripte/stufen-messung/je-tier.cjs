@@ -1,6 +1,6 @@
 // Je Tier: Länge/Form je Stufe. Aufruf: node je-tier.cjs <ordner> [ids...]
 const W=process.argv[2];const c=require(W+'/app/world-catalog.json'),FF=require(W+'/app/world-game-tier-fallen.json'),F=FF.nahrung;
-const fg=new Map(require(W+'/app/world-game-food-data.json').entries.map(e=>[e.id,e.comparison])),hg=new Map(require(W+'/app/world-game-habitat-data.json').entries.map(e=>[e.id,e.comparison]));
+const fg=new Map(require(W+'/app/world-game-food-data.json').entries.map(e=>[e.id,e.comparison]));
 const pvn=new Set(FF.profiVorerstNicht.nahrung);const tiere=c.filter(x=>x.animal);
 const ids=process.argv.slice(3);const form=s=>/^(Vor allem|Vorwiegend|Als erwachsenes)/.test(s)?'va':(/,| und /.test(s)?'liste':'einfach');
 function combos(a,k){const r=[];const f=(s,i)=>{if(s.length===k){r.push(s);return}for(let j=i;j<a.length;j++)f([...s,a[j]],j+1)};f([],0);return r}

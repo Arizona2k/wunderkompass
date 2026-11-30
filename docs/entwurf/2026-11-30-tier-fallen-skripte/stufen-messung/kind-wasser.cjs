@@ -2,7 +2,7 @@
 const W=process.argv[2],st=process.argv[3]||'profi';const c=require(W+'/app/world-catalog.json'),FF=require(W+'/app/world-game-tier-fallen.json'),F=FF.nahrung;
 const hg=new Map(require(W+'/app/world-game-habitat-data.json').entries.map(e=>[e.id,e.comparison]));
 const pvn=new Set(FF.profiVorerstNicht.nahrung);const tiere=c.filter(x=>x.animal&&(st==='entdecker'||!pvn.has(x.id)));
-const nass=s=>/fisch|meer|robben|krill|plankton|muschel|wasser|krebs|algen/i.test(s);
+const nass=s=>/fisch|meer|robben|krill|plankton|muschel|wasser|krebs|algen|kaiman/i.test(s);
 function combos(a,k){const r=[];const f=(s,i)=>{if(s.length===k){r.push(s);return}for(let j=i;j<a.length;j++)f([...s,a[j]],j+1)};f([],0);return r}
 const k=st==='profi'?3:2;let summe=0,n=0;
 for(const t of tiere){if(hg.get(t.id)!=='land'||nass(t.animal.diet))continue;n++;const l=F[t.id][st],cs=combos(l,k);

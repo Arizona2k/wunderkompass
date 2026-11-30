@@ -19,6 +19,9 @@ wr('app/world-game-tier-fallen.json',F);
 const A=rd('app/world-game-tier-aufloesung.json');for(const [id,v] of Object.entries(E.aufloesung))Object.assign(A.tiere[id],v);wr('app/world-game-tier-aufloesung.json',A);
 // Tipp je Spiel (world-game-support.mjs), nur wenn der Entwurf ihn ändert
 for(const [spiel,text] of Object.entries(E.tipp??{})){const p=W+'/app/world-game-support.mjs';let s=fs.readFileSync(p,'utf8');const re=new RegExp("(\\n "+spiel+":')[^']*(',)");if(!re.test(s))throw new Error('Tipp '+spiel+' nicht gefunden');s=s.replace(re,(m,a,b)=>a+text+b);fs.writeFileSync(p,s);}
+// Forschungsdaten (content/research/animals.json), nur wenn der Entwurf sie ändert und die Datei in der Kopie liegt
+const fp=W+'/content/research/animals.json';
+if(E.forschung&&fs.existsSync(fp)){const R=rd('content/research/animals.json');for(const [id,v] of Object.entries(E.forschung)){const t=R.animals.find(x=>x.id===id);if(!t)throw new Error('Forschung: kein '+id);Object.assign(t,v);}wr('content/research/animals.json',R);}
 // Alias
 let h=fs.readFileSync(W+'/app/world-game-habitats.mjs','utf8');
 const add=Object.entries(E.legacyFood).map(([id,a])=>`  '${id}':${JSON.stringify(a).replace(/"/g,"'")}`).join(',\n');

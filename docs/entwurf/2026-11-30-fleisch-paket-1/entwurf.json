@@ -22,7 +22,7 @@
   },
   "animal-cheetah": {
    "entdecker": [
-    "Gräser und andere Pflanzen",
+    "Eukalyptusblätter",
     "Als erwachsenes Tier vor allem Pflanzen",
     "Bambus"
    ],
@@ -68,7 +68,7 @@
    "profi": [
     "Zebras und Gnus",
     "Vor allem kleine Antilopen",
-    "Muscheln vom Meeresboden",
+    "Kleine Tiere im Plankton",
     "Vor allem kleine Fische"
    ]
   },
@@ -138,9 +138,9 @@
   },
   "animal-dromedary": {
    "entdecker": [
-    "Vor allem Robben",
+    "Zebras und Gnus",
     "Vor allem Insekten",
-    "Vor allem kleine Säugetiere",
+    "Krebse, Fische und andere kleine Meerestiere",
     "Je nach Gruppe verschiedene Beutetiere"
    ]
   },
@@ -180,16 +180,16 @@
    "futter": "Bei Löwen jagen meist die Löwinnen, oft gemeinsam. Sie kommen von mehreren Seiten auf die Beute zu. So fangen sie sogar große Tiere wie Zebras."
   },
   "animal-cheetah": {
-   "futter": "Kleine Antilopen sind flink, aber der Gepard ist noch schneller. Er schleicht sich erst nah heran. Dann rennt er los, doch nur etwa 20 Sekunden lang."
+   "futter": "Kleine Antilopen sind flink, aber der Gepard ist noch schneller. Er schleicht sich erst nah heran. Dann rennt er los, doch nur etwa 20 Sekunden lang. Zähl mal mit!"
   },
   "animal-bengal-tiger": {
-   "futter": "Der Bengaltiger lebt in Asien und jagt am liebsten große Tiere. Er wartet gut versteckt, bis die Beute nah ist. Dann packt er sie mit einem Biss in Nacken oder Kehle."
+   "futter": "Der Bengaltiger lebt in Asien und jagt am liebsten große Tiere. Er bleibt gut versteckt, bis er ganz nah an der Beute ist. Dann packt er sie mit einem Biss in den Hals."
   },
   "animal-jaguar": {
-   "futter": "Der Jaguar hat einen sehr kräftigen Biss. Damit knackt er sogar harte Panzer. Er jagt in Amerika, oft nachts aus dem Versteck."
+   "futter": "Der Jaguar hat einen sehr kräftigen Biss. Damit beißt er sogar durch die harte Haut von Kaimanen. Er jagt in Amerika, oft nachts aus dem Versteck."
   },
   "animal-polar-bear": {
-   "futter": "Auf dem Meereis wartet der Eisbär an Löchern, wo Robben Luft holen. Seine feine Nase riecht eine Robbe sogar unter dem Schnee. Robben haben viel Fett, das gibt ihm viel Kraft."
+   "futter": "Auf dem Meereis wartet der Eisbär an Löchern, wo Robben Luft holen. Robben haben viel Fett, das gibt ihm viel Kraft. Fische fängt er nur selten."
   },
   "animal-common-chameleon": {
    "futter": "Das Chamäleon fängt Insekten mit seiner klebrigen Zunge. Es wartet ruhig, bis ein Insekt still sitzt. Dann schießt die Zunge weit heraus."
@@ -220,10 +220,15 @@
  ],
  "kartenText": {
   "animal-jaguar": {
-   "Was frisst es?": "Sie fressen viele verschiedene Tiere, zum Beispiel Kaimane, Gürteltiere und Wasserschweine."
+   "Was frisst es?": "Sie fressen viele verschiedene Tiere, zum Beispiel Kaimane, Gürteltiere und Wasserschweine. Kaimane sind mit Krokodilen verwandt, Wasserschweine mit Meerschweinchen."
   }
  },
  "tipp": {
-  "food": "Überlege: Ist das Futter größer als du, so groß wie deine Hand oder klein wie ein Krümel? Große Tiere fressen nicht immer großes Futter. Lies jede Antwort bis zum Ende."
+  "food": "Wie groß ist das Futter? Größer als du, so groß wie deine Hand oder wie ein Krümel? Große Tiere fressen nicht immer großes Futter. Lies jede Antwort bis zum Ende."
+ },
+ "forschung": {
+  "jaguar": {
+   "food_de": "Sie fressen viele verschiedene Tiere, zum Beispiel Kaimane, Gürteltiere und Wasserschweine. Kaimane sind mit Krokodilen verwandt, Wasserschweine mit Meerschweinchen."
+  }
  }
 }

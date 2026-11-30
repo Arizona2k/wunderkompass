@@ -221,4 +221,45 @@ Auch die Werte in Nr. 2, 4, 5, 10 und 11 stimmen. Drei Abweichungen im Text:
 
 ## Entscheidung
 
-(Folgt, wenn alle drei Berichte da sind.)
+Claude, 30.11.2026 gegen 18:50 Uhr. Umgesetzt mit [entscheidung-2.cjs](2026-11-30-fleisch-paket-1/entscheidung-2.cjs)
+(zweite Fassung → dritte Fassung). Gemessen auf einer frischen Kopie, die `anwenden.cjs` aus dem Projekt und der dritten
+Fassung gebaut hat (nicht auf einer älteren Messkopie, siehe Nr. 4).
+
+| Nr. | Fund | Entscheidung | Grund |
+|---|---|---|---|
+| 1 | Fakten 5/6: Eisbär P „Muscheln vom Meeresboden“ stimmt halb (WWF DE „Schalentiere“, Russell 1975) | **ersetzt durch „Kleine Tiere im Plankton“** | Es muss eine Meeres-Falle bleiben, sonst gibt es Runden, in denen „Robben“ die einzige Meeres-Antwort ist (Stufen Runde 1, B2). Alle anderen Meeres-Texte im Vorrat stimmen beim Eisbären halb (Fakten-Liste „Nie als Falle“) oder sind zu kurz („Krill“, dann wäre die richtige Antwort nie die kürzeste, die Falle aber in 75 % der Runden). Gemessen: Eisbär P L 0 / K 25 / Form 0 wie vorher, Profi gesamt unverändert. Der Tipp sagt „Große Tiere fressen nicht immer großes Futter“ (Blauwal, Walhai), darum ist die Falle nicht über die Größe auszuschließen. Ob Kinder das so lesen, prüft der `stufen-pruefer` nach. Fakten-Kurzprüfung nötig. |
+| 2 | Kinder 18: Tipp bringt „klein“ zurück, Satz 1 hat 17 Wörter | **Wortlaut der Kinder-Redaktion** | „Wie groß ist das Futter? Größer als du, so groß wie deine Hand oder wie ein Krümel? Große Tiere fressen nicht immer großes Futter. Lies jede Antwort bis zum Ende.“ Kein „klein“ mehr, längster Satz 12 Wörter. |
+| 3 | Kinder 15: Jaguar „knackt harte Panzer“ | **Wortlaut der Kinder-Redaktion** | „… Damit beißt er sogar durch die harte Haut von Kaimanen. …“ Greift die richtige Antwort auf; Beleg WWF CH „beisst … durch Krokodilhaut“ (Fakten 7d). 146 Zeichen, Sätze 7/10/9 Wörter. |
+| 4 | Fakten 7c: Tiger Satz 2 „wartet“ zu eng; Kinder 14: „Kehle“ drastisch; Nebenfund: Entwurf und Messkopie hatten verschiedene Fassungen | **Satz 2 nach Fakten, Satz 3 nach Kinder-Redaktion** | „Der Bengaltiger lebt in Asien und jagt am liebsten große Tiere. Er bleibt gut versteckt, bis er ganz nah an der Beute ist. Dann packt er sie mit einem Biss in den Hals.“ Nacken und Kehle gehören beide zum Hals, die Aussage bleibt richtig (WWF DE). 168 Zeichen. Die Messkopie `fleisch-v5` war mit einem älteren Skript gebaut; ab jetzt misst Claude nur auf Kopien, die `anwenden.cjs` aus dem Entwurf baut (Lehre unten). |
+| 5 | Kinder 17/5: Eisbär-Auflösung räumt die Fehlvorstellung „Eisbären fangen Fische“ nicht auf | **Wortlaut der Kinder-Redaktion** | „Auf dem Meereis wartet der Eisbär an Löchern, wo Robben Luft holen. Robben haben viel Fett, das gibt ihm viel Kraft. Fische fängt er nur selten.“ Beleg: WWF DE nennt Fisch unter „selten auch“ (Fakten 5/6). Der Nasen-Satz fällt weg. 144 Zeichen. |
+| 6 | Kinder 1: Jaguar-Kartenzeile erklärt „Kaimane“ und „Wasserschweine“ nicht | **zweiter Satz übernommen** | „Kaimane sind mit Krokodilen verwandt, Wasserschweine mit Meerschweinchen.“ Kaimane gehören zu den Alligatoren (Krokodile im weiteren Sinn), Wasserschweine zur Familie der Meerschweinchen. Offener Teil der Karte 80 von höchstens 140 Wörtern. Fakten-Kurzprüfung nötig. |
+| 7 | Kinder 4/21 gegen Stufen B3: Gepard E hat zwei Pflanzen-Oberbegriffe | **getauscht: „Gräser und andere Pflanzen“ → „Eukalyptusblätter“** | Das war schon die Absicht von Nr. 21 in Runde 1; der Satz dort („der Gepard hat jetzt einen“) war falsch, weil nur „Vorwiegend“ wegfiel (Stufen B3, Kinder 4/21). Die Längenwerte bleiben in den Grenzen: Gepard E L 33 / K 0 / Form 33, Entdecker gesamt L 26,3 → 27,0 % (gemessen, wie der `stufen-pruefer` vorausgesagt hat). Ein konkretes Futter ist für Kinder anschaulicher als ein zweiter Oberbegriff. |
+| 8 | Stufen B2: Dromedar E Form 100 %, „Vor allem kleine Säugetiere“ ist ein Wort der eigenen Tiergruppe | **Vorschlag der Stufen-Prüfung** | `["Zebras und Gnus","Vor allem Insekten","Krebse, Fische und andere kleine Meerestiere","Je nach Gruppe verschiedene Beutetiere"]`. Gemessen: L 17 / K 17 / Form 17; Entdecker gesamt Form 33,6 → 31,9 %. Alle Fallen sind beim Pflanzenfresser Dromedar sicher falsch. „Je nach Gruppe …“ bleibt bis Paket 2. |
+| 9 | Stufen B1: Löwe und Gepard P haben nur eine Falle, die echtes Wissen braucht | **so gelassen, ins BACKLOG** | Im Vorrat gibt es keinen sauberen Ersatz (Hirsche beim Gepard könnten halb stimmen: Kuno, Warzenschwein-Junge). Die Lösung ist eine andere Frage (Stufen-Idee 2, „Wer frisst Kaimane und Gürteltiere?“), nicht noch ein Fallentext. |
+| 10 | Kinder 13: Gepard „Zähl mal mit!“ | **übernommen** | Lädt zum Mitmachen ein (Qualitätsmaßstab: ausprobieren statt lesen), keine zweite Zahl, 163 Zeichen. |
+| 11 | Fakten-Nebenfund: `content/research/animals.json`, jaguar, `food_de` veraltet | **an die Karte angeglichen** | `anwenden.cjs` schreibt das Feld jetzt mit (`forschung` im Entwurf). Abgleich als Test oder Streichen des Felds: BACKLOG (Fakten-Idee 2). |
+| 12 | Kinder 4/5, Stufen B4: „Als erwachsenes Tier vor allem Pflanzen“ auf Entdecker | **behalten** | Beide Prüfer sehen keinen Fehler; Stufen B4 ist eine offene Frage an echte Kinder. |
+| 13 | Kinder 11: Biene E „Zebras und Gnus“ | **behalten**, glaubhaftere Falle in Paket 2 | wie Kinder-Redaktion |
+| 14 | Stufen Abschnitt 2: drei Sätze in der Entscheidungstabelle stimmen nicht („nur Altlasten“, „alle geänderten Listen ≤ 33 %“, Landtiere 5,6 → 3,6 % mit verschiedenen Mengen) | **hier berichtigt** | Okapi E liegt jetzt bei 17/17/17; Dromedar war keine reine Altlast (jetzt 17/17/17, Nr. 8); der Wert „Landtiere, alle Fallen nach Meer“ zählt in der Basis 9, in der neuen Fassung 7 Landtiere (Eisbär und Spinne fallen heraus). |
+
+**Gesamtwerte der dritten Fassung** (Basis → zweite → dritte Fassung):
+
+- Entdecker: längste 25,2 → 26,3 → 27,0 %, kürzeste 15,8 → 14,7 → 14,7 %, Form 31,0 → 33,6 → 31,9 %.
+- Profi: längste 2,8 → 5,9 → 5,9 %, kürzeste 15,3 → 13,2 → 13,2 %, Form 26,4 → 26,5 → 26,5 %; kein Text ab 60 %; höchste Nutzung eines Fallentexts 9 → 8 → 8.
+- Kinderlogik Wasser (mit „Kaiman“ in der Wortliste): Profi 12,5 %, Entdecker 9,7 %, in der zweiten und dritten Fassung gleich.
+
+**Nachprüfung 2** (letzte Runde nach `/textrunde`, nur Geändertes):
+
+- `fakten-pruefer`: Nr. 1 (Plankton beim Eisbären), Nr. 4 Satz 3 („Hals“), Nr. 5 („nur selten“), Nr. 6 (Kaimane/Krokodile, Wasserschweine/Meerschweinchen), Nr. 8 (Dromedar-Fallen).
+- `kinder-redaktion`: Nr. 1 (neue Falle), Nr. 4 Satz 2 (Wortlaut der Fakten-Prüfung), Nr. 7 und Nr. 8 (neue Listen).
+- `stufen-pruefer`: Nr. 1 (K oder W?) und die Messwerte oben.
+
+Was danach noch offen ist, entscheidet Claude ohne weitere Runde.
+
+**Lehren** (kommen beim Einbau in die Anleitungen und nach `docs/fehler-nicht-wiederholen.md`):
+
+- Messkopien nur mit `anwenden.cjs` aus dem gültigen Entwurf bauen (Nr. 4).
+- Sätze einer Entscheidungstabelle über Listen werden nachgemessen, bevor sie dastehen (Nr. 7, Nr. 14).
+- Bei Nahrungsfallen alle Kartenquellen des Tieres lesen, auch die deutsche (Fakten, „Für meine Anleitung“ 1).
+- Wortliste von `kind-wasser.cjs` gegen neue Texte lesen (Stufen, „Für meine Anleitung“ 1; „kaiman“ fehlte).
+- Eigene Vorschläge Wort für Wort zählen und gegen die Fallen lesen (Kinder, „Für meine Anleitung“ 1).
