@@ -97,7 +97,7 @@ Keine Konsolenfehler, keine Seitenfehler, keine gescheiterten Anfragen in allen 
 2. Das Spiel „Wer frisst was?“ hat zufällig gezogene Aufgaben mit sehr ungleicher Häufigkeit (Dromedar 4 von ~200). Der Auftrag „bis X drankam“ braucht darum eine Obergrenze für Lese-Runden (zum Beispiel 40), und die Anleitung sollte sagen, dass Lese-Klicks bei Entdecker und Profi getrennt gezählt werden.
 ## Entscheidung
 
-Claude, 30.11.2026, 19:20 Uhr. Kein Befund ist blockierend. Für Paket 1 ändert sich nichts mehr: Die Fallen der Raubtiere sind durch Weg A an den Vorrat gebunden (jede Falle ist wörtlich die richtige Antwort eines anderen Tieres). Paket 2 bringt neue richtige Antworten und damit neue Fallen. Ein weiterer Tausch jetzt bräuchte eine vierte Prüfrunde für eine Liste, die Paket 2 ohnehin neu mischt.
+Claude, 30.11.2026, gegen 19:12 Uhr. Kein Befund ist blockierend. Für Paket 1 ändert sich nichts mehr: Die Fallen der Raubtiere sind durch Weg A an den Vorrat gebunden (jede Falle ist wörtlich die richtige Antwort eines anderen Tieres). Paket 2 bringt neue richtige Antworten und damit neue Fallen. Ein weiterer Tausch jetzt bräuchte eine vierte Prüfrunde für eine Liste, die Paket 2 ohnehin neu mischt.
 
 | Nr. | Befund | Entscheidung | Grund |
 |---|---|---|---|
