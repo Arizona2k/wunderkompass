@@ -316,3 +316,39 @@ Ich stimme dem Squash-Merge zu, mit zwei Punkten:
 
 1. **Punkt 9 ergänzen:** Bei einer Nachprüfung jeden neu geschriebenen Satz in CHANGELOG und PR-Text mit Zahl oder Testnamen gegen den Test selbst lesen (welches Spiel, welche Stufe, welche Messgröße). Korrektur-Commits bringen leicht neue falsche Sätze, wie D1 zeigt.
 2. **Punkt 7 ergänzen:** Bei der Empfehlung Squash-Merge die Voreinstellung prüfen (`gh api repos/<repo> --jq .squash_merge_commit_message`). Bei `COMMIT_MESSAGES` wandern alle Betreffzeilen in den Commit-Text.
+
+## Zweite Nachprüfung (Delta `a0dd6d7..f3e5566`, Kopf während der Prüfung `505cf0c`)
+
+Anlass: Nach der ersten Nachprüfung änderten `3b7a979` und `f3e5566` noch Haken-Code (`befehl-teile.mjs`, `prozess-waechter.mjs`) und Abläufe (`/nach-merge`). Ergebnis: **nicht blockierend.**
+
+### Entscheidungen (Claude)
+
+| Punkt | Entscheidung |
+|---|---|
+| K1 Push-Wächter: `find -exec /usr/bin/git push` ging durch | Behoben: Vergleich über den Dateinamen. Zwei Fälle in `tests/haken.test.mjs`; vorher gegen den alten Haken geprobt (ging durch), danach angehalten. |
+| K2 Prozess-Wächter: `kill -9 -1 4387` ging durch | Behoben wie in Bash: Nur das erste `-SIGNAL` (oder `-s`/`-n` mit Wert) ist ein Signal, danach ist jedes Wort ein Ziel. Fünf Fälle; `kill -9 -- 4387` und `kill -s TERM 4387` gehen weiter durch. |
+| K3 `/nach-merge`: Verweis auf einen Aufruf, den es nicht gibt | Behoben: Aufruf des Squash-Merge im Kurzbefehl ausgeschrieben, kein Auto-Merge für PRs von diesem Branch, Zeile „Nur als Squash mergen“ in den PR-Text. Die Gleichheitsprobe läuft jetzt nach dem Merge (`git diff --quiet origin/test-live HEAD`), so stimmt sie auch, wenn inzwischen ein anderer PR gemergt wurde. |
+| K4 `STATUS.md` „Stand 15:30 Uhr“ veraltet | Behoben: PR #123 offen, nächster Schritt nachgeführt. |
+| BACKLOG-Funde (`command -v pkill`, `$(which git) push`, `G=…; $G push`, `find -exec env pkill`, `corepack pnpm run check`) | Ins Arbeitssystem-Paket im BACKLOG. |
+| Frage: `echo $!` bei Hintergrundaufgaben | Geklärt: In einem normalen Aufruf mit `… > log 2>&1 & echo $!` kommt der Aufruf sofort zurück (im Container geprobt). Diese Form steht jetzt wörtlich in den Anleitungen von `spieltester` und `design-pruefer`. |
+| Frage: Zitat in `505cf0c` | Das Zitat stammt aus dem Chat (30.11.2026, 15:54 Uhr: „ich bin komplett einverstnaden und hast mein ok“). |
+| Ideen 1 und 2 | Ins BACKLOG zu den Ideen 1 und 2 des Arbeitssystem-Pakets (Build-Kennung im Beleg-Befehl; `find -exec` und „Signal, dann `-1`“ in den erzeugten Umschreibungen). |
+| Für meine Anleitung 1 und 2 | Übernommen in `.claude/agents/schluss-pruefer.md` (Punkte 4 und 5). |
+
+### Bericht (gekürzt auf Befunde, Fragen und Ideen; Prüfumfang siehe Entscheidungen)
+
+**Befunde, vor dem Merge beheben (klein) oder ins Arbeitssystem-Paket:**
+- K1: Push-Wächter lässt `find -exec` mit Pfad durch (`push-waechter.mjs:51`, `w.indexOf('git', 1)` vergleicht wörtlich). `find . -name x -exec /usr/bin/git push origin main \;` → Exit 0, ebenso mit `--force`. Das Kürzen in `befehl-teile.mjs` greift nur beim ersten Wort eines Aufrufs.
+- K2: Prozess-Wächter lässt `kill -9 -1 4387`, `kill -TERM -1 4387`, `kill -s TERM -1 4387` und `kill -KILL -4387 4388` durch. Bash liest nur das erste `-…` als Signal; `-1` danach heißt „alle Prozesse“. Die Lücke bestand schon auf `a0dd6d7`.
+- K3: `/nach-merge` Schritt 4.3 verweist auf einen Aufruf in `STATUS.md`, den es nicht gibt; dazu kein Auto-Merge (Merge-Art des Endpunkts unerprobt) und „nur als Squash mergen“ in den Text des Folge-PR, weil `allow_merge_commit` an ist.
+- K4: `STATUS.md:35–38` leicht veraltet (Stand 15:30 Uhr, PR als kommender Schritt).
+
+**BACKLOG (schon vor dem Delta vorhanden, selten):** `command -v pkill` als Fehlalarm; `$(which git) push origin main` und `G=/usr/bin/git; $G push origin main` gehen durch; `find … -exec env pkill node \;` geht durch; `corepack pnpm run check` im Vordergrund geht durch; die Gleichheitsprobe in `/nach-merge` 4.1 schlägt an, wenn zwischendurch ein anderer PR gemergt wurde.
+
+**Geprüft und in Ordnung (Auszug):** Haken-Tests 7 von 7; rund 100 Proben gegen alle drei Wächter, kein Fehlalarm bei Befehlen, die wir brauchen; der Squash-Fall im Wegwerf-Repository durchgespielt (Merge ohne Konflikt, Baum gleich, Push ohne Force geht durch, ein Squash mit eigenem Titel und Text bringt die alten Betreffzeilen nicht nach `test-live`, ein normaler Merge schon); Übertragsregel dicht (Tailwind mit `source(none)` liest nur `app`, `components`, `migration`; die Build-Kennung liest keine der erlaubten Pfade; kein `import.meta.glob`, kein `?raw`; „Was ist neu?“ kommt aus `app/kern/neuigkeiten.ts`); CHANGELOG-Zahlen gegen den Test nachgerechnet.
+
+**Nicht geprüft:** `505cf0c` nur als Diff (keine Haken, keine App); CI auf dem Kopf lief noch; Beleg-Lauf und PR-Text; der echte Squash-Aufruf auf GitHub.
+
+**Ideen:** (1) Beleg-Befehl vergleicht die Build-Kennung von Beleg-Commit und Kopf. (2) Erzeugte Umschreibungen im Haken-Test auch für `find … -exec` (mit und ohne Pfad) und `kill` mit „Signal, dann `-1`, dann PID“; K1 und K2 wären so von selbst aufgefallen.
+
+**Für meine Anleitung:** (1) Bei Nachprüfungen im Nebenordner dessen Stand am Anfang und am Ende notieren. (2) Git-Abläufe im Wegwerf-Repository ohne `git push` simulieren (`git update-ref`), weil der Push-Wächter auch dort Pushes nach `test-live` anhält.

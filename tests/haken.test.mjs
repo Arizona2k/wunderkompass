@@ -55,6 +55,8 @@ test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen
     'git add -A && git commit -qm x && git push origin claude/x', 'git merge y && git push origin claude/x',
     'find . -name x -exec git push origin claude/x \\;', '/usr/bin/git push origin main', '/usr/bin/git push --force origin claude/x',
     '/usr/bin/sudo /usr/bin/git push origin main',
+    // Nachprüfung Tier-PR (K1): Pfad hinter find -exec.
+    'find . -name x -exec /usr/bin/git push origin main \\;', 'find . -name x -exec /usr/bin/git push --force origin claude/x \\;',
   ];
   for (const befehl of verboten) assert.equal(push(befehl).exit, 2, befehl);
 });
@@ -104,6 +106,8 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     'npx kill-port 4173', 'pnpm dlx kill-port 4173', 'kill 0', 'kill -9 0', 'kill 1', 'kill -- -1', 'setsid pkill node', 'stdbuf -o0 pkill node',
     'ionice -c 3 pkill node', 'busybox pkill node', 'watch -n 1 pkill node', 'find . -maxdepth 0 -exec pkill node \\;', 'killall5 -9',
     '/usr/bin/env pkill node', '/usr/bin/sudo pkill node', '/usr/bin/timeout 5 pkill node', '/usr/bin/nohup killall node', 'kill -- -1 4387',
+    // Nachprüfung Tier-PR (K2): Nach dem ersten Signal ist -1 oder -PID ein Ziel (alle Prozesse, Prozessgruppe).
+    'kill -9 -1 4387', 'kill -TERM -1 4387', 'kill -s TERM -1 4387', 'kill -KILL -4387 4388', 'kill 4387 -9',
   ];
   for (const befehl of gefaehrlich) assert.equal(prozess(befehl).exit, 2, befehl);
   const erlaubt = [

@@ -47,8 +47,9 @@ function befehlPruefen(befehl) {
     pushes.push(aufruf);
   });
   if (pushes.length === 0) {
-    // Streng: ein `git … push`, das nicht als einfacher Aufruf erkannt wurde (z. B. find -exec git push).
-    const versteckt = teile.find(w => { const g = w.indexOf('git', 1); return g > 0 && w.indexOf('push', g) > g; });
+    // Streng: ein `git … push`, das nicht als einfacher Aufruf erkannt wurde (z. B. find -exec git push), auch mit Pfad
+    // (find -exec /usr/bin/git push; Nachprüfung Tier-PR, K1).
+    const versteckt = teile.find(w => { const g = w.findIndex((x, i) => i > 0 && x.split('/').pop() === 'git'); return g > 0 && w.indexOf('push', g) > g; });
     if (versteckt) stopp(`„${versteckt.join(' ')}“ enthält einen Push, den der Wächter nicht prüfen kann. Bitte als einfachen Befehl schreiben: git push -u origin claude/<name>.`);
     return [];
   }

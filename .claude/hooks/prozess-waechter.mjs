@@ -34,14 +34,17 @@ function grund(woerter, pidSuche) {
   if (programm !== 'kill') return '';
   // Signal 0 schickt nichts, es prüft nur, ob ein Prozess noch läuft (kill -0 $P, kill -s 0 $P).
   if (rest[0] === '-0' || (['-s', '-n'].includes(rest[0]) && rest[1] === '0')) return '';
+  // Wie Bash: Nur das erste -SIGNAL (oder -s/-n mit Wert) ist ein Signal. Danach ist jedes Wort ein Ziel, auch -1
+  // (alle Prozesse) oder -4387 (Prozessgruppe): kill -9 -1 4387 trifft alles (Nachprüfung Tier-PR, K2).
   const ziele = [];
+  let signal = false;
   for (let i = 0; i < rest.length; i++) {
-    // Nach -- ist jedes Wort ein Ziel, auch -1 (alle Prozesse).
     if (rest[i] === '--') { ziele.push(...rest.slice(i + 1)); break; }
-    if (rest[i] === '-s' || rest[i] === '-n') { i++; continue; }
     if (rest[i] === '-l' || rest[i] === '-L') return '';
-    if (/^-[A-Za-z0-9]+$/.test(rest[i])) continue;
-    ziele.push(rest[i]);
+    if (!signal && (rest[i] === '-s' || rest[i] === '-n')) { i++; signal = true; continue; }
+    if (!signal && /^-[A-Za-z0-9]+$/.test(rest[i])) { signal = true; continue; }
+    ziele.push(...rest.slice(i));
+    break;
   }
   if (ziele.length === 0) return 'kill ohne PID';
   // 0 ist die eigene Prozessgruppe (auch die Prüfkette, wenn sie von hier startete), 1 ist init.
