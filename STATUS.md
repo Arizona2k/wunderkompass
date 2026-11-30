@@ -31,6 +31,8 @@ Fertig und in `test-live` (Einzelheiten im CHANGELOG; alter Stand mit allen Beri
 
 ## Nächster Schritt
 
+**Zuerst:** [PR #122](https://github.com/Arizona2k/wunderkompass/pull/122) (Nachtrag zu PR #121, nur Unterlagen) nach grüner CI samt Engine-Schnellprüfung und „ok“ des Nutzers mergen.
+
 **Seit dem Merge der Haken (30.11.2026):** Der Tier-PR liegt auf `claude/tier-aufloesung-vorbereitung` (Stand `7294e14`, gepusht; `test-live` bis PR #120 ist schon drin). Zuerst `test-live` noch einmal hineinholen; bei Konflikten in Helfer-Anleitungen, Kurzbefehlen, `CLAUDE.md`, `docs/fehler-nicht-wiederholen.md` und `docs/helfer-einsatzplan.md` gilt die Fassung aus `test-live`.
 - **Erledigt dort:**
   - Entscheidungen nach allen drei Prüfberichten: `docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-pruefung.md`, Abschnitt „Entscheidung“ (Regeln R1 bis R8, Tabelle je Fund, Abschnitt „Code im Tier-PR“).
