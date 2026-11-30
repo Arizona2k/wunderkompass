@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+// Sicherungs-Wächter (Stop). Ergänzt den Stop-Haken der Cloud-Umgebung: Der prüft nur den Arbeitsordner und dessen
+// Branch. Dieser hier meldet, was sonst beim Chatwechsel oder am Nutzungslimit verloren ginge:
+//   - Nebenordner (git worktree, z. B. im Scratchpad) mit ungesicherten oder unbekannten Dateien,
+//   - lokale Branches mit Commits, die auf keinem Remote liegen (außer dem Branch des Arbeitsordners).
+// Meldet einmal je Stopp mit Exit 2 (Claude sichert dann), beim zweiten Mal (stop_hook_active) nie.
+// Regel: CLAUDE.md, „Laufend sichern“ und „Übergabe beim Chatwechsel“.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+
+let eingabe = {};
+try { eingabe = JSON.parse(readFileSync(0, 'utf8')); } catch { /* ohne Eingabe weiter */ }
+if (eingabe.stop_hook_active) process.exit(0);
+
+const ordner = eingabe.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+let oben, aktuell;
+try {
+  oben = realpathSync(git(ordner, 'rev-parse', '--show-toplevel'));
+  aktuell = git(ordner, 'branch', '--show-current');
+} catch {
+  process.exit(0); // kein Git-Ordner
+}
+
+const funde = [];
+// Nebenordner
+const liste = git(ordner, 'worktree', 'list', '--porcelain').split('\n\n');
+for (const block of liste) {
+  const pfad = block.match(/^worktree (.+)$/m)?.[1];
+  if (!pfad || !existsSync(pfad) || /^prunable/m.test(block)) continue;
+  if (realpathSync(pfad) === oben) continue;
+  let status = '';
+  try { status = git(pfad, 'status', '--porcelain'); } catch { continue; }
+  if (status) {
+    const zeilen = status.split('\n');
+    funde.push(`Nebenordner ${pfad}: ${zeilen.length} ungesicherte oder unbekannte Datei(en), z. B. ${zeilen.slice(0, 3).map(z => z.slice(3)).join(', ')}`);
+  }
+}
+// Branches mit Commits, die auf keinem Remote liegen
+const branches = git(ordner, 'for-each-ref', 'refs/heads', '--format=%(refname:short)').split('\n').filter(Boolean);
+for (const branch of branches) {
+  if (branch === aktuell) continue; // den prüft der Stop-Haken der Umgebung
+  let anzahl = 0;
+  try { anzahl = Number(git(ordner, 'rev-list', '--count', branch, '--not', '--remotes')); } catch { continue; }
+  if (anzahl > 0) funde.push(`Branch ${branch}: ${anzahl} Commit(s) nur lokal, noch nicht gepusht`);
+}
+
+if (funde.length === 0) process.exit(0);
+process.stderr.write(`Sicherungs-Wächter: Noch nicht gesichert (CLAUDE.md, „Laufend sichern“):\n${funde.slice(0, 10).map(f => '  - ' + f).join('\n')}\nBitte committen und pushen (Zwischenstand ehrlich benennen) oder kurz sagen, warum es so bleiben soll.\n`);
+process.exit(2);

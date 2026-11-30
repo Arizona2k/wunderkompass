@@ -1,0 +1,28 @@
+#!/bin/bash
+# Start-Haken (SessionStart), nur in der Cloud. Läuft bei Start, Fortsetzen, /clear und nach dem Zusammenfassen.
+# 1. Node 24 für alle späteren Befehle (sonst ist im Container Node 22 aktiv; CLAUDE.md, „Befehle“).
+# 2. Pakete nur nachziehen, wenn sich package.json, Lockfile oder dieses Skript seit der letzten Installation geändert
+#    haben (das Start-Skript der Umgebung „wunderkompass“ installiert sie meist schon).
+# 3. Nach dem Zusammenfassen an die Regel „Neuer Chat“ erinnern (CLAUDE.md, Arbeitsablauf).
+set -euo pipefail
+[ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
+cd "${CLAUDE_PROJECT_DIR:-.}"
+quelle=$(jq -r '.source // ""' 2>/dev/null || true)
+
+if [ -d /opt/node24/bin ]; then
+  export PATH="/opt/node24/bin:$PATH"
+  if [ -n "${CLAUDE_ENV_FILE:-}" ]; then echo 'export PATH="/opt/node24/bin:$PATH"' >> "$CLAUDE_ENV_FILE"; fi
+fi
+
+hashes=node_modules/.session-start.sha256
+if ! sha256sum --check --status "$hashes" 2>/dev/null; then
+  rm -f "$hashes"
+  # Ausgabe nach stderr: stdout käme sonst als Text in den Chat.
+  pnpm install --frozen-lockfile >&2
+  sha256sum .claude/hooks/session-start.sh package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc > "$hashes" 2>/dev/null || rm -f "$hashes"
+fi
+
+if [ "$quelle" = "compact" ]; then
+  echo "Start-Haken: Dieser Chat wurde eben automatisch zusammengefasst. Im nächsten Bericht ausdrücklich sagen, ob jetzt ein neuer Chat sinnvoll ist, und die Startnachricht aus STATUS.md nennen (CLAUDE.md, „Neuer Chat“). Nie mitten in laufenden Prüfungen wechseln. Laufende Hintergrund-Prüfungen und Helfer nicht neu starten, sondern auf ihre Meldung warten."
+fi
+exit 0
