@@ -201,6 +201,41 @@ Helfer: `kinder-redaktion` (opus / high), 30.11.2026. Gelesen: beide Entwurfsdat
 
 **Für meine Anleitung:** (1) Liste „Wörter, die Kinder anders kennen“: „Bodentiere“ (Sachunterricht: Regenwurm, Assel, Ameise); „Fleisch“ stimmt für Kinder bei jedem Tierfresser halb („Fleischfresser“). (2) Jede Falle zweimal lesen: wie der Autor sie meint und wie ein Kind sie versteht; in beiden Lesarten falsch und nicht zu leicht.
 
+## Nachprüfung A und B (zweite und letzte Runde, nur Geändertes)
+
+### Fakten (Nachprüfung)
+
+Quellen selbst geöffnet; jede Falle so gelesen, wie sie beim eigenen Tier gemeint ist.
+
+1. **Walross „Muscheln vom Meeresboden“ und Kartenzeile: in Ordnung.** ADF&G: „soft invertebrates found on or below the seafloor … clams, snails, worms, sea cucumbers, and tunicates“, „suck out the soft parts of clams and snails“. Für „vor allem“ zusätzlich Oliver et al. 1983 (NOAA Fishery Bulletin, „feed primarily on benthic bivalves“), nur als Suchtreffer gesehen. Die Auflösung stimmt mit ADF&G überein.
+2. **„Muscheln vom Meeresboden“ als Falle: in Ordnung.** Blauwal (NOAA, fast nur Krill), Walhai (Georgia Aquarium, Zooplankton, Saugen an der Oberfläche), Schleiereule (BTO, Kleinsäuger), Eisvogel (RSPB, Fische), Papageitaucher (Audubon: Weichtiere nur als mögliche Beikost, „poorly known“; jagt nahe der Oberfläche). Auch bei der Meeresschildkröte Profi (NOAA: „sponges and other invertebrates“, keine Muscheln); das Tier steht unter „Profi vorerst nicht“, die Liste wirkt nur in gespeicherten Runden; eher eine Verbesserung gegenüber „wirbellose Bodentiere“.
+3. **Igel „Käfer, Würmer und Schnecken“: blockierend.** Die Kartenquelle (Wildlife Trusts) nennt keine Schnecken („beetles, worms and other invertebrates“). „Igel fressen Schnecken“ ist eine bekannte Fehlvorstellung: BHPS („beetles, caterpillars and earthworms being particularly important but also slugs“), NABU („Regenwürmer und Schnecken werden zwar ebenfalls gefressen, aber tatsächlich nur bei Mangel an ihrer bevorzugten Nahrung“). Vorschlag: Antwort „Käfer, Raupen und Würmer“, Kartenzeile „Vor allem Käfer, Raupen, Regenwürmer und andere kleine Tiere ohne Wirbelsäule.“, BHPS als Quelle (https://www.britishhedgehogs.org.uk/leaflets/L9-Basic-Facts.pdf). Die Auflösung lehrt schon richtig („frisst gern Raupen und Käfer“).
+4. **Kartenzeilen Fuchs und Waschbär: in Ordnung** (ADW, Wildlife Trusts).
+5. **Neue Paare: alle sicher falsch.** Blauwal P, Walhai E, Meeresschildkröte E, Orang-Utan E (WWF: „fast ausschließlich pflanzlich … kleine Wirbeltiere nur sehr selten“; Hinweis: einzelne Beobachtung von Fischfang mit Stock im Fluss, selten genug), Gorilla E (Smithsonian: „some protein from invertebrates found on leaves and fruits“), Eisbär E, Koala E, Chamäleon E, Schnabeltier P („Krill“ lebt nur im Meer; Hinweis: die Blauwal-Karte erklärt Krill ohne „im Meer“), Feuersalamander P, Sepia E.
+6. **Nachtrag Chamäleon „Pflanzen und Rinde“ (Frage der Kinder-Redaktion):** Für das Europäische Chamäleon sicher falsch (ADW: „88 to 100% arthropods“; Pflanzen nur als Sitzplatz). Die Blätterkost des Jemenchamäleons betrifft eine andere Art. Kann bleiben.
+
+Für die Anleitung: Bei Aufzählungen als richtige Antwort prüfen, ob ein Glied eine Volksmeinung ist, die Fachquellen als Nebensache einstufen.
+
+### Kinder (Nachprüfung)
+
+1. **Tipp: in Ordnung, Hinweis.** „Groß, klein oder winzig?“ hilft bei Pflanzenfressern wenig, und „klein“ steht in vielen Fallen. Vorschlag: „Überlege: Wie groß ist das Futter dieses Tieres? So groß wie du, wie deine Hand oder wie ein Krümel? Lies jede Antwort bis zum Ende.“
+2. **Neue richtige Antworten: in Ordnung**, keine Teilmengen in den eigenen Listen; als Falle nirgends Teilmenge.
+3. **Kartenzeilen:** Waschbär in Ordnung. Igel: „Käfer“ dreimal in der Kurzfassung (nicht blockierend). Fuchs: „Beeren und Obst“ doppelt, Vorschlag „Beeren und anderes Obst“. Walross: Zeile passt; der 2. Absatz ist alt, lang und amtlich (nächstes Kartenpaket).
+4. **Blockierend: Orang-Utan und Gorilla, Entdecker-Falle „Je nach Gruppe verschiedene Beutetiere“.** Gleiche Regel wie bei „Fleisch“: Insekten sind für Kinder Beutetiere (Orang-Utan-Karte: „Blätter, Rinde und Insekten“), die Gorilla-Karte nennt „kleine Wirbellose“ und „In einer Gruppe leben …“. Vorschlag: „Muscheln vom Meeresboden“. Übrige geänderte Entdecker-Listen in Ordnung (Koala, Chamäleon, Eisbär, Walhai, Meeresschildkröte, Rotfuchs, Grasfrosch, Seepferdchen, Sepia).
+
+Idee: Futterzeile einheitlich „Was frisst es?“. Für die Anleitung: Fallen gegen die eigene Karte lesen; Wörter aus der eigenen Karte („Gruppe“, „Insekten“) machen eine Falle für Kinder halb richtig.
+
+### Stufen (Nachprüfung)
+
+**Nichts blockierend.** Alle Zahlen nachgerechnet und gleich (Profi 18 / R7 30; Entdecker 25,2 / 15,8 %; Profi 2,8 / 15,3 %; ohne Fachwissen 0 %, Wasser-Abkürzung 6,9 %; R6 höchstens 9; `ratemuster` nur „fleisch“ auf Profi). „wirbellose“ auf Entdecker 100 % bei 4,2 % Anteil, knapp unter der Testschwelle.
+
+- Abweichungen von den Empfehlungen tragen: Kaiserpinguin und Tümmler auf R7, Walross „Muscheln vom Meeresboden“ (besser als die eigene Variante), Igel neu, „fleisch“ als befristete Ausnahme.
+- **Schnabeltier P „Krill“:** für Kinder Teilmenge von „kleine Wassertiere“, falsch nur über „Süßwasser“. Kein besserer Ersatz nach Weg A; im nächsten Futter-Paket genauere Antwort, z. B. „Würmer und Larven vom Flussgrund“.
+- **Tipp:** Wer das Futter nicht kennt, schließt von der Tiergröße: bei großen Pflanzenfressern auf Entdecker führt das zu „Fleisch“, „Je nach Gruppe …“ oder „Fische, Vögel und auch tote Tiere“, beim Blauwal auf Profi zu „Vor allem kleine Säugetiere“. Vorschlag: Satz „Ein großes Tier frisst nicht immer großes Futter.“ ergänzen. Auf Profi verrät der Tipp bei den Fleisch-Tieren und dem Seeadler fast die Lösung; vertretbar, verschwindet mit dem Fleisch-Paket.
+- Keine neuen Längen- oder Formmuster.
+
+Für die Anleitung: Hinweis auf R1 bis R8 und Weg A mit Fundstelle; Ersatz nur aus vorhandenen `diet`-Texten und gleich Länge, R6 und Wasser-Abkürzung mitrechnen.
+
 ## Entscheidung
 
 ### Paket C (Claude, 30.11.2026, nach allen drei Berichten)
@@ -278,3 +313,18 @@ Freigabe des Nutzers für den Tier-PR nach Claudes Empfehlung (`STATUS.md`, 30.1
 **Nachgerechnet (Stand nach den Entscheidungen, `messen-mit-r7.cjs`, Unit-Tests):** Profi 18 Tiere, „Profi vorerst nicht“ 30. Entdecker einzige längste/kürzeste 25,2 / 15,8 % (vor Entwurf 2: 35,1 / 24,2). Profi 2,8 / 15,3 % (vorher 30,9 / 18,9). Ohne Fachwissen 0 %, mit gespiegelter Wasser-Abkürzung 6,9 %. Immer längste/kürzeste nur noch die alten Fälle (E: Panda, Blauwal, Meeresschildkröte, Sepia; P: Blauwal). R6: „Vor allem kleine Säugetiere“ 9 Listen (knapp über „etwa 8“), sonst höchstens 7. `ratemuster`: nur noch „fleisch“ auf Profi (befristet, s. o.); „wirbellose“ und „verschiedene“ sind gelöst. `tier-fallen-muster`, `world-game-runde`, `world-game-habitat-semantics`, `gespeicherte-antworten`, `content-integrity` grün.
 
 **Nachprüfen, nur Geändertes (zweite und letzte Runde):** `fakten-pruefer`: Walross „Muscheln vom Meeresboden“ und diese Falle in den Listen von Blauwal, Walhai, Schleiereule, Eisvogel, Papageitaucher (frisst er Weichtiere?); Igel „Käfer, Würmer und Schnecken“; die Kartenzeilen von Fuchs, Waschbär, Walross, Igel; die neuen Paare der Tabelle. `kinder-redaktion`: Tipp, „Muscheln vom Meeresboden“, „Käfer, Würmer und Schnecken“, die vier Kartenzeilen. `stufen-pruefer`: Zahlen auf dem eingebauten Stand, Tipp gegen die Endlisten.
+
+### Nachprüfung (Claude, 30.11.2026, nach allen drei Berichten)
+
+| Fund | Entscheidung |
+|---|---|
+| Igel: „Schnecken“ als Hauptfutter ist eine Fehlvorstellung (Fakten, blockierend) | Richtige Antwort **„Käfer, Raupen und Würmer“**, Kartenzeile „Vor allem Käfer, Raupen, Regenwürmer und andere kleine Tiere ohne Wirbelsäule.“, BHPS auf Karte und in `animal-inquiries.json`. Kein Alias für „Käfer, Würmer und Schnecken“: Die Antwort war nie auf `test-live`, kein Kind kann sie gespeichert haben. „raupen“ steht danach auf Entdecker bei 4,2 % (wie „wirbellose“, unter der Testschwelle). |
+| Orang-Utan und Gorilla E: „Je nach Gruppe verschiedene Beutetiere“ halb richtig (Kinder, blockierend) | → **„Fische, Vögel und auch tote Tiere“** statt des Vorschlags „Muscheln vom Meeresboden“: Der wäre eine Teilmenge von „Meerestiere“ in derselben Liste (R4). Längen unverändert (nachgerechnet). |
+| Tipp (Kinder und Stufen) | Beide Vorschläge zusammen: **„Überlege: Ist das Futter so groß wie du, wie deine Hand oder wie ein Krümel? Große Tiere fressen nicht immer großes Futter. Lies jede Antwort bis zum Ende.“** Kein Wort daraus steht in einer Antwort. |
+| Fuchs: „Beeren und Obst“ doppelt (Kinder) | → „Beeren und anderes Obst“ |
+| Blauwal: Krill ohne „im Meer“ (Fakten-Hinweis zum Schnabeltier) | Kartenzeile und `content/research/animals.json`: „… Krebstiere im Meer.“ |
+| Schnabeltier P „Krill“ (Stufen) | bleibt; genauere Antwort im nächsten Futter-Paket (BACKLOG Punkt 30) |
+| Chamäleon „Pflanzen und Rinde“ (Kinder unsicher, Fakten-Nachtrag) | bleibt (sicher falsch für die Art der Karte) |
+| Igel „Käfer“ dreimal, Walross 2. Absatz, Futterzeile „Was frisst es?“ einheitlich | BACKLOG (Ideen-Sammlung, Kartenpaket) |
+
+**Nachgerechnet** (`messen-mit-r7.cjs`): alle Zahlen wie oben (Entdecker 25,2 / 15,8 %, Profi 2,8 / 15,3 %, ohne Fachwissen 0 %, Wasser-Abkürzung 6,9 %, R6 höchstens 9). Unit-Tests `ratemuster`, `tier-fallen-muster`, `world-game-runde`, `world-game-habitat-semantics`, `gespeicherte-antworten`, `content-integrity`, `world-game-learning-copy`, `karten-inhalt`, `animal-learning` in einer Kopie grün, bis auf zwei Bilddatei-Prüfungen, die in der Kopie ohne Bilder nicht laufen können (laufen in `pnpm run check`). Damit ist die Textrunde abgeschlossen; Weiteres nur nach Funden aus Spieltest, Code- oder Schlussprüfung.

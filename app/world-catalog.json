@@ -1373,7 +1373,7 @@
       },
       {
         "label": "Was frisst es?",
-        "text": "Sie fressen fast nur Krill – kleine garnelenähnliche Krebstiere."
+        "text": "Sie fressen fast nur Krill – kleine garnelenähnliche Krebstiere im Meer."
       },
       {
         "label": "Wie alt?",
@@ -12486,7 +12486,7 @@
       },
       {
         "label": "Nahrung",
-        "text": "Vor allem Mäuse und andere kleine Tiere, dazu Würmer, Beeren und Obst."
+        "text": "Vor allem Mäuse und andere kleine Tiere, dazu Würmer, Beeren und anderes Obst."
       },
       {
         "label": "Maß und Messrichtung",
@@ -12719,7 +12719,7 @@
       },
       {
         "label": "Nahrung",
-        "text": "Käfer, Würmer, Schnecken und andere kleine Tiere ohne Wirbelsäule."
+        "text": "Vor allem Käfer, Raupen, Regenwürmer und andere kleine Tiere ohne Wirbelsäule."
       },
       {
         "label": "Maß und Messrichtung",
@@ -12754,6 +12754,10 @@
       {
         "label": "The Wildlife Trusts · Braunbrustigel",
         "url": "https://www.wildlifetrusts.org/wildlife-explorer/mammals/european-hedgehog"
+      },
+      {
+        "label": "British Hedgehog Preservation Society · Igel-Grundwissen (Futter)",
+        "url": "https://www.britishhedgehogs.org.uk/leaflets/L9-Basic-Facts.pdf"
       }
     ],
     "sourceNote": "Quellenstand 18.10.2026. Die Körperlänge wird ohne den kurzen Schwanz verglichen. Ein einzelner Gartenbesuch liefert noch keine vollständige Bestandszählung. Die Ortsmarke zeigt eine Beispielregion. Der Schutztext erklärt Rücksicht und Quellenbefunde: keine eigene weltweite Gefährdungseinstufung. Die eigene schematische Grafik ist keine sichere Bestimmungshilfe.",
@@ -12761,7 +12765,7 @@
       "group": "Säugetiere",
       "habitat": "Hecken, Gärten und Waldränder",
       "continent": "Europa",
-      "diet": "Käfer, Würmer und Schnecken",
+      "diet": "Käfer, Raupen und Würmer",
       "skill": "Winterschlaf",
       "size": {
         "min": 15,
