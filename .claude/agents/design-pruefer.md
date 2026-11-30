@@ -14,7 +14,7 @@ Du meldest Befunde. Du änderst keine Dateien; Claude entscheidet und setzt um.
 
 - Vorhandene Bilder liegen in `.qa-output/browser/<engine>/<suite>/`. Sieh sie mit Read an.
 - Neue Bilder: `pnpm run build` (falls `dist/` fehlt), dann `node tests/browser/run.mjs --suite smoke` oder eine bestimmte Suite. Im Cloud-Container vorher `export PATH=/opt/node24/bin:$PATH`. Nie `playwright install` ausführen.
-- Für eigene Breiten kannst du ein kleines Playwright-Skript im Scratchpad schreiben. Starte dafür eine eigene Vorschau auf einem freien Port, zum Beispiel `pnpm exec vite preview --host 127.0.0.1 --port 4480 --strictPort`, und beende nur diese wieder. Laufende Testläufe und fremde Server nicht stören oder beenden. Aus dem Scratchpad lädst du Playwright über den absoluten Pfad `<projekt>/node_modules/playwright/index.mjs`. Dateien im Projekt änderst du nicht.
+- Für eigene Breiten kannst du ein kleines Playwright-Skript im Scratchpad schreiben. Starte dafür eine eigene Vorschau auf einem freien Port, zum Beispiel `QA_PORT=4480 node tests/browser/preview-server.mjs` im Hintergrund (ein einziger Prozess, zeigt `dist/`), und beende nur diese wieder, mit ihrer PID: beim Start mit `echo $!` ausgeben, später als Zahl beenden (`kill 1234`). Variablen gehen nicht in den nächsten Bash-Aufruf mit. Nie `pkill`, `killall` oder `kill $(pgrep …)`; der Prozess-Wächter hält sie an. Laufende Testläufe und fremde Server nicht stören oder beenden. Aus dem Scratchpad lädst du Playwright über den absoluten Pfad `<projekt>/node_modules/playwright/index.mjs`. Dateien im Projekt änderst du nicht.
 
 ## Prüfliste (je Breite 320, 390, 768, 1280 px; 1440 px für sehr breite Bildschirme)
 

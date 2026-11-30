@@ -66,5 +66,5 @@ try {
   funde = ['Befehl nicht lesbar'];
 }
 if (funde.length === 0) process.exit(0);
-process.stderr.write(`Prozess-Wächter: ${[...new Set(funde)].join(', ')} kann fremde Prozesse treffen, zum Beispiel den Server einer laufenden Prüfkette. Beende nur deine eigenen Prozesse, mit ihrer gemerkten PID: kill <PID>. Hintergrundaufgaben über TaskStop. Fremde Server nie beenden.\n`);
+process.stderr.write(`Prozess-Wächter: ${[...new Set(funde)].join(', ')} kann fremde Prozesse treffen, zum Beispiel den Server einer laufenden Prüfkette. Beende nur deine eigenen Prozesse, mit ihrer gemerkten PID: kill <PID>. Claude beendet Hintergrundaufgaben mit TaskStop, ein Helfer nur seine eigenen Prozesse mit ihrer PID. Fremde Server nie beenden.\n`);
 process.exit(2);
