@@ -4,7 +4,99 @@ Gehört zum eingefrorenen [Entwurf](2026-11-30-tier-fallen-ueberarbeitung-entwur
 
 ## Fakten
 
-(Bericht folgt)
+> Helferbericht (fakten-pruefer, Opus), von Claude unverändert gesichert. Befund, noch nicht umgesetzt.
+
+#### Faktenprüfung: Entwurf Tier-Fallen (`/tmp/claude-0/-home-user-wunderkompass/85bd3235-f2d4-50d2-a34e-927efd2405a1/scratchpad/wt-tier/docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-entwurf.md`)
+
+Kurzurteil: Fast alle neuen Fallen sind sicher falsch. Es gibt aber zwei Muster mit einer Hälfte, die stimmt (F1, F2), eine Falle beim Grasfrosch, die teilweise passt (F3), und zwei kleinere Textfunde (F4, F5). Ich habe keine Datei geändert.
+
+##### Funde
+
+**F1: Savannenelefant (E und P), Riesenkänguru (P), Koala (E und P), neue Falle „Verschiedene tierische und pflanzliche Nahrung“**
+- **Was falsch ist:** Als ganze Aussage ist die Falle falsch. Die Hälfte „pflanzliche“ stimmt aber für alle drei Tiere. Das ist dasselbe Muster, mit dem der Entwurf beim Panda „Früchte, Blätter und auch Insekten“ als T (passt teilweise) streicht. Hier ist es umgekehrt: Die richtige Antwort „Pflanzen“ bzw. „Eukalyptusblätter“ steckt halb in der Falle. Bisher stand der Text in keiner einzigen Fallenliste (nachgezählt in `app/world-game-tier-fallen.json`).
+- **Was frühere Prüfungen dazu sagen:** In `docs/entwurf/2026-11-25-tier-aufloesung-nachpruefung-entscheidungen.md`, Z. 32, steht: Bei so weiten Antworten „hilft Streichen nicht, die Antwort selbst muss genauer werden“ (BACKLOG 25).
+- **Beleg:** WWF Deutschland, https://www.wwf.de/themen-projekte/artenlexikon/afrikanischer-savannenelefant: „Elefanten sind generalistische Pflanzenfresser.“ Taronga, https://www.taronga.org.au/wildlife-and-conservation/animals/detail/red-kangaroo: „Native grasses and small green vegetation.“
+- **Vorschlag:** Streichen. Diese Falle stimmt bei jedem Tier zur Hälfte, denn jedes frisst Tiere oder Pflanzen. Das Längenmuster bei Fuchs und Waschbär löst darum nur Weg C (genauere richtige Antwort), nicht diese Falle.
+
+**F2: Kaiserpinguin (P) und Eisbär (E), neue Falle „Vor allem Pflanzen, auch kleine Tiere“**
+- **Was falsch ist:** Durch „vor allem Pflanzen“ ist die Aussage als Ganzes falsch. Aber beim Pinguin stimmt „auch kleine Tiere“ (Krill, Fische). Beim Eisbär nennt die Kartenquelle sogar Pflanzen als gelegentliches Futter.
+- **Beleg:**
+  - AAD, https://www.antarctica.gov.au/about-antarctica/animals/penguins/emperor-penguin/: „They also eat other fish, Antarctic krill and some species of squid.“
+  - SDZ, https://animals.sandiegozoo.org/animals/polar-bear: „While they will eat walrus, caribou, beached whales, grass, and seaweed … they dine primarily on seals.“
+- **Vorschlag:** Beim Kaiserpinguin durch „Gräser und andere Pflanzen“ ersetzen. Beim Eisbär genügen die vorhandenen Pflanzenfallen („Bambus“, „Eukalyptusblätter“, „Pflanzen und Rinde“), die neue Falle entfällt.
+
+**F3: Grasfrosch, Lebensraum P, neue Falle „Arktische Küsten und Meere“**
+- **Was falsch ist:** Rana temporaria lebt bis nördlich des Polarkreises, auch an Küsten und auf Inseln in Nordnorwegen. Für ein kundiges Kind passt die Falle also teilweise.
+- **Beleg:** Nilssen, Strann & Frivoll 1994, „Distribution of the common frog Rana temporaria L. in subarctic Norway“, Fauna Norvegica, https://ntnu.no/ojs/index.php/fauna_norvegica/article/view/6030. Ich habe nur die Zusammenfassung gelesen: Der Frosch kommt auf den meisten größeren Inseln Nordnorwegens vor.
+- **Vorschlag:** „Küstennaher Meeresboden“. Das ist sicher falsch, denn der Frosch lebt nicht im Meer, und die Falle steht nicht schon auf Entdecker.
+- **Auch kein Ersatz:** „Gebirge“ (der Grasfrosch lebt auch hoch in den Alpen), „Arktis“ (Polarkreis) und „Küsten und offenes Meer“, die Ersatzidee des Entwurfs (wieder „Küsten“).
+- **Geprüft:** „Savannen und trockene offene Landschaften“ ist sachlich sicher falsch: Der Grasfrosch ist ein europäischer Frosch und braucht Feuchtigkeit. Ob ein Kind wegen „Gras“ trotzdem daran denkt, beurteilen kinder-redaktion und stufen-pruefer.
+
+**F4: Erdmännchen, neue Auflösung `zuhause`: „… in Höhlen anderer Tiere.“**
+- **Was falsch ist:** Ohne „meist“ ist das zu absolut. Erdmännchen graben auch selbst. Der alte Text hatte noch „Oft“.
+- **Beleg:** SDZ, https://animals.sandiegozoo.org/animals/meerkat: „Although they are excellent diggers, meerkats usually live in burrows dug by other wildlife“.
+- **Vorschlag:** „Erdmännchen wohnen im trockenen, offenen Land, meist in Höhlen anderer Tiere. Dunkle Flecken um die Augen helfen dort gegen grelles Sonnenlicht.“
+
+**F5: Kaiserpinguin, neue Auflösung `zuhause`: „Antarktis bedeutet „gegenüber der Arktis““**
+- **Urteil:** stimmt mit Einschränkung. Wörtlich heißt das griechische Wort „dem Norden gegenüber“. Das Hauptwort „Arktis“ entstand erst im 19. Jahrhundert. Für Kinder ist die Fassung vertretbar.
+- **Zur Quelle:** Etymonline konnte ich nicht prüfen (Cloudflare-Sperre, auch per curl).
+- **Beleg:** DWDS (Pfeifer, Etymologisches Wörterbuch), https://www.dwds.de/wb/Antarktis: „griech. antarktikós … ‘dem Norden gegenüber, südlich’“, aus „árktos ‘Bär(in)’“. Merriam-Webster, https://www.merriam-webster.com/dictionary/antarctic: „from anti- + arktikos arctic“.
+- **Vorschlag:**
+  - DWDS statt Etymonline nehmen. Die Seite ist deutsch, fachlich und frei lesbar.
+  - Die neue Quelle muss auf die Karte (`sources`) und in `app/animal-inquiries.json` (`sourceUrls`). Dort fehlt sie heute.
+  - Für den Text gibt es zwei Wege: so lassen, oder „Antarktis heißt „dem Norden gegenüber“, denn die Arktis liegt ganz im Norden.“
+  - Die Ersatzfassung ohne neue Quelle stimmt: AAD: „Emperor penguins are the only animals that breed during the Antarctic winter.“
+
+**Hinweis Quellenregel, Grasfrosch:** Der Entwurf nennt den Woodland Trust als Quelle. Er steht aber nicht auf der Karte, dort steht nur der Wildlife Trust. Frühere Berichte nannten ihn fälschlich „Kartenquelle“. Der neue Text braucht ihn nicht, denn der Wildlife Trust trägt alles (siehe unten). Darum nur den Wildlife Trust angeben, sonst müsste der Woodland Trust auf die Karte und in `animal-inquiries.json`.
+
+**Kleinigkeit Zählung:** Unter „Folgen“ steht „13 Listen“ für „Flüsse & Seen“. Der Entwurf zählt dort aber 15 auf, und die Datei hat 15.
+
+##### Geprüft und in Ordnung
+- **Alle übrigen neuen Nahrungsfallen** sind sicher falsch. Das gilt für Löwe, Gepard, Tiger, Giraffe, Panda, Gorilla, Orang-Utan, Blauwal, Tümmler, Orca, Krake, Meeresschildkröte, Känguru (ohne F1), Jaguar, Spinne, Dromedar, Seeadler, Kurzschnabeligel, Okapi, Erdmännchen, Katta, Biber, Walross, Rotfuchs, Igel, Schleiereule, Eisvogel, Strauß, Monarchfalter, Weinbergschnecke, Sepia und Seepferdchen. Geprüft habe ich gegen die Futterfakten der Karten und diese Quellen:
+  - SDZ: Elefant, Giraffe, Okapi, Strauß, Erdmännchen, Eisbär
+  - Smithsonian: Panda, Biber („Beavers are herbivores“; „Fisch“ und „Kleine Wassertiere“ sind darum gute Fallen gegen einen verbreiteten Irrtum)
+  - ADW: Waschbär, Fuchs, Dromedar
+  - NHM: Schnecken
+  - Taronga: Känguru
+  - Seeadler, Walross, Orca, Tümmler, Schleiereule, Eisvogel, Sepia und Seepferdchen nur gegen die Futterfakten der Karte; dazu unten „Nicht geprüft“.
+- **Strauß, „Fische, Vögel und auch tote Tiere“:** in Ordnung. SDZ nennt „insects, snakes, lizards, or rodents“, aber weder Fische, Vögel noch Aas.
+- **Alle Streichungen** sind sachlich unbedenklich. Streichen kann keinen Faktenfehler erzeugen.
+- **Panda:** Die Streichung von „Früchte, Blätter und auch Insekten“ ist richtig (Kartenfakt „fast nur Bambus“).
+- **Abschnitt 3, Grasfrosch `zuhause`:** stimmt. Wildlife Trusts, https://www.wildlifetrusts.org/wildlife-explorer/amphibians/common-frog: „rafts of spawn in ponds“, „feeding in woodland, gardens, hedgerows and tussocky grassland“, „In winter, they hibernate in pond mud or under log piles.“ Die Ersatzfassung stimmt auch.
+- **Abschnitt 4, Elefant `futter`:** stimmt.
+  - SDZ: „average of 16 hours per day eating“, „75 to 150 kilograms each day“.
+  - Das „weil“ trägt WWF Deutschland: „relativ schnelle und unvollständige Verdauung … nur etwa 40 bis 50 Prozent der Nahrung“.
+  - Zur Einordnung: WWF nennt „mehr als 17 Stunden“. „Etwa 16“ ist also eher vorsichtig.
+- **Abschnitt 5, Denkfrage:** Sie enthält keine Sachaussage, fachlich gibt es keine Einwände.
+- **Abschnitt 6:**
+  - Axolotl „Seen und Kanäle“: richtig und genauer. SDZ: „inhabit still-water lakes … Xochimilco and Lake Chalco“, „Lake Xochimilco's canals“; die Seite nennt keine Flüsse.
+  - „Seen und Kanäle“ ist als Falle in allen 15 Listen sicher falsch. Eisvogel, Schnabeltier, Aal und Biber sind nicht darunter, dort würde es teilweise passen.
+  - Biene „Wiesen und Gärten“ ist in Ordnung.
+- **Offen 4, Okapi und Biber „Nektar und Pollen“:** sicher falsch. SDZ Okapi: „leaves, twigs, fruits, and fungi“, „clay“. Smithsonian Biber: „leaves, woody stems and aquatic plants“. R2 sagt „die das Tier fressen könnte“, die Falle darf also bleiben.
+- **Offen, Giraffe kaut Knochen:** belegt. National Geographic 2017, https://www.nationalgeographic.com/animals/article/giraffes-eat-skeletons-bones-spd: Giraffen kauen und lutschen Knochen, schlucken selten viel davon und lassen sie wieder fallen. Bredin et al. 2008, https://repository.up.ac.za/handle/2263/9767: Im Pansen wird Knochen kaum verdaut. Das ist Mineralsuche, kein Beutefang. Keine der neuen tierischen Fallen wird dadurch wahr. „Fleisch“ (E, schon vorhanden) bleibt vertretbar.
+- **Offen, Dromedar frisst Fisch:** Die Kartenquelle ADW sagt nichts davon („herbivore“). Die Vorsicht im Entwurf schadet nicht, ist aber nicht belegt.
+- **Waschbär, „Algen und Zooplankton“:** sicher falsch. ADW nennt Früchte, Nüsse, Mais, Krebse, Insekten, Frösche, Fische und Eier, aber weder Algen noch Plankton.
+- **Weinbergschnecke:** „Vor allem Insekten“, „Krill“ und „Fisch und Meerestiere“ sind sicher falsch. Laut NHM fressen die meisten Schnecken totes oder verrottendes Pflanzenmaterial, einige Arten fressen andere Schnecken. Für die Gefleckte Weinbergschnecke sind weder Aas noch Insekten belegt.
+
+##### Nicht geprüft
+- **Seeadler, Walross, Orca, Tümmler, Schleiereule, Eisvogel, Sepia, Seepferdchen, Kurzschnabeligel, Löwe, Gepard, Tiger:** Die Quellenseiten habe ich nicht neu geöffnet. Bewertet habe ich nach den Futterfakten der Karten und meinem Fachwissen. Die neuen Fallen sind dort offensichtlich fremd (Pflanzen, Krill, Meerestiere bei Landtieren).
+- **Weg C:** „Früchte, Nüsse und Krebse“ (Waschbär) deckt ADW. Bei „Mäuse, Würmer und Beeren“ (Fuchs) fand ich im ADW-Auszug Nagetiere, Insekten und Früchte, aber keine Würmer. Das ist nicht abschließend geprüft. Als Falle beim Elefanten wäre „Beeren“ ein T, denn er frisst Früchte.
+- **Nicht mein Fach:** die 80-%- und Längenzählungen (Skripte nicht ausgeführt) sowie „Ganz schön knifflig“ im Code.
+- **IUCN und AmphibiaWeb** zum Verbreitungsgebiet des Grasfroschs waren nicht erreichbar (AmphibiaWeb: 503).
+
+##### Ideen
+- **Regel D:** Die neue Regel D (fast gleiche Antworten) verletzt der Entwurf selbst. Bitte an den stufen-pruefer geben:
+  - Elefant P: „Kleine Tiere“ neben „Kleine Beutetiere“.
+  - Giraffe P und Känguru P: „Insekten“ neben „Ameisen und Termiten“.
+  - Löwe E: „Pflanzen“ neben „Blätter und andere Pflanzenteile“.
+  - Jaguar E: „Pflanzliches Material“ neben „Pflanzen“.
+- **Fachwörter markieren:** „Kanäle“ (Kinder kennen es auch als Fernsehkanal), „Haltestrukturen“, „Zooplankton“, „wirbellos“.
+- **„Raupen: Seidenpflanzen; Falter: Nektar“** als Falle beim Waschbär (neu) und beim Fuchs (alt): Ein Kind kann „Raupen“ als Futter lesen. Fuchs und Waschbär fressen Insekten (ADW), dann wirkt die Falle teilweise passend. Ich empfehle, sie bei Allesfressern nicht zu nehmen.
+
+##### Für meine Anleitung
+- **Zusammengesetzte Fallen** („tierisch und pflanzlich“, „vor allem X, auch Y“) immer in beide Richtungen prüfen: Steckt die richtige Antwort halb in der Falle? Das „vor allem“ macht eine Aussage falsch, aber nicht frei von einem Teil, der passt.
+- **Ob eine Quelle auf der Karte steht**, immer in `app/world-catalog.json` (`sources`) und `app/animal-inquiries.json` (`sourceUrls`) nachsehen. Was frühere Berichte „Kartenquelle“ nennen, stimmt nicht immer (Woodland Trust).
+- **Etymonline** ist hinter Cloudflare und lässt sich weder mit WebFetch noch mit curl prüfen. Für Wortherkunft DWDS (Pfeifer) nehmen.
 
 ## Kinder
 
