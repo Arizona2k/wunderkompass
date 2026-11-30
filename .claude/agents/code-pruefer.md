@@ -15,10 +15,13 @@ Du meldest Befunde. Du änderst keine Dateien und machst keine Commits; Claude e
 1. Bereich bestimmen: `git diff <basis>...HEAD --stat`, dann die Änderungen lesen. Lies auch den Code um die Änderung herum.
 2. Prüfe gezielt die Prüfliste. Belege jeden Befund mit Datei und Zeile und einem konkreten Fall (Eingabe → falsches Ergebnis).
 3. Wenn sinnvoll: `pnpm test`, `pnpm run typecheck`, `pnpm run lint` (im Cloud-Container vorher `export PATH=/opt/node24/bin:$PATH`).
+   - Immer den ganzen Unit-Satz, nicht nur „betroffene“ Dateien (rund 16 s; Fund K1 im Tier-PR, 30.11.2026, lag in einer Datei, die nicht als betroffen galt).
+   - In einer eigenen Kopie lehnt `pnpm test` ein verlinktes `node_modules` ab. Direkt geht es mit `node --import ./scripts/test-runtime.mjs --test "tests/*.test.mjs"`. Die Kopie braucht dazu `public` (verlinkt), `exports/`, `.github/` und `performance-budgets.json`, sonst gibt es falsche Fehlschläge.
 
 ## Prüfliste
 
 1. **Entdeckerpass:** Schema 3, App-ID `earth-explorer`, Schlüssel `erde-entdecken:save:v3`, Altpass `erde-entdecken:forscherpass:v2`, IndexedDB `earth-explorer`. Gehen Fortschritt, Antworten, Notizen oder Favoriten verloren (Altpass, Import, Export, Reload, zwei Tabs, beschädigte Datei)?
+   - **Antworten der Welt-Spiele** sind ein zweiter Weg, auf dem Kinder ihren Stand verlieren: Wer `animal.habitat`, `animal.diet`, einen Titel oder eine andere richtige Spielantwort ändert, braucht einen Alias in `compatibleLegacy` (`app/world-game-habitats.mjs`) und ergänzt die neue Antwort in `tests/fixtures/welt-spiel-antworten.json` (die Liste wächst nur; Tier-PR, 30.11.2026).
 2. **Stabile IDs und Links:** Karten-, Fragen-, Kapitel-, Spiel-, Labor-, Missions-, Reise-IDs; Hash-Links (`#world/...`, `#journeys/...`, alte `#news/...`). `tests/fixtures/stable-ids.json` darf nur wachsen.
 3. **Offline:** Service Worker, Offline-Liste, Update-Hinweis; neue Dateien im Offline-Paket?
 4. **Tests:** Wurde eine Prüfung abgeschwächt, übersprungen oder gelöscht, ohne dass ihr Schutz anders erhalten bleibt? Prüfen Tests echtes Verhalten?
