@@ -88,4 +88,28 @@ Helfer: `stufen-pruefer` (opus / high), 30.11.2026. JSON aus Abschnitt 1 in eine
 
 ## Entscheidung
 
-(folgt)
+### Paket C (Claude, 30.11.2026, nach allen drei Berichten)
+
+Richtig geht vor einfach; Geschmacksfragen im Ton der Seite. Tausche nachgerechnet in einer Kopie (A, B, C zusammengesetzt): alle neuen Werte unter der 80-%-Grenze („Arktische Küsten und Meere“ auf Profi 40 %, „Offene Landschaften“ auf Entdecker 45 %, „Gebirge“ 21 %, „Ozean“ 50 %), keine neue Längen-Häufung.
+
+| Stelle | Fakten | Kinder | Stufen | Entscheidung |
+|---|---|---|---|---|
+| Tipp „Wer frisst was?“ | – | blockierend: wiederholt die Denkfrage | Doppelung stimmt; Tipp ändern, nicht die Denkfrage | **„Überlege: Wo lebt dieses Tier? Was gibt es dort zu fressen? Lies jede Antwort bis zum Ende.“** (Fassung der Kinder-Redaktion, drei kurze Sätze; trennt Ort und Weg ans Futter). Ob das „Wo“ bei Eisbär, Biber, Walross, Seeadler zu einer Falle der Endlisten lenkt, prüft der `stufen-pruefer` mit A und B. |
+| Denkfrage Profi/Experte | – | in Ordnung | wirkt | „Wie kommt dieses Tier an sein Futter?“ wie entschieden. |
+| Elefant `futter` | stimmt | „also“ passt nicht; 13 Wörter | – | **Heutige Fassung bleibt** („… Er frisst etwa 16 Stunden am Tag. Das ist länger, als du wach bist.“). |
+| Erdmännchen `zuhause` | stimmt (SDZ „burrows dug by other wildlife“) | „Höhlen anderer Tiere“ mehrdeutig | – | **„Erdmännchen wohnen im trockenen, offenen Land. Meist ziehen sie in Höhlen, die andere Tiere gegraben haben. Dunkle Flecken um die Augen wirken dort wie eine Sonnenbrille.“** Deckt die Quelle wörtlich. |
+| Kaiserpinguin `zuhause` | stimmt, Pfeifer wörtlich | „denn“ behauptet einen falschen Grund | – | **„Der Kaiserpinguin lebt ganz im Süden der Erde, in der Antarktis. Antarktis heißt „gegenüber vom Norden“. Ganz im Norden liegt die Arktis.“** Gleiche Bedeutung wie „dem Norden gegenüber“ (Pfeifer), ohne falsches „denn“. DWDS-Quelle auf die Karte und in `animal-inquiries.json`. |
+| Grasfrosch `zuhause` | stimmt | Satz 1 an der Grenze | – | „seine“ streichen: „Der Grasfrosch legt Eier in Teiche und jagt in Wald und Garten. …“ |
+| Axolotl `zuhause` | „gegraben“ zu eng (Ärmelkanal, Chinampas) | so übernehmen | – | **„Kanäle sind Wasserwege, die Menschen gebaut haben.“** Sonst wie im Entwurf. DWDS „Kanal“ auf die Karte und in `animal-inquiries.json`. |
+| Seepferdchen Profi „Flüsse und Seen“ | **blockierend:** Kartenquellen nennen Themse und Brackwasserseen | – | – | **„Arktische Küsten und Meere“** (Walross) statt „Flüsse und Seen“. Profi-ähnlich (Küste und Meer), sicher falsch (kein Seepferdchen in der Arktis), Profi-Nutzung 1 → 2, richtige Antwort nie mehr einzige längste in diesen Sätzen. Nachprüfung durch den `fakten-pruefer`. |
+| Grasfrosch, richtige Antwort „Gewässer, Wälder und Gärten“ | „Gewässer“ ist Oberbegriff zu Ozean, Meeresboden, Riff (R2) | Kinder lesen „Gewässer“ als Teich, Bach, See | sachlich kein Problem, ungenaue Antwort ist die Ursache | **Neue richtige Antwort „Teiche, Wälder und Gärten“** (Wildlife Trusts: „ponds“, „woodland, gardens“), Alias `'Gewässer, Wälder und Gärten'` in `compatibleLegacy`; in der Profi-Liste des Kaiserpinguins wird die Falle mit umbenannt. Grund: R2 gilt sinngemäß auch für Lebensräume, und „Teiche“ ist das konkretere Kinderwort. Lebensraum-Filter: alter Wert in `habitatFilterLabel` auffangen. |
+| Grasfrosch Profi „Ozean“ | – | Oberbegriff zu Riff und Meeresboden in derselben Liste (R4) | Liste des Autors lassen | **Bleibt.** Mit „Teiche“ ist der Grasfrosch klar Süßwasser; „Ozean“ verlangt genau dieses Wissen. Ein Tausch gegen „Antarktis“ verschlechtert R6 (20 Listen). |
+| Hummer Entdecker | – | dreimal „Landschaften“, eine Teilmenge | – | **„Offene Landschaften“ → „Gebirge“** (nicht „Trockene offene …“: das hielte die Längenquote des Hummers bei 30 % statt 60 %). Teilmenge weg, „Landschaften“ nur noch zweimal. |
+| Weinbergschnecke Entdecker „Küsten und offenes Meer“ | „Küsten“ stimmt halb (Dünen) | – | – | **→ „Ozean“** (sicher falsch). Länge unverändert (die richtige Antwort war und bleibt die längste). |
+| „Seen und Kanäle“ auf Entdecker (Löwe, Spinne) | sicher falsch | lassen | Entdecker | Bleibt. |
+| Axolotl Profi, nur eine Süßwasser-Antwort | – | – | hinnehmen | Bleibt (jede Süßwasser-Falle wäre halb richtig). |
+| „Regenwald“ bei Koala, Katta, Rotfuchs, Waschbär, Igel (Wald in der richtigen Antwort); Löwe Entdecker „Küsten und offenes Meer“ (Skelettküste); Offen 4 (fast gleiche Paare); Tipp zum Lebensraum („Flossen, Beine oder Flügel“); Kinderwörter für „-gewässer“ und das Seepferdchen | F4 | Ideen | Befund 4, 6 | **Nächstes Lebensraum-Paket** (BACKLOG Punkt 30), nicht in diesen PR: alt, nicht durch Entwurf 2 entstanden. |
+
+**Nachprüfen, nur Geändertes (`/textrunde`, Schritt 6):** `fakten-pruefer`: Seepferdchen „Arktische Küsten und Meere“, Grasfrosch „Teiche, Wälder und Gärten“, Axolotl „gebaut“, Kaiserpinguin „gegenüber vom Norden“, Erdmännchen „die andere Tiere gegraben haben“. `kinder-redaktion` und `stufen-pruefer`: nur, wenn A und B dort etwas berühren; der Tipp läuft schon in der Stufen-Prüfung von A und B mit.
+
+**Ideen der Prüfer**, nicht in diesem PR, ins BACKLOG (Ideen-Sammlung): Wortstamm-Test für Lebensraum-Fallen; Obergrenze „immer längste/kürzeste“ je Tier; Gruppe „Brackwasser möglich“ in `world-game-habitat-data.json`; Wortprüfung der R5-Wörter in Entdecker-Listen (hängt an der Entscheidung zu „wirbellos“ in A und B).
