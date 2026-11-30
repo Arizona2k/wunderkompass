@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RUNDEN_GROESSE, STUFEN_SPIELE, neueWeltRunde, rundenStufe, weltSpielStufe } from '../app/world-game-runde.ts';
+import { RUNDEN_GROESSE, STUFEN_SPIELE, neueWeltRunde, profiVorerstNicht, rundenStufe, weltSpielStufe } from '../app/world-game-runde.ts';
 import { worldGameBank } from '../app/world-game-bank.ts';
 import { personRecognitionClue, worldGamePrompt } from '../app/world-game-support.mjs';
 
@@ -207,6 +207,36 @@ test('jedes Tier hat genug geprüfte Fallen, alle sind Texte anderer Tiere', () 
         assert.ok(liste.every(x => texte.has(x) && x !== t.animal[feld]), art + ' ' + t.id + ': nur Texte anderer Tiere');
       }
     }
+  }
+});
+
+// Tier-Fallen, Entscheidung R7 (30.11.2026): Tiere ohne drei ähnliche, sicher falsche Profi-Fallen kommen in neuen
+// Profi-Runden nicht dran. Entdecker spielt sie weiter, und ihre Profi-Liste bleibt für gespeicherte Runden stehen.
+test('„Profi vorerst nicht“: nie in neuen Profi-Runden, weiter auf Entdecker, Profi-Liste bleibt', () => {
+  for (const [spiel, art] of TIERSPIELE) {
+    const aus = profiVorerstNicht(spiel);
+    assert.equal(new Set(aus).size, aus.length, art + ': keine doppelten Einträge');
+    for (const id of aus) {
+      assert.ok(TIER_FALLEN[art][id], art + ' ' + id + ': ein Tier dieses Spiels');
+      assert.ok(TIER_FALLEN[art][id].profi.length >= 4, art + ' ' + id + ': die Profi-Liste bleibt für gespeicherte Runden');
+    }
+    const bank = worldGameBank(spiel).map(q => q.id);
+    assert.ok(bank.length - aus.length >= RUNDEN_GROESSE.profi, art + ': genug Tiere für eine Profi-Runde');
+    const gesehen = new Set();
+    for (let s = 1; s <= 60; s++) {
+      for (const stufe of ['profi', 'experte']) {
+        const r = runde(spiel, stufe, { zufall: zufallAus(s) });
+        assert.equal(r.items.filter(id => aus.includes(id)).length, 0, art + ' ' + stufe + ': kein ausgelassenes Tier');
+      }
+      for (const id of runde(spiel, 'entdecker', { zufall: zufallAus(s) }).items) gesehen.add(id);
+    }
+    if (aus.length) assert.ok(aus.some(id => gesehen.has(id)), art + ': Entdecker spielt die ausgelassenen Tiere weiter');
+  }
+  const faellig = profiVorerstNicht('food')[0];
+  if (faellig) {
+    const review = { ['world-game:food:' + faellig]: { correct: false, due: HEUTE } };
+    assert.ok(!runde('food', 'profi', { review }).items.includes(faellig), 'eine fällige Wiederholung wartet bei Profi');
+    assert.ok(runde('food', 'entdecker', { review }).items.includes(faellig), 'und kommt in der nächsten Entdecker-Runde dran');
   }
 });
 
