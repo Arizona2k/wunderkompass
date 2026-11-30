@@ -332,7 +332,7 @@
       "group": "Säugetiere",
       "habitat": "Savanne",
       "continent": "Afrika",
-      "diet": "Fleisch",
+      "diet": "Zebras und Gnus",
       "skill": "Rudel",
       "size": {
         "measurement_de": "Schulterhöhe",
@@ -443,7 +443,7 @@
       "group": "Säugetiere",
       "habitat": "Savanne",
       "continent": "Afrika",
-      "diet": "Fleisch",
+      "diet": "Vor allem kleine Antilopen",
       "skill": "Sprint",
       "size": {
         "measurement_de": "Kopf-Rumpf-Länge ohne Schwanz",
@@ -551,7 +551,7 @@
       "group": "Säugetiere",
       "habitat": "Wald",
       "continent": "Asien",
-      "diet": "Fleisch",
+      "diet": "Hirsche und Wildschweine",
       "skill": "Streifen",
       "size": {
         "measurement_de": "Kopf-Rumpf-Länge ohne Schwanz",
@@ -1114,7 +1114,7 @@
       "group": "Säugetiere",
       "habitat": "Arktis",
       "continent": "Arktis",
-      "diet": "Fleisch",
+      "diet": "Vor allem Robben",
       "skill": "Meereis",
       "size": {
         "measurement_de": "Kopf-Rumpf-Länge",
@@ -2258,7 +2258,7 @@
       },
       {
         "label": "Was frisst es?",
-        "text": "Sie fressen viele verschiedene Tiere, zum Beispiel Hirsche, Tapire und Gürteltiere."
+        "text": "Sie fressen viele verschiedene Tiere, zum Beispiel Kaimane, Gürteltiere und Wasserschweine. Kaimane sind mit Krokodilen verwandt, Wasserschweine mit Meerschweinchen."
       },
       {
         "label": "Wie alt?",
@@ -2319,7 +2319,7 @@
       "group": "Säugetiere",
       "habitat": "Regenwald",
       "continent": "Südamerika",
-      "diet": "Fleisch",
+      "diet": "Kaimane und Gürteltiere",
       "skill": "Schwimmen",
       "size": {
         "measurement_de": "Kopf-Rumpf-Länge ohne Schwanz",

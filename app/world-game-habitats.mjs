@@ -27,7 +27,12 @@ const compatibleLegacy={
   'animal-red-fox':['Verschiedene tierische und pflanzliche Nahrung'],
   'animal-raccoon':['Verschiedene tierische und pflanzliche Nahrung'],
   'animal-walrus':['Vor allem wirbellose Bodentiere'],
-  'animal-hedgehog':['Kleine wirbellose Tiere']
+  'animal-hedgehog':['Kleine wirbellose Tiere'],
+  'animal-lion':['Fleisch'],
+  'animal-cheetah':['Fleisch'],
+  'animal-bengal-tiger':['Fleisch'],
+  'animal-jaguar':['Fleisch'],
+  'animal-polar-bear':['Fleisch']
  }
 };
 /** @param {string} game @param {{id:string,answers:string[],correct:number}} item @param {unknown} answer */
