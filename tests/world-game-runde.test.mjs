@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RUNDEN_GROESSE, STUFEN_SPIELE, neueWeltRunde, rundenStufe, weltSpielStufe } from '../app/world-game-runde.ts';
+import { RUNDEN_GROESSE, STUFEN_SPIELE, neueWeltRunde, profiVorerstNicht, rundenStufe, weltSpielStufe } from '../app/world-game-runde.ts';
 import { worldGameBank } from '../app/world-game-bank.ts';
 import { personRecognitionClue, worldGamePrompt } from '../app/world-game-support.mjs';
 
@@ -210,6 +210,36 @@ test('jedes Tier hat genug geprüfte Fallen, alle sind Texte anderer Tiere', () 
   }
 });
 
+// Tier-Fallen, Entscheidung R7 (30.11.2026): Tiere ohne drei ähnliche, sicher falsche Profi-Fallen kommen in neuen
+// Profi-Runden nicht dran. Entdecker spielt sie weiter, und ihre Profi-Liste bleibt für gespeicherte Runden stehen.
+test('„Profi vorerst nicht“: nie in neuen Profi-Runden, weiter auf Entdecker, Profi-Liste bleibt', () => {
+  for (const [spiel, art] of TIERSPIELE) {
+    const aus = profiVorerstNicht(spiel);
+    assert.equal(new Set(aus).size, aus.length, art + ': keine doppelten Einträge');
+    for (const id of aus) {
+      assert.ok(TIER_FALLEN[art][id], art + ' ' + id + ': ein Tier dieses Spiels');
+      assert.ok(TIER_FALLEN[art][id].profi.length >= 4, art + ' ' + id + ': die Profi-Liste bleibt für gespeicherte Runden');
+    }
+    const bank = worldGameBank(spiel).map(q => q.id);
+    assert.ok(bank.length - aus.length >= RUNDEN_GROESSE.profi, art + ': genug Tiere für eine Profi-Runde');
+    const gesehen = new Set();
+    for (let s = 1; s <= 60; s++) {
+      for (const stufe of ['profi', 'experte']) {
+        const r = runde(spiel, stufe, { zufall: zufallAus(s) });
+        assert.equal(r.items.filter(id => aus.includes(id)).length, 0, art + ' ' + stufe + ': kein ausgelassenes Tier');
+      }
+      for (const id of runde(spiel, 'entdecker', { zufall: zufallAus(s) }).items) gesehen.add(id);
+    }
+    if (aus.length) assert.ok(aus.some(id => gesehen.has(id)), art + ': Entdecker spielt die ausgelassenen Tiere weiter');
+  }
+  const faellig = profiVorerstNicht('food')[0];
+  if (faellig) {
+    const review = { ['world-game:food:' + faellig]: { correct: false, due: HEUTE } };
+    assert.ok(!runde('food', 'profi', { review }).items.includes(faellig), 'eine fällige Wiederholung wartet bei Profi');
+    assert.ok(runde('food', 'entdecker', { review }).items.includes(faellig), 'und kommt in der nächsten Entdecker-Runde dran');
+  }
+});
+
 // Code-Prüfung Teil B, PR 1: Altantworten, die als richtig zählen (Walross, Orca, Blauwal), dürfen nie als Falle kommen.
 test('keine Tier-Falle wird als richtige Antwort gewertet', () => {
   for (const [spiel, art] of TIERSPIELE) {
@@ -256,9 +286,18 @@ test('nach einer gezogenen Falle nennt die Rückmeldung ein Tier, zu dem sie pas
     const text = worldGameWrongFeedback(spiel, q, falle);
     assert.ok(besitzer.some(name => text.includes(name)), spiel + ' ' + q.id + ': ' + text);
     // Die feste Schlussfrage („Pflanzen, andere Tiere oder beides?“) und die Tiernamen zählen nicht als verratene Lösung.
-    const ohneFeste = text.replace(/Gesucht ist aber: .*$/u, '').replace(/zu: [^.]*\./u, 'zu: .');
+    const ohneFeste = text.replace(/Gesucht ist aber: .*$/u, '').replace(/Tier: [^.]*\./u, 'Tier: .');
     assert.equal(ohneFeste.includes(q.answers[q.correct]), false, spiel + ' ' + q.id + ': verrät die Lösung nicht');
+    assert.ok(text.startsWith('Deine Antwort passt zu einem anderen Tier: '), spiel + ' ' + q.id + ': ' + text);
     assert.ok(text.includes('Gesucht ist aber: ' + thema(q.id).title + '.'), spiel + ' ' + q.id);
+    // Beim Futter fragt Profi und Experte nach Größe und Ort, Entdecker und alte Runden ohne Stufe nach der Futterart
+    // (stufen-pruefer 3-M1, 25.11.2026); beim Lebensraum gilt auf allen Stufen dieselbe Frage.
+    const futter = 'Frisst dieses Tier Pflanzen, andere Tiere oder beides?', groesse = 'Wie groß ist dieses Tier, und wo lebt es?';
+    const schluss = stufe => worldGameWrongFeedback(spiel, q, falle, stufe).split('. ').at(-1);
+    if (spiel === 'food') {
+      for (const stufe of ['entdecker', undefined]) assert.equal(schluss(stufe), futter, q.id + ' ' + stufe);
+      for (const stufe of ['profi', 'experte']) assert.equal(schluss(stufe), groesse, q.id + ' ' + stufe);
+    } else for (const stufe of ['entdecker', 'profi', 'experte', undefined]) assert.equal(schluss(stufe), 'Wo findet dieses Tier Futter und Schutz?', q.id + ' ' + stufe);
   }
 });
 
