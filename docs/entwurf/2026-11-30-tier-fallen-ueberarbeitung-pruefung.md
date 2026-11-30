@@ -239,7 +239,198 @@ Entfällt. Der Entwurf ändert keine Karten außer den Antwortfeldern von Biene 
 
 ## Stufen
 
-(Bericht folgt)
+> Helferbericht (stufen-pruefer, Opus), von Claude unverändert gesichert. Befund, noch nicht umgesetzt.
+
+### Stufen-Prüfung: Tier-Fallen überarbeiten (Entwurf vom 30.11.2026)
+
+Geprüft habe ich `docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-entwurf.md` auf dem Branch `claude/tier-aufloesung-vorbereitung`. Projektdateien habe ich nicht geändert. Nachgerechnet habe ich in drei Kopien im Scratchpad: vorher, Entwurf mit Weg A, Entwurf mit Weg C. Meine Messskripte liegen in `/tmp/claude-0/-home-user-wunderkompass/85bd3235-f2d4-50d2-a34e-927efd2405a1/scratchpad/stufen-skripte/` (`ausschluss-daten.cjs`, `ausschluss.cjs`, `kategorie.cjs`, `laenge.cjs`, `vorrat.cjs`). Sie gehen beim Chatwechsel verloren; sichere sie, wenn du sie behalten willst.
+
+#### Gesamteindruck
+
+Das sichtbare Längen- und Formmuster löst der Entwurf größtenteils, und die halb richtige Elefanten-Falle ist weg. Bezahlt wird das aber mit einer neuen Abkürzung, die die Zählung des Entwurfs nicht misst: Viele neue Profi-Fallen gehören zu einer anderen Futterart (Pflanzen statt Tiere) oder zum Meer, obwohl das Tier an Land lebt. Mit reinem Entdecker-Wissen („Pflanzen, Tiere oder beides?“, „Land oder Wasser?“) lassen sich danach mehr Profi-Aufgaben lösen als vorher. Profi rückt also näher an Entdecker. Entdecker selbst bleibt gut machbar.
+
+#### Zählung gegengeprüft
+
+- Die Entwurf-JSON stimmt genau mit dem Ergebnis der Skripte überein (`anwenden.cjs` plus `zusatz.cjs`): keine Abweichung.
+- `tests/ratemuster.test.mjs` schlägt nur an der Ausnahme `welt:food:profi` fehl, wie angekündigt. Die 45-%-Prüfung in `tests/world-game-runde.test.mjs` ist grün. Die übrigen Unit-Tests habe ich nicht laufen lassen.
+- Bestätigt sind:
+  - Nahrung Profi einzige längste / kürzeste / Form: 30,9 / 18,9 / 24,6 % vorher, 12,3 / 13,4 / 11,8 % mit Weg A, 9,7 / 13,3 / 8,0 % mit Weg C.
+  - Bei der 80-%-Grenze nachher „0 von 35“ auf Entdecker und Profi.
+  - Lebensraum Profi 24,8 → 22,9 % längste. Grasfrosch 10 % längste.
+- **Drei Abweichungen:**
+  - **Savannenelefant Profi, „einzige kürzeste“: 50 %, nicht 25 %.** Die 25 % gelten für die Vierer-Liste vor `zusatz.cjs`. In der Endliste mit 6 Fallen ist „Pflanzen“ (8 Zeichen) die einzige kürzeste, sobald „Insekten“ nicht gezogen wird: 10 von 20 Ziehungen.
+  - „Fleisch“ auf Profi: 67 % statt 65 %.
+  - „Eukalyptusblätter“ steht in 6 Profi-Listen, nicht in 7.
+
+#### 1. Löst der Entwurf die Funde (1) bis (5)?
+
+**(1) Ratemuster nach Länge und Form: zum größten Teil.**
+- Orca, Strauß und Katta sind gelöst: einzige längste 100 % → 10 / 25 / 10 %.
+- **Der Spieltest-Fall Waschbär ist ohne Weg C nicht gelöst.** Rotfuchs und Waschbär bleiben bei 100 % längste und 100 % Form. Dazu ist ihre richtige Antwort jetzt die einzige mit Tieren, denn die Fallen sind nur noch Pflanzen. Ein Kind, das weiß „der Fuchs frisst Mäuse“, löst es also auch ohne Längentrick.
+- Meeresschildkröte und Sepia bleiben bei 100 % längste, der Blauwal bei 100 % kürzeste. Das sind nur drei von 48 Tieren; damit kann man leben.
+- **Neue Abkürzung, nicht gezählt:** Ich habe gemessen, wie oft alle drei gezogenen Profi-Fallen schon mit Entdecker-Wissen wegfallen. Grundlage sind nur Projektdaten: die Futtergruppe aus `app/world-game-food-data.json` und die Lebensraumgruppe aus `app/world-game-habitat-data.json`.
+  - **Vorher 21,8 % der Profi-Aufgaben, nachher 34,1 %, mit Weg C 34,6 %.**
+  - Immer so lösbar sind vorher 8 Tiere, nachher 12: Elefant, Giraffe, Gorilla, Orang-Utan, Känguru, Dromedar, Katta, Rotfuchs, Waschbär, Strauß, Monarchfalter, Weinbergschnecke.
+  - Meine feinere Einteilung, die auch Kurzschnabeligel, Igel und Erdmännchen mitzählt, kommt auf 20,3 → 37,7 % und 7 → 14 Tiere.
+- **Ursache:**
+  - 67 neue Profi-Fallen gehören zu einer anderen Futterart als die richtige Antwort.
+  - Im Mittel gehören je Profi-Aufgabe vorher 1,03 und nachher 1,59 der 3 gezogenen Fallen zu einer anderen Futterart.
+  - Aufgaben mit mindestens zwei Fallen derselben Art: 67 % → 46 %.
+  - Beispiele: Kaiserpinguin bekommt „Pflanzen und Rinde“. Walross, Schleiereule und Seeadler bekommen „Als erwachsenes Tier vor allem Pflanzen“. Eisvogel bekommt „Gräser und andere Pflanzen“. Erdmännchen, Katta, Strauß und Igel bekommen fast nur Meeresfutter.
+
+**(2) Fallen-Vorrat: besser, aber nicht genug.**
+- Je Profi-Runde mit 24 gezeigten Fallen stammen nachher 9,7 statt 13,0 aus den sechs häufigsten Texten. Verschiedene Fallen-Texte gibt es 35 statt 27.
+- „Vor allem kleine Säugetiere“ steht aber in 17 Profi-Listen. Das sind im Schnitt 2,05 Mal je Runde, und richtig ist der Text dann nur in 7 % der Fälle. Ähnlich „Ameisen und Termiten“ (16 Listen) und „Vor allem kleine Fische“ (16).
+- Die BACKLOG-Vorgabe „höchstens etwa 8 Profi-Listen je Text“ (Punkt 25) ist nicht erreicht.
+
+**(3) Grasfrosch, Lebensraum: Länge gelöst, aber kein Abstand zu Entdecker.**
+- 2 der 5 Profi-Fallen stehen wörtlich auch in der Entdecker-Liste: „Küsten mit Haltestrukturen“ und „Korallenriffe mit Seeanemonen“.
+- Alle 5 fallen mit „Frosch braucht Süßwasser und feuchtes Land“ weg.
+- „Savanne“ wird gestrichen, weil ein Kind bei Grasfrosch an Grasland denkt. Danach kommt aber „Savannen und trockene …“ neu dazu. Die Begründung widerspricht sich.
+
+**(4) Savannenelefant: halb richtig weg, aber jetzt Entdecker-leicht.**
+- Alle 6 Profi-Fallen sind Tiere oder gemischte Kost. Ein Kind, das weiß „der Elefant frisst Pflanzen“, wählt die einzige reine Pflanzen-Antwort.
+- „Pflanzen“ ist zu 50 % die einzige kürzeste (siehe Zählung).
+
+**(5) Denkfrage: besser als „Wie groß?“, aber doppelt.**
+- Der Tipp zu „Wer frisst was?“ (`app/world-game-support.mjs`, `hints.food`) fragt schon: „Wo und wie sucht dieses Tier sein Futter?“. Nach einer falschen Antwort käme dieselbe Frage noch einmal.
+- „Womit frisst es?“ beantworten Kinder leicht mit „mit dem Maul“; das hilft nicht weiter.
+- **Vorschlag:** „Wie kommt dieses Tier an sein Futter?“. Das ist ein Gedanke, kommt nicht im Tipp vor, führt zu jagen, filtern, rupfen oder graben und verrät nichts. Den Wortlaut prüft die `kinder-redaktion`.
+
+**Zusätzlich: Ein Pflichtsatz ist verletzt.**
+- Der Tipp sagt: „Manchmal frisst ein junges Tier etwas anderes als ein großes.“ Das passt zur Falle „Als erwachsenes Tier vor allem Pflanzen“.
+- Diese Falle steht nachher in 7 Profi-Listen statt in 4: Tümmler, Orca, Seeadler, Walross, Schleiereule, Hummer, Sepia. Der Tipp lenkt dort zur falschen Antwort.
+- **Vorschlag:** Den Satz mit dem jungen Tier im Tipp streichen, also „Überlege: Wo und wie sucht dieses Tier sein Futter? Lies jede Antwort bis zum Ende.“ Oder die Falle aus den neuen Listen wieder herausnehmen.
+
+#### 2. Passen die Stufen?
+
+- **Entdecker passt.** Die geänderten Listen (Elefant, Löwe, Giraffe, Eisbär, Känguru, Koala, Jaguar) stellen klar Pflanzen gegen Tiere. Das ist genau die Entdecker-Frage „Pflanzen, andere Tiere oder beides?“. Kein Zeitdruck, keine Wertung.
+  - Klein: Beim Elefanten ist „Pflanzen“ auf Entdecker immer die kürzeste Antwort (alle Fallen haben mindestens 17 Zeichen), schon vorher. Wer mag, nimmt „Fleisch“ und „Krill“ in die Liste; dann sind es noch 54 %.
+- **Profi ist nachher bei rund einem Drittel der Aufgaben nicht fordernder als Entdecker** (Zahlen oben). Die übrigen Profi-Fallen sind meist sicher falsch.
+
+#### Befunde je Tier
+
+**Savannenelefant, Giraffe, Rotes Riesenkänguru, Dromedar, Weinbergschnecke, Gorilla, Orang-Utan (Profi)**
+- Problem: Nach R2 gibt es zu einem allgemeinen Pflanzenwort keine ähnliche, sicher falsche Pflanzen-Falle mehr. Alle Fallen sind Tiere, also lösbar mit „frisst Pflanzen“.
+- Beleg: Dort lösen 100 % der Profi-Ziehungen sich mit Entdecker-Wissen. Bei der Weinbergschnecke kommen dazu „Krill“ und „Fisch und Meerestiere“; für eine Gartenschnecke ist das auf Profi fast eine Quatsch-Antwort.
+- Vorschlag: Keine Füllfallen einer anderen Art einbauen. Stattdessen spielt Profi diese Tiere vorerst nicht (siehe Empfehlung), und als nächstes Paket bekommen sie eine genauere richtige Antwort.
+
+**Rotfuchs, Waschbär (Profi)**
+- Problem: Mit Weg A sind es nur Pflanzen-Fallen. Die richtige Antwort ist die längste, hat als einzige die Form „verschiedene“ und nennt als einzige Tiere.
+- Beleg: 100 / 100 / 100 %. Weg C senkt die Länge auf 25 % und die Form auf 0 %, aber die Futterart bleibt bei 100 %, denn die Fallen-Listen bleiben gleich.
+- Vorschlag: Weg C, dazu mindestens zwei Fallen mit gemischter Kost, die sicher falsch sind.
+  - Für den Fuchs käme „Vor allem Pflanzen, auch kleine Tiere“ in Frage, wenn der `fakten-pruefer` bestätigt, dass Füchse vor allem Tiere fressen.
+  - Für den Waschbär (Lebensraumgruppe „water-edge“) bleibt „Algen und Zooplankton“, dazu „Als erwachsenes Tier vor allem Pflanzen“, falls der `fakten-pruefer` es als sicher falsch bestätigt.
+  - Ohne solche Fallen bleiben die zwei Aufgaben auf Entdecker-Niveau.
+
+**Kaiserpinguin (Profi)**
+- Problem: Neu sind „Pflanzen und Rinde“ und „Vor allem Pflanzen, auch kleine Tiere“; gestrichen sind die Tier-Fallen. Ein Pinguin, der Rinde frisst, ist auf Profi fast Quatsch.
+- Beleg: Gesucht ist „Fisch und Meerestiere“; zwei der vier Fallen fallen mit „Pflanzen oder Tiere?“ weg.
+- Vorschlag: `["Vor allem wirbellose Bodentiere","Vor allem kleine Säugetiere","Ameisen und Termiten","Vor allem Pflanzen, auch kleine Tiere"]`. Gerechnet: 0 % längste, 25 % kürzeste, 25 % Form einzig. Den `fakten-pruefer` fragen, ob „wirbellose Bodentiere“ sicher falsch ist.
+
+**Walross (Profi)**
+- Problem: Zwei Pflanzen-Fallen ersetzen Tier-Fallen.
+- Vorschlag: `["Vor allem kleine Säugetiere","Vor allem kleine Fische","Kleine Tiere im Plankton","Je nach Gruppe verschiedene Beutetiere","Krill","Als erwachsenes Tier vor allem Pflanzen"]`. Gerechnet: 20 % längste, 0 % kürzeste, 0 % Form einzig, nur eine Falle anderer Art. Den `fakten-pruefer` fragen, ob „Je nach Gruppe …“ beim Walross sicher falsch ist.
+
+**Seeadler, Schleiereule, Eisvogel, Sepia, Seepferdchen, Großer Tümmler, Orca (Profi)**
+- Problem: Neue Pflanzen-Fallen ersetzen Tier-Fallen, die zum Teil nur wegen der Länge gestrichen wurden (Kürzel L).
+- Beleg: 1 bis 3 neue Fallen anderer Art je Tier (Liste aus meinem Skript).
+- Vorschlag: Je Liste höchstens eine Falle anderer Art, sonst lange Tier-Fallen nehmen, etwa „Verschiedene wirbellose Meerestiere“ (35 Zeichen) oder „Vor allem wirbellose Bodentiere“ (31 Zeichen), soweit der `fakten-pruefer` sie je Tier für sicher falsch hält.
+
+**Erdmännchen, Katta, Strauß, Igel, Kurzschnabeligel (Profi)**
+- Problem: Diese Landtiere bekommen fast nur Meeresfutter als Fallen. „Lebt nicht am Meer“ reicht zur Lösung.
+- Beleg: 4 bis 5 von 5 Fallen sind Meeresfutter. Wenn man den Lebensraum mitzählt, ist jede Ziehung ohne Fachwissen lösbar.
+- Vorschlag: Je Liste höchstens eine Falle, die ein Landtier schon über „Land oder Wasser?“ ausschließt.
+
+**Seepferdchen, Profi („Kleine Beutetiere“)**
+- Problem: „Vor allem kleine Fische“ ist in Kinderlogik ein Unterbegriff von „Beutetiere“. Das ist dasselbe Halb-richtig-Problem wie R2, nur auf der Tierseite.
+- Vorschlag: Die Falle streichen. Den `fakten-pruefer` fragen, ob Seepferdchen kleine Fischlarven fressen.
+
+**Okapi, Biber, Profi („Nektar und Pollen“ bleibt, Offen 4)**
+- Problem: Das Okapi hat „… andere Pflanzenteile“ und der Biber „Pflanzen …“ in der richtigen Antwort. In Kinderlogik sind Nektar und Pollen Pflanzenteile.
+- Vorschlag: Nach R2 streichen.
+
+**Strauß, Profi: „Fische, Vögel und auch tote Tiere“**
+- Für die Stufe ist das eine gute, ähnliche Falle (lang, gemischte Form). Sie darf nur bleiben, wenn der `fakten-pruefer` bestätigt, dass Strauße kein Aas fressen.
+
+**Grasfrosch, Lebensraum Profi**
+- Vorschlag: `["Küsten und offenes Meer","Küstennaher Meeresboden","Trockene offene Landschaften","Korallenriffe mit Seeanemonen","Arktische Küsten und Meere"]`.
+  - Damit fragt Profi nach „Süßwasser oder Meer?“ und „feucht oder trocken?“. Das ist echtes Profi-Wissen über Amphibien.
+  - Gerechnet: 10 % längste, 0 % kürzeste, 10 % Form einzig. Mit der Entdecker-Liste teilt sie nur noch eine Falle.
+  - Dass „trocken“ nah genug an „Grasland“ ist, prüfen `fakten-pruefer` und `kinder-redaktion`, wie der Entwurf schon schreibt.
+
+**Lebensraum Profi allgemein**
+- Mit Umbenennung kommt „Seen und Kanäle“ in 13 Listen vor und ist beim Zeigen nur zu 11 % richtig. Der Text wird also eine neue Dauerfalle. Gehört ins nächste Lebensraum-Paket (Offen 5); dem stimme ich zu.
+
+#### 3. Empfehlung zu Weg A, Weg C und R2
+
+- **Weg A nur mit einer Korrekturrunde.** Längenmuster abzubauen ist richtig. Fallen einer anderen Art nur einzubauen, um eine Kennzahl zu senken, macht Profi aber zu Entdecker. **Neue Regel R3** (bitte bestätigen): „Auf Profi gehören mindestens zwei Drittel der Fallen einer Liste zur Futterart der richtigen Antwort (Pflanzen, Tiere oder beides). Höchstens eine Falle darf ein Landtier schon über ‚lebt nicht im Wasser‘ ausschließen.“
+- **Wo R2 und R3 nicht zusammen gehen** (allgemeine richtige Antworten): Profi spielt diese Tiere vorerst nicht. So schlägt es BACKLOG Punkt 25 schon vor: „Profi lässt Tiere mit weniger als 3 ähnlichen Fallen weg“.
+  - Es bleiben rund 34 bis 36 Tiere. Das reicht für mehr als vier Profi-Runden à 8 ohne Wiederholung.
+  - Nebeneffekt: „Pflanzen“ kommt auf Profi dann nicht mehr als richtige Antwort, und die Füllfallen „Pflanzen“ bei Gepard, Blauwal und Krake sowie „Verschiedene …“ bei Elefant, Koala und Känguru werden unnötig.
+  - Alle Wege prüft der `code-pruefer`:
+    - neue Runde (Profi-Vorrat in `neueWeltRunde` filtern);
+    - Wiederholung (`waehleAufgaben`);
+    - alte gespeicherte Profi-Runden mit solchen Tieren (`rundenAntworten` findet weiter eine Liste, sie laufen also weiter);
+    - Stufenwechsel mitten in der Runde (die Runde behält ihre Stufe).
+- **Weg C: ja** für Rotfuchs und Waschbär.
+  - Begründung: Nur so verschwindet das Längenmuster bei Waschbär, einem Fall aus dem Spieltest. „Mäuse, Würmer und Beeren“ kann sich ein Kind von 6 Jahren vorstellen, „verschiedene tierische und pflanzliche Nahrung“ nicht. Das ist auch auf Entdecker ein Gewinn.
+  - Bedingungen:
+    - Alias für `food` in `worldGameAnswerCorrect`;
+    - die zwei fehlenden Ergänzungen gegen die 80 %: „Früchte, Nüsse und Krebse“ bei Koala Profi, „Mäuse, Würmer und Beeren“ bei Blauwal Entdecker; nachgerechnet, ohne sie bleibt je 1 von 36 über 80 %;
+    - „Mäuse, Würmer und Beeren“ nicht als Falle bei Pflanzenfressern mit allgemeiner Antwort (Elefant), wegen „Beeren“;
+    - die gemischten Fallen von oben, sonst bleibt die Futterart als Abkürzung.
+- **R2: ja, aber in beide Richtungen.** Vorschlag im Wortlaut: „Steht in der richtigen Antwort ein Oberbegriff (Pflanzen, Pflanzenteile, Blätter, Tiere, Beutetiere, Meerestiere), kommt keine Falle, die nur aus Unterbegriffen davon besteht. Das gilt auch dann, wenn das Tier sie in Wirklichkeit nicht frisst.“
+  - Eine halb richtige Falle bestraft Wissen, das ist schlimmer als „zu leicht“.
+  - Die Folge muss man aber offen sagen: Eine allgemeine richtige Antwort kann auf Profi keine ähnliche Falle tragen.
+  - Darum als nächstes Paket genauere richtige Antworten für Elefant, Giraffe, Känguru, Dromedar, Weinbergschnecke, Gorilla, Orang-Utan, Erdmännchen und Strauß (wie Weg C). Den Inhalt prüft der `fakten-pruefer`.
+
+#### 4. Gespeicherte Runden
+
+Es geht nichts verloren. Das habe ich im Code nachgelesen (`app/world-game-bank.ts`, `app/world-games.tsx`, `app/world-game-habitats.mjs`):
+- Eine gespeicherte Reihenfolge mit einer gestrichenen Falle ist ungültig. `restoreWorldGameOrders` ersetzt nur die Reihenfolge dieser Aufgabe.
+- Gespeichert ist nur die Antwort der aktuellen Aufgabe (`roundAnswer`). War sie eine gestrichene Falle, erscheint „Deine frühere Auswahl … gehört nicht mehr …“, und das Kind wählt neu.
+- Wiederholungseinträge, `geschafft`, `done` und der Stempel bleiben.
+- **Weg C ohne Alias:** Eine früher *richtige* Fuchs-Antwort zeigt fälschlich „gehört nicht mehr“. Mit Alias kommt „passt fachlich“, und die Wiederholung wird auf richtig gesetzt.
+- Biene und Axolotl laufen über `compatibleLegacy`, das gilt schon für `habitats`.
+- `tests/fixtures/gespeicherte-antworten*.json` enthalten nur Kartenfragen, keine Antworten aus den Tierspielen. Das habe ich mit `grep` bestätigt.
+
+#### „Ganz schön knifflig“
+
+- Den Punkten (a) und (b) des Entwurfs stimme ich zu.
+- Dazu kommt ein Fund in `app/kern/stufe.ts` (`mitErsterAntwort`): `gezaehlt` merkt sich die Tier-ID ohne Spielnamen und wird nie geleert. Ein Tier, das in „Wer frisst was?“ schon dran war, zählt in „Tier & Lebensraum“ und in späteren Runden nicht mehr mit. Vorschläge werden dann immer seltener.
+- (b) muss darum auch `gezaehlt` leeren, oder der Schlüssel heißt `spiel + ':' + id`. Das prüft der `code-pruefer`.
+
+#### Lücken (Experte)
+
+Die Tierspiele haben keine Experten-Aufgaben; Experte spielt dort Profi. Passend aus S5:
+- **Art 1 (Übertragen):** „Ein Tier hat Barten statt Zähnen. Was frisst es wohl?“
+- **Art 3 (Reihenfolge):** „Algen → Krill → Blauwal“ ordnen.
+- **Art 2 (Fast richtig):** „Der Koala frisst Bambus und schläft viel.“ Welches Wort ist falsch?
+
+Stoff dafür liefern die Auflösungen (BACKLOG Punkt 30). Jede Aussage braucht eine Quelle.
+
+#### Unsicher
+
+- Ob 10- bis 12-Jährige die Futterart-Abkürzung wirklich so nutzen wie die Länge, zeigt nur ihre Rückmeldung. Meine Messung zeigt nur, dass es möglich ist.
+- Die Zuordnung der Tiere zu Land und Wasser übernimmt meine Messung aus den Projektdaten. Sind dort Tiere falsch eingeteilt (etwa Waschbär „water-edge“), verschieben sich die Zahlen leicht.
+- Ob die von mir vorgeschlagenen Fallen sicher falsch sind (wirbellose Bodentiere beim Pinguin, „Je nach Gruppe“ beim Walross, „Vor allem Pflanzen“ beim Fuchs, „trocken“ beim Grasfrosch, Fischlarven beim Seepferdchen), entscheidet der `fakten-pruefer`.
+
+#### Ideen
+
+- Profi bei „Wer frisst was?“ einmal umgedreht stellen: „Was frisst dieses Tier *nicht*?“ Dann sind ähnliche Antworten bei Allesfressern leicht zu finden. Das ist ein eigener Entwurf.
+- Das Futter auf Profi über den Körper erschließen lassen („Schnabel wie ein Speer“, „Barten“). Das passt zur neuen Denkfrage.
+
+#### Für meine Anleitung
+
+- **Futterart und Lebensraum immer mitmessen**, nicht nur Länge und Form. Beides liegt schon in den Projektdaten (`app/world-game-food-data.json`, `app/world-game-habitat-data.json`), daraus ginge auch ein Unit-Test: „Anteil der Profi-Aufgaben, die ohne Fachwissen lösbar sind, ≤ X %“. Mein Skript `ausschluss-daten.cjs` kann die Vorlage sein.
+- Bei jedem Fallentausch Folgendes rechnen:
+  - einzige längste, einzige kürzeste, Form;
+  - lösbar mit Entdecker-Wissen;
+  - Nutzung je Text (höchstens etwa 8 Profi-Listen);
+  - Überschneidung zwischen Entdecker- und Profi-Liste.
+- Tipps immer gegen die *neuen* Fallen lesen, nicht nur gegen die richtige Antwort; der Tipp mit dem jungen Tier ist der Beleg.
+- Zahlen im Bericht aus der Endliste rechnen, nicht aus einer Zwischenstufe; die Elefanten-Zahl ist der Beleg.
 
 ## Entscheidung
 

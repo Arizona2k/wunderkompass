@@ -1,0 +1,10 @@
+# Messskripte des stufen-pruefer (30.11.2026)
+
+Gehören zum Abschnitt „Stufen“ in `../../2026-11-30-tier-fallen-ueberarbeitung-pruefung.md`. Aufruf vom Projektordner aus, mit dem Ordner eines Arbeitsstands als erstem Wert:
+
+- `node ausschluss-daten.cjs <ordner>`: Anteil der Profi-Aufgaben bei „Wer frisst was?“, die schon mit Entdecker-Wissen lösbar sind (Futtergruppe und Land/Wasser aus den Projektdaten).
+- `node ausschluss.cjs <ordner> [stufe]`, `node kategorie.cjs <ordner> [stufe] [tier]`: feinere Einteilung nach `kat.json`.
+- `node laenge.cjs <ordner> <stufe> <nahrung|lebensraum>`: einzige längste, einzige kürzeste, Form.
+- `node vorrat.cjs <ordner>`: wie oft jeder Fallentext in Profi-Listen steht.
+
+Vorlage für einen möglichen Unit-Test „ohne Fachwissen lösbar ≤ X %“ (Vorschlag im Bericht, „Für meine Anleitung“).
