@@ -434,4 +434,49 @@ Stoff dafür liefern die Auflösungen (BACKLOG Punkt 30). Jede Aussage braucht e
 
 ## Entscheidung
 
-(folgt, wenn alle drei Berichte da sind)
+Claude, 30.11.2026, nach allen drei Berichten. Kurz: Weg A bleibt, aber die neuen Profi-Fallen machen das Spiel über die Futterart wieder leicht (`stufen-pruefer`: ohne Fachwissen lösbar 21,8 % → 34,1 %). Das wäre schlechter als vorher. Darum eine zweite Runde des `karten-autor` nach den Regeln unten (Entwurf 2, nur die geänderten Stellen), dann lesen die drei Prüfer nur diese Stellen.
+
+### Regeln für Entwurf 2
+
+| Nr. | Regel | Grund |
+|---|---|---|
+| R1 | Weg A: Fallen sind genaue Antworttexte anderer Tiere (kein Weg B). | Rückmeldung „passt zu einem anderen Tier“ bleibt; alle drei einverstanden. |
+| R2 | In beide Richtungen: Steht in der richtigen Antwort ein Oberbegriff (Pflanzen, Pflanzenteile, Blätter, Tiere, Beutetiere, Meerestiere), kommt keine Falle, die nur aus Unterbegriffen davon besteht, auch wenn das Tier sie in Wirklichkeit nicht frisst. Gemischte Fallen mit einer Hälfte, die stimmt („Verschiedene tierische und pflanzliche Nahrung“ bei Pflanzenfressern, „Vor allem Pflanzen, auch kleine Tiere“ bei Tierfressern), sind teilweise passend und fliegen raus. | Fakten F1, F2; Stufen R2; Kinder „Und-Fallen“. Eine halb richtige Falle bestraft Wissen. |
+| R3 | Profi: Mindestens zwei Drittel der Fallen einer Liste gehören zur Futterart der richtigen Antwort (Pflanzen, Tiere oder beides). Höchstens eine Falle darf ein Landtier schon über „lebt nicht im Wasser“ ausschließen. | Stufen, Hauptbefund. |
+| R4 | Keine fast gleichen Antworten in einer Liste, auch keine Teilmengen („Insekten“ neben „Ameisen und Termiten“, „Kleine Tiere“ neben „Kleine Beutetiere“, „Pflanzen“ neben „Blätter und andere Pflanzenteile“, „Pflanzliches Material“ neben „Pflanzen“). | Regel D des Entwurfs; Kinder und Fakten fanden Verstöße. |
+| R5 | Entdecker-Listen ohne schwere Wörter: Plankton, Zooplankton, wirbellos, Bodentiere, Krill, Haltestrukturen, „Raupen: …; Falter: …“. „Raupen: …“ auch nicht bei Allesfressern. | Kinder, Wortliste; Fakten, Ideen. |
+| R6 | Vorrat: Ziel höchstens etwa 8 Profi-Listen je Fallentext („Vor allem kleine Säugetiere“ steht in 17, „Ameisen und Termiten“ und „Vor allem kleine Fische“ in 16, „Seen und Kanäle“ käme auf 13). Wo R2 bis R5 das nicht zulassen, die Stelle nennen. | Stufen (2); BACKLOG 25. |
+| R7 | Geht eine Profi-Liste mit R2 bis R4 nicht mit mindestens 3 ähnlichen, sicher falschen Fallen auf, kommt das Tier auf die Liste „Profi vorerst nicht“ (eigene Liste in `app/world-game-tier-fallen.json`). Seine alte Profi-Liste bleibt mit mindestens 3 Einträgen stehen, damit gespeicherte Profi-Runden weiterlaufen. | Stufen, Empfehlung 3; BACKLOG 25 („Profi lässt Tiere mit weniger als 3 ähnlichen Fallen weg“). |
+| R8 | Zahlen immer aus der Endliste rechnen, mit den Messskripten des `stufen-pruefer` (`2026-11-30-tier-fallen-skripte/stufen-messung/`): einzige längste, einzige kürzeste, Form, ohne Fachwissen lösbar, Nutzung je Text, Überschneidung Entdecker/Profi. Ziel: ohne Fachwissen lösbar höchstens so viel wie vorher (21,8 %), besser weniger. | Stufen, Zählung (Elefant 50 % statt 25 %). |
+
+### Entscheidungen je Fund
+
+| Fund | Entscheidung |
+|---|---|
+| Weg C (Fuchs, Waschbär) | **Ja.** Fuchs „Mäuse, Würmer und Beeren“ (Quelle für Würmer nötig, Fakten: im ADW-Auszug nicht gefunden), Waschbär „Früchte, Nüsse und Krebse“ (ADW). Dazu Alias in `worldGameAnswerCorrect` für `food`, die zwei Ergänzungen gegen die 80-%-Grenze (Stufen) und mindestens zwei sicher falsche gemischte Fallen; sonst gilt R7. „Mäuse, Würmer und Beeren“ nicht als Falle bei Pflanzenfressern (Beeren). |
+| F1 „Verschiedene tierische und pflanzliche Nahrung“ als neue Falle | Streichen (R2). |
+| F2 Kaiserpinguin, Eisbär „Vor allem Pflanzen, auch kleine Tiere“ | Streichen (R2). Beim Pinguin nicht „Gräser und andere Pflanzen“ (verstößt gegen R3), sondern Tier-Fallen, die sicher falsch sind; die Vorschläge des `stufen-pruefer` („Vor allem wirbellose Bodentiere“ u. a.) prüft der `fakten-pruefer` (Pinguine fressen Krill und Tintenfische, also Wirbellose). |
+| F3 Grasfrosch Lebensraum Profi | „Arktische Küsten und Meere“, „Küsten …“, „Gebirge“, „Savannen …“ und „Regenwald“ nicht. Neu aus dem Vorrat: Süßwasser gegen Meer und feucht gegen trocken, z. B. „Küstennaher Meeresboden“, „Felsiger Meeresboden“ (Kinder), „Trockene offene Landschaften“ (Stufen; Fakten prüft, Kinder prüft die Nähe zu „Gras“). Höchstens eine Falle auch in der Entdecker-Liste. Auf Entdecker „Küsten mit Haltestrukturen“ gegen „Felsiger Meeresboden“ (Kinder, R5). |
+| F4 Erdmännchen `zuhause` | „Erdmännchen wohnen im trockenen, offenen Land, meist in Höhlen anderer Tiere. Dunkle Flecken um die Augen wirken dort wie eine Sonnenbrille.“ (Fakten „meist“, Kinder „Sonnenbrille“; zwei Sätze.) |
+| F5 Kaiserpinguin `zuhause` | „Der Kaiserpinguin lebt ganz im Süden der Erde, in der Antarktis. Antarktis heißt „dem Norden gegenüber“, denn die Arktis liegt ganz im Norden.“ Quelle DWDS (Pfeifer) statt Etymonline, auf der Karte (`sources`) und in `app/animal-inquiries.json` (`sourceUrls`). |
+| Elefant `futter` | „Der Afrikanische Savannenelefant rupft mit dem Rüssel Gras und reißt Zweige ab. Er frisst etwa 16 Stunden am Tag, also länger, als du wach bist.“ (Kinder: Vergleich zurück; zwei Sätze; das gefolgerte „weil“ fällt weg.) |
+| Elefant Fallen | Profi nach R2 bis R4, sonst R7. Entdecker: „Fleisch“ und „Krill“ in die Liste (Stufen, Klein), damit „Pflanzen“ nicht immer die kürzeste ist; „Krill“ nur, wenn R5 es auf Entdecker zulässt, sonst ein anderes kurzes Wort. |
+| Grasfrosch `zuhause` | Hauptfassung des Entwurfs. Quelle nur Wildlife Trusts (Fakten: Woodland Trust steht nicht auf der Karte und wird nicht gebraucht). |
+| Denkfrage Profi und Experte | „Wie kommt dieses Tier an sein Futter?“ (Stufen: die Fassung des Entwurfs wiederholt den Tipp, und „Womit frisst es?“ führt zu „mit dem Maul“). Die `kinder-redaktion` liest den Wortlaut nach. |
+| Tipp „Wer frisst was?“ | Den Satz „Manchmal frisst ein junges Tier etwas anderes als ein großes.“ streichen (Stufen: er lenkt zur Falle „Als erwachsenes Tier vor allem Pflanzen“). |
+| Okapi, Biber „Nektar und Pollen“; Seepferdchen „Vor allem kleine Fische“ | Streichen (R2 in beide Richtungen; Stufen). |
+| Strauß „Fische, Vögel und auch tote Tiere“ | Bleibt, wenn es nach R3 passt (Fakten: sicher falsch). |
+| Erdmännchen, Katta, Strauß, Igel, Kurzschnabeligel: fast nur Meeresfutter | R3, zweiter Satz. |
+| „Seen und Kanäle“ (Axolotl) | Ja (Fakten: genauer). Als Falle nach R6 in weniger Listen. „Kanal“ erklärt die Auflösung des Axolotls, falls sie es braucht (Kinder), mit Quelle. |
+| Biene „Wiesen und Gärten“, „und“ statt „&“ | Ja. |
+| „Ganz schön knifflig“ | (a) „leichter“ nur unter „Noch nicht ganz“, „schwerer“ nur unter „Richtig!“ (Kinder, Stufen). (b) In Spielen beginnt die Folge bei Spiel- oder Rundenwechsel neu, und `gezaehlt` in `app/kern/stufe.ts` merkt sich `spiel:id` oder wird mit geleert (neuer Fund des `stufen-pruefer`). Der `code-pruefer` prüft alle Wege. |
+| Zählfehler im Entwurf („13 Listen“, Elefant 25 %, „Fleisch“ 65 %, „Eukalyptusblätter“ 7) | Erledigt mit R8. |
+| Experten-Aufgaben für Tierspiele, umgedrehte Frage „Was frisst es nicht?“ | Ideen, ins BACKLOG (Punkt 30), nicht in diesen PR. |
+| Genauere richtige Antworten für Pflanzenfresser (Elefant, Giraffe, Känguru, Dromedar, Weinbergschnecke, Gorilla, Orang-Utan, Erdmännchen, Strauß) | Nächstes Paket nach dem Tier-PR (wie Weg C, mit Alias); danach kommen diese Tiere wieder auf Profi. Ins BACKLOG. |
+
+### Code im Tier-PR (Claude baut, `code-pruefer` prüft)
+
+- Liste „Profi vorerst nicht“ (R7): `neueWeltRunde` lässt diese Tiere bei Profi und Experte aus dem Vorrat. Wege: neue Runde (nicht gezogen), Wiederholung (`waehleAufgaben` bekommt nur den gefilterten Vorrat; ein Wiederholungseintrag wartet auf eine Entdecker-Runde), gespeicherte Profi-Runde mit so einem Tier (Reihenfolge gültig oder neu gezogen aus der stehen gebliebenen Profi-Liste), Stufenwechsel mitten in der Runde (die Runde behält ihre Stufe), Neuladen und Zurück (gespeicherter Stand).
+- Alias für Nahrung (Weg C), „und“-Umbenennungen in `compatibleLegacy`.
+- „Ganz schön knifflig“ (a) und (b).
+- Unit-Test gegen Ratemuster nach Länge, Vorrat und Futterart (Vorausdenken B2, Messskripte des `stufen-pruefer`), vor dem Einbau der Fallen.
