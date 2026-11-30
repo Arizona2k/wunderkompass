@@ -3,7 +3,7 @@
 // Ein Tipp auf „Stimmt“ oder „Stimmt nicht“ zeigt die Auflösung; sie sagt immer klar, was stimmt.
 // Gespeichert wird nur die Wahl im Spielstand der Karte ('claim:' + id). Kein „gelernt“, keine Wiederholung:
 // Das ist ein Denkanstoß, keine Prüfung.
-import {Check, X} from 'lucide-react';
+import {Check} from 'lucide-react';
 import {LearningFeedback} from '../../learning-motion';
 import {useSavedGame} from '../../saved-games';
 import type {KartenBehauptung} from '../../world-types';
@@ -41,7 +41,7 @@ export default function StimmtDas({behauptung, ueberschrift: Ueberschrift = 'h2'
       >
         <span>{text}</span>
         {markierung === ' is-correct' && <Check size={19} aria-hidden="true"/>}
-        {markierung === ' is-incorrect' && <X size={19} aria-hidden="true"/>}
+        {/* Das Kreuz bei „falsch“ setzt kern.css für alle Antwortknöpfe gleich (vorher doppelt; Schlussprüfung PR #120, B1). */}
       </button>
     );
   };

@@ -8,22 +8,23 @@ import assert from 'node:assert/strict';
 import {ladeanfragen, ready} from './harness.mjs';
 import {prepareAxe} from './axe-loader.mjs';
 
-// klick: erst die Übersicht öffnen, dann das erste Element dieser Art antippen.
+// klick: erst die Übersicht öffnen, dann das erste Element dieser Art antippen. erwartet: Baustein, der nur in dieser Ansicht
+// sichtbar ist; ohne ihn misst die Suite womöglich eine andere Ansicht (vorher führte „Spiel“ zum Globus; Schlussprüfung PR #120, B2).
 const ANSICHTEN = [
-  {name: 'Start', hash: ''},
-  {name: 'Welten', hash: '#world'},
-  {name: 'Weltreise', hash: '#world', klick: '.world-trip'},
-  {name: 'Karte mit Foto', hash: '#world/topic/animal-whale-shark'},
-  {name: 'Karte Geschichte', hash: '#world/topic/history-pyramids'},
-  {name: 'Spiele', hash: '#games'},
-  {name: 'Spiel', hash: '#games', klick: '.game-tile'},
-  {name: 'Labore', hash: '#labs'},
-  {name: 'Labor', hash: '#labs/quake'},
-  {name: 'Reisen', hash: '#journeys'},
-  {name: 'Reise', hash: '#journeys/water'},
-  {name: 'Wissensbuch', hash: '#book'},
-  {name: 'Wort im Buch', hash: '#book/words/Meter'},
-  {name: 'Globus', hash: '#globe'},
+  {name: 'Start', hash: '', erwartet: '.discovery-hero'},
+  {name: 'Welten', hash: '#world', erwartet: '.world-view'},
+  {name: 'Weltreise', hash: '#world', klick: '.world-trip', erwartet: '.reader-toolbar'},
+  {name: 'Karte mit Foto', hash: '#world/topic/animal-whale-shark', erwartet: 'article.wissenskarte'},
+  {name: 'Karte Geschichte', hash: '#world/topic/history-pyramids', erwartet: 'article.wissenskarte'},
+  {name: 'Spiele', hash: '#games', erwartet: '.games-grid'},
+  {name: 'Spiel', hash: '#games', klick: '[data-game-key="world:people"]', erwartet: '.world-game-room'},
+  {name: 'Labore', hash: '#labs', erwartet: '.research-grid'},
+  {name: 'Labor', hash: '#labs/quake', erwartet: '.quake-model'},
+  {name: 'Reisen', hash: '#journeys', erwartet: '.journey-grid'},
+  {name: 'Reise', hash: '#journeys/water', erwartet: '.journey-reader'},
+  {name: 'Wissensbuch', hash: '#book', erwartet: '.book-tabs'},
+  {name: 'Wort im Buch', hash: '#book/words/Meter', erwartet: '.word-card'},
+  {name: 'Globus', hash: '#globe', erwartet: '.model-choices'},
 ];
 const BREITEN = [[320, 720, true], [1280, 900, false]];
 
@@ -41,6 +42,8 @@ async function pruefeAnsicht(ctx, context, view, width) {
       await ziel.click();
       await fertig();
     }
+    await page.locator(view.erwartet).first().waitFor({timeout: 15000})
+      .catch(() => assert.fail(`${view.name} ${width} px: erwartete Ansicht fehlt (${view.erwartet}), gemessen würde etwas anderes`));
     await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
     await ladeanfragen(page)();
     await prepareAxe(page);
