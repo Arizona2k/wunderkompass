@@ -130,7 +130,131 @@ Entfällt: Der Entwurf ändert keine Kartentexte. Die Zeilen „Was frisst es?�
 
 ## Stufen
 
-(läuft)
+Bericht des `stufen-pruefer` (opus/high), eingegangen 30.11.2026, 18:05 Uhr deutscher Zeit, im Wortlaut unverändert (nur die Überschriften eine Ebene tiefer):
+
+### Stufen-Prüfung: Fleisch-Paket 1 (Raubtiere, „Wer frisst was?“)
+
+Ich habe im Projekt nichts geändert. Gerechnet habe ich in eigenen Kopien von `32136b7` unter `/tmp/claude-0/-home-user-wunderkompass/7de6e109-9bac-548b-b14c-118353755f7d/scratchpad/stufen-fleisch/`: `basis`, `neu`, die vollen Kopien `voll-basis`, `voll-neu` und `voll-v4`, dazu mein Skript `kind-wasser.cjs`. Den Prüfbericht `…-pruefung-1.md` habe ich nicht gelesen.
+
+#### 1. Gesamteindruck
+Der Abstand zwischen den Stufen stimmt jetzt: Auf Entdecker heißt die Frage bei Raubtieren „Tier oder Pflanze?“, auf Profi „welche Beute in welchem Erdteil oder welcher Größe?“. Das ist ein deutlicher Sprung.
+- Der wichtigste Gewinn: „Fleisch“ ist auf Profi weg (vorher richtig, sobald es dastand: 100 %), und kein Wort-Muster ist mehr übrig.
+- Drei Profi-Listen bleiben fast auf Entdecker-Niveau: Gepard, Eisbär und Schleiereule. Für alle drei habe ich gemessene Ersatzlisten.
+- Experte gibt es in den Welt-Spielen weiter nicht, Experte spielt Profi.
+
+#### 2. Einstufung (Aufgabe `food:<tier>`)
+- **Löwe:** Profi passt. Man muss den Erdteil kennen (Tapire) und die Beutegröße (kleine Antilopen). Ganz leicht wird es durch das bekannte Bild „Löwe jagt Zebras“, für 8 bis 10 Jahre ist das aber in Ordnung.
+- **Gepard:** Profi nur mit Umbau (B1). Drei von vier Fallen kommen aus dem Meer.
+- **Bengaltiger:** Profi passt. Er ist die beste der fünf Listen: alle Fallen sind Beute und nur über Erdteil oder Größe falsch.
+- **Jaguar:** Profi passt. Viele Kinder halten ihn für ein Tier aus Afrika, das ist eine echte Wissensfrage.
+- **Eisbär:** Profi nur mit Umbau (B2). Drei Fallen sind Savannen- oder Urwaldtiere, „Eisbär isst keine Zebras“ weiß schon ein Entdecker.
+- **Schleiereule:** Profi nur mit Umbau (B3). Nach dem Entwurf bleibt nur „Vor allem kleine Fische“ als echte Falle übrig.
+- **Papageitaucher:** Profi passt, knapp. „Vor allem Robben“ ist wegen der Größe fast Quatsch. Es ist aber die einzige Meeresfalle, die sicher falsch ist; Krill, Plankton und Meerestiere wären halb richtig.
+- **Gartenkreuzspinne:** „Profi vorerst nicht“ (R7), Begründung unter Offen 1 in Abschnitt 3.
+- **Entdecker bei den Pflanzenfressern** (Elefant, Giraffe, Känguru, Koala, Biene, Dromedar, Okapi): passt. „Zebras und Gnus“ bei der Giraffe oder „Vor allem Robben“ bei der Biene sind anschaulich und auf Entdecker erlaubt. „Tapire und Gürteltiere“ beim Okapi ist mit Vorlesen machbar, weil „Blätter und andere Pflanzenteile“ klar erkennbar ist.
+
+#### 3. Befunde
+
+**Zahlen nachgerechnet** (Punkt 1 des Auftrags)
+
+Alle Kennzahlen des Autors stimmen:
+
+| Kennzahl | Wert |
+|---|---|
+| Entdecker: einzige längste / einzige kürzeste | 27,0 / 14,7 % |
+| Entdecker: Form einzigartig | 35,7 % |
+| Profi: einzige längste / einzige kürzeste | 5,9 / 13,2 % |
+| Profi: Form einzigartig | 26,5 % |
+| Profi: ohne Fachwissen lösbar | 0 % |
+| Profi: Wasser-Abkürzung | 7,4 % |
+| Profi: höchste Nutzung eines Fallentexts (R6) | 8 (vorher 9) |
+| Profi: Text ab 60 % richtig, wenn er dasteht | keiner |
+| Immer längste oder kürzeste | keine neuen |
+
+Bei den 18 Tieren, die der Entwurf ändert, stimmen auch die Werte je Tier, mit einer Ausnahme:
+
+- **A1. Eisbär Entdecker, Form einzigartig: 0 % → 100 %** (nicht blockierend). Der Entwurf sagt „unverändert seit vorher“, das stimmt nicht. Gegen die Basis gemessen lag der Wert bei 0 %, denn „Fleisch“ hatte dieselbe Form wie „Bambus“. Jetzt ist „Vor allem Robben“ die einzige Antwort mit „Vor allem“.
+  - Vorschlag: In der Entdecker-Liste „Eukalyptusblätter“ durch **„Vorwiegend Pflanzen“** ersetzen. Gemessen: L 0 / K 33 / Form 33 %, Entdecker gesamt Form 35,7 → 34,3 %.
+  - Das ist dieselbe „vor allem“-Logik, mit der der Entwurf beim Löwen „Vor allem kleine Antilopen“ zulässt. Der `fakten-pruefer` muss es aber bestätigen (SDZ: Eisbären fressen auch Gras und Seetang).
+  - Ausweichtext: „Vor allem Insekten“, gleiche Werte.
+- **Nebenbei:** Auf Entdecker liegt „Vor allem kleine Fische“ neu bei 63,2 % („richtig, wenn es dasteht“), weil der Elefant diese Falle verliert. Der Entwurf nennt das nicht. Es bleibt unter 80 %.
+
+**Neue Profi-Listen**
+
+- **B1. Gepard Profi: „Wasser-Abkürzung“ in Kinderlogik** (nicht blockierend, aber gegen den Sinn von R3).
+  - Gemessen: 3 von 4 Fallen klingen nach Meer: „Vor allem Robben“, „Vor allem kleine Fische“, „Verschiedene wirbellose Meerestiere“.
+  - In jeder Runde stehen mindestens zwei davon da. In 25 % der Runden kommen alle drei Fallen aus dem Meer; dann reicht „Gepard lebt an Land“, also Entdecker-Wissen.
+  - Vorher waren es 2 von 4 und 0 %. Das Messskript sieht das nicht, weil der Eisbär (Robben) in den Daten als Landtier gilt.
+  - Vorschlag: „Vor allem kleine Fische“ durch **„Vor allem Insekten“** ersetzen, also `["Tapire und Gürteltiere","Vor allem Robben","Vor allem Insekten","Verschiedene wirbellose Meerestiere"]`.
+  - Gemessen: L 25 / K 0 / Form 0 %, 4 von 4 gleiche Futterart, nur noch 2 von 4 aus dem Meer und nie alle drei. R6: „Vor allem kleine Fische“ 6 → 5, „Vor allem Insekten“ 2 → 3.
+  - Fakten: Smithsonian nennt Antilopen, Hasen und Vögel, keine Insekten. Der `fakten-pruefer` muss es bestätigen.
+- **B2. Eisbär Profi zu leicht** (nicht blockierend).
+  - „Zebras und Gnus“, „Vor allem kleine Antilopen“ und „Tapire und Gürteltiere“ schließt jedes Kind über „kalt gegen warm“ aus. In 25 % der Runden fehlt „Vor allem kleine Fische“, die einzige echte Falle; dann ist die Aufgabe auf Entdecker-Niveau.
+  - Vorschlag: „Tapire und Gürteltiere“ durch **„Muscheln vom Meeresboden“** ersetzen (Walross, gleiche Gegend und gleiches Meer): `["Zebras und Gnus","Vor allem kleine Antilopen","Muscheln vom Meeresboden","Vor allem kleine Fische"]`.
+  - Gemessen: L 0 / K 25 / Form 0 %, kein Text ab 60 %. R6: Muscheln 5 → 6, Tapire 4 → 3.
+  - Der `fakten-pruefer` prüft, ob Muscheln beim Eisbären sicher falsch sind (SDZ nennt nur das Walross selbst).
+- **B3. Schleiereule Profi: Die beste Falle fiel weg** (nicht blockierend).
+  - Statt „Vor allem Insekten“ steht jetzt „Hirsche und Wildschweine“. Eine Eule, die Hirsche frisst, ist über die Größe fast Quatsch, und der Tipp („so groß wie du?“) räumt sie sofort ab.
+  - Übrig bleiben „Muscheln vom Meeresboden“ (Meer, die Eule lebt an Land), „Als erwachsenes Tier vor allem Pflanzen“ (auf Profi nie richtig) und als einzige echte Falle „Vor allem kleine Fische“.
+  - Vorschlag: „Muscheln vom Meeresboden“ statt „Vor allem Insekten“ streichen: `["Vor allem Insekten","Hirsche und Wildschweine","Vor allem kleine Fische","Als erwachsenes Tier vor allem Pflanzen"]`.
+  - Gemessen: L 25 / K 0 / Form 0 %. Der Tiger-Text behält seinen einzigen Platz auf Profi und bleibt unter 60 % (57 %). Keine Fallen mehr aus dem Meer. „Vor allem Insekten“ war schon in der Basis bei der Eule und wurde damals geprüft.
+- **B1 bis B3 zusammen gemessen** (Kopie `voll-v4`):
+  - Profi-Kennzahlen gleich gut wie im Entwurf: L 5,9 / K 13,2 %, Text-Quote ohne Befund, höchste Nutzung 8.
+  - Mittel „alle Fallen aus dem Meer“ bei Landtieren: 7,1 → 3,6 %.
+  - Alle 581 Unit-Tests grün, auch `ratemuster` ohne die Ausnahme.
+- **B4. „Vor allem kleine Antilopen“ bei Löwe und Tiger** (Punkt 2 des Auftrags, nicht blockierend).
+  - Für 10- bis 12-Jährige fair, weil die richtige Antwort daneben deutlich besser passt. Die Auflösung des Löwen („Große Tiere wie Zebras …“) und der Tipp zur Größe tragen den Unterschied.
+  - Spitzfindig ist es nur für Kinder, die wissen, dass Gnus Antilopen sind. Dieser Fall ist selten; R2 bleibt beim `fakten-pruefer`.
+  - Nicht einheitlich: Beim Löwen streicht der Entwurf „Vor allem Robben“ wegen der Namib-Löwen, lässt aber „Vor allem kleine Antilopen“ zu, obwohl beides nur über „vor allem“ falsch ist. Bitte einheitlich entscheiden. Die Liste würde ich lassen; jede Alternative bringt wieder Fallen aus dem Meer.
+  - Längen, Form und Wörter verraten nichts: „und“ als einzige 19 %, „Vor allem“ als einzige 19 %, „kleine“ als einzige 29 %. Bei vier Antworten liegt Raten bei 25 %.
+
+**Entdecker** (Punkt 3 des Auftrags)
+
+- **C1. Kein neues Ratemuster.**
+  - Antworten mit Beutetieren sind auf Entdecker in 55 % richtig, wenn sie dastehen (19 % der Aufgaben). Das folgt genau der Futterart, wie auf Entdecker gewollt.
+  - Auf Profi ist eine Beute-Antwort, die als einzige dasteht, immer falsch (0 %). Das betrifft aber nur 9 % der Aufgaben, nämlich Papageitaucher und Eule, wo sie ohnehin über die Größe auffällt.
+- **C2. Kein Bestandsschutz** (nicht blockierend, alter Stand): Diese Tiere lagen schon vorher über 33 % je Tier.
+  - Papageitaucher: L 60 %, Form 100 %
+  - Schleiereule: Form 60 %
+  - Dromedar: Form 100 %
+  - Biene: Form 50 %
+  - dazu Meeresschildkröte, Sepia, Panda und Blauwal (immer längste oder kürzeste)
+  - Gehört zu Paket 2.
+
+**Offen 1: Spinne** (Punkt 4 des Auftrags)
+- **D1. R7 ist richtig, ich empfehle es.**
+  - Die Ersatzliste des Autors wäre schlechter: „Insekten“ (8 Zeichen) wäre in jeder Aufgabe die kürzeste Antwort (100 %).
+  - Dazu klingen alle vier Fallen nach Wasser: Fische, Wassertiere, Krebse. „Insekten“ wäre dann immer die einzige Antwort ohne Wasser.
+- **Preis von R7:** „Insekten“ ist auf Profi jetzt nie richtig. Es steht in 3 Listen (Löwe, Blauwal, Walhai), dort aber überall schon über Größe oder Land und Wasser leicht auszuschließen. Kein zusätzlicher Verlust.
+- **Später (Weg C):** eine genauere Spinnen-Antwort. Die Karte nennt nur „Insekt im Netz“; eine Quelle für einzelne Beutetiere fehlt dort.
+
+**Profi mit 17 Tieren** (Punkt 5 des Auftrags)
+- **E1. Reicht knapp, nur 1 Tier Reserve** über den 16 des Tests „vorige Runde kommt nicht gleich wieder“ (8 je Runde). Kommt vor der Rückkehr der Pflanzenfresser auch nur ein weiteres Tier auf R7, wird der Test rot.
+- **Abwechslung:** Nach zwei Profi-Runden hat ein Kind fast alle 17 Tiere gesehen.
+- **Futterarten auf Profi:** Alle 17 Tiere fressen Tiere, keines Pflanzen, keines beides. Darum ist auf Profi jede Falle mit Pflanzen nie richtig: „Als erwachsenes Tier vor allem Pflanzen“ (4×), „Pflanzen und Rinde“ (2×), „Pflanzen“, „Vorwiegend Pflanzen“, „Nektar und Pollen“, „Früchte, Nüsse und Krebse“, „Mäuse, Würmer und Beeren“, dazu jetzt „Insekten“ (3×).
+- **Anteil der Profi-Aufgaben mit mindestens einer nie richtigen Falle:** vorher 76,4 %, jetzt 57,4 %; im Mittel 2,34 echte Fallen statt 2,21. Das ist besser, aber Paket 2 sollte zuerst Pflanzenfresser auf Profi zurückbringen.
+
+**Tests** (Punkt 6 des Auftrags)
+- **F1.** `node --import ./scripts/test-runtime.mjs --test "tests/*.test.mjs"` in der vollen Kopie nach `export-content.mjs`: **581 von 581 grün**. Dazu gehören `ratemuster` ohne die Ausnahme (die Ausnahme ist nachweislich entfernt), `tier-fallen-muster`, `world-game-runde` mit dem Test „vorige Runde“ und `welt-spiel-antworten`. Mit B1 bis B3 (`voll-v4`) ebenfalls 581 von 581 grün.
+  - Ein erster Lauf in einer Teilkopie ohne Bilder hatte 15 Fehler. Das lag nur an fehlenden Dateien in der Kopie, nicht am Inhalt.
+- **F2. Für den Einbau** (Code, nicht Schwierigkeit): `anwenden.cjs` schreibt `world-game-tier-fallen.json` und `world-game-tier-aufloesung.json` mit 1 statt 2 Leerzeichen Einrückung. Das ergibt rund 3300 Diff-Zeilen statt weniger als 100. Beim Einbau mit 2 Leerzeichen schreiben.
+
+#### 4. Lücken
+- „Wer frisst was?“ hat keine Experten-Aufgaben (Experte = Profi, E3). Die fünf neuen Antworten machen S5 Nr. 1 („zwei Tatsachen verbinden“) ohne neue Texte möglich. Zum Beispiel: „Der Jaguar jagt in Südamerika. Welche Beute findet er dort?“ mit den Fallen der anderen Raubtiere. Dabei verbindet das Kind Erdteil und Beute, und die Lösung steht nicht in einem Satz der Karte.
+- Profi ist bei Säugetieren nur mit Raubtieren gefüllt. Für Pflanzenfresser auf Profi fehlen genauere Antworten (Paket 2).
+
+#### 5. Unsicher
+- Wie viele 10- bis 12-Jährige „Gnus sind Antilopen“ oder „Antilopen gibt es auch in Indien“ wissen und dadurch an „Vor allem kleine Antilopen“ hängen bleiben, kann nur die Rückmeldung echter Kinder zeigen.
+- Ob Fünfjährige an „Tapire“ oder „Gnus“ beim Vorlesen stocken, beurteilt die `kinder-redaktion`.
+- Die sachliche Seite meiner Ersatztexte (Gepard und Insekten, Eisbär und Muscheln, Eisbär „Vorwiegend Pflanzen“) muss der `fakten-pruefer` prüfen.
+
+#### Ideen
+1. **Kinderlogik-Messung für „Fallen aus dem Meer“ bei Landtieren ins Messskript** (Anlass B1). `messen-mit-r7.cjs` zählt eine Falle nur als Wasser, wenn ihr Besitzer ein Wassertier ist. Robben (Eisbär) oder Fische (Eisvogel) fallen so durch, obwohl Kinder sie mit „Meer“ verbinden. Mein `kind-wasser.cjs` (Wörter wie Fisch, Meer, Robben, Krill, Plankton, Muschel, Wasser, Krebs, Algen) fand den Gepard sofort. Als Unit-Test: „höchstens 2 von 4 Fallen aus dem Meer bei Landtieren auf Profi“.
+2. **Denkfrage nach falscher Antwort bei Raubtieren** (unterstützt Idee 2 des Autors, mit Vorbehalt). „Wie kommt dieses Tier an sein Futter?“ passt nicht zu Fallen, die über den Erdteil falsch sind. Besser für Beutetexte: „Lebt diese Beute dort, wo dein Tier jagt?“, nur wenn die gewählte Falle ein Beutetext ist. Keine allgemeine Frage nach dem Ort: Beim Eisbären führt „Wo lebt es?“ zu Fischen (früherer Fund).
+
+#### Für meine Anleitung
+1. „Vorher“-Werte je Tier immer gegen die Basis messen (`je-tier.cjs` auf beiden Kopien), nicht aus dem Entwurf übernehmen. Hier stimmte „unverändert“ beim Eisbären nicht (Form 0 → 100 %).
+2. `kat.json` kennt die neuen Texte nicht (Zebras, Antilopen, Hirsche, Tapire, Robben). Die Spalte „kat.json“ in `messen-mit-r7.cjs` behandelt sie darum alle als dieselbe Art. Satz in der Anleitung: „Neue Antworttexte vor dem Messen in `kat.json` eintragen“, oder das Skript bricht bei unbekannten Texten ab.
 
 ## Entscheidung
 
