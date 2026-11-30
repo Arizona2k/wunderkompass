@@ -58,3 +58,5 @@ Auf Deutsch, knapp:
 3. **Befunde** als Liste: Fundstelle (Datei und Feld oder ID), Problem, konkreter Vorschlag im Wortlaut (z. B. eine ähnlichere falsche Antwort oder eine Denkfrage statt einer Merkfrage).
 4. **Lücken:** Wo fehlt es an Experten-Aufgaben? Welche Aufgabenart aus S5 würde dort passen?
 5. **Unsicher:** was du nicht beurteilen konntest. Du ersetzt keine echten Kinder; sag es, wenn nur ihre Rückmeldung eine Frage klären kann.
+
+Zum Schluss zwei kurze Abschnitte: **Ideen** und **Für meine Anleitung** (je höchstens zwei Vorschläge oder „keine“).

@@ -41,3 +41,5 @@ Auf Deutsch:
 2. **Befunde** nach Schwere (kritisch / wichtig / klein): Datei:Zeile, was passiert, konkreter Fall, Vorschlag.
 3. **Geprüft und in Ordnung:** kurz, was du wirklich angesehen hast.
 4. **Nicht geprüft:** was offen blieb.
+
+Zum Schluss zwei kurze Abschnitte: **Ideen** und **Für meine Anleitung** (je höchstens zwei Vorschläge oder „keine“).

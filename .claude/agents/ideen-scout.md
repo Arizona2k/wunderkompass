@@ -34,3 +34,5 @@ Auf Deutsch, höchstens 8 Ideen, nach Nutzen sortiert:
 - **Passt zu:** vorhandener Welt, Spiel oder Labor
 - **Aufwand:** klein / mittel / groß
 - **Gesehen bei:** Angebot und Adresse (als Anregung, nicht zum Kopieren)
+
+Zum Schluss: **Für meine Anleitung** (höchstens zwei Vorschläge oder „keine“).

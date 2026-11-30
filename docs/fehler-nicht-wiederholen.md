@@ -9,14 +9,15 @@ So benutzen wir die Liste:
 
 ## Limits
 
-- **Nutzungslimit des Nutzers:** Claude sieht es nicht. Darum nach jedem Teilschritt committen und pushen und Helferberichte sofort als Datei sichern. Helfer bekommen nur echte Aufgaben, große Aufgaben werden in Pakete geteilt. Nennt der Nutzer einen Stand ab etwa 90 %: nichts Neues mehr starten, alles sichern, `STATUS.md` nachführen, auf sein „Go“ warten.
-- **Nur lokale Zweige** (25.11.2026): Der Tier-PR lag stundenlang nur lokal neben dem offenen PR #120. Beim Ende des Chats wäre er verloren gewesen. Gegenmittel: Ein Zweig, der neben einem offenen PR entsteht, wird gleich als `claude/...` gepusht (ohne PR, Vercel baut ihn nicht).
-- **Hintergrund-Läufe enden nach 30 Minuten** (25.11.2026): `journeys` braucht lokal rund 44 Minuten und brach nach 29 Minuten ab, ohne Fehler der Seite. Gegenmittel: große Suiten immer mit `timeout: 7200000` starten.
+- **Nutzungslimit des Nutzers:** Claude sieht es nicht. Darum nach jedem Teilschritt committen und pushen und Helferberichte sofort als Datei sichern. Helfer bekommen nur echte Aufgaben, große Aufgaben werden in Pakete geteilt. Nennt der Nutzer einen Stand ab etwa 90 %: nichts Neues mehr starten, alles sichern, `STATUS.md` nachführen, auf sein „Go“ warten. Haken: `zeit-und-limit.mjs` erinnert an `/sichern`, sobald eine Nachricht einen Stand ab 85 % nennt; `/sichern` erledigt alles in einem Durchgang.
+- **Nur lokale Zweige** (25.11.2026): Der Tier-PR lag stundenlang nur lokal neben dem offenen PR #120. Beim Ende des Chats wäre er verloren gewesen. Gegenmittel: Ein Zweig, der neben einem offenen PR entsteht, wird gleich als `claude/...` gepusht (ohne PR, Vercel baut ihn nicht). Haken: `sicherung.mjs` meldet vor jedem Antwortende Nebenordner mit ungesicherten Dateien und Branches, die nur lokal liegen.
+- **Hintergrund-Läufe enden nach 30 Minuten** (25.11.2026): `journeys` braucht lokal rund 44 Minuten und brach nach 29 Minuten ab, ohne Fehler der Seite. Gegenmittel: Haken `lange-pruefung.mjs` hält lange Läufe im Vordergrund oder mit kurzer Frist an; große Suiten mit `run_in_background` und `timeout: 7200000` starten.
+- **Commit und Push im selben Aufruf** (30.11.2026): Der Push-Wächter läuft vor dem Aufruf und sieht nur, was schon committet ist; ein Commit im selben Aufruf ginge ungeprüft hinaus. Gegenmittel: Der Wächter hält solche Aufrufe an. Commit und Push getrennt aufrufen (Test `tests/haken.test.mjs`).
 - **Vercel-Tageslimit** (100 Builds in 24 Stunden): gebaut werden nur `test-live` und `vorschau` (`vercel.json`), die Vorschau nur einmal je Runde.
 
 ## Chat
 
-- **Falsche Uhrzeiten** (25.11.2026): Claude nannte Uhrzeiten aus dem Container (UTC), der Nutzer liest deutsche Zeit (eine Stunde später, im Sommer zwei). Gegenmittel: Uhrzeiten im Chat immer mit `TZ=Europe/Berlin date` bestimmen (Regel in `CLAUDE.md`).
+- **Falsche Uhrzeiten** (25.11.2026): Claude nannte Uhrzeiten aus dem Container (UTC), der Nutzer liest deutsche Zeit (eine Stunde später, im Sommer zwei). Gegenmittel: Haken `zeit-und-limit.mjs` gibt jeder Nachricht des Nutzers die deutsche Uhrzeit mit; sonst `TZ=Europe/Berlin date`.
 - **Spieltester traf das falsche Spiel** (25.11.2026): Der Auftrag sagte „Tierdetektiv“; es gibt aber zwei Spiele mit fast gleichem Namen. Gegenmittel: Spieltester-Aufträge nennen das Spiel mit genauem Namen, Datei und Weg dorthin.
 
 ## Design
@@ -28,7 +29,10 @@ So benutzen wir die Liste:
 
 ## Texte
 
-- **Verbindungssätze mit mehr als zwei Sätzen** (25.11.2026): Umschreibungen der `kinder-redaktion` brachen die Regel, gefunden erst vom Unit-Test `karten-inhalt`. Gegenmittel: Die Regel „höchstens zwei Sätze je Begründung“ steht in jedem Auftrag an `karten-autor` und `kinder-redaktion`.
+Die Pflichtsätze für jeden Text-Auftrag stehen an einer Stelle: `/textrunde` Schritt 2 (`.claude/skills/textrunde/SKILL.md`). Hier stehen die Anlässe.
+
+
+- **Verbindungssätze mit mehr als zwei Sätzen** (25.11.2026): Umschreibungen der `kinder-redaktion` brachen die Regel, gefunden erst vom Unit-Test `karten-inhalt`. Gegenmittel: Pflichtsatz in `/textrunde` Schritt 2; der Unit-Test `karten-inhalt` fängt den Rest.
 - **Neue Kartenquelle bei einem Tier** (25.11.2026): Sie muss auch in `app/animal-inquiries.json` stehen (`sourceUrls` gleich den Kartenquellen, Unit-Test `animal-learning`).
 - **Hinweise zeigen auf etwas, das zur falschen Antwort passt** (Clownfisch, 25.11.2026): Der alte Hinweis schickte Kinder zur Zeile „Tiergruppe: Fische“, die zum Clownfisch gehört. Gegenmittel: jeden Hinweis vor dem Einbau gegen die ganze Karte lesen. Ein Hinweis nennt die richtige Antwort nie wörtlich und hat 20 bis 350 Zeichen (Test `challenge`).
 - **Wörter, die Kinder anders kennen** („Nesseln“ klingt nach Brennnessel, 25.11.2026): Bei Fachwörtern in Kindertexten fragt Claude die `kinder-redaktion`, bevor der Text eingebaut wird.

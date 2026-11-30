@@ -43,3 +43,5 @@ Auf Deutsch:
 2. **Befunde** nach Schwere (blockierend / wichtig / Feinschliff): Bild-Datei, Stelle im Bild, Problem, Vorschlag.
 3. **Was gut ist** (kurz), damit es erhalten bleibt.
 4. **Nicht geprüft:** zum Beispiel echte Geräte oder Bildschirmleser.
+
+Zum Schluss zwei kurze Abschnitte: **Ideen** und **Für meine Anleitung** (je höchstens zwei Vorschläge oder „keine“).

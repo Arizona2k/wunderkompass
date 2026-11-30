@@ -40,3 +40,5 @@ Auf Deutsch, je Aussage eine Zeile oder ein kurzer Block:
 - **Vorschlag:** korrigierte, kindgerechte Formulierung, falls nötig
 
 Am Ende: **Quellenlage** (Sind die Quellen der Karte gut?) und **Nicht geprüft** (was offen blieb und warum). Behaupte keine Prüfung, die du nicht gemacht hast.
+
+Zum Schluss zwei kurze Abschnitte: **Ideen** und **Für meine Anleitung** (je höchstens zwei Vorschläge oder „keine“).

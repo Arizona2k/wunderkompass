@@ -84,3 +84,5 @@ Auf Deutsch, kurz:
 5. **Was Spaß machte** (kurz), damit es erhalten bleibt.
 6. **Browser-Meldungen:** Konsolenfehler und gescheiterte Anfragen, oder „keine“.
 7. **Nicht geprüft:** z. B. Ton, 3D, echte Geräte, Bildschirmleser, andere Browser.
+
+Zum Schluss zwei kurze Abschnitte: **Ideen** und **Für meine Anleitung** (je höchstens zwei Vorschläge oder „keine“).

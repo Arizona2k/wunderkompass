@@ -1,6 +1,6 @@
 # CLAUDE.md – Arbeitshandbuch für WunderKompass
 
-Stand: 25.11.2026. Kurz, verbindlich, auf Deutsch. Bei Widerspruch gilt eine spätere ausdrückliche Weisung des Nutzers im Chat.
+Stand: 30.11.2026. Kurz, verbindlich, auf Deutsch. Bei Widerspruch gilt eine spätere ausdrückliche Weisung des Nutzers im Chat.
 
 ## Das Projekt in fünf Sätzen
 
@@ -39,7 +39,7 @@ Daraus folgt: kurze Sätze, große Bilder, große Tippflächen, schnell etwas tu
 
 ## Befehle
 
-Im Cloud-Container zuerst: `export PATH=/opt/node24/bin:$PATH` (dort ist sonst Node 22 aktiv). Node 24, pnpm 11.25.0.
+Im Cloud-Container zuerst: `export PATH=/opt/node24/bin:$PATH` (dort ist sonst Node 22 aktiv; der Start-Haken setzt das von selbst, doppelt schadet nicht). Node 24, pnpm 11.25.0.
 
 | Befehl | Was er tut |
 |---|---|
@@ -71,7 +71,7 @@ Jede Phase und jeder größere Schritt:
 1. **Entwurf** in `docs/entwurf/`, Freigabe durch den Nutzer.
 2. **Plan** in kleinen Schritten.
 3. **Bauen** auf dem Branch `claude/...`.
-4. **Prüfen:** `pnpm run check` grün, dazu passende Helfer. Ändert sich etwas, das Tests voraussetzen (welche Frage eine Karte zeigt, wo ein Text steht, welche Verbindung es gibt), zuerst alle betroffenen Tests suchen, nach dem Wortlaut und nach dem Auslöser (Speicherschlüssel wie `gameSessions['topic:`, Funktionen wie `antwortReihe`), und in einem Durchgang anpassen, dann die betroffenen großen Suiten gleich laufen lassen, nicht erst am Phasenende (Wunsch des Nutzers, 23.11.2026; Auslöser seit 24.11.2026). Wer Kartentexte oder den Kartenaufbau ändert (`app/world-catalog.json`, `app/kern/karte/`, `app/kern/kern.css`), lässt danach erst `pnpm run check` und dann `node tests/browser/run.mjs --suite full core offline-cold-full` laufen (rund 18 Minuten): `core` prüft das Wissensbuch und die verbundenen Entdeckungen, `offline-cold-full` die Karten und Reisen offline; beides sieht sonst nur die Vollprüfung (Technik-Prüfung Teil A; `offline-cold-full` dazu seit 24.11.2026). Wer eine Suite mit `set: 'full'` neu schreibt oder ändert, lässt genau diese Suite vor dem Commit einmal laufen (`node tests/browser/run.mjs --suite full <name>`); ein nie gelaufener Testblock gilt nicht als geprüft (Nutzer, 25.11.2026; [Technik-Prüfung](docs/entwurf/2026-11-24-teil-b-pr2-technik-spaeter-fund.md)). **Engine-Sonderverhalten:** Wer Code oder eine Suite ändert, deren Kommentar ein Sonderverhalten von Firefox oder WebKit nennt, lässt genau diese Suite vor dem Commit einzeln in dieser Engine laufen (`node tests/browser/run.mjs --suite ci --browser firefox <name>`, meist unter 30 s; Nutzer, 25.11.2026; [Technik-Prüfung](docs/entwurf/2026-11-25-spaeter-fund-fokusrahmen.md), S1).
+4. **Prüfen:** `pnpm run check` grün, dazu passende Helfer. Ändert sich etwas, das Tests voraussetzen (welche Frage eine Karte zeigt, wo ein Text steht, welche Verbindung es gibt), zuerst alle betroffenen Tests suchen, nach dem Wortlaut und nach dem Auslöser (Speicherschlüssel wie `gameSessions['topic:`, Funktionen wie `antwortReihe`), und in einem Durchgang anpassen, dann die betroffenen großen Suiten gleich laufen lassen, nicht erst am Phasenende (Wunsch des Nutzers, 23.11.2026; Auslöser seit 24.11.2026). Wer Kartentexte oder den Kartenaufbau ändert (`app/world-catalog.json`, `app/kern/karte/`, `app/kern/kern.css`), lässt danach erst `pnpm run check` und dann `node tests/browser/run.mjs --suite full core offline-cold-full` laufen (rund 18 Minuten, beides im Hintergrund mit `timeout: 7200000`): `core` prüft das Wissensbuch und die verbundenen Entdeckungen, `offline-cold-full` die Karten und Reisen offline; beides sieht sonst nur die Vollprüfung (Technik-Prüfung Teil A; `offline-cold-full` dazu seit 24.11.2026). Wer eine Suite mit `set: 'full'` neu schreibt oder ändert, lässt genau diese Suite vor dem Commit einmal laufen (`node tests/browser/run.mjs --suite full <name>`); ein nie gelaufener Testblock gilt nicht als geprüft (Nutzer, 25.11.2026; [Technik-Prüfung](docs/entwurf/2026-11-24-teil-b-pr2-technik-spaeter-fund.md)). **Engine-Sonderverhalten:** Wer Code oder eine Suite ändert, deren Kommentar ein Sonderverhalten von Firefox oder WebKit nennt, lässt genau diese Suite vor dem Commit einzeln in dieser Engine laufen (`node tests/browser/run.mjs --suite ci --browser firefox <name>`, meist unter 30 s; Nutzer, 25.11.2026; [Technik-Prüfung](docs/entwurf/2026-11-25-spaeter-fund-fokusrahmen.md), S1).
 5. **Zeigen:** Screenshots (aus `pnpm run test:smoke` oder einer lokalen Vorschau), in einfachen Worten. Bei sichtbaren Änderungen dazu den geprüften Stand einmal auf die Vorschau bringen und den Link schicken (`/vorschau`). Arbeits-Branches selbst haben keine Vercel-Vorschau.
 6. **Freigabe:** Vorher die Schlussprüfung mit Fable (Abschnitt Helfer). Dann PR nach `test-live`, PR-Link, Screenshots und bei sichtbaren Änderungen den Vorschau-Link schicken. Merge nach grüner CI und „ok“ im Chat. Danach `/nach-merge` (Test-Seite prüfen, Link schicken, nachführen).
 7. **Nachführen:** `STATUS.md`, `BACKLOG.md`, `CHANGELOG.md`. Sichtbare Änderungen bekommen einen kurzen, kindgerechten Eintrag in „Was ist neu?“ auf der Seite (Wunsch des Nutzers, 21.11.2026; ab Phase 1). Der CHANGELOG-Eintrag eines PR endet mit einer Zeile **Messwerte** (Wunsch des Nutzers, 24.11.2026): *Funde vor dem PR* (Fehler, die Helfer oder Prüfungen vor dem PR fanden, ohne reine Stilvorschläge; davon eigens gezählt, was nur der `schluss-pruefer` fand), *späte Funde* (erst in der CI auf GitHub, der Vollprüfung, `test:full` oder nach dem Merge) und *Dauer* (Stunden vom Beginn der Arbeit bis zum Merge). So lässt sich mit Zahlen sagen, ob wir schneller werden und weniger spät finden.
@@ -98,7 +98,7 @@ Kleine Korrekturen brauchen keinen Entwurf, laufen aber durch Prüfen, Zeigen un
 
 **Laufend sichern** (Wunsch des Nutzers, 23.11.2026): Das Nutzungslimit des Nutzers kann jederzeit erreicht sein; Claude sieht es nicht. Darum nach jedem Teilschritt einer Aufgabe committen und pushen (Zwischenstände ehrlich als solche benannt), Helferberichte sofort als Datei in `docs/entwurf/` sichern und `STATUS.md` bei jedem Meilenstein nachführen. So kann im selben oder in einem neuen Chat ohne Verlust weitergearbeitet werden. Nennt der Nutzer einen Stand (z. B. „90 %“), sofort `/sichern` und kurz sagen, was als Nächstes käme.
 
-**Commits:** `git -c user.name=Claude -c user.email=noreply@anthropic.com commit …`, deutsche Betreffzeile. Vor jedem Push `git diff --check` und Autor/Committer prüfen.
+**Commits:** `git -c user.name=Claude -c user.email=noreply@anthropic.com commit …`, deutsche Betreffzeile. Vor jedem Push `git diff --check` und Autor/Committer prüfen. Commit und Push in getrennten Aufrufen: Der Push-Wächter prüft vor dem Aufruf, was schon committet ist, und hält einen Push im selben Aufruf wie einen Commit an.
 
 ## Helfer (`.claude/agents/`)
 
@@ -160,11 +160,13 @@ Haken laufen von selbst, ohne dass Claude daran denken muss (Nutzer, 30.11.2026)
 
 | Haken | Wann | Was er tut |
 |---|---|---|
-| `push-waechter.mjs` | vor jedem `git push` | Hält an: Force-Push, Löschen, Ziel nicht ausgeschrieben oder nicht `claude/...`/`vorschau`; in ungepushten Commits falscher Autor oder Committer, Leerzeichen am Zeilenende, fremde E-Mail-Adressen, Schlüssel, neue Pass-Dateien. Weitere Muster (z. B. der eigene Name) kann der Nutzer in der Cloud-Umgebung als Variable `WK_PRIVAT` eintragen, getrennt durch `\|`; so stehen sie nie im Repository. |
-| `lange-pruefung.mjs` | vor jedem Bash-Befehl | `pnpm run check`, `test:full`, `test:browser`, `--suite full …` und der ganze CI-Satz laufen nur im Hintergrund mit `timeout: 7200000` (sonst Abbruch nach 10 bzw. 30 Minuten). |
+| `push-waechter.mjs` | vor jedem `git push` | Hält an: Force-Push, Löschen, `--all`/`--mirror`/`--tags`, Gegenstelle nicht `origin`, Ziel nicht ausgeschrieben oder nicht `claude/...`/`vorschau` (also nie `main`, `test-live` oder `HEAD`), Commit und Push im selben Aufruf (das Vorschau-Rezept mit `commit-tree` ist erlaubt); in ungepushten Commits falscher Autor oder Committer, Leerzeichen am Zeilenende, fremde E-Mail-Adressen, Schlüssel, neue Pass-Dateien. Weitere Muster (z. B. der eigene Name) kann der Nutzer in der Cloud-Umgebung als Variable `WK_PRIVAT` eintragen, getrennt durch `\|`; so stehen sie nie im Repository. Im Zweifel hält er an. |
+| `lange-pruefung.mjs` | vor jedem Bash-Befehl | `pnpm run check`, `test:full`, `test:browser`, `--suite full …` und der ganze CI-Satz laufen nur im Hintergrund mit langer Frist: mindestens `timeout: 3600000`, empfohlen `7200000` (sonst Abbruch nach 10 bzw. 30 Minuten). Kurze Läufe (`--suite ci <name>`, `--suite smoke`, Unit-Tests, Build) bleiben frei. |
 | `session-start.sh` | Start, Fortsetzen, nach Zusammenfassung | Node 24 in den Pfad, `pnpm install --frozen-lockfile` nur wenn sich Pakete geändert haben; nach einer Zusammenfassung der Hinweis auf „Neuer Chat“. Nur in der Cloud. |
 | `zeit-und-limit.mjs` | bei jeder Nachricht des Nutzers | Gibt die deutsche Uhrzeit mit; nennt der Nutzer einen Limit-Stand, der Hinweis auf `/sichern`. |
 | `sicherung.mjs` | bevor Claude die Antwort beendet | Meldet Nebenordner mit ungesicherten Dateien und Branches mit Commits, die nur lokal liegen (ergänzt den Stop-Haken der Umgebung, der nur den Arbeitsordner kennt). |
+
+Alle Haken prüft `tests/haken.test.mjs` (läuft in `pnpm test`) mit festen Fällen. Ein Fehlalarm oder eine Lücke kommt dort zuerst als neuer Fall hinein, dann wird der Haken geändert. Die beiden Bash-Wächter zerlegen Befehle gemeinsam in `befehl-teile.mjs`.
 
 Neue Haken nur, wenn sie einen Fehler abfangen, der sonst wiederkommt (`docs/fehler-nicht-wiederholen.md`), und schnell sind. Ein Haken, der oft fälschlich anschlägt, wird verbessert oder entfernt.
 

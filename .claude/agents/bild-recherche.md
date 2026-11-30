@@ -43,3 +43,5 @@ Auf Deutsch, je Vorschlag:
 - **Risiken:** zum Beispiel unklare Urheberschaft, Personen im Bild, Markenzeichen
 
 Am Ende: **Kein freies Original gefunden?** Dann begründen und einen gekennzeichneten Ersatz vorschlagen.
+
+Zum Schluss zwei kurze Abschnitte: **Ideen** und **Für meine Anleitung** (je höchstens zwei Vorschläge oder „keine“).
