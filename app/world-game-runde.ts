@@ -78,8 +78,8 @@ type TierFallen = Record<string, { entdecker: string[]; profi: string[] }>;
 export const tierFallen = (spiel: string): TierFallen | null => spiel === 'habitats' ? TIER_FALLEN.lebensraum : spiel === 'food' ? TIER_FALLEN.nahrung : null;
 
 // Profi vorerst nicht (Tier-Fallen, Entscheidung R7, 30.11.2026): Für diese Tiere gibt es noch keine drei ähnlichen und sicher
-// falschen Profi-Fallen. Neue Profi-Runden lassen sie aus; sie warten auf genauere richtige Antworten (BACKLOG). Ihre alte
-// Profi-Liste bleibt stehen, damit gespeicherte Profi-Runden weiterlaufen. Eine fällige Wiederholung kommt in einer
+// falschen Profi-Fallen. Neue Profi-Runden lassen sie aus; sie warten auf genauere richtige Antworten (BACKLOG). Ihre Profi-Liste
+// bleibt vorhanden, damit gespeicherte Profi-Runden weiterlaufen; eine Runde mit einer entfernten Falle bekommt neue Antworten. Eine fällige Wiederholung kommt in einer
 // Entdecker-Runde dran (derselbe Schlüssel `world-game:<spiel>:<id>`).
 type ProfiVorerstNicht = { nahrung?: string[]; lebensraum?: string[] };
 export function profiVorerstNicht(spiel: string): readonly string[] {

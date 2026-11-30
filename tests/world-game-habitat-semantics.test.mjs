@@ -39,3 +39,16 @@ test('old selected habitat answer, five-question round and earned progress survi
  const restored=restoreSave(JSON.parse(JSON.stringify(pass)),true),again=restoreSave(JSON.parse(JSON.stringify(restored)),true);assert.deepEqual(again.progress,restored.progress);assert.deepEqual(restored.progress.gameSessions,pass.progress.gameSessions);assert.deepEqual(restored.progress.games,pass.progress.games);assert.deepEqual(restored.progress.notes,pass.progress.notes);assert.deepEqual(restored.progress.favorites,pass.progress.favorites);
  const pool=worldGameBank('habitats'),fallback=Object.fromEntries(pool.map(q=>[q.id,q.answers])),repaired=restoreWorldGameOrders(restored.progress.gameSessions['world:habitats'].orders,fallback,pool,'habitats');assert.deepEqual(repaired.futureField,{keep:true});assert.deepEqual(repaired['animal-walrus'],fallback['animal-walrus']);assert(worldGameAnswerCorrect('habitats',pool.find(q=>q.id==='animal-walrus'),restored.progress.gameSessions['world:habitats'].roundAnswer));
 });
+test('die Kartenzeile „Lebensraum“ sagt wörtlich dasselbe wie das Lebensraum-Spiel',()=>{
+ // Schlussprüfung Tier-PR (30.11.2026): Die Grasfrosch-Karte sagte noch „Gewässer, …“, das Spiel schon „Teiche, …“.
+ // Ein Kind liest die Karte und soll im Spiel genau diese Worte wiederfinden.
+ let geprueft=0;
+ for(const t of catalog.filter(t=>t.animal)){
+  for(const f of t.facts??[]){
+   if(f.label!=='Lebensraum')continue;
+   geprueft++;
+   assert.equal(f.text.replace(/\.$/,''),t.animal.habitat,t.id+': Kartenzeile „Lebensraum“ weicht vom Spiel ab');
+  }
+ }
+ assert.ok(geprueft>=28,'zu wenige Lebensraum-Zeilen gefunden: '+geprueft);
+});

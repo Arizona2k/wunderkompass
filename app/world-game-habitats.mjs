@@ -12,7 +12,7 @@ export function habitatDistractors(id){
 // Narrow, documented interpretation of already selected older answers. Keep
 // original saved strings and IDs; never accept arbitrary fuzzy synonyms.
 // Je Spiel getrennt: Eine alte Antwort zählt nur im Spiel, in dem sie früher richtig war.
-// Tier-Fallen Entwurf 2 (30.11.2026): genauere richtige Antworten (Weg C) und „und“ statt „&“; die alten Texte stehen in keiner Fallenliste mehr.
+// Tier-Fallen Entwurf 2 (30.11.2026): genauere richtige Antworten (Weg C) und „und“ statt „&“; ein alter Text gilt nur beim eigenen Tier als richtig (bei einem anderen Tier kann er Antwort oder Falle sein, z. B. „Kleine wirbellose Tiere“ beim Feuersalamander).
 /** @type {Record<string,Record<string,readonly string[]>>} */
 const compatibleLegacy={
  habitats:{

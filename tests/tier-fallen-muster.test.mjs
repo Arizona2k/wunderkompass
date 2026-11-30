@@ -74,9 +74,10 @@ for (const [stufe, grenze] of [['profi', 0.25], ['entdecker', 0.4]]) for (const 
 }
 
 test('Tier-Fallen: Profi ist ohne Fachwissen nicht leichter als vor der Überarbeitung (R8)', () => {
-  // 21,8 %: Stand vor der Überarbeitung (stufen-pruefer, 30.11.2026). Wer Fallen ändert, darf diesen Wert nur senken.
+  // Heute 0,0 % (test-live vorher 18,1 %, Zwischenstand 21,8 %; Schlussprüfung Tier-PR, 30.11.2026). Die Grenze 5 % lässt
+  // Raum für einzelne Fälle, fängt aber einen Rückfall. Wer Fallen ändert, darf den Wert nicht über die Grenze heben.
   const anteil = ohneFachwissen();
-  assert.ok(anteil <= 0.218, `Profi-Futter: ${(100 * anteil).toFixed(1)} % der Aufgaben ohne Fachwissen lösbar`);
+  assert.ok(anteil <= 0.05, `Profi-Futter: ${(100 * anteil).toFixed(1)} % der Aufgaben ohne Fachwissen lösbar`);
 });
 
 test('Tier-Fallen: Profi-Futter-Fallen gehören meist zur Futterart der richtigen Antwort (R3)', () => {

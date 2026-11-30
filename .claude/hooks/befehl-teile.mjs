@@ -7,12 +7,14 @@
 //     ebenfalls als eigene Aufrufe gelesen.
 //   - Umleitungen (2>&1, > datei, &> datei, <<< text) fallen weg.
 //   - Vorn stehende Hilfen fallen weg: NAME=wert, time, nohup, exec, command, builtin, sudo, nice, timeout, env, xargs,
-//     dazu if, then, else, elif, do, while, until und !.
+//     setsid, stdbuf, ionice, busybox, watch, dazu if, then, else, elif, do, while, until und !.
 // Ziel ist kein vollständiger Shell-Leser, sondern dass jede Schreibweise aus dem Alltag erkannt wird.
 // Was trotzdem ungewöhnlich aussieht, behandeln die Wächter streng (anhalten statt durchlassen).
 
 const SCHLUESSELWOERTER = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!']);
-const EINFACHE_VORSAETZE = new Set(['time', 'nohup', 'exec', 'command', 'builtin', 'sudo']);
+const EINFACHE_VORSAETZE = new Set(['time', 'nohup', 'exec', 'command', 'builtin', 'sudo', 'setsid', 'busybox']);
+// Vorsätze mit Schaltern, die einen Wert nehmen (stdbuf -o 0, ionice -c 3, watch -n 1); die Kurzform -o0 ist ein Wort.
+const VORSAETZE_MIT_WERT = { stdbuf: ['-i', '-o', '-e'], ionice: ['-c', '-n', '-p'], watch: ['-n', '--interval'] };
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash']);
 const MAX_TIEFE = 6;
 
@@ -50,6 +52,11 @@ function vorsaetzeAb(eingang) {
     if (EINFACHE_VORSAETZE.has(erstes)) {
       w.shift();
       while (w[0]?.startsWith('-')) w.shift();
+      continue;
+    }
+    if (Object.hasOwn(VORSAETZE_MIT_WERT, erstes)) {
+      w.shift();
+      while (w[0]?.startsWith('-')) w.splice(0, VORSAETZE_MIT_WERT[erstes].includes(w[0]) ? 2 : 1);
       continue;
     }
     if (erstes === 'nice') {

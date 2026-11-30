@@ -8,7 +8,7 @@ Helfer: `spieltester` (sonnet / high), Stand `8c5928b` (lokale Kopie des Builds)
 |---|---|
 | Server-Unfall (`pkill -f server.mjs` traf auch die Prüfkette) | Neuer Haken `prozess-waechter.mjs` hält `pkill` und `killall` an; Lehre in `docs/fehler-nicht-wiederholen.md` und in der Anleitung des `spieltester` |
 | 1 Ratemuster: „Fleisch“ auf Profi 4 von 8 | Bekannt und befristet (Ausnahme im Ratemuster-Test, im PR-Text genannt); das Fleisch-Paket ist der nächste PR |
-| 1 Ratemuster Entdecker: einzige Aufzählung (Waschbär, Rotfuchs) | Entdecker darf leichter sein (gemessen: richtige Antwort in 25,2 % die einzige längste, vorher 35,1 %); BACKLOG: im Fleisch-Paket auch Aufzählungen als Fallen auf Entdecker prüfen |
+| 1 Ratemuster Entdecker: einzige Aufzählung (Waschbär, Rotfuchs) | Entdecker darf leichter sein (gemessen: richtige Antwort in 25,2 % die einzige längste, vorher 35,5 % auf `test-live`, nachgemessen in der Schlussprüfung); BACKLOG: im Fleisch-Paket auch Aufzählungen als Fallen auf Entdecker prüfen |
 | 2 Eisbär „Vor allem kleine Fische“ | Bleibt: „vor allem“ macht die Falle sicher falsch (Eisbären fressen vor allem Robben); geprüft von `fakten-pruefer` |
 | 3 Auflösung wiederholt nur oder passt nicht (Waschbär, Löwe, Chamäleon, Gepard Futter; Papageitaucher Lebensraum) | Berechtigt. Kommt in die Textrunde des Fleisch-Pakets, das Löwe und Gepard ohnehin neu schreibt (BACKLOG) |
 | 4 Denkfrage auf Entdecker immer gleich | Absicht (eine Denkfrage je Spiel und Stufe); Idee „Denkfrage je Tiergruppe“ ins BACKLOG; CHANGELOG-Satz „wiederholen sich nicht“ war missverständlich und heißt jetzt „fragen nicht dasselbe“ |
