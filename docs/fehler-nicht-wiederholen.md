@@ -37,7 +37,7 @@ So benutzen wir die Liste:
 ## Tests und Abläufe
 
 - **Test misst eine andere Ansicht als gedacht** (Schlussprüfung PR #120, 25.11.2026): Die Kontrast-Suite klickte die erste Spielkachel; die führte zum Globus, ein Spielraum wurde nie geprüft, die Mindestzahl merkte es nicht. Gegenmittel: Jede Ansicht in einer Suite prüft vor dem Messen einen erwarteten Selektor.
-- **„Grün“ geschrieben, bevor der Lauf fertig war** (PR-Text #120, 25.11.2026): Gegenmittel: In PR-Text und Bericht heißt eine Prüfung nur „grün“, wenn sie fertig ist (`.qa-output/browser/zeiten-*.json` mit `bestanden: true` oder grüner CI-Lauf für genau diesen Commit); sonst „läuft“.
+- **„Grün“ geschrieben, bevor der Lauf fertig war** (PR-Text #120, 25.11.2026): Gegenmittel: In PR-Text und Bericht heißt eine Prüfung nur „grün“, wenn sie fertig ist (`.qa-output/browser/zeiten-*.json` oder eine Zeile in `zeiten-verlauf.jsonl` mit `bestanden: true` und `commit` gleich diesem Commit ohne „+geändert“, oder grüner CI-Lauf für genau diesen Commit); sonst „läuft“.
 - **Text oder Aufbau geändert, Tests vergessen:** alle betroffenen Tests in einem Durchgang suchen, nach dem Wortlaut und nach dem Auslöser (`CLAUDE.md`, Arbeitsablauf Punkt 4).
 - **Fokus nach dem Schließen eines Dialogs** kommt bei Radix erst einen Takt später: im Test `fokusZurueck` benutzen, nicht sofort `document.activeElement` (PR #119).
 - **Klick auf etwas, das noch rutscht** (Fuß der Startseite): im Test `klickNachRuhe` benutzen.
