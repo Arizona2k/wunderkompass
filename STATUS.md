@@ -22,6 +22,7 @@ Fertig und in `test-live` (Einzelheiten im CHANGELOG; alter Stand mit allen Beri
 - **Freigabe am 25.11.2026:** Der Nutzer gibt den [Design-Umbau-Entwurf](docs/entwurf/2026-11-25-design-umbau.md) frei und sein OK zum Merge für die kommenden PRs (Personen-Rätsel, „Auflösung und Rückmeldung im Blick“, Umbau-Schritte 1 bis 8, PR 3 und 4), jeweils nach grüner CI samt Engine-Schnellprüfung („du hast meine freigaben und auch mein ok“). Vorschau und Screenshots bekommt er weiterhin vor jedem Merge einer sichtbaren Änderung; Befunde des `code-pruefer` zum Entwurf fließen noch ein.
 - **Entschieden am 25.11.2026 (Regel):** Der Nutzer nimmt die Empfehlung „Engine-Sonderverhalten“ an (jetzt in `CLAUDE.md`, Arbeitsablauf Punkt 4).
 - **Merge-Freigabe des Nutzers** für alle Teil-B-PRs nach grüner CI samt Engine-Schnellprüfung; Abweichungen vom Plan vorher melden (Entscheidungen 11 und 19).
+- **Entschieden am 30.11.2026 (Tier-PR):** Claude meldete die Abweichung „28 von 48 Tieren beim Futter vorerst nicht auf Profi“ mit der Empfehlung, den Tier-PR so abzuschließen und die Tiere im nächsten Schritt mit genaueren richtigen Antworten zurückzuholen. Der Nutzer: „freigaben hast du mit meinem ok schon“. Also: Tier-PR nach der Empfehlung fertig machen und nach grüner CI samt Engine-Schnellprüfung mergen; Vorschau und Bilder vorher wie immer.
 
 ## Adressen
 
