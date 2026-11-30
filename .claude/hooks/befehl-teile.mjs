@@ -1,4 +1,4 @@
-// Gemeinsame Zerlegung für die Bash-Wächter (push-waechter.mjs, lange-pruefung.mjs).
+// Gemeinsame Zerlegung für die Bash-Wächter (push-waechter.mjs, lange-pruefung.mjs, prozess-waechter.mjs).
 // Liest einen Bash-Befehl grob so wie die Shell und liefert die einzelnen Aufrufe als Wortlisten:
 //   - Teile trennen &&, ||, ;, |, &, Zeilenumbrüche und Klammern ( ).
 //   - Text in Anführungszeichen und Heredoc-Körper sind Inhalt, kein Befehl. Die Wörter kommen ohne Anführungszeichen

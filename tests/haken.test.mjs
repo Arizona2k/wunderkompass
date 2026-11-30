@@ -1,4 +1,4 @@
-// Haken aus .claude/hooks: Befehlszerlegung, Push-Wächter, Wächter für lange Prüfungen, Sicherungs- und Zeit-Haken.
+// Haken aus .claude/hooks: Befehlszerlegung, Push-Wächter, Wächter für lange Prüfungen, Prozess-Wächter, Sicherungs- und Zeit-Haken.
 // Die Fälle stammen aus den Prüfberichten (docs/entwurf/2026-11-30-haken-codepruefung.md, …-haken-schlusspruefung-fable.md).
 // Git-Prüfungen laufen in einem Wegwerf-Repository mit ausgedachten Daten. Adressen und Schlüssel werden erst zur
 // Laufzeit zusammengesetzt, sonst hielte der Push-Wächter diese Datei selbst an.
@@ -24,6 +24,7 @@ function haken(name, eingabe, umgebung = {}) {
 }
 const push = (command, cwd = LEER) => haken('push-waechter.mjs', { tool_input: { command }, cwd });
 const lang = (command, extra = {}) => haken('lange-pruefung.mjs', { tool_input: { command, ...extra }, cwd: LEER });
+const prozess = command => haken('prozess-waechter.mjs', { tool_input: { command }, cwd: LEER });
 
 test('Befehlszerlegung: Umleitungen, Klammern, Vorsätze, bash -c, Anführungszeichen und Heredocs', () => {
   assert.deepEqual(befehlTeile('git push -u origin claude/x 2>&1 | tail -2'), [['git', 'push', '-u', 'origin', 'claude/x'], ['tail', '-2']]);
@@ -83,6 +84,21 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
   assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 600000 }).exit, 2, 'zu kurze Frist');
   assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 3600000 }).exit, 0);
   assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 7200000 }).exit, 0);
+});
+
+test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.2026)', () => {
+  const gefaehrlich = [
+    'pkill -f server.mjs', 'pkill node', 'killall node', 'sleep 1; pkill -f preview-server', 'bash -c "pkill -f vite"',
+    'kill $(pgrep -f preview-server)', 'kill `lsof -t -i:4173`', 'pgrep -f server.mjs | xargs kill', 'pgrep -f x | xargs -r kill -9',
+    'kill', 'kill -9', 'fuser -k 4173/tcp', 'kill "$(cat server.pid)"',
+  ];
+  for (const befehl of gefaehrlich) assert.equal(prozess(befehl).exit, 2, befehl);
+  const erlaubt = [
+    'kill 4387', 'kill -9 4387', 'kill -TERM 4387 4388', 'kill -s TERM 4387', 'kill %1', 'kill -l', 'node treiber.mjs & P=$!; sleep 1; kill $P', 'kill ${P}', 'pgrep -f server.mjs',
+    'grep -n "pkill" docs/fehler-nicht-wiederholen.md', 'echo "kill $(pgrep node)"', 'git commit -m "pkill verboten"', 'ls skill',
+  ];
+  for (const befehl of erlaubt) assert.equal(prozess(befehl).exit, 0, befehl);
+  assert.match(prozess('pkill -f server.mjs').text, /kill <PID>/);
 });
 
 test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
