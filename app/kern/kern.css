@@ -483,7 +483,8 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
 .kern-fuss-satz { margin: 0; font-size: 16px; }
 
 /* ---------- „Was ist neu?“ ---------- */
-/* Nunito ist höher als ihr Zeilenabstand von 1,18: Überschriften brauchen 1,36, sonst ragt die Schrift aus dem Kasten. */
+/* Überschriften brauchen 1,36 statt 1,18: Ober- und Unterlänge der Schrift sind zusammen höher als 1,18 (früher Nunito,
+   jetzt Bricolage mit rund 1,2), sonst ragt die Schrift aus dem Kasten. */
 .kern-neuigkeiten {
   width: min(100%, 720px);
   margin: 0 auto;

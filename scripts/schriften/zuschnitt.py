@@ -34,7 +34,7 @@ QUELLE_SHA256 = '88ba6ea41ef4a8e5214b090df8fa2983be1babe4843efaa99cdb6078b0e2c07
 NAME = 'WunderKompass Text'
 NAME_PS = 'WunderKompassText'
 STAERKEN = {500: 'Medium', 700: 'Bold'}
-# latin: Bereich von Google Fonts und Fontsource (wie bisher bei Nunito), dazu Pfeile und zwei Rechenzeichen aus den Texten.
+# latin: Bereich von Google Fonts und Fontsource (wie bei Bricolage), dazu Pfeile und zwei Rechenzeichen aus den Texten.
 # latin-ext: lateinische Erweiterungen A und B und „Latin Extended Additional“; deckt ā ă ī ł ń ō ū ż ș Ṭ ạ. Dazu hoch- und
 # tiefgestellte Zeichen (H₂O, CO₂): Sie kosten je Datei rund 2 KB und stehen selten, darum nicht in der Datei für den Start.
 BEREICHE = {
