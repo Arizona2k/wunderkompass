@@ -3,7 +3,7 @@
   "animal-lion": "Zebras und Gnus",
   "animal-cheetah": "Vor allem kleine Antilopen",
   "animal-bengal-tiger": "Hirsche und Wildschweine",
-  "animal-jaguar": "Tapire und Gürteltiere",
+  "animal-jaguar": "Kaimane und Gürteltiere",
   "animal-polar-bear": "Vor allem Robben"
  },
  "nahrung": {
@@ -14,8 +14,8 @@
     "Bambus"
    ],
    "profi": [
-    "Tapire und Gürteltiere",
-    "Vor allem kleine Antilopen",
+    "Kaimane und Gürteltiere",
+    "Muscheln vom Meeresboden",
     "Vor allem kleine Fische",
     "Insekten"
    ]
@@ -23,13 +23,13 @@
   "animal-cheetah": {
    "entdecker": [
     "Gräser und andere Pflanzen",
-    "Vorwiegend Pflanzen",
+    "Als erwachsenes Tier vor allem Pflanzen",
     "Bambus"
    ],
    "profi": [
-    "Tapire und Gürteltiere",
+    "Kaimane und Gürteltiere",
     "Vor allem Robben",
-    "Vor allem kleine Fische",
+    "Vor allem Insekten",
     "Verschiedene wirbellose Meerestiere"
    ]
   },
@@ -41,7 +41,7 @@
    ],
    "profi": [
     "Zebras und Gnus",
-    "Tapire und Gürteltiere",
+    "Kaimane und Gürteltiere",
     "Vor allem Robben",
     "Vor allem kleine Antilopen"
    ]
@@ -63,12 +63,12 @@
    "entdecker": [
     "Nektar und Pollen",
     "Bambus",
-    "Eukalyptusblätter"
+    "Als erwachsenes Tier vor allem Pflanzen"
    ],
    "profi": [
     "Zebras und Gnus",
     "Vor allem kleine Antilopen",
-    "Tapire und Gürteltiere",
+    "Muscheln vom Meeresboden",
     "Vor allem kleine Fische"
    ]
   },
@@ -82,9 +82,9 @@
   },
   "animal-barn-owl": {
    "profi": [
+    "Vor allem Insekten",
     "Hirsche und Wildschweine",
     "Vor allem kleine Fische",
-    "Muscheln vom Meeresboden",
     "Als erwachsenes Tier vor allem Pflanzen"
    ]
   },
@@ -92,7 +92,7 @@
    "entdecker": [
     "Zebras und Gnus",
     "Insekten",
-    "Vor allem kleine Säugetiere"
+    "Vor allem Robben"
    ]
   },
   "animal-giraffe": {
@@ -104,7 +104,7 @@
   },
   "animal-red-kangaroo": {
    "entdecker": [
-    "Vor allem kleine Antilopen",
+    "Hirsche und Wildschweine",
     "Insekten",
     "Fische, Vögel und auch tote Tiere"
    ]
@@ -125,7 +125,7 @@
   "animal-honey-bee": {
    "entdecker": [
     "Vor allem Robben",
-    "Insekten",
+    "Zebras und Gnus",
     "Fische, Vögel und auch tote Tiere",
     "Je nach Gruppe verschiedene Beutetiere"
    ],
@@ -146,7 +146,7 @@
   },
   "animal-okapi": {
    "entdecker": [
-    "Tapire und Gürteltiere",
+    "Kaimane und Gürteltiere",
     "Vor allem kleine Tiere",
     "Krebse, Fische und andere kleine Meerestiere",
     "Je nach Gruppe verschiedene Beutetiere"
@@ -177,22 +177,22 @@
  },
  "aufloesung": {
   "animal-lion": {
-   "futter": "Große Tiere wie Zebras schafft der Löwe, weil mehrere Löwinnen zusammen jagen. Sie schleichen sich von verschiedenen Seiten an. Manchmal stehlen Löwen anderen Jägern die Beute."
+   "futter": "Bei Löwen jagen meist die Löwinnen, oft gemeinsam. Sie kommen von mehreren Seiten auf die Beute zu. So fangen sie sogar große Tiere wie Zebras."
   },
   "animal-cheetah": {
-   "futter": "Mit seinem Tempo erwischt der Gepard flinke, kleine Antilopen. Er schleicht sich erst nah heran. Dann rennt er los, aber nur etwa 20 Sekunden lang."
+   "futter": "Kleine Antilopen sind flink, aber der Gepard ist noch schneller. Er schleicht sich erst nah heran. Dann rennt er los, doch nur etwa 20 Sekunden lang."
   },
   "animal-bengal-tiger": {
-   "futter": "Der Tiger jagt am liebsten große Tiere. Er schleicht sich leise nah heran und sprintet dann kurz los. Mit einem Biss in den Nacken packt er die Beute."
+   "futter": "Der Bengaltiger lebt in Asien und jagt am liebsten große Tiere. Er wartet gut versteckt, bis die Beute nah ist. Dann packt er sie mit einem Biss in Nacken oder Kehle."
   },
   "animal-jaguar": {
-   "futter": "Der Jaguar lauert nachts auf Tiere, die am Boden leben. Er springt sie aus dem Versteck an. Sein Biss ist so kräftig, dass er sogar harte Panzer knackt."
+   "futter": "Der Jaguar hat einen sehr kräftigen Biss. Damit knackt er sogar harte Panzer. Er jagt in Amerika, oft nachts aus dem Versteck."
   },
   "animal-polar-bear": {
    "futter": "Auf dem Meereis wartet der Eisbär an Löchern, wo Robben Luft holen. Seine feine Nase riecht eine Robbe sogar unter dem Schnee. Robben haben viel Fett, das gibt ihm viel Kraft."
   },
   "animal-common-chameleon": {
-   "futter": "Insekten fängt das Chamäleon mit seiner klebrigen Zunge. Es wartet still, bis ein Insekt sich nicht mehr bewegt. Dann schnellt die Zunge weit heraus."
+   "futter": "Das Chamäleon fängt Insekten mit seiner klebrigen Zunge. Es wartet ruhig, bis ein Insekt still sitzt. Dann schießt die Zunge weit heraus."
   },
   "animal-atlantic-puffin": {
    "zuhause": "Der Papageitaucher braucht beides: Land zum Brüten und Meer zum Fischen. An der Küste gräbt er Erdhöhlen, oft auf Inseln. Im Winter bleibt er draußen auf dem offenen Meer."
@@ -217,5 +217,13 @@
  },
  "pvnPlus": [
   "animal-garden-cross-spider"
- ]
+ ],
+ "kartenText": {
+  "animal-jaguar": {
+   "Was frisst es?": "Sie fressen viele verschiedene Tiere, zum Beispiel Kaimane, Gürteltiere und Wasserschweine."
+  }
+ },
+ "tipp": {
+  "food": "Überlege: Ist das Futter größer als du, so groß wie deine Hand oder klein wie ein Krümel? Große Tiere fressen nicht immer großes Futter. Lies jede Antwort bis zum Ende."
+ }
 }

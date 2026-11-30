@@ -512,4 +512,49 @@ Bei den 18 Tieren, die der Entwurf ändert, stimmen auch die Werte je Tier, mit 
 
 ## Entscheidung
 
-(folgt)
+Entschieden von Claude am 30.11.2026. Die neue Fassung steht in `2026-11-30-fleisch-paket-1/entwurf.json`. Sie entsteht aus dem ersten Entwurf mit `2026-11-30-fleisch-paket-1/entscheidung.cjs`, so ist jede Änderung nachvollziehbar.
+
+**Eine Regel für alle Fallen** (aus Kinder B1 und Stufen B4): Keine Falle darf nach Kinderwissen halb stimmen, auch wenn sie streng genommen falsch ist. Das war der Fehler von „Fleisch“. Darum fallen beim Löwen „Vor allem kleine Antilopen“ (Kinderbücher: „Löwen jagen Antilopen“) und „Vor allem Robben“ (Namib-Löwen) beide weg. Beim Tiger bleibt „Vor allem kleine Antilopen“: Tiger und Antilopen kommen in Kinderbüchern kaum zusammen vor, und die Falle ist über „vor allem kleine“ gut belegt falsch (Fakten, Kinder, Stufen B4).
+
+| Nr. | Stelle | Fakten | Kinder | Stufen | Entscheidung |
+|---|---|---|---|---|---|
+| 1 | Jaguar, richtige Antwort „Tapire und Gürteltiere“ | B1: Tapire meidet der Jaguar laut Hayward 2016 („avoided“); Vorschlag „Kaimane und Gürteltiere“ | – | – | **„Kaimane und Gürteltiere“.** Jetzt entscheiden, später bräuchte es einen weiteren Alias. Kartenzeile „Was frisst es?“ wird „Sie fressen viele verschiedene Tiere, zum Beispiel Kaimane, Gürteltiere und Wasserschweine.“ (Hayward: Wasserschweine „significantly preferred“; SDZ: „capybaras“, „spectacled caimans“). Jede Falle „Tapire und Gürteltiere“ wird „Kaimane und Gürteltiere“ (Löwe P, Gepard P, Tiger P, Okapi E). Die Auflösung mit den „harten Panzern“ passt jetzt zu beiden Tieren. Nachprüfen: Fakten (Kartenzeile, Kaimane nur in Amerika), Kinder („Kaimane“, „Wasserschweine“). |
+| 2 | Löwe P „Vor allem kleine Antilopen“ | B2: nicht blockierend, kein sauberer Ersatz im Vorrat | B1: blockierend, halb richtig nach Kinderwissen | B4: behalten, aber einheitlich mit Robben | **Ersetzt durch „Muscheln vom Meeresboden“** (Regel oben). Kein R4 neben „Insekten“, 2 von 4 Fallen aus dem Meer, nie alle drei. Gemessen: L 0 / K 25 / Form 25 %. Nachprüfen: Fakten. |
+| 3 | Gepard P „Vor allem kleine Fische“ | – | B10: drei Meeresfallen | B1 | **Ersetzt durch „Vor allem Insekten“.** Nachprüfen: Fakten (Smithsonian nennt Antilopen, Hasen, Vögel). |
+| 4 | Gepard E „Vorwiegend Pflanzen“ | – | B7: Wort unbekannt; B10: zwei Pflanzen-Oberbegriffe | – | **Ersetzt durch „Als erwachsenes Tier vor allem Pflanzen“.** Ohne eine „vor allem“-Falle wäre die richtige Antwort immer die einzige dieser Form. „Vorwiegend Pflanzen“ fällt mit Paket 2 ohnehin weg. Die Liste hat jetzt einen Pflanzen-Oberbegriff. Gemessen: L 0 / K 0 / Form 33 %. Nachprüfen: Kinder (langer Text auf Entdecker). |
+| 5 | Eisbär E „Eukalyptusblätter“ | – | – | A1: Form 0 → 100 % | **Ersetzt durch „Als erwachsenes Tier vor allem Pflanzen“**, nicht durch „Vorwiegend Pflanzen“ (fällt in Paket 2 weg) und nicht durch „Vor allem Insekten“ (auf Entdecker bleibt die Frage bei Raubtieren „Tier oder Pflanze?“). Gemessen: K 33 / Form 33 %. Nachprüfen: Fakten (Eisbären fressen auch Gras und Seetang, aber nicht vor allem). |
+| 6 | Eisbär P „Tapire und Gürteltiere“ | – | – | B2: zu leicht | **Ersetzt durch „Muscheln vom Meeresboden“.** Nachprüfen: Fakten. |
+| 7 | Schleiereule P | sicher falsch | B10: Hirsche fast Quatsch | B3 | **Liste des `stufen-pruefer` übernommen:** Vor allem Insekten, Hirsche und Wildschweine, Vor allem kleine Fische, Als erwachsenes Tier vor allem Pflanzen. |
+| 8 | Papageitaucher P „Muscheln vom Meeresboden“ | Altfund: nicht sicher belegt, nicht blockierend | – | „passt, knapp“ | **Bleibt vorerst.** Es ist die einzige Meeresfalle, die nicht halb richtig ist (Krill, Plankton, Würmer, Krebse sind es). Ohne sie wäre „Vor allem kleine Fische“ die einzige kleine Meeresbeute. Nachprüfen: Fakten sucht eine Futterstudie. Nennt sie Muscheln vom Meeresboden als Futter, kommt die Falle in Paket 2 weg. |
+| 9 | Känguru E „Vor allem kleine Antilopen“ | sicher falsch | B7: Wort unbekannt, sonst nichts Bekanntes | – | **Ersetzt durch „Hirsche und Wildschweine“** (Vorschlag Kinder). |
+| 10 | Elefant E „Vor allem kleine Säugetiere“ | – | B10: Wort der eigenen Tiergruppe | – | **Ersetzt durch „Vor allem Robben“.** Gemessen: K 33 / Form 33 %. |
+| 11 | Biene E „Insekten“ | – | B10: Wort der eigenen Tiergruppe; Vorschlag „Käfer, Raupen und Würmer“ | – | **Ersetzt durch „Zebras und Gnus“**, nicht durch den Vorschlag: Mit dem langen Text wäre „Nektar und Pollen“ in 50 % der Aufgaben die einzige kürzeste Antwort (gemessen), mit „Zebras und Gnus“ in 17 %. Nachprüfen: Kinder. |
+| 12 | Auflösung Löwe | Satz 1: das „weil“ stimmt nicht ganz | B3 | – | **„Bei Löwen jagen meist die Löwinnen, oft gemeinsam. Sie kommen von mehreren Seiten auf die Beute zu. So fangen sie sogar große Tiere wie Zebras.“** Statt „schleichen sich an“: Kinder B2 nennt drei schleichende Raubtiere. Quelle Smithsonian („from different angles“). |
+| 13 | Auflösung Gepard | stimmt | B4 | – | **Vorschlag Kinder übernommen.** |
+| 14 | Auflösung Tiger | Satz 3: Nacken oder Kehle | B2: blockierend, den Ort nennen | – | **„Der Bengaltiger lebt in Asien und jagt am liebsten große Tiere. Er wartet gut versteckt, bis die Beute nah ist. Dann packt er sie mit einem Biss in Nacken oder Kehle.“** Kein Satz, dass es in Asien keine Antilopen gibt (Fakten). |
+| 15 | Auflösung Jaguar | „lauert meist nachts“; Panzer belegt | B2: blockierend | – | **Vorschlag Kinder übernommen** („oft nachts“ passt zu Fakten). |
+| 16 | Auflösung Chamäleon | Satz 2: „bis ein Insekt still sitzt“ | B5 | – | **„Das Chamäleon fängt Insekten mit seiner klebrigen Zunge. Es wartet ruhig, bis ein Insekt still sitzt. Dann schießt die Zunge weit heraus.“** |
+| 17 | Auflösungen Eisbär, Papageitaucher | stimmen | B6: in Ordnung | – | **Bleiben.** |
+| 18 | Tipp „Wer frisst was?“ | – | B9: keine Stufe „größer als du“ | – | **Vorschlag Kinder übernommen:** „Überlege: Ist das Futter größer als du, so groß wie deine Hand oder klein wie ein Krümel? Große Tiere fressen nicht immer großes Futter. Lies jede Antwort bis zum Ende.“ |
+| 19 | Jaguar P „Kleine wirbellose Tiere“ | sicher falsch | B8: behalten | – | **Bleibt.** |
+| 20 | Gartenkreuzspinne auf „Profi vorerst nicht“ (R7) | in Ordnung | – | D1: empfohlen | **Übernommen.** 17 Tiere auf Profi, 1 Tier Reserve für den Test „vorige Runde“ (Stufen E1). Paket 2 bringt zuerst Pflanzenfresser zurück. |
+| 21 | Pflanzen-Oberbegriffe auf Entdecker (R4) | – | B10 | – | **Höchstens ein Oberbegriff je Liste.** Tiger und Jaguar haben einen und bleiben, der Gepard hat jetzt einen. |
+| 22 | Dromedar, Okapi, Monarchfalter, Gorilla, Orang-Utan; Altlasten auf Entdecker | – | B7, B10 | C2 | **Paket 2.** |
+| 23 | `anwenden.cjs` schreibt falsch eingerückt | – | – | F2 | **Berichtigt:** Das Skript übernimmt die Einrückung jeder Datei (Fallen und Auflösungen 2, Antwortliste 1 Leerzeichen). Neu: Kartenzeilen und Tipp. |
+| 24 | `messen-mit-r7.cjs` kennt neue Texte nicht | – | – | Anleitung 2 | **Berichtigt:** Neue Texte stehen in `kat.json`, und das Skript bricht bei einem unbekannten Text ab. |
+
+**Messung der neuen Fassung** (Kopie mit allen Entscheidungen, gegen die Basis `test-live` gemessen):
+
+| Kennzahl | Basis | erster Entwurf | neue Fassung |
+|---|---|---|---|
+| Entdecker: einzige längste / kürzeste | 25,2 / 15,8 % | 27,0 / 14,7 % | 26,3 / 14,7 % |
+| Entdecker: Form einzigartig | 31,0 % | 35,7 % | 33,6 % |
+| Profi: einzige längste / kürzeste | 2,8 / 15,3 % | 5,9 / 13,2 % | 5,9 / 13,2 % |
+| Profi: Form einzigartig | 26,4 % | 26,5 % | 26,5 % |
+| Profi: Text ab 60 % richtig, wenn er dasteht | „Fleisch“ 100 % | keiner | keiner |
+| Profi: höchste Nutzung eines Fallentexts (R6) | 9 | 8 | 8 |
+| Profi: Landtiere, bei denen alle Fallen nach Meer klingen (Kinderlogik, `kind-wasser.cjs`) | 5,6 % | 7,1 % | 3,6 % |
+
+Je Tier liegen alle geänderten Listen bei höchstens 33 % (Entdecker) und 25 % (Profi). Darüber liegen nur Altlasten aus Paket 2 (Dromedar, Okapi, Papageitaucher und Schleiereule auf Entdecker).
+
+**Nachprüfung** (nur das Geänderte, `/textrunde` Schritt 5): Fakten zu Nr. 1 bis 6 und 8; Kinder zu Nr. 1, 4, 11, 12, 14 und 18; Stufen zu den Listen in Nr. 1 bis 11.
