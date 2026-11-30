@@ -24,10 +24,12 @@ test('malformed or unrelated saved context cannot invent a category or override 
  const actual=resolveWorldSelection('world/science',null,original,categories);assert.equal(actual.route,'world/science');assert.equal(actual.query,'');
 });
 
-test('only the two reviewed habitat wording pairs share a filter label',()=>{
+test('only the reviewed habitat wordings share a filter label (two „&“ pairs, one renamed frog habitat)',()=>{
  assert.equal(habitatFilterLabel('Wiesen & Gärten'),'Wiesen und Gärten');
  assert.equal(habitatFilterLabel('Wiesen und Gärten'),'Wiesen und Gärten');
  assert.equal(habitatFilterLabel('Flüsse & Seen'),'Flüsse und Seen');
  assert.equal(habitatFilterLabel('Flüsse und Seen'),'Flüsse und Seen');
+ assert.equal(habitatFilterLabel('Gewässer, Wälder und Gärten'),'Teiche, Wälder und Gärten');
+ assert.equal(habitatFilterLabel('Seen und Kanäle'),'Seen und Kanäle');
  for(const label of ['Alle','Arktis','Antarktis','Meer','Flussufer','Regenwald','Wiesen & Wälder','Flüsse und Küsten',''])assert.equal(habitatFilterLabel(label),label);
 });

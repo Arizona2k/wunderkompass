@@ -11,14 +11,28 @@ export function habitatDistractors(id){
 }
 // Narrow, documented interpretation of already selected older answers. Keep
 // original saved strings and IDs; never accept arbitrary fuzzy synonyms.
-/** @type {Record<string,readonly string[]>} */
+// Je Spiel getrennt: Eine alte Antwort zählt nur im Spiel, in dem sie früher richtig war.
+// Tier-Fallen Entwurf 2 (30.11.2026): genauere richtige Antworten (Weg C) und „und“ statt „&“; ein alter Text gilt nur beim eigenen Tier als richtig (bei einem anderen Tier kann er Antwort oder Falle sein, z. B. „Kleine wirbellose Tiere“ beim Feuersalamander).
+/** @type {Record<string,Record<string,readonly string[]>>} */
 const compatibleLegacy={
- 'animal-walrus':['Arktis'],
- 'animal-orca':['Arktis','Antarktis'],
- 'animal-blue-whale':['Antarktis']
+ habitats:{
+  'animal-walrus':['Arktis'],
+  'animal-orca':['Arktis','Antarktis'],
+  'animal-blue-whale':['Antarktis'],
+  'animal-honey-bee':['Wiesen & Gärten'],
+  'animal-axolotl':['Flüsse & Seen'],
+  'animal-common-frog':['Gewässer, Wälder und Gärten']
+ },
+ food:{
+  'animal-red-fox':['Verschiedene tierische und pflanzliche Nahrung'],
+  'animal-raccoon':['Verschiedene tierische und pflanzliche Nahrung'],
+  'animal-walrus':['Vor allem wirbellose Bodentiere'],
+  'animal-hedgehog':['Kleine wirbellose Tiere']
+ }
 };
 /** @param {string} game @param {{id:string,answers:string[],correct:number}} item @param {unknown} answer */
 export function worldGameAnswerCorrect(game,item,answer){
  if(answer===item.answers[item.correct])return true;
- return game==='habitats'&&typeof answer==='string'&&compatibleLegacy[item.id]?.includes(answer)===true;
+ const alt=Object.hasOwn(compatibleLegacy,game)?compatibleLegacy[game]:undefined;
+ return typeof answer==='string'&&alt!==undefined&&Object.hasOwn(alt,item.id)&&alt[item.id].includes(answer);
 }

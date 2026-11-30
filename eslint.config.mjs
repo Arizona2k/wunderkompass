@@ -43,6 +43,12 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // Mess- und Hilfsskripte der Helfer in docs/entwurf/ sind teils CommonJS (.cjs): dort ist require() richtig.
+    files: ["**/*.cjs"],
+    languageOptions: {sourceType: "commonjs"},
+    rules: {"@typescript-eslint/no-require-imports": "off"},
+  },
+  {
     files: ["components/ui/**/*.{ts,tsx}"],
     rules: {
       // These files are vendored verbatim from shadcn@4.17.0. Keep the

@@ -63,6 +63,8 @@ meldeBildabbrueche(({phase, url}) => {
   console.log(`  erwarteter Firefox-Bildabbruch (${phase}): ${new URL(url).pathname}`);
 });
 const runStarted = performance.now();
+// Stand beim Start festhalten: Ein langer Lauf kann neben weiterer Arbeit laufen, dann wandert HEAD (Schlussprüfung Tier-PR, B1).
+const standBeimStart = gitStand();
 let failed = 0;
 try {
   for (const engine of engines) failed += await runEngine(engine);
@@ -155,14 +157,27 @@ async function writeTimes() {
   const name = ['zeiten', options.suite, options.browser, options.shard].filter(Boolean).join('-') + '.json';
   const file = path.join(PROJECT, '.qa-output', 'browser', name);
   const sekunden = Number(((performance.now() - runStarted) / 1000).toFixed(1));
-  const data = {stufe: options.suite, browser: options.browser, gruppe: options.shard, jobs: options.jobs, ...(bildVerzoegerungMs ? {stresslaufMs: bildVerzoegerungMs} : {}), commit: gitStand(), fertig: new Date().toISOString(), ...(options.base ? {adresse: options.base} : {}), sekunden, suiten: times};
+  const data = {stufe: options.suite, browser: options.browser, gruppe: options.shard, jobs: options.jobs, ...(bildVerzoegerungMs ? {stresslaufMs: bildVerzoegerungMs} : {}), commit: standBeimStart, ...(gitStand() !== standBeimStart ? {commitAmEnde: gitStand()} : {}), ...(await buildZeit()), fertig: new Date().toISOString(), ...(options.base ? {adresse: options.base} : {}), sekunden, suiten: times};
   await fs.mkdir(path.dirname(file), {recursive: true});
   await fs.writeFile(file, JSON.stringify(data, null, 2) + '\n');
   await fs.appendFile(path.join(path.dirname(file), 'zeiten-verlauf.jsonl'), JSON.stringify(data) + '\n');
 }
 
 // HEAD des Arbeitsordners; „+geändert“, wenn Dateien außerhalb von .qa-output nicht gesichert sind.
-// Geprüft wird der gebaute Stand (dist/): Wer nach dem Build noch ändert, sieht es hier nicht.
+// Geprüft wird der gebaute Stand (dist/): Wer nach dem Build noch ändert, sieht es hier nicht. Darum stehen im Protokoll
+// der Stand beim Start (`commit`), ein anderer Stand am Ende (`commitAmEnde`) und die Bauzeit von dist/ (`gebaut`, UTC).
+// Ein grüner Lauf belegt einen Commit nur, wenn `commit` ohne „+geändert“ steht, `commitAmEnde` fehlt und `gebaut` nach
+// dem Commit liegt (docs/fehler-nicht-wiederholen.md).
+async function buildZeit() {
+  if (options.base) return {};
+  try {
+    const stat = await fs.stat(path.join(path.resolve(PROJECT, process.env.QA_DIST ?? 'dist'), 'index.html'));
+    return {gebaut: stat.mtime.toISOString()};
+  } catch {
+    return {};
+  }
+}
+
 function gitStand() {
   try {
     const head = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: PROJECT, encoding: 'utf8'}).trim();

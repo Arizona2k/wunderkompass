@@ -1,4 +1,4 @@
-// Gemeinsame Zerlegung für die Bash-Wächter (push-waechter.mjs, lange-pruefung.mjs).
+// Gemeinsame Zerlegung für die Bash-Wächter (push-waechter.mjs, lange-pruefung.mjs, prozess-waechter.mjs).
 // Liest einen Bash-Befehl grob so wie die Shell und liefert die einzelnen Aufrufe als Wortlisten:
 //   - Teile trennen &&, ||, ;, |, &, Zeilenumbrüche und Klammern ( ).
 //   - Text in Anführungszeichen und Heredoc-Körper sind Inhalt, kein Befehl. Die Wörter kommen ohne Anführungszeichen
@@ -7,12 +7,15 @@
 //     ebenfalls als eigene Aufrufe gelesen.
 //   - Umleitungen (2>&1, > datei, &> datei, <<< text) fallen weg.
 //   - Vorn stehende Hilfen fallen weg: NAME=wert, time, nohup, exec, command, builtin, sudo, nice, timeout, env, xargs,
-//     dazu if, then, else, elif, do, while, until und !.
+//     setsid, stdbuf, ionice, busybox, watch, dazu if, then, else, elif, do, while, until und !.
+//   - Programme mit Pfad kommen ohne Pfad zurück (/usr/bin/pkill wird zu pkill), auch bei Vorsätzen und Shells.
 // Ziel ist kein vollständiger Shell-Leser, sondern dass jede Schreibweise aus dem Alltag erkannt wird.
 // Was trotzdem ungewöhnlich aussieht, behandeln die Wächter streng (anhalten statt durchlassen).
 
 const SCHLUESSELWOERTER = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!']);
-const EINFACHE_VORSAETZE = new Set(['time', 'nohup', 'exec', 'command', 'builtin', 'sudo']);
+const EINFACHE_VORSAETZE = new Set(['time', 'nohup', 'exec', 'command', 'builtin', 'sudo', 'setsid', 'busybox']);
+// Vorsätze mit Schaltern, die einen Wert nehmen (stdbuf -o 0, ionice -c 3, watch -n 1); die Kurzform -o0 ist ein Wort.
+const VORSAETZE_MIT_WERT = { stdbuf: ['-i', '-o', '-e'], ionice: ['-c', '-n', '-p'], watch: ['-n', '--interval'] };
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash']);
 const MAX_TIEFE = 6;
 
@@ -44,12 +47,23 @@ function innererBefehl(woerter) {
 function vorsaetzeAb(eingang) {
   const w = [...eingang];
   for (;;) {
+    if (w[0] === undefined) return w;
+    // Programme mit Pfad zählen wie ohne: /usr/bin/git ist git, /usr/bin/env ist env (Nachprüfung Tier-PR, D3 und D4).
+    // Einmal hier statt in jedem Wächter, damit kein Wächter den Pfad vergisst.
+    if (w[0].includes('/') && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) {
+      const name = w[0].split('/').filter(Boolean).pop();
+      if (name) w[0] = name;
+    }
     const erstes = w[0];
-    if (erstes === undefined) return w;
     if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(erstes) || SCHLUESSELWOERTER.has(erstes)) { w.shift(); continue; }
     if (EINFACHE_VORSAETZE.has(erstes)) {
       w.shift();
       while (w[0]?.startsWith('-')) w.shift();
+      continue;
+    }
+    if (Object.hasOwn(VORSAETZE_MIT_WERT, erstes)) {
+      w.shift();
+      while (w[0]?.startsWith('-')) w.splice(0, VORSAETZE_MIT_WERT[erstes].includes(w[0]) ? 2 : 1);
       continue;
     }
     if (erstes === 'nice') {

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {worldGameBank,restoreWorldGameOrders,validWorldGameOrder} from '../app/world-game-bank.ts';
 import retained from './fixtures/retained-animal-game-before-expansion.json' with {type:'json'};
+import TIER_FALLEN from '../app/world-game-tier-fallen.json' with {type:'json'};
 
 test('real pre-expansion animal orders keep every old choice, selected wrong answer and unrelated field',()=>{
  assert.equal(retained.sourceCommit,'0e5e4d4ece35d4a80dc79764c690c1633b2e0988');
@@ -42,9 +43,18 @@ test('factual games keep current canonical answer validation and cannot inherit 
  for(const id of ['habitats','food','records','then-now']){
   const pool=worldGameBank(id),current=pool[0],answer=current.answers[current.correct];
   assert.equal(validWorldGameOrder([...current.answers].reverse(),current,pool,id),true);
-  const outside=pool.map(q=>q.answers[q.correct]).find(x=>!current.answers.includes(x))??'Kein belegter Auswahlwert';
+  // Tier-Spiele dürfen gespeicherte Fallen aus der eigenen Liste des Tieres zeigen (world-game-tier-fallen.json).
+  // Der Testwert kommt darum von außerhalb dieser Liste, sonst prüft der Test nichts (Fund code-pruefer, Tier-PR 30.11.2026).
+  const liste=id==='habitats'?TIER_FALLEN.lebensraum[current.id]:id==='food'?TIER_FALLEN.nahrung[current.id]:undefined;
+  const erlaubt=new Set([...current.answers,...(liste?[...liste.entdecker,...liste.profi]:[])]);
+  const outside=pool.map(q=>q.answers[q.correct]).find(x=>!erlaubt.has(x))??'Kein belegter Auswahlwert';
   const invalid=[answer,current.answers.find(x=>x!==answer),outside];
   assert.equal(validWorldGameOrder(invalid,current,pool,id),false,id+' remains canonical');
+  if(liste){
+   const falle=[...liste.entdecker,...liste.profi].find(x=>!current.answers.includes(x));
+   assert.ok(falle,id+': eine Falle außerhalb der gezeigten Antworten');
+   assert.equal(validWorldGameOrder([answer,current.answers.find(x=>x!==answer),falle],current,pool,id),true,id+': gespeicherte Falle aus der eigenen Liste bleibt gültig');
+  }
  }
 });
 

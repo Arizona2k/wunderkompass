@@ -153,7 +153,8 @@ export async function equivalentAnimalHabitatsPage(page,base,{touch=false}={}){
  const select=page.getByRole('combobox',{name:'Lebensraum',exact:true}),options=await select.locator('option').allTextContents();
  for(const[canonical,variants,mustInclude]of[
   ['Wiesen und Gärten',['Wiesen & Gärten','Wiesen und Gärten'],['animal-honey-bee','animal-garden-cross-spider']],
-  ['Flüsse und Seen',['Flüsse & Seen','Flüsse und Seen'],['animal-axolotl','animal-platypus']]
+  // Der Axolotl lebt seit 30.11.2026 genauer in „Seen und Kanäle“ (eigene Gruppe); das Schnabeltier bleibt hier (Tier-Fallen Entwurf 2).
+  ['Flüsse und Seen',['Flüsse & Seen','Flüsse und Seen'],['animal-platypus']]
  ]){
   assert(options.includes(canonical));assert(!options.includes(variants[0]),'the duplicate wording is not a second choice');await select.selectOption(canonical);
   const expected=catalogue.filter(topic=>topic.category==='animals'&&variants.includes(topic.habitat)).map(topic=>topic.id).sort(),actual=await page.locator('.world-topic-tile').evaluateAll(nodes=>nodes.map(node=>node.dataset.routeFocus.replace('world-topic-','')).sort());assert.deepEqual(actual,expected);for(const id of mustInclude)assert(actual.includes(id),'both previously separated entries appear together');

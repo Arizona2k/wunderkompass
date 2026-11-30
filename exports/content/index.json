@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25T13:38:21.350Z",
+  "generatedAt": "2026-11-30T14:14:36.486Z",
   "personalProgressIncluded": false,
   "topics": 204,
   "categories": {
@@ -41,8 +41,8 @@
         "app/animal-inquiries.json"
       ],
       "entries": 48,
-      "bytes": 117704,
-      "sha256": "65cf826f670cede8c116891131cecaeeb8cfcc838855390c529b1a9f8eb921b0"
+      "bytes": 118100,
+      "sha256": "0d33cb650003f4cc48acdf5840906798a3a8ab202a3bdb7859e9f76a3acfe750"
     },
     {
       "file": "nature-learning.json",
@@ -514,8 +514,8 @@
         "app/challenge-hints.json"
       ],
       "entries": 243,
-      "bytes": 67776,
-      "sha256": "6a62aa9ddcc99d28a9bfa3fa07ea949afad3126ab66b3207308f1fa55b060b6c"
+      "bytes": 67750,
+      "sha256": "6761ece564247220591c484dec32b0022fcffe8b4a23afdac1644ed2d53edef2"
     },
     {
       "file": "world-connections.json",
@@ -525,8 +525,8 @@
         "app/discovery-connections.json"
       ],
       "entries": 2,
-      "bytes": 83796,
-      "sha256": "b4c6d1cd0e4c74cbe8c7b82adc5524530bbd7d874192552f0e79af4ccf30e24f"
+      "bytes": 83772,
+      "sha256": "7d19d4d00efdae1fb19746be41b9097a34130d17c83c933c27b4673acdef5f79"
     },
     {
       "file": "world-topics.json",
@@ -534,8 +534,8 @@
         "app/world-catalog.json"
       ],
       "entries": 204,
-      "bytes": 909867,
-      "sha256": "2adbf9b73a84314f08765eab41205148739ed22f08a8f69b10020c5f03b3bafa"
+      "bytes": 911911,
+      "sha256": "6a48af648ec334ebe69a95bcd6da8a4963b9a4142de0374bfa1283ca24ba73eb"
     },
     {
       "file": "world-index.json",
@@ -543,8 +543,8 @@
         "app/world-index.json"
       ],
       "entries": 204,
-      "bytes": 184994,
-      "sha256": "ee6d9b850964522f01f3b8c8043bfec35143a605313fc297af0005ba1073f80e"
+      "bytes": 185009,
+      "sha256": "3b9e02e65af4e7e0dbeaeef9c7aa1cbbd4605a5ff109ffd04b50ee3b10d504d7"
     },
     {
       "file": "games.json",
@@ -562,7 +562,7 @@
       ],
       "entries": 97,
       "bytes": 86693,
-      "sha256": "015a7ce646d55bf18e14bb25041f5a0602f012c92a39d430647dec62da08549e"
+      "sha256": "563fa09375653d01d89c571bb9180be53ab4f779deafa26514c92d31ecd0ad66"
     },
     {
       "file": "journey-photo-metadata.json",
@@ -625,7 +625,7 @@
       ],
       "entries": 2,
       "bytes": 89085,
-      "sha256": "87044f97ad685c1482c0b982a8ef1c5eb397efda8d399ed8031b63f78a3a75c5"
+      "sha256": "9faa44e9f1e97872da8c52dd83365aac5f82d24205ffeeb5f8f9981fb733dcde"
     },
     {
       "file": "research-questions.json",

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leereFolge, mitErsterAntwort, nachAntwort, nachVorschlag, spielVorschlagErlaubt, stufenVorschlag } from '../app/kern/stufe.ts';
+import { folgeFuerRunde, leereFolge, mitErsterAntwort, nachAntwort, nachVorschlag, spielVorschlagErlaubt, stufenVorschlag, vorschlagPasst } from '../app/kern/stufe.ts';
 
 // Teilschritt 3, E8 (Ergänzung Stufen, S3): Vorschläge statt Automatik. Die Folge zählt nur, solange die Seite offen ist.
 const antworten=(folge,stufe,liste)=>liste.reduce((f,[frage,richtig])=>mitErsterAntwort(f,frage,richtig,stufe),folge);
@@ -114,4 +114,40 @@ test('spielVorschlagErlaubt: nur, solange die Runde auf der gewählten Stufe lä
  assert.equal(reihe('experte','profi',false,spielVorschlagErlaubt('experte','profi',welt))?.ziel,'entdecker');
  assert.equal(reihe('profi','profi',true,spielVorschlagErlaubt('profi','profi',welt)),null,'„Experte?“ spielt hier nicht anders');
  assert.equal(reihe('profi','profi',true,spielVorschlagErlaubt('profi','profi'))?.ziel,'experte','mit echten Experten-Aufgaben schon');
+});
+
+// Tier-Prüfung, 30.11.2026 (stufen-pruefer): Spiele zählen je Runde. Antworten aus „Wer frisst was?“ zählen nicht in
+// „Tier & Lebensraum“ mit, und dieselbe Tier-ID zählt in der nächsten Runde wieder.
+test('Spiele: eine neue Runde oder ein anderes Spiel beginnt mit leerer Folge, gezählte Tiere zählen wieder',()=>{
+ const rundeA='world:food:animal-lion,animal-koala',rundeB='world:habitats:animal-lion,animal-koala';
+ let f=folgeFuerRunde(leereFolge(),rundeA);
+ f=nachAntwort(f,'animal-lion',false,'profi','profi',rundeA).folge;
+ assert.deepEqual(f.antworten,[false]);
+ const gleich=folgeFuerRunde(f,rundeA);
+ assert.equal(gleich,f,'dieselbe Runde zählt weiter');
+ const neu=folgeFuerRunde(f,rundeB);
+ assert.deepEqual([neu.antworten,neu.gezaehlt,neu.runde],[[],[],rundeB],'anderes Spiel: Folge und gezählte Fragen leer');
+ const wieder=nachAntwort(neu,'animal-lion',false,'profi','profi',rundeB).folge;
+ assert.deepEqual(wieder.antworten,[false],'derselbe Löwe zählt im anderen Spiel');
+ assert.equal(stufenVorschlag(wieder,'profi',rundeB),null,'eine falsche Antwort aus dem vorigen Spiel zählt nicht mit');
+});
+
+test('Spiele: auch nach einem Umweg bekommt eine Runde höchstens einen Vorschlag',()=>{
+ const rundeA='classic:detective:a,b,c',rundeB='challenge:x,y,z';
+ let f=folgeFuerRunde(leereFolge(),rundeA);
+ f=nachAntwort(f,'a',false,'profi','profi',rundeA).folge;
+ const zwei=nachAntwort(f,'b',false,'profi','profi',rundeA);
+ assert.deepEqual(zwei.vorschlag,LEICHTER('entdecker'));
+ const umweg=folgeFuerRunde(folgeFuerRunde(zwei.folge,rundeB),rundeA);
+ assert.ok(umweg.gefragt.includes(rundeA),'die Runde bleibt gefragt');
+ const noch=nachAntwort(nachAntwort(umweg,'b',false,'profi','profi',rundeA).folge,'c',false,'profi','profi',rundeA);
+ assert.equal(noch.vorschlag,null,'kein zweiter Vorschlag in derselben Runde');
+});
+
+// kinder-redaktion und stufen-pruefer, 30.11.2026: „leichter“ nur unter „Noch nicht ganz“, „schwerer“ nur unter „Richtig!“.
+test('ein Vorschlag passt nur zur gezeigten Antwort',()=>{
+ assert.equal(vorschlagPasst(LEICHTER('entdecker'),false),true);
+ assert.equal(vorschlagPasst(LEICHTER('entdecker'),true),false,'nach einer richtigen zweiten Antwort verschwindet „leichter“');
+ assert.equal(vorschlagPasst(HOCH_PROFI,true),true);
+ assert.equal(vorschlagPasst(HOCH_PROFI,false),false);
 });

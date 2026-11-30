@@ -77,6 +77,16 @@ const paarA = (a: string, b: string) => (AUSSCHLUSS.people?.[a] ?? []).includes(
 type TierFallen = Record<string, { entdecker: string[]; profi: string[] }>;
 export const tierFallen = (spiel: string): TierFallen | null => spiel === 'habitats' ? TIER_FALLEN.lebensraum : spiel === 'food' ? TIER_FALLEN.nahrung : null;
 
+// Profi vorerst nicht (Tier-Fallen, Entscheidung R7, 30.11.2026): Für diese Tiere gibt es noch keine drei ähnlichen und sicher
+// falschen Profi-Fallen. Neue Profi-Runden lassen sie aus; sie warten auf genauere richtige Antworten (BACKLOG). Ihre Profi-Liste
+// bleibt vorhanden, damit gespeicherte Profi-Runden weiterlaufen; eine Runde mit einer entfernten Falle bekommt neue Antworten. Eine fällige Wiederholung kommt in einer
+// Entdecker-Runde dran (derselbe Schlüssel `world-game:<spiel>:<id>`).
+type ProfiVorerstNicht = { nahrung?: string[]; lebensraum?: string[] };
+export function profiVorerstNicht(spiel: string): readonly string[] {
+  const aus = (TIER_FALLEN as { profiVorerstNicht?: ProfiVorerstNicht }).profiVorerstNicht;
+  return (spiel === 'food' ? aus?.nahrung : spiel === 'habitats' ? aus?.lebensraum : undefined) ?? [];
+}
+
 function antworten(spiel: string, stufe: Stufe, frage: { id: string; answers: string[]; correct: number }, zufall: () => number): string[] {
   const liste = tierFallen(spiel)?.[frage.id]?.[stufe === 'profi' ? 'profi' : 'entdecker'];
   const anzahl = stufe === 'profi' ? 3 : 2;
@@ -111,7 +121,8 @@ export function rundenAntworten(spiel: string, stufe: Stufe, items: readonly str
 export function neueWeltRunde({ spiel, stufe, review, vorige, zufall = Math.random, heute }: WeltRundeEingabe): WeltRunde {
   const gespielt = hatStufen(spiel) ? weltSpielStufe(stufe) : 'entdecker';
   const pool = worldGameBank(spiel);
-  const items = waehleAufgaben({ vorrat: pool.map(q => q.id), review, schluessel: id => 'world-game:' + spiel + ':' + id, anzahl: RUNDEN_GROESSE[gespielt], vorige, zufall, heute });
+  const aus = new Set(gespielt === 'profi' ? profiVorerstNicht(spiel) : []);
+  const items = waehleAufgaben({ vorrat: pool.map(q => q.id).filter(id => !aus.has(id)), review, schluessel: id => 'world-game:' + spiel + ':' + id, anzahl: RUNDEN_GROESSE[gespielt], vorige, zufall, heute });
   return { items, stufe: gespielt, orders: rundenAntworten(spiel, gespielt, items, zufall) };
 }
 

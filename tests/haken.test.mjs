@@ -1,4 +1,4 @@
-// Haken aus .claude/hooks: Befehlszerlegung, Push-Wächter, Wächter für lange Prüfungen, Sicherungs- und Zeit-Haken.
+// Haken aus .claude/hooks: Befehlszerlegung, Push-Wächter, Wächter für lange Prüfungen, Prozess-Wächter, Sicherungs- und Zeit-Haken.
 // Die Fälle stammen aus den Prüfberichten (docs/entwurf/2026-11-30-haken-codepruefung.md, …-haken-schlusspruefung-fable.md).
 // Git-Prüfungen laufen in einem Wegwerf-Repository mit ausgedachten Daten. Adressen und Schlüssel werden erst zur
 // Laufzeit zusammengesetzt, sonst hielte der Push-Wächter diese Datei selbst an.
@@ -24,6 +24,7 @@ function haken(name, eingabe, umgebung = {}) {
 }
 const push = (command, cwd = LEER) => haken('push-waechter.mjs', { tool_input: { command }, cwd });
 const lang = (command, extra = {}) => haken('lange-pruefung.mjs', { tool_input: { command, ...extra }, cwd: LEER });
+const prozess = command => haken('prozess-waechter.mjs', { tool_input: { command }, cwd: LEER });
 
 test('Befehlszerlegung: Umleitungen, Klammern, Vorsätze, bash -c, Anführungszeichen und Heredocs', () => {
   assert.deepEqual(befehlTeile('git push -u origin claude/x 2>&1 | tail -2'), [['git', 'push', '-u', 'origin', 'claude/x'], ['tail', '-2']]);
@@ -34,6 +35,11 @@ test('Befehlszerlegung: Umleitungen, Klammern, Vorsätze, bash -c, Anführungsze
   assert.deepEqual(befehlTeile("cat > x.md <<'EOF'\ngit push origin main\nEOF\necho fertig"), [['cat'], ['echo', 'fertig']]);
   assert.deepEqual(befehlTeile('V=$(git rev-parse HEAD) && git push origin "$V":refs/heads/vorschau'), [['git', 'rev-parse', 'HEAD'], ['git', 'push', 'origin', '$V:refs/heads/vorschau']]);
   assert.deepEqual(befehlTeile('if true; then pnpm run check; fi'), [['true'], ['pnpm', 'run', 'check'], ['fi']]);
+  assert.deepEqual(befehlTeile('setsid stdbuf -o0 ionice -c 3 watch -n 1 git push origin main'), [['git', 'push', 'origin', 'main']]);
+  // Programme mit Pfad zählen wie ohne (Nachprüfung Tier-PR, D3 und D4): auch bei Vorsätzen und Shells.
+  assert.deepEqual(befehlTeile('/usr/bin/env A=1 /usr/bin/timeout 5 /usr/bin/pkill node'), [['pkill', 'node']]);
+  assert.deepEqual(befehlTeile('/bin/bash -c "/usr/bin/git push origin main"'), [['git', 'push', 'origin', 'main']]);
+  assert.deepEqual(befehlTeile('./node_modules/.bin/eslint . && A=/tmp/x node y.mjs'), [['eslint', '.'], ['node', 'y.mjs']]);
 });
 
 test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen', () => {
@@ -47,7 +53,10 @@ test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen
     "git push origin '':claude/x", 'git push --delete origin claude/x', 'git push --all origin',
     'git push', 'git push origin', 'git push origin HEAD', 'git push upstream claude/x', 'git push origin "claude/$NAME"',
     'git add -A && git commit -qm x && git push origin claude/x', 'git merge y && git push origin claude/x',
-    'find . -name x -exec git push origin claude/x \\;',
+    'find . -name x -exec git push origin claude/x \\;', '/usr/bin/git push origin main', '/usr/bin/git push --force origin claude/x',
+    '/usr/bin/sudo /usr/bin/git push origin main',
+    // Nachprüfung Tier-PR (K1): Pfad hinter find -exec.
+    'find . -name x -exec /usr/bin/git push origin main \\;', 'find . -name x -exec /usr/bin/git push --force origin claude/x \\;',
   ];
   for (const befehl of verboten) assert.equal(push(befehl).exit, 2, befehl);
 });
@@ -77,12 +86,39 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
     'node tests/browser/run.mjs --suite ci kontrast', 'node tests/browser/run.mjs --suite ci --browser firefox kontrast 2>&1 | tail',
     'git commit -m "Betreff\n\npnpm run check grün"', 'grep "suite full" CLAUDE.md', 'echo "node tests/browser/run.mjs --suite full"',
     "gh pr create --body \"$(cat <<'EOF'\n## Prüfung\npnpm run check grün (it's ok)\nEOF\n)\"",
+    'node --check tests/browser/run.mjs', 'node -c tests/browser/run.mjs && echo ok',
   ];
   for (const befehl of kurz) assert.equal(lang(befehl).exit, 0, befehl);
   assert.equal(lang('pnpm run check', { run_in_background: true }).exit, 2, 'Hintergrund ohne Frist');
   assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 600000 }).exit, 2, 'zu kurze Frist');
   assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 3600000 }).exit, 0);
   assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 7200000 }).exit, 0);
+});
+
+test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.2026)', () => {
+  const gefaehrlich = [
+    'pkill -f server.mjs', 'pkill node', 'killall node', 'sleep 1; pkill -f preview-server', 'bash -c "pkill -f vite"',
+    'kill $(pgrep -f preview-server)', 'kill `lsof -t -i:4173`', 'pgrep -f server.mjs | xargs kill', 'pgrep -f x | xargs -r kill -9',
+    'kill', 'kill -9', 'fuser -k 4173/tcp', 'kill "$(cat server.pid)"',
+    // Nach der Schlussprüfung (N1 bis N3): Umschreibungen über Variable, Pfad, Port, Prozessgruppe und Vorsätze.
+    'P=$(pgrep -f server.mjs); kill $P', 'P=`lsof -t -i:4173`; kill -9 $P', 'for p in $(pgrep -f server.mjs); do kill $p; done',
+    'pgrep -f server.mjs | while read p; do kill $p; done', 'P=$(pidof node) && kill ${P}', '/usr/bin/pkill -f server.mjs', '/bin/kill $(pgrep node)',
+    'npx kill-port 4173', 'pnpm dlx kill-port 4173', 'kill 0', 'kill -9 0', 'kill 1', 'kill -- -1', 'setsid pkill node', 'stdbuf -o0 pkill node',
+    'ionice -c 3 pkill node', 'busybox pkill node', 'watch -n 1 pkill node', 'find . -maxdepth 0 -exec pkill node \\;', 'killall5 -9',
+    '/usr/bin/env pkill node', '/usr/bin/sudo pkill node', '/usr/bin/timeout 5 pkill node', '/usr/bin/nohup killall node', 'kill -- -1 4387',
+    // Nachprüfung Tier-PR (K2): Nach dem ersten Signal ist -1 oder -PID ein Ziel (alle Prozesse, Prozessgruppe).
+    'kill -9 -1 4387', 'kill -TERM -1 4387', 'kill -s TERM -1 4387', 'kill -KILL -4387 4388', 'kill 4387 -9',
+  ];
+  for (const befehl of gefaehrlich) assert.equal(prozess(befehl).exit, 2, befehl);
+  const erlaubt = [
+    'kill 4387', 'kill -9 4387', 'kill -TERM 4387 4388', 'kill -s TERM 4387', 'kill %1', 'kill -l', 'node treiber.mjs & P=$!; sleep 1; kill $P', 'kill ${P}', 'pgrep -f server.mjs',
+    'grep -n "pkill" docs/fehler-nicht-wiederholen.md', 'echo "kill $(pgrep node)"', 'git commit -m "pkill verboten"', 'ls skill',
+    'kill $!', 'node s.mjs & sleep 2; kill $!', 'kill %+', 'kill %-', 'kill %treiber', 'kill -0 $P', "trap 'kill $P' EXIT",
+    'kill -0 4387 && echo lebt', 'grep -rn kill-port .claude', 'timeout -s KILL 60 node x.mjs', 'pgrep -f preview-server; kill 4387',
+    'kill %%', 'kill -9 -- 4387', 'pgrep -f server.mjs; kill -0 $P', 'P=$(pgrep -f x); kill -s 0 $P',
+  ];
+  for (const befehl of erlaubt) assert.equal(prozess(befehl).exit, 0, befehl);
+  assert.match(prozess('pkill -f server.mjs').text, /kill <PID>/);
 });
 
 test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
@@ -148,6 +184,18 @@ test('Zeit- und Limit-Haken: deutsche Zeit immer, Hinweis auf /sichern bei hoher
   assert.match(kontext('Hallo'), /^Deutsche Zeit: /);
   assert.doesNotMatch(kontext('Hallo, go'), /sichern/);
   for (const prompt of ['bin bei 90 %', '87,5 Prozent', 'Nutzungslimit fast erreicht', 'bei 99%, go']) assert.match(kontext(prompt), /\/sichern/, prompt);
+  // Fehlalarm vom 30.11.2026: Berichte von Helfern kommen als eigene Runde an und enthalten oft Prozentzahlen
+  // („P kürzeste 24,4 %“, „Quote 89 %“). Sie stammen nicht vom Nutzer und nennen nie seinen Limit-Stand.
+  for (const prompt of [
+    'Another Claude session sent a message:\n<agent-message from="a2b5">\n[Subagent hand-back] Quote in der Kopie: 89 %. Nutzungslimit nicht betroffen.\n</agent-message>',
+    '<task-notification>\n<status>completed</status>\n<summary>Paket A, 100 % fertig</summary>\n</task-notification>',
+    '<system-reminder>\nAnother Claude session sent a message while you were working:\n<agent-message from="x">\n[Subagent hand-back] 90 % richtig\n</agent-message>\n</system-reminder>\n[SYSTEM NOTIFICATION - NOT USER INPUT]\n<task-notification>\n<status>completed</status>\n</task-notification>',
+  ]) {
+    assert.match(kontext(prompt), /^Deutsche Zeit: /);
+    assert.doesNotMatch(kontext(prompt), /sichern/, prompt.slice(0, 40));
+  }
+  // Schreibt der Nutzer selbst und zitiert dabei nur den Anfang eines Helferberichts, gilt der Hinweis weiter.
+  assert.match(kontext('Ich bin bei 92 %. Der Helfer schrieb: [Subagent hand-back] fertig'), /\/sichern/);
 });
 
 test.after(() => rmSync(LEER, { recursive: true, force: true }));
