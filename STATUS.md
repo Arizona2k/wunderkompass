@@ -61,7 +61,6 @@ Gleich nach `/weiter` starten diese Helfer im Hintergrund (Regel „Helfer start
 ## Offene Fragen an den Nutzer
 
 - **`spieltester`** ist Pilot (seit 24.11.2026); nach einigen Einsätzen gemeinsam entscheiden, ob er bleibt.
-- **`schluss-pruefer`:** Sein Pilot (drei PRs ab #120: #120, #121, #123) endet mit dem Tier-PR. Empfehlung von Claude und `technik-pruefer`: behalten, wie bisher bei jedem PR mit App-, Inhalts-, Test- oder Werkzeugänderung. Grund: in #121 14 eigene Funde, im Tier-PR die Funde der Schlussprüfung und D1 bis D4 der Nachprüfung (Zahlen in den Messwerten im `CHANGELOG.md`).
 - **`main` schützen** macht der Nutzer selbst; Claude prüft es nur vor einer Veröffentlichung nach `main`. **Engine-Schnellprüfung als Pflicht-Check?** Erst nach einigen ruhigen Wochen (BACKLOG).
 
 ## Vorübergehende Modell-Ausnahmen

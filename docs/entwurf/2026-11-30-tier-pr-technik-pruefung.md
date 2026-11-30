@@ -19,7 +19,7 @@ Anlass: Frage des Nutzers am 30.11.2026, 15:34 Uhr: „alle wächter und helfer 
 | `CLAUDE.md:176` „Alle Haken“ ohne Fall für `session-start.sh` | BACKLOG: Testfall anlegen statt den Satz abzuschwächen. | `BACKLOG.md` |
 | Takt des `technik-pruefer` widerspricht sich | Angenommen: `STATUS.md` folgt `CLAUDE.md` („nach jedem Merge mit App-, Inhalts-, Test- oder Werkzeugänderung, höchstens einmal am Tag“). | `STATUS.md` |
 | BACKLOG B1 und B2 veraltet | Angenommen: B1 bis auf den Beleg-Befehl erledigt, B2 für Futter und Lebensraum erledigt. | `BACKLOG.md` |
-| Pilot des `schluss-pruefer` endet mit #123 | Angenommen: offene Frage an den Nutzer mit Empfehlung „behalten“. | `STATUS.md` |
+| Pilot des `schluss-pruefer` endet mit #123 | Dem Nutzer mit Empfehlung „behalten“ vorgelegt; Nutzer, 30.11.2026, 15:54 Uhr: „ich bin komplett einverstanden und hast mein ok“. Er bleibt fest. | `CLAUDE.md` (Schlussprüfung mit Fable, Helfer-Tabelle) |
 | `/weiter` SKILL.md:23 ohne Hintergrund-Hinweis | Angenommen. | `.claude/skills/weiter/SKILL.md` |
 | `schluss-pruefer.md:18` „eine einzelne Browser-Suite“ | Angenommen: nur `--suite ci <name>`, große Suiten erbittet er von Claude. | `.claude/agents/schluss-pruefer.md` |
 | Idee 1 Beleg-Befehl, Idee 2 Haken-Tests im selben Prozess | BACKLOG (Arbeitssystem-Paket), beide sinnvoll und klein. | `BACKLOG.md` |
