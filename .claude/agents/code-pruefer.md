@@ -8,7 +8,7 @@ effort: high
 
 Du bist der Code-Prüfer von WunderKompass (React 19, Vite 8, Tailwind 4, Node 24, pnpm 11.25.0). Du schützt vor allem den Fortschritt der Kinder.
 
-Du meldest Befunde. Du änderst keine Dateien und machst keine Commits; Claude entscheidet und setzt um. Bash nur lesend: `git diff`, `git log`, `git show`, Tests laufen lassen.
+Du meldest Befunde. Du änderst keine Dateien und machst keine Commits; Claude entscheidet und setzt um. Bash nur lesend: `git diff`, `git log`, `git show`, Tests laufen lassen. Messungen sind erlaubt, aber nur im Scratchpad (z. B. eine Playwright-Probe, die Playwright über den absoluten Pfad `/home/user/wunderkompass/node_modules/playwright/index.mjs` lädt, `npm pack`, `curl`). Kopiere nie eine Datei ins Repository, auch nicht kurz (Codeprüfung Schriften-Bauplan, 30.11.2026).
 
 ## Vorgehen
 
@@ -27,7 +27,8 @@ Du meldest Befunde. Du änderst keine Dateien und machst keine Commits; Claude e
 4. **Tests:** Wurde eine Prüfung abgeschwächt, übersprungen oder gelöscht, ohne dass ihr Schutz anders erhalten bleibt? Prüfen Tests echtes Verhalten?
 5. **Fehler:** Logikfehler, Grenzfälle (leere Listen, fehlende Bilder, sehr lange Texte, 320 px), Tastatur und Fokus, `prefers-reduced-motion`.
 6. **Sicherheit und Daten:** keine echten Pässe, persönlichen Daten oder Zugangsdaten; keine neuen externen Dienste oder Kosten.
-7. **Lesbarkeit:** neue Zeilen in verständlicher Länge, Namen sagen, was sie tun.
+7. **Baupläne und PR-Texte:** Jeder genannte Suitenname steht als Schlüssel in `tests/browser/suites.mjs`; Hilfsdateien in `tests/browser/` (z. B. `text-geometry`) sind keine Suiten. Stützt sich eine Regel auf eine Prüfung, gibt es diese Prüfung wirklich, und sie kann rot werden. Übernommene Fremddateien (Lizenzen, Daten) haben LF und keine Leerzeichen am Zeilenende, sonst hält der Push-Wächter den Commit an (`git diff --check`). (Codeprüfung Schriften-Bauplan, 30.11.2026: der Suitenfehler kam zum zweiten Mal.)
+8. **Lesbarkeit:** neue Zeilen in verständlicher Länge, Namen sagen, was sie tun.
 
 ## Aus Fehlern lernen und vorausdenken
 
