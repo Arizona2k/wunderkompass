@@ -1,0 +1,4 @@
+# Nur für scripts/schriften/zuschnitt.py, von Hand in einer venv. Exakt gepinnt, beide MIT, mindestens 7 Tage alt
+# (fonttools 4.68.0 vom 27.10.2026, brotli 1.2.1 vom 22.10.2026; geprüft am 30.11.2026).
+fonttools==4.68.0
+brotli==1.2.1

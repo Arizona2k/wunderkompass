@@ -1,0 +1,82 @@
+{
+  "name": "WunderKompass Text",
+  "quelle": {
+    "url": "https://software.sil.org/downloads/r/andika/Andika-7.000.zip",
+    "sha256": "88ba6ea41ef4a8e5214b090df8fa2983be1babe4843efaa99cdb6078b0e2c070",
+    "schrift": "Andika 7.000",
+    "urheber": "SIL Global",
+    "lizenz": "OFL-1.1",
+    "lizenzdatei": "public/licenses/wunderkompass-text-OFL.txt"
+  },
+  "werkzeug": {
+    "fonttools": "4.68.0",
+    "brotli": "1.2.1"
+  },
+  "aenderungen": "zugeschnitten auf die Bereiche unten, ohne Hinting, umbenannt",
+  "bereiche": {
+    "latin": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+221A, U+2248, U+FEFF, U+FFFD",
+    "latin-ext": "U+0100-024F, U+1E00-1EFF, U+2020, U+2113"
+  },
+  "dateien": [
+    {
+      "datei": "wk-text-latin-500.woff2",
+      "teil": "latin",
+      "gewicht": 500,
+      "bytes": 19828,
+      "sha256": "4d6dfd1ee665eab607ddd92482f2c0681970a19347f3dc061fce0a1848560c1d",
+      "namen": {
+        "1": "WunderKompass Text Medium",
+        "3": "WunderKompass: WunderKompass Text Medium: 7.000",
+        "4": "WunderKompass Text Medium",
+        "6": "WunderKompassText-Medium",
+        "16": "WunderKompass Text",
+        "17": "Medium"
+      },
+      "zeichen": "U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-2042, U+2044, U+204A, U+2053, U+2057, U+2060-2063, U+206A-206F, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+221A, U+2248, U+FEFF, U+FFFD"
+    },
+    {
+      "datei": "wk-text-latin-ext-500.woff2",
+      "teil": "latin-ext",
+      "gewicht": 500,
+      "bytes": 24036,
+      "sha256": "7335e77cad94c864b6dba5720ac0e6a6a1c693308d8f3878a856eeb2b0e14373",
+      "namen": {
+        "1": "WunderKompass Text Medium",
+        "3": "WunderKompass: WunderKompass Text Medium: 7.000",
+        "4": "WunderKompass Text Medium",
+        "6": "WunderKompassText-Medium",
+        "16": "WunderKompass Text",
+        "17": "Medium"
+      },
+      "zeichen": "U+0100-0148, U+014A-024F, U+1E00-1EFF, U+2020, U+2113"
+    },
+    {
+      "datei": "wk-text-latin-700.woff2",
+      "teil": "latin",
+      "gewicht": 700,
+      "bytes": 19136,
+      "sha256": "77ed2e4532fe595fba4208916cd495d66cbb641496d88fe7e80bbfd4842bce76",
+      "namen": {
+        "1": "WunderKompass Text",
+        "3": "WunderKompass: WunderKompass Text Bold: 7.000",
+        "4": "WunderKompass Text Bold",
+        "6": "WunderKompassText-Bold"
+      },
+      "zeichen": "U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-2042, U+2044, U+204A, U+2053, U+2057, U+2060-2063, U+206A-206F, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+221A, U+2248, U+FEFF, U+FFFD"
+    },
+    {
+      "datei": "wk-text-latin-ext-700.woff2",
+      "teil": "latin-ext",
+      "gewicht": 700,
+      "bytes": 23112,
+      "sha256": "ee1c574fee9aa37583a7a3a7919bbd78d27b8d94c7de2ccdf0cc952d401349e3",
+      "namen": {
+        "1": "WunderKompass Text",
+        "3": "WunderKompass: WunderKompass Text Bold: 7.000",
+        "4": "WunderKompass Text Bold",
+        "6": "WunderKompassText-Bold"
+      },
+      "zeichen": "U+0100-0148, U+014A-024F, U+1E00-1EFF, U+2020, U+2113"
+    }
+  ]
+}
