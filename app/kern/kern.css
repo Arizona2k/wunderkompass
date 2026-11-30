@@ -62,8 +62,11 @@
 }
 
 /* Ersatzschriften mit den Maßen der echten Schrift, damit der Text beim Laden nicht springt (Bauplan E5). local() sucht
-   den vollen Namen einer einzelnen Schriftdatei: Für fett braucht es die Namen der fetten Datei, sonst nimmt der Browser
-   die normale (Codeprüfung M1). Liberation Sans und Arimo haben die Breiten von Arial. Werte für die Textschrift gibt
+   in Chromium und Firefox den vollen Namen einer einzelnen Schriftdatei: Für fett braucht es die Namen der fetten Datei,
+   sonst nimmt der Browser die normale (Codeprüfung M1). WebKit unter Linux sucht dagegen nur den Familiennamen und nimmt
+   die Stärke aus der Regel; ohne „Arial“ oder „Liberation Sans“ am Ende fiel es bei fett auf die normale Ersatzschrift mit
+   künstlich verbreiterter Schrift zurück (Überschriften rund 14 % breiter). In Chromium und Firefox passt vorher schon ein
+   voller Name. Liberation Sans und Arimo haben die Breiten von Arial. Werte für die Textschrift gibt
    scripts/schriften/zuschnitt.py aus; Bricolage gemessen bei opsz 32 und Stärke 740. Bricolage Ersatz nur für latin,
    damit Ṭ und ạ beim Laden aus der Textschrift kommen. */
 @font-face {
@@ -81,7 +84,8 @@
   font-family: 'WunderKompass Text Ersatz';
   font-style: normal;
   font-weight: 700;
-  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold"),
+    local("Arial"), local("Liberation Sans"), local("Arimo");
   size-adjust: 101.71%;
   ascent-override: 120.02%;
   descent-override: 38.41%;
@@ -92,7 +96,8 @@
   font-family: 'Bricolage Ersatz';
   font-style: normal;
   font-weight: 700;
-  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold"),
+    local("Arial"), local("Liberation Sans"), local("Arimo");
   size-adjust: 100.31%;
   ascent-override: 92.71%;
   descent-override: 26.92%;

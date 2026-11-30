@@ -88,7 +88,8 @@ const schriftRegeln = [...kernCss.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(([,
   const wert = name => inhalt.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim();
   return {stelle, familie: wert('font-family')?.replace(/['"]/g, ''), gewicht: wert('font-weight'), quelle: wert('src'), bereich: wert('unicode-range')};
 });
-const FETTE_NAMEN = ['Arial Bold', 'Arial-BoldMT', 'Liberation Sans Bold', 'LiberationSans-Bold', 'Arimo Bold', 'Arimo-Bold'];
+// Volle Namen der fetten Datei (Chromium, Firefox), am Ende die Familien (WebKit unter Linux sucht nur den Familiennamen).
+const FETTE_NAMEN = ['Arial Bold', 'Arial-BoldMT', 'Liberation Sans Bold', 'LiberationSans-Bold', 'Arimo Bold', 'Arimo-Bold', 'Arial', 'Liberation Sans', 'Arimo'];
 const localNamen = quelle => [...quelle.matchAll(/local\("([^"]+)"\)/g)].map(m => m[1]);
 
 test('die unicode-range der Textschrift in kern.css ist gleich den Bereichen in schriften.json, je Datei und Stärke', () => {
