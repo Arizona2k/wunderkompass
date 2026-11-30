@@ -148,6 +148,18 @@ test('Zeit- und Limit-Haken: deutsche Zeit immer, Hinweis auf /sichern bei hoher
   assert.match(kontext('Hallo'), /^Deutsche Zeit: /);
   assert.doesNotMatch(kontext('Hallo, go'), /sichern/);
   for (const prompt of ['bin bei 90 %', '87,5 Prozent', 'Nutzungslimit fast erreicht', 'bei 99%, go']) assert.match(kontext(prompt), /\/sichern/, prompt);
+  // Fehlalarm vom 30.11.2026: Berichte von Helfern kommen als eigene Runde an und enthalten oft Prozentzahlen
+  // („P kürzeste 24,4 %“, „Quote 89 %“). Sie stammen nicht vom Nutzer und nennen nie seinen Limit-Stand.
+  for (const prompt of [
+    'Another Claude session sent a message:\n<agent-message from="a2b5">\n[Subagent hand-back] Quote in der Kopie: 89 %. Nutzungslimit nicht betroffen.\n</agent-message>',
+    '<task-notification>\n<status>completed</status>\n<summary>Paket A, 100 % fertig</summary>\n</task-notification>',
+    '<system-reminder>\nAnother Claude session sent a message while you were working:\n<agent-message from="x">\n[Subagent hand-back] 90 % richtig\n</agent-message>\n</system-reminder>\n[SYSTEM NOTIFICATION - NOT USER INPUT]\n<task-notification>\n<status>completed</status>\n</task-notification>',
+  ]) {
+    assert.match(kontext(prompt), /^Deutsche Zeit: /);
+    assert.doesNotMatch(kontext(prompt), /sichern/, prompt.slice(0, 40));
+  }
+  // Schreibt der Nutzer selbst und zitiert dabei nur den Anfang eines Helferberichts, gilt der Hinweis weiter.
+  assert.match(kontext('Ich bin bei 92 %. Der Helfer schrieb: [Subagent hand-back] fertig'), /\/sichern/);
 });
 
 test.after(() => rmSync(LEER, { recursive: true, force: true }));
