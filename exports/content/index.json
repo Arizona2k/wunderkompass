@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T13:04:30.391Z",
+  "generatedAt": "2026-11-30T13:19:36.881Z",
   "personalProgressIncluded": false,
   "topics": 204,
   "categories": {
@@ -41,8 +41,8 @@
         "app/animal-inquiries.json"
       ],
       "entries": 48,
-      "bytes": 117889,
-      "sha256": "b9056e3ccde8c6aa11d8e63bfa54c623e58a6100fc0ee0f73695ee4d22b033bc"
+      "bytes": 118027,
+      "sha256": "7b1888fa577744681e0a16b23d9eed77759696580ce8b447e8449c3b5dc700ec"
     },
     {
       "file": "nature-learning.json",
@@ -534,8 +534,8 @@
         "app/world-catalog.json"
       ],
       "entries": 204,
-      "bytes": 911333,
-      "sha256": "8515bf0682a815e65524e27f8d4e4b733eb4cf41abb842e0da6cbf325b87817e"
+      "bytes": 911704,
+      "sha256": "30543ca205054bb7067e2c6d4b92d62453b84066972b4e8215a3302439d603bf"
     },
     {
       "file": "world-index.json",

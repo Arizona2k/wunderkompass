@@ -141,8 +141,9 @@ export function personRecognitionClue(topic){
 // Tipps in Kinderton (Endfassung 25.11.2026, Paket B). Sie verraten keine Zeitform und keine Lösung (stufen-pruefer).
 const hints={
  habitats:'Schau dir das Tier genau an: Hat es Flossen, Beine oder Flügel? Ist sein Zuhause eher warm oder kalt, nass oder trocken?',
- // Fragt nach dem Ort; die Denkfrage nach falscher Antwort fragt nach dem Weg ans Futter (Tier-Fallen Entwurf 2, Paket C).
- food:'Überlege: Wo lebt dieses Tier? Was gibt es dort zu fressen? Lies jede Antwort bis zum Ende.',
+ // Fragt nach der Größe des Futters; die Denkfrage nach falscher Antwort fragt nach dem Weg ans Futter. Nicht nach dem Ort:
+ // „am Meer, auf dem Eis“ führte beim Eisbären zu Fisch und Krill, beim Biber zu Fisch (Tier-Fallen Entwurf 2, stufen-pruefer).
+ food:'Überlege: Wie groß ist das Futter dieses Tieres? Groß, klein oder winzig? Lies jede Antwort bis zum Ende.',
  people:'Manche Menschen hier machten ähnliche Dinge. Achte auf Einzelheiten im Hinweis: einen Ort, ein Jahr oder ein Ding. Welchen Namen kannst du sicher streichen?',
  technology:'Stell dir jede Erfindung bei der Arbeit vor. Welche passt zu allem, was in der Aufgabe steht?',
  'then-now':'Denk an Dinge, die du von zu Hause oder von unterwegs kennst. Klingt die Beschreibung nach heute oder nach früher?'

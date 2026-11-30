@@ -12360,7 +12360,7 @@
       },
       {
         "label": "Nahrung",
-        "text": "Vor allem wirbellose Bodentiere."
+        "text": "Vor allem Muscheln und Würmer vom Meeresboden."
       },
       {
         "label": "Maß und Messrichtung",
@@ -12402,6 +12402,10 @@
       {
         "label": "Marine Mammal Commission · Pacific Walrus",
         "url": "https://www.mmc.gov/priority-topics/species-of-concern/pacific-walrus/"
+      },
+      {
+        "label": "Walrus – Alaska Department of Fish and Game",
+        "url": "https://www.adfg.alaska.gov/index.cfm?adfg=walrus.main"
       }
     ],
     "sourceNote": "Quellenstand 18.10.2026. Die obere Längenangabe betrifft Männchen. Aussagen zum US-Recht und zum Pazifischen Walross sind keine weltweite Bewertung der gesamten Art. Die Ortsmarke zeigt eine Beispielregion. Der Schutztext erklärt Rücksicht und Quellenbefunde: keine eigene weltweite Gefährdungseinstufung. Die eigene schematische Grafik ist keine sichere Bestimmungshilfe.",
@@ -12409,7 +12413,7 @@
       "group": "Säugetiere",
       "habitat": "Arktische Küsten und Meere",
       "continent": "Arktis",
-      "diet": "Vor allem wirbellose Bodentiere",
+      "diet": "Muscheln vom Meeresboden",
       "skill": "Tastborsten am Maul",
       "size": {
         "min": 3.6,
@@ -12482,7 +12486,7 @@
       },
       {
         "label": "Nahrung",
-        "text": "Verschiedene tierische und pflanzliche Nahrung."
+        "text": "Vor allem Mäuse und andere kleine Tiere, dazu Würmer, Beeren und Obst."
       },
       {
         "label": "Maß und Messrichtung",
@@ -12517,6 +12521,10 @@
       {
         "label": "University of Michigan · Animal Diversity Web · Rotfuchs",
         "url": "https://animaldiversity.org/accounts/Vulpes_vulpes/"
+      },
+      {
+        "label": "Red fox – The Wildlife Trusts",
+        "url": "https://www.wildlifetrusts.org/wildlife-explorer/mammals/red-fox"
       }
     ],
     "sourceNote": "Quellenstand 18.10.2026. Die Länge umfasst Kopf und Rumpf, ohne Schwanz. Ein einzelner Aufenthaltsort erklärt nicht die ganze Lebensweise. Die Ortsmarke zeigt eine Beispielregion. Der Schutztext erklärt Rücksicht und Quellenbefunde: keine eigene weltweite Gefährdungseinstufung. Die eigene schematische Grafik ist keine sichere Bestimmungshilfe.",
@@ -12524,7 +12532,7 @@
       "group": "Säugetiere",
       "habitat": "Wälder, Offenland und Siedlungen",
       "continent": "Mehrere Kontinente",
-      "diet": "Verschiedene tierische und pflanzliche Nahrung",
+      "diet": "Mäuse, Würmer und Beeren",
       "skill": "Rufe und Duftmarken",
       "size": {
         "min": 45.5,
@@ -12597,7 +12605,7 @@
       },
       {
         "label": "Nahrung",
-        "text": "Verschiedene tierische und pflanzliche Nahrung."
+        "text": "Früchte und Nüsse, dazu Krebse, Insekten und andere kleine Tiere."
       },
       {
         "label": "Maß und Messrichtung",
@@ -12638,7 +12646,7 @@
       "group": "Säugetiere",
       "habitat": "Wälder und Siedlungsräume",
       "continent": "Ursprünglich Nordamerika",
-      "diet": "Verschiedene tierische und pflanzliche Nahrung",
+      "diet": "Früchte, Nüsse und Krebse",
       "skill": "Empfindliche Vorderpfoten",
       "size": {
         "min": 1.8,
@@ -12711,7 +12719,7 @@
       },
       {
         "label": "Nahrung",
-        "text": "Kleine wirbellose Tiere."
+        "text": "Käfer, Würmer, Schnecken und andere kleine Tiere ohne Wirbelsäule."
       },
       {
         "label": "Maß und Messrichtung",
@@ -12753,7 +12761,7 @@
       "group": "Säugetiere",
       "habitat": "Hecken, Gärten und Waldränder",
       "continent": "Europa",
-      "diet": "Kleine wirbellose Tiere",
+      "diet": "Käfer, Würmer und Schnecken",
       "skill": "Winterschlaf",
       "size": {
         "min": 15,

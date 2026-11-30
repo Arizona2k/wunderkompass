@@ -25,7 +25,9 @@ const compatibleLegacy={
  },
  food:{
   'animal-red-fox':['Verschiedene tierische und pflanzliche Nahrung'],
-  'animal-raccoon':['Verschiedene tierische und pflanzliche Nahrung']
+  'animal-raccoon':['Verschiedene tierische und pflanzliche Nahrung'],
+  'animal-walrus':['Vor allem wirbellose Bodentiere'],
+  'animal-hedgehog':['Kleine wirbellose Tiere']
  }
 };
 /** @param {string} game @param {{id:string,answers:string[],correct:number}} item @param {unknown} answer */

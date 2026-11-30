@@ -50,9 +50,11 @@ export const GRUPPEN = () => [
 
 // Bekannte Funde mit Grund. Wird ein Fund behoben, schlägt der Test fehl, bis der Eintrag hier gestrichen ist.
 const AUSNAHMEN = {
-  // BACKLOG Phase 1, Punkt 25 „Fallen-Listen schärfen“ (Stufen-Prüfung S1): „Verschiedene … Nahrung“ ist nie Falle. Verschwindet
-  // mit genaueren richtigen Antworten. „Pflanzen“ ist seit den neuen Profi-Fallen vom 25.11.2026 kein Fund mehr (Tier-Auflösungen).
-  'welt:food:profi': ['verschiedene'],
+  // „Verschiedene … Nahrung“ ist seit Weg C (Tier-Fallen Entwurf 2, 30.11.2026) behoben. An seine Stelle tritt befristet
+  // „Fleisch“: Auf Profi spielen nur noch Tierfresser, und für jeden von ihnen stimmt „Fleisch“ halb (DWDS: „fleischfressende
+  // Pflanzen“ fangen Insekten), darum steht es dort nie als Falle. Verschwindet mit dem Fleisch-Paket (genauere richtige
+  // Antworten für Löwe, Gepard, Tiger, Jaguar, Eisbär), dem nächsten PR nach dem Tier-PR (BACKLOG Phase 1, Punkt 30).
+  'welt:food:profi': ['fleisch'],
   // BACKLOG Phase 1, Punkt 25 „Tierdetektiv und Technik“ (S5): Entdecker zieht die Fallen nur aus 12 der 24 Erfindungen;
   // die übrigen sind, wenn sie dastehen, immer richtig. Verschwindet mit Fallen aus allen Erfindungen.
   'welt:technology:entdecker': ['druck', 'fahrrad', 'kühlschrank', 'nähmaschine', 'transistor'],
