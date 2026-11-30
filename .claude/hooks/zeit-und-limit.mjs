@@ -13,7 +13,7 @@ const zeit = new Intl.DateTimeFormat('de-DE', {
 }).format(new Date());
 const teile = [`Deutsche Zeit: ${zeit}.`];
 if (/\b(8[5-9]|9\d|100)\s?%/.test(prompt) || /nutzungslimit/i.test(prompt)) {
-  teile.push('Der Nutzer nennt einen Stand seines Nutzungslimits: sofort /sichern (alles committen und pushen, STATUS.md nachführen), dann kurz sagen, was als Nächstes käme (CLAUDE.md, „Laufend sichern“).');
+  teile.push('Die Nachricht nennt eine hohe Prozentzahl oder das Nutzungslimit. Falls damit der Stand des Nutzungslimits gemeint ist: sofort /sichern (alles committen und pushen, STATUS.md nachführen), dann kurz sagen, was als Nächstes käme (CLAUDE.md, „Laufend sichern“).');
 }
 process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: teile.join(' ') } }));
 process.exit(0);

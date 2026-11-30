@@ -22,13 +22,9 @@ Entscheidet Claude (Nutzer, 25.11.2026: „wer welches Modell nimmt, musst du en
 | `spieltester` | sonnet / high | Viele Klicks im Browser; sein Urteil prüfen danach die Fach-Helfer | Sichtbare Änderung an Spiel, Karte, Labor, Reise oder Bedienung, mit genauem Namen, Weg, Rolle und Gerät | Nach Korrekturen am Ablauf; am Phasenende |
 | `bild-recherche` | sonnet / medium | Suchen und Lizenzen lesen; Claude prüft jeden Nachweis vor dem Einbau | Für jede Karte ohne freies Original, in Paketen von etwa 8 | Wenn ein Kandidat abgelehnt wird |
 | `ideen-scout` | opus / high | Seit 25.11.2026 statt sonnet: Er soll weiter denken als naheliegende Ideen; läuft selten | Vor jedem neuen Bereich oder Spiel und einmal je Phase | Wenn ein Entwurf hängt |
-| `technik-pruefer` | opus / high | Seit 25.11.2026 statt sonnet: prüft, räumt auf, plant voraus und schlägt Verbesserungen vor | Nach jedem Merge im Hintergrund („Vorausdenken“), nach jedem späten Fund, am Phasenende | Wenn seine Vorschläge umgesetzt sind, prüft er sie beim nächsten Lauf mit |
+| `technik-pruefer` | opus / high | Seit 25.11.2026 statt sonnet: prüft, räumt auf, plant voraus und schlägt Verbesserungen vor | Nach Merges mit App-, Inhalts-, Test- oder Werkzeugänderung im Hintergrund („Vorausdenken“, höchstens einmal am Tag), nach jedem späten Fund, am Phasenende | Wenn seine Vorschläge umgesetzt sind, prüft er sie beim nächsten Lauf mit |
 | `schluss-pruefer` | fable / high, Phasenende xhigh | Letzter, unabhängiger Blick auf das Ganze | Jeder PR mit App-, Inhalts-, Test- oder Werkzeugänderung, vor PR-Link oder Auto-Merge | Nach blockierenden Funden, nur die Korrektur |
 
 ## Ablauf je Schritt
 
-1. **Beim Einstieg** (`/weiter`): Helfer mit offener Aufgabe laut `STATUS.md` starten gleichzeitig im Hintergrund.
-2. **Beim Bauen:** `karten-autor` schreibt; `kinder-redaktion`, `fakten-pruefer` und `stufen-pruefer` prüfen gleichzeitig, jeweils in Paketen.
-3. **Vor dem PR:** `code-pruefer`, `design-pruefer`, `spieltester` gleichzeitig, während die Prüfkette läuft.
-4. **Zuletzt:** `schluss-pruefer` auf dem fertigen Diff, parallel zu den großen Suiten.
-5. **Nach dem Merge:** `technik-pruefer` „Vorausdenken“ im Hintergrund, während Claude den nächsten Schritt angeht.
+Der Ablauf steht in den Kurzbefehlen: `/weiter` (Einstieg), `/textrunde` (Texte), `/pruefen` (vor dem PR, mit `schluss-pruefer` zuletzt), `/nach-merge` (Vorausdenken).

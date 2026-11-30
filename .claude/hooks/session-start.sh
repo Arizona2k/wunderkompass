@@ -14,6 +14,11 @@ if [ -d /opt/node24/bin ]; then
   if [ -n "${CLAUDE_ENV_FILE:-}" ]; then echo 'export PATH="/opt/node24/bin:$PATH"' >> "$CLAUDE_ENV_FILE"; fi
 fi
 
+# Vor der Installation, damit ein Fehler beim Installieren den Hinweis nicht verschluckt.
+if [ "$quelle" = "compact" ]; then
+  echo "Start-Haken: Dieser Chat wurde eben automatisch zusammengefasst. Im nächsten Bericht ausdrücklich sagen, ob jetzt ein neuer Chat sinnvoll ist, und die Startnachricht aus STATUS.md nennen (CLAUDE.md, „Neuer Chat“). Nie mitten in laufenden Prüfungen wechseln. Laufende Hintergrund-Prüfungen und Helfer nicht neu starten, sondern auf ihre Meldung warten."
+fi
+
 hashes=node_modules/.session-start.sha256
 if ! sha256sum --check --status "$hashes" 2>/dev/null; then
   rm -f "$hashes"
@@ -22,7 +27,4 @@ if ! sha256sum --check --status "$hashes" 2>/dev/null; then
   sha256sum .claude/hooks/session-start.sh package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc > "$hashes" 2>/dev/null || rm -f "$hashes"
 fi
 
-if [ "$quelle" = "compact" ]; then
-  echo "Start-Haken: Dieser Chat wurde eben automatisch zusammengefasst. Im nächsten Bericht ausdrücklich sagen, ob jetzt ein neuer Chat sinnvoll ist, und die Startnachricht aus STATUS.md nennen (CLAUDE.md, „Neuer Chat“). Nie mitten in laufenden Prüfungen wechseln. Laufende Hintergrund-Prüfungen und Helfer nicht neu starten, sondern auf ihre Meldung warten."
-fi
 exit 0
