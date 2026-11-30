@@ -31,17 +31,15 @@ Fertig und in `test-live` (Einzelheiten im CHANGELOG; alter Stand mit allen Beri
 
 ## Nächster Schritt
 
-**Zuerst:** [PR #122](https://github.com/Arizona2k/wunderkompass/pull/122) (Nachtrag zu PR #121, nur Unterlagen) nach grüner CI samt Engine-Schnellprüfung und „ok“ des Nutzers mergen.
-
-**Seit dem Merge der Haken (30.11.2026):** Der Tier-PR liegt auf `claude/tier-aufloesung-vorbereitung` (Stand `7294e14`, gepusht; `test-live` bis PR #120 ist schon drin). Zuerst `test-live` noch einmal hineinholen; bei Konflikten in Helfer-Anleitungen, Kurzbefehlen, `CLAUDE.md`, `docs/fehler-nicht-wiederholen.md` und `docs/helfer-einsatzplan.md` gilt die Fassung aus `test-live`.
+**Tier-PR (Stand 30.11.2026, nachmittags):** Er liegt jetzt auf `claude/tender-goldberg-s4frcq` (gepusht, mit `test-live` bis PR #122). `claude/tier-aufloesung-vorbereitung` ist darin aufgegangen und wird nicht mehr gebraucht. Entwurf 2 kommt in drei Paketen: A und B (Futter-Fallen, je 24 Tiere), C (Lebensraum und Texte). C liegt vor (`docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-entwurf-2-c.md`), die drei Prüfer lesen es; ihre Berichte kommen nach `…-entwurf-2-pruefung.md`. Fehlen dort Berichte oder die Dateien zu A und B, neu beauftragen.
 - **Erledigt dort:**
   - Entscheidungen nach allen drei Prüfberichten: `docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-pruefung.md`, Abschnitt „Entscheidung“ (Regeln R1 bis R8, Tabelle je Fund, Abschnitt „Code im Tier-PR“).
   - „Ganz schön knifflig“ erscheint nur, wenn es zur gezeigten Antwort passt; Spiele zählen je Runde (`vorschlagPasst`, `folgeFuerRunde` in `app/kern/stufe.ts`). `wissenskarte` und `spiel-fokus` sind in Chromium, Firefox und WebKit grün.
   - Ausschluss „Profi vorerst nicht“ im Code vorbereitet (`profiVorerstNicht` in `app/world-game-runde.ts`, Test in `tests/world-game-runde.test.mjs`); die Liste selbst ist noch leer.
   - Neuer Unit-Test `tests/tier-fallen-muster.test.mjs` (Länge, „ohne Fachwissen lösbar“ höchstens 21,8 %, Futterart nach R3). Er ist bis zum Einbau absichtlich rot (Futter Profi: 30,9 % einzige längste; Elefant). Nach dem Einbau kommt die Prüfung des Vorrats dazu (R6, Nutzung je Fallentext; heute steht „Ameisen und Termiten“ in 26 Profi-Listen).
 - **Als Nächstes:**
-  1. `karten-autor` schreibt Entwurf 2 nach R1 bis R8 nach `docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-entwurf-2.md`. Der erste Versuch am 30.11.2026 brach am Nutzungslimit ab, ohne Datei; neu beauftragen.
-  2. `fakten-pruefer`, `kinder-redaktion` und `stufen-pruefer` lesen nur die geänderten Stellen.
+  1. `karten-autor` schreibt Entwurf 2 nach R1 bis R8 in Paketen (`…-entwurf-2-a.md`, `-b.md`, `-c.md`). Gesamtwerte nach R8 rechnet Claude nach dem Zusammenführen.
+  2. `fakten-pruefer`, `kinder-redaktion` und `stufen-pruefer` lesen je Paket nur die geänderten Stellen.
   3. Einbau:
      - Fallen und `profiVorerstNicht` ins JSON.
      - Weg C: Altantworten je Spiel in `compatibleLegacy` (`app/world-game-habitats.mjs`; heute nur für `habitats`). Futter: Rotfuchs und Waschbär mit „Verschiedene tierische und pflanzliche Nahrung“. Lebensraum: Biene „Wiesen & Gärten“, Axolotl „Flüsse & Seen“.
@@ -61,12 +59,12 @@ Phase 1 hat sechs Teilschritte: 1 Hülle (fertig) · 2 Wissenskarte (fertig) · 
 ## Helfer beim Einstieg
 
 Gleich nach `/weiter` starten diese Helfer im Hintergrund (Regel „Helfer starten mit jedem Chat“ in `CLAUDE.md`; wann wer wieder läuft: [Helfer-Einsatzplan](docs/helfer-einsatzplan.md)). Hier bei jedem Meilenstein nachführen.
-- `karten-autor`: Entwurf 2 der Tier-Fallen nach R1 bis R8. Der Auftrag ist der Abschnitt „Entscheidung“ in `docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-pruefung.md`, die Messskripte liegen in `docs/entwurf/2026-11-30-tier-fallen-skripte/stufen-messung/`.
-- `fakten-pruefer`, `kinder-redaktion`, `stufen-pruefer`: Nachprüfung der geänderten Fallen, sobald Entwurf 2 vorliegt.
+- `karten-autor`: Entwurf 2 der Tier-Fallen nach R1 bis R8, Pakete A und B (Futter, je 24 Tiere; seit 30.11.2026 in Arbeit, nur neu beauftragen, wenn `…-entwurf-2-a.md` oder `-b.md` fehlt). Der Auftrag ist der Abschnitt „Entscheidung“ in `docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-pruefung.md`, die Messskripte liegen in `docs/entwurf/2026-11-30-tier-fallen-skripte/stufen-messung/`.
+- `fakten-pruefer`, `kinder-redaktion`, `stufen-pruefer`: Paket C seit 30.11.2026 in Prüfung; A und B, sobald sie vorliegen. Berichte in `docs/entwurf/2026-11-30-tier-fallen-ueberarbeitung-entwurf-2-pruefung.md`.
 - `spieltester`: beim Tier-PR „Tierdetektiv – neue Spuren“ am Handy, nach dem Einbau der Fallen.
 - `code-pruefer`, `schluss-pruefer`: Tier-PR vor dem PR-Link; dann Umbau-Schritt 2.
 - `design-pruefer`: Umbau-Schritt 2 (Schriften).
-- `bild-recherche`: Zeitreise Paket 4 liegt vor (`docs/entwurf/2026-11-25-bilder-zeitreise-paket-4.md`); als Nächstes Erfindungen ohne Bild und ein freies Foto für „Wissenschaft & Weltall“ (Umbau-Schritt 4).
+- `bild-recherche`: Zeitreise Paket 4 liegt vor (`docs/entwurf/2026-11-25-bilder-zeitreise-paket-4.md`). Paket 5 seit 30.11.2026 in Arbeit: sieben Erfindungen mit nur grobem Vorschlag (Licht, Eisenbahn, Telefon, Internet, Smartphone, Kamera, Mikroskop) und die Kachel „Wissenschaft & Weltall“ (Bericht `docs/entwurf/2026-11-30-bilder-paket-5.md`; fehlt er, neu beauftragen).
 - `technik-pruefer`: Vorausdenken liegt vor ([Bericht](docs/entwurf/2026-11-30-technik-vorausdenken-haken.md)); wieder nach einem späten Fund, einer Werkzeugänderung oder etwa alle drei Merges.
 - `karten-autor`: genauere richtige Antworten beim Futter für Pflanzenfresser mit allgemeiner Antwort (Vorschlag des `stufen-pruefer`), wenn die Entscheidungstabelle es so festlegt.
 - `ideen-scout`: gerade nichts.
