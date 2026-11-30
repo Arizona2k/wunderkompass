@@ -9,9 +9,16 @@
 //   4. Daten in Änderungen und Commit-Nachrichten: keine fremden E-Mail-Adressen, keine Schlüssel, keine echten
 //      Pass-Dateien. Wer mehr Muster prüfen will (z. B. den eigenen Namen), trägt sie in der Cloud-Umgebung als
 //      Variable WK_PRIVAT ein, getrennt durch „|“. Die Muster stehen so nie im Repository.
+//   5. Lint für JavaScript- und TypeScript-Dateien, die die ungepushten Commits ändern, im Stand des Commits (wie
+//      `pnpm run lint`, auch Warnungen). Zweimal vergessen bei Mess-Skripten in docs/entwurf/ (Tier-PR und
+//      Fleisch-Paket, 30.11.2026); der Pflicht-Check der CI wäre rot geworden. Ohne eigenes ESLint in node_modules oder
+//      ohne eslint.config.* im Ordner entfällt nur dieser Schritt, die CI prüft dann.
 // Exit 2 hält den Befehl an, der Grund geht an Claude. Ein unerwarteter Fehler hält ebenfalls an (nie still durchlassen).
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { befehlTeile } from './befehl-teile.mjs';
 
 const NAME = 'Claude';
@@ -22,6 +29,8 @@ const COMMIT_BEFEHLE = new Set(['commit', 'merge', 'cherry-pick', 'am', 'rebase'
 // git-Optionen vor dem Unterbefehl, die einen eigenen Wert haben (git -C ordner push …).
 const GIT_OPTIONEN_MIT_WERT = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--super-prefix']);
 const PUSH_OPTIONEN_MIT_WERT = new Set(['-o', '--push-option', '--receive-pack', '--exec', '--repo']);
+const LINT_DATEIEN = /\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$/;
+const lintAuftraege = []; // { wurzel, quelle, pfad, text } aus gitPruefen, geprüft in lintPruefen
 
 function stopp(grund) {
   process.stderr.write(`Push-Wächter: ${grund}\n(Regeln: CLAUDE.md, „Feste Regeln“, Punkte Git, Daten und Datenschutz.)\n`);
@@ -144,9 +153,36 @@ function gitPruefen(ordner, { optionen, quellen }) {
       try { inhalt = git('show', `${quelle}:${pfad}`); } catch { continue; } // später wieder gelöscht
       if (/"earth-explorer"|erde-entdecken:save:v3|forscherpass:v2/.test(inhalt)) funde.push(`${pfad}: neue Datei sieht aus wie eine Pass-Datei`);
     }
+    // 5. Geänderte Skripte für den Lint vormerken, im Stand der Quelle (nicht der Arbeitskopie).
+    const wurzel = git('rev-parse', '--show-toplevel').trim();
+    for (const pfad of new Set(git('log', '--diff-filter=AM', '--name-only', '--format=', ...bereich).split('\n').filter(p => LINT_DATEIEN.test(p)))) {
+      try { lintAuftraege.push({ wurzel, quelle, pfad, text: git('show', `${quelle}:${pfad}`) }); } catch { /* später wieder gelöscht */ }
+    }
     if (funde.length) {
       stopp(`Möglicherweise private Daten in ungepushten Commits auf „${quelle}“:\n${[...new Set(funde)].slice(0, 12).map(f => '  ' + f).join('\n')}\nNur ausgedachte Testdaten ins Repository (CLAUDE.md, „Daten“). Bei einem Fehlalarm: Muster im Wächter ergänzen, nicht umgehen.`);
     }
+  }
+}
+
+// 5. Lint mit dem ESLint des Repositorys (eine Instanz je Ordner, Texte aus Git).
+async function lintPruefen() {
+  const funde = [];
+  for (const wurzel of new Set(lintAuftraege.map(a => a.wurzel))) {
+    // Nur das ESLint und die Einstellungen dieses Ordners, nie ein globales (Node sucht sonst auch weiter oben).
+    const eigenes = path.join(wurzel, 'node_modules', 'eslint', 'package.json');
+    if (!existsSync(eigenes) || !readdirSync(wurzel).some(name => /^eslint\.config\.(js|mjs|cjs|ts|mts|cts)$/.test(name))) continue; // die CI prüft
+    const { ESLint } = await import(pathToFileURL(createRequire(eigenes).resolve('eslint')).href);
+    const eslint = new ESLint({ cwd: wurzel });
+    for (const { quelle, pfad, text } of lintAuftraege.filter(a => a.wurzel === wurzel)) {
+      const datei = path.join(wurzel, pfad);
+      if (await eslint.isPathIgnored(datei)) continue;
+      for (const ergebnis of await eslint.lintText(text, { filePath: datei })) {
+        for (const m of ergebnis.messages) funde.push(`  ${quelle}: ${pfad}:${m.line ?? 0} ${m.severity === 2 ? 'Fehler' : 'Warnung'} ${m.ruleId ?? ''} ${m.message}`.trimEnd());
+      }
+    }
+  }
+  if (funde.length) {
+    stopp(`Lint meldet in ungepushten Commits ${funde.length} Befund(e) (der Pflicht-Check der CI wäre rot):\n${funde.slice(0, 12).join('\n')}\nBitte beheben, \`pnpm run lint\` laufen lassen, neu committen und dann pushen (docs/fehler-nicht-wiederholen.md, „Lint vergessen“).`);
   }
 }
 
@@ -159,6 +195,7 @@ try {
   const pruefungen = befehlPruefen(befehl);
   const ordner = eingabe.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
   for (const pruefung of pruefungen) gitPruefen(ordner, pruefung);
+  await lintPruefen();
 } catch (fehler) {
   stopp(`Unerwarteter Fehler im Wächter, darum angehalten: ${String(fehler?.message || fehler).split('\n')[0]}\nBitte die Ursache beheben (z. B. Ordner prüfen), nicht umgehen.`);
 }

@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -177,6 +177,38 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
   assert.equal(sicherung.exit, 2);
   assert.match(sicherung.text, /z\. B\. a\.txt/);
   assert.equal(haken('sicherung.mjs', { cwd: arbeit, stop_hook_active: true }).exit, 0);
+});
+
+test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal vergessen, 30.11.2026)', t => {
+  const basis = mkdtempSync(path.join(tmpdir(), 'wk-haken-lint-'));
+  t.after(() => rmSync(basis, { recursive: true, force: true }));
+  const arbeit = path.join(basis, 'arbeit');
+  const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', ...args], { cwd: arbeit, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const commit = (datei, inhalt) => { writeFileSync(path.join(arbeit, datei), inhalt); git('add', datei); git('commit', '-qm', 'Probe'); };
+  execFileSync('git', ['init', '-q', '--bare', path.join(basis, 'remote.git')]);
+  execFileSync('git', ['init', '-q', '-b', 'claude/basis', arbeit]);
+  git('remote', 'add', 'origin', path.join(basis, 'remote.git'));
+  commit('eslint.config.mjs', "export default [{ rules: { 'no-unused-vars': 'warn' } }];\n");
+  git('push', '-q', 'origin', 'claude/basis');
+  const zweig = (name, ...schritte) => { git('checkout', '-q', '-b', name, 'claude/basis'); for (const s of schritte) s(); };
+
+  zweig('claude/lint-warnung', () => commit('messen.cjs', 'const unbenutzt = 1;\n'));
+  assert.equal(push('git push origin claude/lint-warnung', arbeit).exit, 0, 'ohne node_modules entfällt nur der Lint');
+  symlinkSync(path.join(HAKEN, '..', '..', 'node_modules'), path.join(arbeit, 'node_modules'));
+  writeFileSync(path.join(arbeit, '.git', 'info', 'exclude'), 'node_modules\n');
+  const warnung = push('git push origin claude/lint-warnung', arbeit);
+  assert.equal(warnung.exit, 2, 'auch eine Warnung hält an (--max-warnings 0)');
+  assert.match(warnung.text, /messen\.cjs:1 Warnung no-unused-vars/);
+  // Geprüft wird der Stand des Commits, nicht die Arbeitskopie; ein anderer Branch zählt nicht.
+  zweig('claude/lint-sauber', () => commit('gut.mjs', 'export const genutzt = 1;\n'));
+  writeFileSync(path.join(arbeit, 'gut.mjs'), 'const kaputt = 1;\n');
+  assert.equal(push('git push origin claude/lint-sauber', arbeit).exit, 0, 'nicht committete Änderung zählt nicht');
+  git('checkout', '-q', '--', 'gut.mjs');
+  assert.equal(push('git push origin claude/lint-warnung', arbeit).exit, 2, 'Quelle ist ein anderer Branch als HEAD');
+  zweig('claude/lint-geloescht', () => { commit('weg.js', 'const weg = 1;\n'); git('rm', '-q', 'weg.js'); git('commit', '-qm', 'weg'); });
+  assert.equal(push('git push origin claude/lint-geloescht', arbeit).exit, 0, 'später gelöschte Datei');
+  zweig('claude/lint-text', () => commit('notiz.txt', 'const x = 1;\n'));
+  assert.equal(push('git push origin claude/lint-text', arbeit).exit, 0, 'nur Skriptdateien');
 });
 
 test('Zeit- und Limit-Haken: deutsche Zeit immer, Hinweis auf /sichern bei hoher Prozentzahl', () => {
