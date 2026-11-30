@@ -226,4 +226,34 @@ Achtung beim Nachmessen: `laenge.cjs` beachtet „Profi vorerst nicht“ **nicht
 
 ## Entscheidung
 
-(Folgt, wenn alle drei Berichte da sind.)
+Claude, 30.11.2026, nach allen drei Berichten. Es gibt keine weitere Runde. Gebaut wird die vierte Fassung mit
+[entscheidung-3.cjs](2026-11-30-fleisch-paket-1/entscheidung-3.cjs) aus der dritten (Commit `e927573`), gemessen auf einer
+frischen Kopie, die nur mit `anwenden.cjs` aus dieser Fassung gebaut ist.
+
+| Nr. | Befund | Entscheidung | Grund und Messung |
+|---|---|---|---|
+| 1 | Stufen Nr. 1, Kinder Nr. 1 (b): Eisbär P „Kleine Tiere im Plankton“ ist ohne Tipp eher K, und drei von vier Fallen hätten „klein“ | **„Krill“** statt „Kleine Tiere im Plankton“ | Der Tipp erscheint auf Profi nur auf Wunsch, die Begründung aus Nachprüfung 1 trug also nicht. Krill ist W und bricht das „klein“-Muster. Fakten: Auch Krill und Plankton frisst der Eisbär nicht (WWF DE, SDZ, Russell 1975, Gormezano und Rockwell 2013). Eisbär P 0/25/0 → **0/0/0**. Der Tausch der Antilopen (Kinder-Vorschlag) ist damit nicht nötig. |
+| 2 | Fakten Nr. 8, **blockierend**: Dromedar E „Krebse, Fische und andere kleine Meerestiere“ stimmt halb (SDZ: „they even eat fish“) | **raus**, Liste neu: `["Zebras und Gnus","Ameisen und Termiten","Vor allem kleine Antilopen","Je nach Gruppe verschiedene Beutetiere"]` | Ein einzelner Tausch reicht nicht. Gemessen: „Vor allem Robben“ 50/0/50, „Kaimane und Gürteltiere“ 50/0/17, „Vor allem kleine Säugetiere“ 17/17/50 (und das ist ein Wort der eigenen Tiergruppe, Stufen B2 in Runde 1). Die richtige Antwort ist 26 Zeichen lang und eine Aufzählung. Darum eine Falle, die so lang ist („Vor allem kleine Antilopen“, 26), und eine Aufzählung statt „Vor allem Insekten“ („Ameisen und Termiten“, laut Fakten Nr. 8 sicher falsch). Dromedar E 17/17/17 → **17/0/17**. Dass die Antilopen sicher falsch sind, stütze ich auf die Fakten-Lesung beider Kartenquellen (ADW „herbivorous“, SDZ nennt als Tierfutter nur Fisch); eigens geprüft hat das der `fakten-pruefer` nicht. Nebenwirkung: „Vor allem kleine Antilopen“ steht auf Entdecker nicht mehr nur als richtige Antwort (Text-Quote 100 % → 66,7 %). |
+| 3 | Kinder Nr. 8: „Je nach Gruppe verschiedene Beutetiere“ ist beim Dromedar der Oberbegriff der anderen Fallen (R4) | bleibt bis Paket 2 | Wie bei der Biene. Sie wird in Paket 2 zusammen getauscht; dabei darauf achten, dass sie die einzige lange Falle ohne Aufzählung ist (Messung oben). |
+| 4 | Kinder-Nebenfund: Walhai-Karte erklärt „Plankton“ erst in `more` | Paket 2 | Gehört zur Kinder-Idee 2 (Fremdwörter aus Futterzeilen oben auf der Besitzer-Karte erklären), einmal für alle rund 60 Futterzeilen. |
+| 5 | Fakten-Nebenhinweis: Dromedar P „Eukalyptusblätter“ und „Algen und Zooplankton“ | Paket 2 | Das Dromedar steht auf Profi in „Profi vorerst nicht“, kein Kind sieht die Liste heute. Erst prüfen, wenn es zurück auf Profi kommt. |
+| 6 | Fakten-Idee 2: Dromedar-Kartenzeile „Gräser und andere Pflanzen“ stellt Gras voran | Paket 2, mit `kinder-redaktion` | Eine neue Futterzeile ändert die richtige Antwort, „passt zu: Dromedar“ in anderen Listen und alle Längen. Nur zusammen mit einer neuen Messung. |
+| 7 | Satz in der Entscheidung zur Nachprüfung 1, Nr. 8: „Alle Fallen sind beim Pflanzenfresser Dromedar sicher falsch.“ | **berichtigt** | Er war falsch (Fakten Nr. 8). Dort steht jetzt ein Verweis hierher. |
+| 8 | Stufen: Gesamtwerte ohne Menge und Wasser-Zeile ohne Vorher-Wert | übernommen | siehe „Gesamtwerte“ |
+
+### Gesamtwerte der vierten Fassung
+
+Gemessen mit `messen-mit-r7.cjs` (nicht mit `laenge.cjs`, das „Profi vorerst nicht“ nicht beachtet) und `kind-wasser.cjs`.
+
+- **Entdecker** (48 Tiere): einzige längste 25,2 % (Basis) → 27,0 %, einzige kürzeste 15,8 % → 14,4 %, Form einzig 31,0 % → 31,9 %.
+- **Profi** (Basis 18 gespielte Tiere, jetzt 17, die Spinne steht in „Profi vorerst nicht“): einzige längste 2,8 % → 5,9 %, einzige kürzeste 15,3 % → 11,8 %, Form einzig 26,4 % → 26,5 %. Kein Text ist ab 60 % richtig, wenn er dasteht. Höchste Nutzung eines Fallentexts 9 → 8.
+- **Kinderlogik Wasser** (mit „kaiman“): Profi 5,6 % (9 Landtiere) → 12,5 % (6 Landtiere), Entdecker 7,4 % (26) → 9,7 % (24). Der Anstieg kommt vom Gepard P (25 %) und auf Entdecker von Biene, Okapi und Monarchfalter (je 17 %).
+- **Je Tier:** Eisbär P 0/0/0, Dromedar E 17/0/17, Gepard E 33/0/33 (unverändert). Alle Werte je Tier halten 33 % (Entdecker) und 25 % (Profi).
+- **Tests auf der Messkopie** (Teilprüfung): `tier-fallen-muster`, `world-game-learning-copy`, `welt-spiel-antworten`, `world-game-habitat-semantics`, `world-game-runde`, `ratemuster`: 65 von 65 bestanden. Die ganze Prüfkette läuft nach dem Einbau.
+
+### Lehren (kommen in die Anleitungen und nach `docs/fehler-nicht-wiederholen.md`)
+
+- **Pflanzenfresser heißt nicht „alle Tier-Fallen sicher falsch“** (Fakten): Den ganzen Futterabsatz der Kartenquellen nach „even eat“, „also eat“, „occasionally“ durchsuchen (`fakten-pruefer`). Beim Tausch einer Falle prüft Claude zuerst die Gegenstimmen aus früheren Runden (hier: „Säugetiere“ beim Dromedar, Stufen B2), bevor ein Kandidat gemessen wird.
+- **K/W ohne Tipp** (Stufen): Auf Profi steht der Tipp nur auf Wunsch. Eine Begründung, die den Tipp voraussetzt, trägt nicht.
+- **Muster über ein gemeinsames Fallenwort** (Stufen, Kinder): Ein Wort in fast allen Fallen (hier „klein“) macht die eine Antwort ohne das Wort auffällig. Das zählt kein Skript; bis es eines gibt, zählt die `kinder-redaktion` solche Wörter je Liste.
+- **Ein Tausch ändert Längen und Formen** (Claude): Wer eine lange Aufzählung entfernt, misst vor der Entscheidung je Tier, nicht danach.
