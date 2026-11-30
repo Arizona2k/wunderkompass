@@ -112,4 +112,14 @@ Richtig geht vor einfach; Geschmacksfragen im Ton der Seite. Tausche nachgerechn
 
 **Nachprüfen, nur Geändertes (`/textrunde`, Schritt 6):** `fakten-pruefer`: Seepferdchen „Arktische Küsten und Meere“, Grasfrosch „Teiche, Wälder und Gärten“, Axolotl „gebaut“, Kaiserpinguin „gegenüber vom Norden“, Erdmännchen „die andere Tiere gegraben haben“. `kinder-redaktion` und `stufen-pruefer`: nur, wenn A und B dort etwas berühren; der Tipp läuft schon in der Stufen-Prüfung von A und B mit.
 
+**Nachprüfung Fakten (30.11.2026, `fakten-pruefer`, nur die fünf geänderten Stellen; Quellen selbst geöffnet):** alle in Ordnung, nichts blockierend.
+1. Seepferdchen „Arktische Küsten und Meere“: als Ganzes sicher falsch, „arktisch“ entscheidet (MarLIN: „temperature range of 10-30°C … North Sea, the Mediterranean and West Africa“; Wildlife Trusts: „Along the south coast of England“). Zur Kenntnis für die Stufen: Neben „Antarktis“ fallen mit dem Gedanken „kein Polartier“ zwei Fallen auf einmal weg.
+2. Grasfrosch „Teiche, Wälder und Gärten“: Wildlife Trusts deckt jedes Wort („breeding in ponds“, „woodland, gardens“); „Teiche“ ist nicht zu eng (ARC, https://www.arc-trust.org/common-frog: „suitable breeding ponds“; Froglife gleich). Alle Fallen jetzt sauber nach R2; „Trockene offene Landschaften“ sicher falsch (ARC: „habitats that remain damp“). Umbenannte Falle beim Kaiserpinguin sicher falsch.
+3. Axolotl „gebaut“: deckt DWDS („künstlicher Wasserlauf“, „einen Kanal bauen“) und die Xochimilco-Kanäle.
+4. Kaiserpinguin „gegenüber vom Norden“: gleiche Bedeutung wie Pfeifer, das falsche „denn“ ist weg; „Ganz im Norden liegt die Arktis“ deckt Pfeifer („Gebiet um den Nord- bzw. Südpol“).
+5. Erdmännchen: SDZ „usually live in burrows dug by other wildlife, such as ground squirrels“ deckt „Meist ziehen sie in Höhlen, die andere Tiere gegraben haben“.
+Für seine Anleitung: Bei 403 erst den anderen Weg versuchen (WebFetch statt curl und umgekehrt), bevor eine Quelle als „nicht erreichbar“ gilt.
+
+**Stufen, zur Kenntnis genommen:** Seepferdchen Profi hat danach zwei Polarfallen; in der Hälfte der gezogenen Sätze fallen beide mit einem Gedanken weg, es bleibt aber „Korallenriffe mit Seeanemonen“ oder „Gebirge“ gegen die richtige Antwort. Hingenommen; das Seepferdchen kommt im nächsten Lebensraum-Paket ohnehin dran (Kinderwort statt „Haltestrukturen“).
+
 **Ideen der Prüfer**, nicht in diesem PR, ins BACKLOG (Ideen-Sammlung): Wortstamm-Test für Lebensraum-Fallen; Obergrenze „immer längste/kürzeste“ je Tier; Gruppe „Brackwasser möglich“ in `world-game-habitat-data.json`; Wortprüfung der R5-Wörter in Entdecker-Listen (hängt an der Entscheidung zu „wirbellos“ in A und B).

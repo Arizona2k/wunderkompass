@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25T18:03:35.151Z",
+  "generatedAt": "2026-11-30T13:04:30.391Z",
   "personalProgressIncluded": false,
   "topics": 204,
   "categories": {
@@ -41,8 +41,8 @@
         "app/animal-inquiries.json"
       ],
       "entries": 48,
-      "bytes": 117802,
-      "sha256": "daf51f380d5290d9f363cd5667b1ac46d18421647bb1e0231bd508120f65fb7f"
+      "bytes": 117889,
+      "sha256": "b9056e3ccde8c6aa11d8e63bfa54c623e58a6100fc0ee0f73695ee4d22b033bc"
     },
     {
       "file": "nature-learning.json",
@@ -534,8 +534,8 @@
         "app/world-catalog.json"
       ],
       "entries": 204,
-      "bytes": 911024,
-      "sha256": "a96cda7ac0d927d34d9207f4bcb3bb855f6887d13c7c2c3c19e6cb94df25d625"
+      "bytes": 911333,
+      "sha256": "8515bf0682a815e65524e27f8d4e4b733eb4cf41abb842e0da6cbf325b87817e"
     },
     {
       "file": "world-index.json",
@@ -543,8 +543,8 @@
         "app/world-index.json"
       ],
       "entries": 204,
-      "bytes": 185008,
-      "sha256": "50aca13627bd7ad139a7af6f653dac9c878efb68344eddb453466366ca8fabac"
+      "bytes": 185009,
+      "sha256": "3b9e02e65af4e7e0dbeaeef9c7aa1cbbd4605a5ff109ffd04b50ee3b10d504d7"
     },
     {
       "file": "games.json",

@@ -19,7 +19,7 @@
     "animal-lion": {
       "entdecker": [
         "Küsten und offenes Meer",
-        "Flüsse & Seen",
+        "Seen und Kanäle",
         "Felsiger Meeresboden",
         "Antarktis",
         "Korallenriffe mit Seeanemonen"
@@ -141,15 +141,15 @@
     },
     "animal-emperor-penguin": {
       "entdecker": [
-        "Gewässer, Wälder und Gärten",
+        "Teiche, Wälder und Gärten",
         "Gebirge",
         "Regenwald"
       ],
       "profi": [
         "Felsiger Meeresboden",
         "Korallenriffe mit Seeanemonen",
-        "Flüsse & Seen",
-        "Gewässer, Wälder und Gärten",
+        "Seen und Kanäle",
+        "Teiche, Wälder und Gärten",
         "Arktis"
       ]
     },
@@ -165,12 +165,12 @@
         "Felsiger Meeresboden",
         "Küsten mit Haltestrukturen",
         "Korallenriffe mit Seeanemonen",
-        "Flüsse & Seen"
+        "Seen und Kanäle"
       ]
     },
     "animal-common-bottlenose-dolphin": {
       "entdecker": [
-        "Wiesen & Gärten",
+        "Wiesen und Gärten",
         "Flüsse und Feuchtgebiete",
         "Blütenreiche Landschaften",
         "Regenwald",
@@ -179,7 +179,7 @@
       "profi": [
         "Felsiger Meeresboden",
         "Korallenriffe mit Seeanemonen",
-        "Flüsse & Seen",
+        "Flüsse und Seen",
         "Antarktis"
       ]
     },
@@ -203,7 +203,7 @@
         "Grasland",
         "Flussufer und Stillgewässer",
         "Büsche und Bäume",
-        "Wiesen & Gärten",
+        "Wiesen und Gärten",
         "Wälder, Offenland und Siedlungen"
       ],
       "profi": [
@@ -222,7 +222,7 @@
         "Wälder, Offenland und Siedlungen"
       ],
       "profi": [
-        "Flüsse & Seen",
+        "Flüsse und Seen",
         "Antarktis",
         "Grasland",
         "Gebirge"
@@ -292,11 +292,10 @@
         "Trockene offene Landschaften",
         "Regenwald",
         "Gebirge",
-        "Wiesen & Gärten"
+        "Wiesen und Gärten"
       ],
       "profi": [
-        "Ozean",
-        "Küste",
+        "Küsten und offenes Meer",
         "Korallenriffe mit Seeanemonen",
         "Antarktis",
         "Felsiger Meeresboden"
@@ -313,7 +312,7 @@
       "profi": [
         "Felsiger Meeresboden",
         "Antarktis",
-        "Flüsse & Seen",
+        "Seen und Kanäle",
         "Savanne"
       ]
     },
@@ -321,7 +320,7 @@
       "entdecker": [
         "Arktische Küsten und Meere",
         "Antarktis",
-        "Flüsse & Seen",
+        "Seen und Kanäle",
         "Korallenriffe mit Seeanemonen",
         "Felsiger Meeresboden"
       ],
@@ -416,7 +415,7 @@
       ],
       "profi": [
         "Blütenreiche Landschaften",
-        "Wiesen & Gärten",
+        "Wiesen und Gärten",
         "Gebirge",
         "Büsche und Bäume",
         "Wald",
@@ -426,7 +425,7 @@
     "animal-ring-tailed-lemur": {
       "entdecker": [
         "Ozean",
-        "Küsten mit Haltestrukturen",
+        "Felsiger Meeresboden",
         "Korallenriffe mit Seeanemonen",
         "Antarktis"
       ],
@@ -462,21 +461,21 @@
       ],
       "profi": [
         "Korallenriffe mit Seeanemonen",
-        "Flüsse & Seen",
+        "Seen und Kanäle",
         "Antarktis",
         "Savannen und trockene offene Landschaften"
       ]
     },
     "animal-red-fox": {
       "entdecker": [
-        "Flüsse & Seen",
+        "Flüsse und Seen",
         "Antarktis",
         "Korallenriffe mit Seeanemonen",
         "Felsiger Meeresboden"
       ],
       "profi": [
         "Regenwald",
-        "Flüsse & Seen",
+        "Flüsse und Seen",
         "Antarktis",
         "Korallenriffe mit Seeanemonen"
       ]
@@ -546,7 +545,7 @@
         "Antarktis"
       ],
       "profi": [
-        "Wiesen & Gärten",
+        "Wiesen und Gärten",
         "Blütenreiche Landschaften",
         "Wälder und Siedlungsräume",
         "Büsche und Bäume",
@@ -556,7 +555,7 @@
     },
     "animal-atlantic-puffin": {
       "entdecker": [
-        "Gewässer, Wälder und Gärten",
+        "Teiche, Wälder und Gärten",
         "Savannen und trockene offene Landschaften",
         "Gebirge",
         "Offene Landschaften",
@@ -565,7 +564,7 @@
       "profi": [
         "Felsiger Meeresboden",
         "Korallenriffe mit Seeanemonen",
-        "Flüsse & Seen",
+        "Seen und Kanäle",
         "Antarktis"
       ]
     },
@@ -599,17 +598,16 @@
     },
     "animal-common-frog": {
       "entdecker": [
-        "Küsten mit Haltestrukturen",
-        "Korallenriffe mit Seeanemonen",
         "Felsiger Meeresboden",
+        "Korallenriffe mit Seeanemonen",
         "Antarktis",
-        "Ozean"
+        "Wüste"
       ],
       "profi": [
-        "Regenwald",
-        "Savanne",
-        "Wüste",
-        "Küsten mit Haltestrukturen"
+        "Küstennaher Meeresboden",
+        "Trockene offene Landschaften",
+        "Korallenriffe mit Seeanemonen",
+        "Ozean"
       ]
     },
     "animal-eastern-clown-anemonefish": {
@@ -659,8 +657,8 @@
       "entdecker": [
         "Felsiger Meeresboden",
         "Korallenriffe mit Seeanemonen",
-        "Küsten und offenes Meer",
-        "Flüsse & Seen",
+        "Ozean",
+        "Flüsse und Seen",
         "Antarktis"
       ],
       "profi": [
@@ -672,15 +670,15 @@
     },
     "animal-european-lobster": {
       "entdecker": [
-        "Offene Landschaften",
+        "Gebirge",
         "Arktis",
         "Trockene offene Landschaften",
         "Blütenreiche Landschaften",
-        "Wiesen & Gärten"
+        "Wiesen und Gärten"
       ],
       "profi": [
         "Korallenriffe mit Seeanemonen",
-        "Flüsse & Seen",
+        "Seen und Kanäle",
         "Antarktis",
         "Offene Landschaften"
       ]
@@ -696,7 +694,7 @@
       "profi": [
         "Korallenriffe mit Seeanemonen",
         "Antarktis",
-        "Flüsse & Seen",
+        "Flüsse und Seen",
         "Hecken, Gärten und Waldränder"
       ]
     },
@@ -710,7 +708,7 @@
       ],
       "profi": [
         "Korallenriffe mit Seeanemonen",
-        "Flüsse & Seen",
+        "Arktische Küsten und Meere",
         "Antarktis",
         "Gebirge"
       ]

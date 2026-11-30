@@ -1294,6 +1294,10 @@
       {
         "label": "Emperor penguin and Antarctic fur seal now Endangered – IUCN",
         "url": "https://iucn.org/press-release/202604/emperor-penguin-and-antarctic-fur-seal-now-endangered-due-climate-change-iucn"
+      },
+      {
+        "label": "Antarktis – DWDS, Etymologisches Wörterbuch des Deutschen (Pfeifer)",
+        "url": "https://www.dwds.de/wb/etymwb/Antarktis"
       }
     ],
     "aliases": [
@@ -2430,7 +2434,7 @@
     "sourceNote": "Schutzangaben geprüft am 7. Oktober 2026. Weltweite Bewertungen und regionale Bewertungen sind nicht dasselbe.",
     "animal": {
       "group": "Insekten",
-      "habitat": "Wiesen & Gärten",
+      "habitat": "Wiesen und Gärten",
       "continent": "Mehrere Kontinente",
       "diet": "Nektar und Pollen",
       "skill": "Bestäuben",
@@ -2520,6 +2524,10 @@
       {
         "label": "Axolotl – San Diego Zoo Wildlife Alliance",
         "url": "https://animals.sandiegozoo.org/animals/axolotl"
+      },
+      {
+        "label": "Kanal – DWDS, Digitales Wörterbuch der deutschen Sprache",
+        "url": "https://www.dwds.de/wb/Kanal"
       }
     ],
     "aliases": [
@@ -2543,7 +2551,7 @@
     "sourceNote": "Schutzangaben geprüft am 7. Oktober 2026. Weltweite Bewertungen und regionale Bewertungen sind nicht dasselbe.",
     "animal": {
       "group": "Amphibien",
-      "habitat": "Flüsse & Seen",
+      "habitat": "Seen und Kanäle",
       "continent": "Nordamerika",
       "diet": "Kleine Wassertiere",
       "skill": "Äußere Kiemen",
@@ -13554,7 +13562,7 @@
     "sourceNote": "Quellenstand 18.10.2026. Britische Beobachtungszeiten gelten nicht überall. Laich, Kaulquappe und erwachsenes Tier nutzen ihre Umgebung unterschiedlich. Die Ortsmarke zeigt eine Beispielregion. Der Schutztext erklärt Rücksicht und Quellenbefunde: keine eigene weltweite Gefährdungseinstufung. Die eigene schematische Grafik ist keine sichere Bestimmungshilfe.",
     "animal": {
       "group": "Amphibien",
-      "habitat": "Gewässer, Wälder und Gärten",
+      "habitat": "Teiche, Wälder und Gärten",
       "continent": "Europa",
       "diet": "Kleine Tiere",
       "skill": "Metamorphose",

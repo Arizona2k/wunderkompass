@@ -49,7 +49,7 @@
     },
     "animal-emperor-penguin": {
       "detektiv": "Der Kaiserpinguin-Vater deckt das Ei mit einer Hautfalte am Bauch zu. Wochenlang frisst er dabei nichts. In der dichten Gruppe darf jeder mal in die warme Mitte.",
-      "zuhause": "Der Kaiserpinguin hat mehrere Schichten dichter Federn, fast wie eine dicke Winterjacke. Damit hält er auch große Kälte aus. Sein Futter holt er sich aus dem Meer.",
+      "zuhause": "Der Kaiserpinguin lebt ganz im Süden der Erde, in der Antarktis. Antarktis heißt „gegenüber vom Norden“. Ganz im Norden liegt die Arktis.",
       "futter": "Der Kaiserpinguin jagt im Meer nach Fischen und kleinen Krebstieren. Dafür taucht er sehr tief. Einer kam tiefer hinab, als fünf Fußballfelder lang sind."
     },
     "animal-blue-whale": {
@@ -99,7 +99,7 @@
     },
     "animal-axolotl": {
       "detektiv": "Der Axolotl ist in freier Natur grau oder dunkel, wie der schlammige Seegrund. Helle, fast weiße Tiere werden für Aquarien gezüchtet. Ab und zu schnappt er an der Oberfläche Luft.",
-      "zuhause": "Der Axolotl lebt in stillen Seen und Kanälen. Er versteckt sich gern zwischen Wasserpflanzen und im Schlamm am Grund. So wird er nicht so leicht gefressen.",
+      "zuhause": "Der Axolotl lebt in stillen Seen und in Kanälen. Kanäle sind Wasserwege, die Menschen gebaut haben. Dort versteckt er sich zwischen Wasserpflanzen und im Schlamm.",
       "futter": "Der Axolotl saugt seine Beute schnell ein, wie ein Staubsauger. Er frisst Würmer, Kaulquappen und kleine Fische."
     },
     "animal-whale-shark": {
@@ -139,7 +139,7 @@
     },
     "animal-meerkat": {
       "detektiv": "Erdmännchen haben verschiedene Warnrufe. Ein Ruf warnt vor Feinden aus der Luft. Ein anderer warnt vor Feinden am Boden. So wissen alle sofort, woher die Gefahr kommt.",
-      "zuhause": "Erdmännchen wohnen in Höhlen mit vielen Eingängen unter der Erde. Oft sind es Höhlen anderer Tiere, zum Beispiel von Erdhörnchen. Dunkle Augenflecken wirken wie eine Sonnenbrille.",
+      "zuhause": "Erdmännchen wohnen im trockenen, offenen Land. Meist ziehen sie in Höhlen, die andere Tiere gegraben haben. Dunkle Flecken um die Augen wirken dort wie eine Sonnenbrille.",
       "futter": "Erdmännchen graben mit langen Krallen nach Käfern. Sogar Skorpione fressen sie. Für die Jungen entfernen die Großen oft vorher den Stachel. So können sie gefahrlos üben."
     },
     "animal-ring-tailed-lemur": {
@@ -204,7 +204,7 @@
     },
     "animal-common-frog": {
       "detektiv": "Der Grasfrosch kann seine Hautfarbe ein wenig an die Umgebung anpassen. Er atmet sogar durch seine feuchte Haut.",
-      "zuhause": "Der Grasfrosch lebt gern auf Wiesen mit hohem Gras. Den Winter verbringt er ganz unten im Teich oder unter Holzstapeln.",
+      "zuhause": "Der Grasfrosch legt Eier in Teiche und jagt in Wald und Garten. Den Winter verbringt er ganz unten im Teich oder unter Holzstapeln.",
       "futter": "Der Grasfrosch fängt Fliegen und Würmer mit seiner langen, klebrigen Zunge. Seine Kaulquappen fressen dagegen Algen im Wasser."
     },
     "animal-eastern-clown-anemonefish": {

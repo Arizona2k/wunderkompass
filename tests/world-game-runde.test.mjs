@@ -290,13 +290,13 @@ test('nach einer gezogenen Falle nennt die Rückmeldung ein Tier, zu dem sie pas
     assert.equal(ohneFeste.includes(q.answers[q.correct]), false, spiel + ' ' + q.id + ': verrät die Lösung nicht');
     assert.ok(text.startsWith('Deine Antwort passt zu einem anderen Tier: '), spiel + ' ' + q.id + ': ' + text);
     assert.ok(text.includes('Gesucht ist aber: ' + thema(q.id).title + '.'), spiel + ' ' + q.id);
-    // Beim Futter fragt Profi und Experte nach Größe und Ort, Entdecker und alte Runden ohne Stufe nach der Futterart
-    // (stufen-pruefer 3-M1, 25.11.2026); beim Lebensraum gilt auf allen Stufen dieselbe Frage.
-    const futter = 'Frisst dieses Tier Pflanzen, andere Tiere oder beides?', groesse = 'Wie groß ist dieses Tier, und wo lebt es?';
+    // Beim Futter fragt Profi und Experte nach dem Weg ans Futter, Entdecker und alte Runden ohne Stufe nach der Futterart
+    // (Tier-Fallen, Entscheidung 30.11.2026); beim Lebensraum gilt auf allen Stufen dieselbe Frage.
+    const futter = 'Frisst dieses Tier Pflanzen, andere Tiere oder beides?', weg = 'Wie kommt dieses Tier an sein Futter?';
     const schluss = stufe => worldGameWrongFeedback(spiel, q, falle, stufe).split('. ').at(-1);
     if (spiel === 'food') {
       for (const stufe of ['entdecker', undefined]) assert.equal(schluss(stufe), futter, q.id + ' ' + stufe);
-      for (const stufe of ['profi', 'experte']) assert.equal(schluss(stufe), groesse, q.id + ' ' + stufe);
+      for (const stufe of ['profi', 'experte']) assert.equal(schluss(stufe), weg, q.id + ' ' + stufe);
     } else for (const stufe of ['entdecker', 'profi', 'experte', undefined]) assert.equal(schluss(stufe), 'Wo findet dieses Tier Futter und Schutz?', q.id + ' ' + stufe);
   }
 });

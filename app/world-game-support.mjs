@@ -141,7 +141,8 @@ export function personRecognitionClue(topic){
 // Tipps in Kinderton (Endfassung 25.11.2026, Paket B). Sie verraten keine Zeitform und keine Lösung (stufen-pruefer).
 const hints={
  habitats:'Schau dir das Tier genau an: Hat es Flossen, Beine oder Flügel? Ist sein Zuhause eher warm oder kalt, nass oder trocken?',
- food:'Überlege: Wo und wie sucht dieses Tier sein Futter? Lies jede Antwort bis zum Ende. Manchmal frisst ein junges Tier etwas anderes als ein großes.',
+ // Fragt nach dem Ort; die Denkfrage nach falscher Antwort fragt nach dem Weg ans Futter (Tier-Fallen Entwurf 2, Paket C).
+ food:'Überlege: Wo lebt dieses Tier? Was gibt es dort zu fressen? Lies jede Antwort bis zum Ende.',
  people:'Manche Menschen hier machten ähnliche Dinge. Achte auf Einzelheiten im Hinweis: einen Ort, ein Jahr oder ein Ding. Welchen Namen kannst du sicher streichen?',
  technology:'Stell dir jede Erfindung bei der Arbeit vor. Welche passt zu allem, was in der Aufgabe steht?',
  'then-now':'Denk an Dinge, die du von zu Hause oder von unterwegs kennst. Klingt die Beschreibung nach heute oder nach früher?'
@@ -221,8 +222,9 @@ export function worldGameWrongFeedback(game,item,answer,stufe){
  if(game==='habitats'||game==='food'){
   const feld=game==='habitats'?'habitat':'diet',anderes=catalog.find(t=>t.animal&&t.id!==item.id&&t.animal[feld]===answer),gesucht=catalog.find(t=>t.id===item.id);
   // Namen nur hinter einem Doppelpunkt, weil Artikel fehlen; die Wahl wird nicht wiederholt (kinder-redaktion 24.11.2026).
-  // Beim Futter fragt Profi nach Größe und Ort, weil seine Fallen ähnlich sind (stufen-pruefer 3-M1, 25.11.2026).
-  const schluss=game==='habitats'?'Wo findet dieses Tier Futter und Schutz?':stufe==='profi'||stufe==='experte'?'Wie groß ist dieses Tier, und wo lebt es?':'Frisst dieses Tier Pflanzen, andere Tiere oder beides?';
+  // Beim Futter fragt Profi nach dem Weg ans Futter (jagen, filtern, rupfen), weil seine Fallen dieselbe Futterart haben
+  // (Tier-Fallen, Entscheidung 30.11.2026; die frühere Frage nach Größe und Ort wiederholte den Tipp).
+  const schluss=game==='habitats'?'Wo findet dieses Tier Futter und Schutz?':stufe==='profi'||stufe==='experte'?'Wie kommt dieses Tier an sein Futter?':'Frisst dieses Tier Pflanzen, andere Tiere oder beides?';
   if(anderes&&gesucht)return 'Deine Antwort passt zu einem anderen Tier: '+anderes.title+'. Gesucht ist aber: '+gesucht.title+'. '+schluss;
  }
  if(game==='animal-detective'){

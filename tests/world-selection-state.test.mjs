@@ -29,5 +29,7 @@ test('only the two reviewed habitat wording pairs share a filter label',()=>{
  assert.equal(habitatFilterLabel('Wiesen und Gärten'),'Wiesen und Gärten');
  assert.equal(habitatFilterLabel('Flüsse & Seen'),'Flüsse und Seen');
  assert.equal(habitatFilterLabel('Flüsse und Seen'),'Flüsse und Seen');
+ assert.equal(habitatFilterLabel('Gewässer, Wälder und Gärten'),'Teiche, Wälder und Gärten');
+ assert.equal(habitatFilterLabel('Seen und Kanäle'),'Seen und Kanäle');
  for(const label of ['Alle','Arktis','Antarktis','Meer','Flussufer','Regenwald','Wiesen & Wälder','Flüsse und Küsten',''])assert.equal(habitatFilterLabel(label),label);
 });
