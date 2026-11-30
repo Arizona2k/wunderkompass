@@ -2,7 +2,7 @@
 .passport-dialog.passport-atlas {width:calc(100% - 24px);max-width:900px!important;max-height:calc(100dvh - 24px)!important;padding:0!important;gap:0!important;display:flex;flex-direction:column;overflow:hidden;background:var(--wk-paper)!important;border-radius:var(--wk-radius)!important;color:var(--wk-ink)}
 .pass-header {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;background:var(--wk-night);color:#fffdf8;flex-shrink:0}
 .passport-atlas .pass-header .eyebrow {font-size:11px!important;letter-spacing:.08em;line-height:1.6;margin:0 0 5px}
-.passport-atlas .pass-header [data-slot=dialog-title] {font-size:26px;line-height:1.2;letter-spacing:-.03em;font-weight:750}
+.passport-atlas .pass-header [data-slot=dialog-title] {font-size:26px;line-height:1.2;letter-spacing:-.03em;font-weight:var(--kern-kopf-gewicht)}
 .pass-header .icon-button {flex-shrink:0;border-color:#83aaa5;background:#18394c;color:#f5ead6;min-width:44px;min-height:44px}
 .pass-header .icon-button:hover,.pass-header .icon-button:focus-visible {background:#2a5360;color:#fff;border-color:#b5d6cb}
 .pass-body {position:relative;overflow:auto;min-height:0;padding:20px;overscroll-behavior:contain;scroll-padding-block:16px;overflow-wrap:break-word}

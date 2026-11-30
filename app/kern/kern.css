@@ -1,22 +1,102 @@
 /* Neuer Kern: Schrift, Farben, Fokus. Wird als letzte Datei in globals.css eingebunden. */
 
-/* Nunito (OFL-1.1, Lizenz in public/licenses/nunito-OFL.txt): lateinischer Zeichensatz und, nur bei Bedarf geladen,
-   der erweiterte für Namen wie „Hōryū-ji“ oder „Białowieża“. Zeichenbereiche wie im Paket. */
+/* Schriften (Umbau-Schritt 2, docs/entwurf/2026-11-30-umbau-schritt-2-bauplan.md).
+   Text: „WunderKompass Text“, ein umbenannter Zuschnitt aus Andika 7.000 (© SIL Global, OFL-1.1, Lizenz in
+   public/licenses/wunderkompass-text-OFL.txt), erzeugt mit scripts/schriften/zuschnitt.py; Stärken 500 und 700.
+   Überschriften und große Knöpfe: Bricolage Grotesque (OFL-1.1, public/licenses/bricolage-grotesque-OFL.txt), Fassung opsz.
+   Je Schrift steht latin-ext vor latin: Bei überschneidenden Bereichen gewinnt die zuletzt geschriebene Regel, so lädt
+   ein „œ“ die Startdatei. latin-ext lädt der Browser nur, wenn ein Zeichen daraus auf der Seite steht („Białowieża“).
+   Die unicode-range der Textschrift steht gleich in app/kern/schriften/schriften.json (Test tests/schriften.test.mjs). */
 @font-face {
-  font-family: 'Nunito Variable';
+  font-family: 'WunderKompass Text';
   font-style: normal;
   font-display: swap;
-  font-weight: 200 1000;
-  src: url('@/node_modules/@fontsource-variable/nunito/files/nunito-latin-ext-wght-normal.woff2') format('woff2-variations');
+  font-weight: 500;
+  src: url('@/app/kern/schriften/wk-text-latin-ext-500.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+1E00-1EFF, U+2020, U+2070-209F, U+2113;
+}
+
+@font-face {
+  font-family: 'WunderKompass Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@/app/kern/schriften/wk-text-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+221A, U+2248, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'WunderKompass Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@/app/kern/schriften/wk-text-latin-ext-700.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+1E00-1EFF, U+2020, U+2070-209F, U+2113;
+}
+
+@font-face {
+  font-family: 'WunderKompass Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@/app/kern/schriften/wk-text-latin-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+221A, U+2248, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('@/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-ext-opsz-normal.woff2') format('woff2-variations');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
-  font-family: 'Nunito Variable';
+  font-family: 'Bricolage Grotesque Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 200 1000;
-  src: url('@/node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  src: url('@/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Ersatzschriften mit den Maßen der echten Schrift, damit der Text beim Laden nicht springt (Bauplan E5). local() sucht
+   den vollen Namen einer einzelnen Schriftdatei: Für fett braucht es die Namen der fetten Datei, sonst nimmt der Browser
+   die normale (Codeprüfung M1). Liberation Sans und Arimo haben die Breiten von Arial. Werte für die Textschrift gibt
+   scripts/schriften/zuschnitt.py aus; Bricolage gemessen bei opsz 32 und Stärke 740. Bricolage Ersatz nur für latin,
+   damit Ṭ und ạ beim Laden aus der Textschrift kommen. */
+@font-face {
+  font-family: 'WunderKompass Text Ersatz';
+  font-style: normal;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo");
+  size-adjust: 105.28%;
+  ascent-override: 115.95%;
+  descent-override: 37.10%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'WunderKompass Text Ersatz';
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 101.71%;
+  ascent-override: 120.02%;
+  descent-override: 38.41%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Bricolage Ersatz';
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 100.31%;
+  ascent-override: 92.71%;
+  descent-override: 26.92%;
+  line-gap-override: 0%;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -26,6 +106,11 @@
    Orange (#D9650A, 3,2:1) nur als Grafik, nie als Schrift. Richtig- und Falsch-Farben nur als Rand und Fläche,
    die Schrift darauf bleibt Tinte (11:1). */
 :root {
+  --kern-schrift-text: "WunderKompass Text", "WunderKompass Text Ersatz", system-ui, sans-serif;
+  /* Bricolage hat kein Ṭ und lässt Vietnamesisch aus („ạ“ in Hạ Long): Diese Zeichen kommen aus der Textschrift. */
+  --kern-schrift-kopf: "Bricolage Grotesque Variable", "Bricolage Ersatz", "WunderKompass Text", "WunderKompass Text Ersatz", system-ui, sans-serif;
+  /* 740 statt 800: Großes I und kleines l bleiben in Überschriften unterscheidbar (Bauplan E4). */
+  --kern-kopf-gewicht: 740;
   --kern-grund: #EDF1EA;
   --kern-flaeche: #FFFFFF;
   --kern-text: #15314A;
@@ -256,6 +341,10 @@
   font-weight: 700;
   cursor: pointer;
 }
+/* Große Knöpfe in der Überschriftenschrift wie „.knopf“ in der Stilprobe C (Bauplan E4). Antwort- und Wahlknöpfe
+   bleiben in der Textschrift, weil dort gelesen wird. Steht nach „font: inherit“, damit die Schrift nicht verloren geht. */
+.primary-button, .secondary-button, .kern-knopf { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; font-weight: 680; }
+h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
 .kern-knopf:disabled { color: var(--kern-text-leise); cursor: progress; }
 .kern-pass span { display: none; }
 
