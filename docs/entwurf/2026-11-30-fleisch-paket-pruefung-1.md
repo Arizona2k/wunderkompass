@@ -4,7 +4,261 @@ Geprüft wird `2026-11-30-fleisch-paket-entwurf-1.md` (Daten: `2026-11-30-fleisc
 
 ## Fakten
 
-(läuft)
+Bericht des `fakten-pruefer` (opus/high), eingegangen 30.11.2026, 18:06 Uhr deutscher Zeit, im Wortlaut unverändert (nur die Überschriften eine Ebene tiefer):
+
+Fakten-Prüfbericht zum Fleisch-Paket 1, Raubtiere (`food`)
+
+Geprüft habe ich `/home/user/wunderkompass/docs/entwurf/2026-11-30-fleisch-paket-entwurf-1.md` und `/home/user/wunderkompass/docs/entwurf/2026-11-30-fleisch-paket-1/entwurf.json` auf dem Branch `claude/loving-euler-7r1t6p` (Stand `32136b7`). Die Datei `…-pruefung-1.md` habe ich nicht gelesen. Vorher habe ich `docs/fehler-nicht-wiederholen.md` gelesen. Geändert habe ich nichts.
+
+Ein Skript hat bestätigt: Alle Fallen im Entwurf sind wörtlich `diet`-Texte anderer Tiere (Weg A). Keine Falle ist gleich der richtigen Antwort ihres eigenen Tieres.
+
+**Kurz:** Nichts ist fachlich falsch. Zwei Punkte sollte Claude vor dem Einbau entscheiden (B1 Jaguar-Antwort, B2 Antilopen-Falle beim Löwen). Dazu kommen vier kleine Textvorschläge und ein Altfund beim Papageitaucher.
+
+---
+
+### 1. Die fünf neuen richtigen Antworten
+
+**Löwe „Zebras und Gnus“** (`animal-lion`, `animal.diet`)
+- **Urteil:** stimmt.
+- **Beleg:** Smithsonian, https://www.nationalzoo.si.edu/animals/lion: „Lions primarily eat large animals that weigh from 100 to 1,000 pounds … such as zebra and wildebeest.“
+- **Zusatzbeleg:** Hayward und Kerley 2005, J. Zool. 267, Abstract über Crossref (doi 10.1017/S0952836905007508): „Gemsbok, buffalo, wildebeest, giraffe and zebra are significantly preferred.“
+
+**Gepard „Vor allem kleine Antilopen“** (`animal-cheetah`)
+- **Urteil:** stimmt.
+- **Beleg:** Smithsonian, https://nationalzoo.si.edu/animals/cheetah: „Cheetahs eat small antelope including springbok, steenbok, duikers, impala and gazelles, as well as the young of larger animals including warthog, kudu, hartebeest, oryx, roan and sable.“
+
+**Bengaltiger „Hirsche und Wildschweine“** (`animal-bengal-tiger`)
+- **Urteil:** stimmt.
+- **Beleg:** WWF, https://www.wwf.de/themen-projekte/artenlexikon/bengal-tiger: „Ausreichend große Beutetiere sind je nach Region die in Teilen Asiens beheimateten Sambar-Hirsche, aber auch Wildschweine oder Gaur“.
+
+**Eisbär „Vor allem Robben“** (`animal-polar-bear`)
+- **Urteil:** stimmt.
+- **Belege:**
+  - SDZ, https://animals.sandiegozoo.org/animals/polar-bear: „they dine primarily on seals“
+  - WWF DE (Kartenquelle), https://www.wwf.de/themen-projekte/artenlexikon/eisbaer/: „erbeuten fast ausschließlich Robben“
+
+**B1. Jaguar „Tapire und Gürteltiere“** (`animal-jaguar`)
+- **Urteil:** stimmt mit Einschränkung. Nicht blockierend, aber **vor dem Einbau entscheiden**. Eine spätere Änderung bräuchte wieder einen Eintrag in `compatibleLegacy`, und die Antwortliste wächst nur.
+- **Was die Kartenquellen sagen:**
+  - WWF Schweiz, https://www.wwf.ch/de/tierarten/jaguar-der-im-fliegen-jagt: „wobei er grosse Tiere wie Hirsche, Tapire oder Gürteltiere bevorzugt“
+  - SDZ, https://animals.sandiegozoo.org/animals/jaguar: „more than 85 species, including peccaries, deer, tapirs, cattle, and capybaras“
+- **Was die Fachübersicht sagt:** Hayward u. a. 2016, Front. Ecol. Evol., https://www.frontiersin.org/articles/10.3389/fevo.2015.00148/full, wertet 3214 Jaguar-Risse aus.
+  - Jaguare „significantly preferred capybara … and giant anteater …, and avoided agoutis, carnivorans, primates, black-eared opossum … and tapirs“.
+  - Am häufigsten gefressen (je 16–21 %): „capybara, wild pig, caiman, collared peccary, nine-banded armadillo, giant anteater and white-nosed coati“.
+- **Bewertung:**
+  - Gürteltiere sind echtes Hauptfutter.
+  - Tapire werden gefressen, aber seltener, als es sie gibt. Nach unserer Regel „Ein ‚frisst es auch‘ trägt keinen Platz in der Aufzählung“ ist „Tapire“ als Hauptfutter schwach belegt.
+  - Die Antwort ist nicht falsch, weil sie kein „vor allem“ enthält und die Kartenquelle „bevorzugt“ sagt.
+- **Vorschlag, falls Claude umstellen will:** „Kaimane und Gürteltiere“.
+  - Belege: SDZ „spectacled caimans“; WWF CH „beisst … durch Krokodilhaut“; Hayward: caiman unter den häufigsten Beutetieren.
+  - Vorteile: Kaimane gibt es nur in Amerika, als Falle bei Tiger, Löwe, Gepard und Eisbär ist der Text also sicher falsch. Die Auflösung mit den „harten Panzern“ passt dann noch besser.
+  - Nötig wären: die Kartenzeile „Was frisst es?“ anpassen (Quelle steht schon auf der Karte) und das Wort „Kaiman“ von der `kinder-redaktion` prüfen lassen.
+  - Bleibt es bei Tapiren, ist das vertretbar.
+- **Bestätigt nebenbei:** Der Autor hat „Hirsche“ und „Hirsche und Wildschweine“ beim Jaguar zu Recht weggelassen. Hayward zählt „wild pig“ (verwilderte Hausschweine) und Weißwedelhirsche zu den häufigen Beutetieren.
+
+---
+
+### 2. Neue Fallen je Tier
+
+**Löwe, Profi**
+- „Tapire und Gürteltiere“: sicher falsch.
+  - SDZ Tapir, https://animals.sandiegozoo.org/animals/tapir: „range that includes Mexico, Central America, South America, and Southeast Asia's Malaya and Sumatra“
+  - SDZ Gürteltier, https://animals.sandiegozoo.org/animals/armadillo: „There are 20 armadillo species in the Americas“ (bei 20 Arten insgesamt)
+  - Smithsonian Löwe: „lions now live only in Africa“, außer im Gir-Wald in Indien
+- „Vor allem kleine Fische“ und „Insekten“: sicher falsch. Smithsonian nennt in Notzeiten nur „smaller animals, from rodents to reptiles“.
+- **B2. „Vor allem kleine Antilopen“ (⚠⚠ des Autors): stimmt mit Einschränkung.** Als Gesamtaussage ist die Falle falsch:
+  - Smithsonian: „primarily … large animals“
+  - Hayward und Kerley 2005: „Species outside the preferred weight range [190–550 kg] are generally avoided.“
+  - Halb richtig ist sie trotzdem für Kinder mit Vorwissen. Gnus sind Antilopen (SDZ, https://animals.sandiegozoo.org/animals/antelope: „antelope as well as those such as impalas, gazelles, and gnu or wildebeest“). Außerdem fressen Löwen Impalas, die die Gepardenquelle zu den „small antelope“ zählt.
+  - Nach R2 im strengen Sinn liegt kein Verstoß vor: „Kleine Antilopen“ umfasst keine Gnus.
+  - Die Unterscheidung über die Größe trägt die Auflösung („Große Tiere wie Zebras“), und der Spieltipp verlangt sie („so groß wie du … wie ein Krümel“).
+  - **Blockierend: nein. Claude entscheidet.**
+  - Einen sauberen Ersatz gibt es im Vorrat nicht:
+    - „Vor allem Robben“: Wüstenlöwen an der Skeleton Coast lebten 18 Monate zu 79 % (Beutezahl) beziehungsweise 86 % (Fleischmenge) von Meerestieren. Quelle: Stander 2019, Namibian J. Environment, nur über Suchzusammenfassung gelesen.
+    - „Hirsche und Wildschweine“: Gir-Löwen jagen Hirsche und Wildschweine; schon vom Autor ausgeschlossen.
+    - „Fische, Vögel und auch tote Tiere“: Löwen fressen Aas.
+    - „Je nach Gruppe verschiedene Beutetiere“: Rudel spezialisieren sich.
+    - „Ameisen und Termiten“ und „Kleine wirbellose Tiere“: verstoßen gegen R4 neben „Insekten“.
+  - Möglichkeit, falls die App 3 Profi-Fallen erlaubt: die Falle ersatzlos streichen.
+
+**Gepard, Profi und Entdecker**
+- Alle Fallen sicher falsch: Tapire/Gürteltiere, Robben, kleine Fische, wirbellose Meerestiere, Gräser und andere Pflanzen, Vorwiegend Pflanzen, Bambus.
+- Smithsonian zur Verbreitung: Afrika und „The Asiatic cheetah is known to survive in Iran“. Keine Tapire, Gürteltiere oder Robben im Gebiet.
+- „Zebras und Gnus“ zu Recht weggelassen: Smithsonian „the young of larger animals“.
+
+**Tiger, Profi und Entdecker**
+- „Zebras und Gnus“, „Tapire und Gürteltiere“, „Vor allem Robben“: sicher falsch.
+  - WWF: Bengaltiger nur in „Bangladesch, Bhutan, Indien und Nepal“.
+  - ADW Schabrackentapir, https://animaldiversity.org/accounts/Tapirus_indicus/: „restricted to southern Vietnam, southern Cambodia, southern Myanmar (Burma), the Tak Province of Thailand, the Malay Peninsula, and Sumatra“. Keine Überschneidung mit dem Gebiet des Bengaltigers.
+- „Vor allem kleine Antilopen“: stimmt mit Einschränkung, nicht blockierend.
+  - Falsch ist die Falle nur über „vor allem kleine“, und das ist gut belegt. WWF: „Von Beute, die unter 50 Kilogramm wiegt, können sie sich auf Dauer nicht ernähren“.
+  - **Achtung:** Im Tigergebiet gibt es Antilopen. SDZ Antilope: „The majority of antelope are native to Africa, but there are some living in the Middle East and Asia“; die Seite nennt die Hirschziegenantilope. Keine Auflösung, Denkfrage oder Erklärung darf begründen, dass es dort keine Antilopen gibt. Das gilt auch für Idee 2 des Autors (siehe unten).
+- Entdecker (Blätter und andere Pflanzenteile, Bambus, Nektar und Pollen): sicher falsch. WWF: „reine Fleischfresser“.
+
+**Jaguar, Profi und Entdecker**
+- „Zebras und Gnus“: sicher falsch.
+- „Vor allem kleine Antilopen“: sicher falsch. SDZ nennt Antilopen nur für Afrika und Asien; dazu das „vor allem“.
+- „Vor allem Robben“: sicher falsch über „vor allem“. Das ⚠ mit den Seebären am Südrand des alten Gebiets ändert daran nichts. In den Quellen (SDZ, WWF CH, Hayward 2016) kommen keine Robben als Beute vor.
+- „Kleine wirbellose Tiere“: sicher falsch. SDZ: „But most of a jaguar's prey is larger.“ Gürteltiere sind Säugetiere, also Wirbeltiere.
+- Entdecker: sicher falsch.
+
+**Eisbär, Profi**
+- Zebras/Gnus, Tapire/Gürteltiere, kleine Antilopen: sicher falsch. In der Arktis leben keine Antilopen; Moschusochsen sind keine kleinen Antilopen.
+- „Vor allem kleine Fische“: unverändert sicher falsch. SDZ nennt neben Robben nur „walrus, caribou, beached whales, grass, and seaweed“.
+- „Hirsche und Wildschweine“ zu Recht weggelassen: SDZ nennt „caribou“.
+
+**Papageitaucher, Profi**
+- Neue Falle „Vor allem Robben“: sicher falsch.
+- **Altfund (Kein Bestandsschutz), nicht blockierend: „Muscheln vom Meeresboden“.** Der Futterabsatz der Kartenquelle hat einen Nebensatz. Audubon, https://www.audubon.org/field-guide/bird/atlantic-puffin: „in addition to fish, it may include many crustaceans (such as euphausiid shrimp, mysids, copepods) as well as mollusks and marine worms.“
+  - Muscheln vom Boden werden nicht genannt, und mit „vom Meeresboden“ bleibt die Falle wahrscheinlich falsch. Belegt ist sie aber nicht sicher.
+  - Wenn Claude die Liste ohnehin anfasst, besser ersetzen.
+  - **Nie als Falle beim Papageitaucher:** „Käfer, Raupen und Würmer“, „Mäuse, Würmer und Beeren“ (Würmer), „Krill“, „Kleine Tiere im Plankton“, „Verschiedene wirbellose Meerestiere“.
+
+**Schleiereule „Hirsche und Wildschweine“**
+- sicher falsch. BTO, https://www.bto.org/learn/about-birds/birdfacts/barn-owl: „a specialist predator of small mammals, in particular voles, mice, shrews and small rats …, but frogs and small birds are also taken“.
+
+---
+
+### 3. Auflösungstexte, Satz für Satz
+
+**Löwe**
+- Satz 1, „Große Tiere wie Zebras schafft der Löwe, weil mehrere Löwinnen zusammen jagen.“: stimmt mit Einschränkung, nicht blockierend.
+  - Smithsonian: „Females … are the primary hunters“; „Depending on the prey item, several lions may stalk prey from different angles“.
+  - Aber auch: „Nomadic males must hunt alone or scavenge“. Das „weil“ legt nahe, ein Löwe allein schaffe kein Zebra.
+  - **Vorschlag:** „Große Tiere wie Zebras jagen Löwinnen oft gemeinsam.“
+- Satz 2, „von verschiedenen Seiten“: stimmt (Smithsonian, s. o.).
+- Satz 3, „stehlen … die Beute“: stimmt. Smithsonian: „Lions also steal kills from hyenas, leopards and other predators.“
+
+**Gepard**
+- Alle drei Sätze stimmen. Smithsonian:
+  - „Cheetahs usually creep within 100 yards (91.4 meters) of an intended victim before the final acceleration.“
+  - „Full sprints last about 20 seconds.“
+- Die Zahl „etwa 20 Sekunden“ ist durch die Kartenquelle gedeckt.
+- „nah heran“ heißt laut Quelle bis auf rund 90 m. Als „nah“ für Kinder ist das vertretbar.
+
+**Tiger**
+- Satz 1 und 2 stimmen. WWF: „Präferenz für große Beutetiere“, „Lauerjäger“, „nach einem kurzen, finalen Sprint“.
+- Satz 3, „Mit einem Biss in den Nacken packt er die Beute.“: stimmt mit Einschränkung, nicht blockierend.
+  - WWF: „durch einen gezielten Biss in den Nacken oder in die Kehle des Beutetieres, abhängig von dessen Größe“.
+  - Satz 1 sagt „große Tiere“, und gerade bei großer Beute nennt die Quelle die Kehle mit.
+  - **Vorschlag (11 Wörter):** „Er packt die Beute mit einem Biss in Nacken oder Kehle.“
+
+**Jaguar**
+- Satz 1, „lauert nachts“: stimmt mit kleiner Einschränkung.
+  - SDZ: „stalk and ambush their ground-dwelling prey at night“, aber auch „they hunt both day and night“.
+  - WWF CH: „jagt vorwiegend im Schutz der Dunkelheit“.
+  - **Vorschlag:** „lauert meist nachts“.
+- Satz 2 stimmt. WWF CH: „Er pirscht sich von hinten an und springt seiner Beute auf den Rücken.“
+- Satz 3, „harte Panzer“: stimmt. WWF CH: „beisst er durch Krokodilhaut oder durch Panzer von Süsswasserschildkröten“; SDZ: „hard-shelled reptiles like turtles and tortoises“.
+  - Das ⚠ des Autors ist ausgeräumt: Die Kartenquelle trägt den Satz.
+  - Dass Jaguare Gürteltiere fressen, belegen WWF CH und Hayward 2016. Das Bild ist also kein Mythos.
+  - Hinweis an die `kinder-redaktion`: Steht „Kleine wirbellose Tiere“ als Falle da, kann „Panzer“ auch an Krebspanzer denken lassen.
+
+**Eisbär**
+- Satz 1 stimmt. SDZ: „remain motionless for hours above a seal's breathing hole in the ice“.
+- Satz 2 stimmt. SDZ: „sniff out a seal's den that has been covered with snow“.
+- Satz 3, „Robben haben viel Fett“: stimmt, mit nur indirektem Beleg. SDZ: „the high-calorie diet that seals provide“. Der Satz ist alt und nicht blockierend.
+
+**Chamäleon**
+- Satz 1 stimmt. ADW, https://animaldiversity.org/accounts/Chamaeleo_chamaeleon/: „insectivores, with a diet consisting of 88 to 100% arthropods“; Zunge „sticky“.
+- Satz 2 stimmt dem Wortlaut nach: „The majority of species in these orders are flying insects, although Mediterranean chameleons wait until their prey is stationary to catch them.“
+  - **Vorschlag, genauer und kindgerechter:** „Es wartet still, bis ein Insekt still sitzt.“ Gemeint ist das Insekt, das gelandet ist und nicht mehr fliegt.
+- Satz 3 stimmt: „tongues, about as long as their bodies, … from relatively large distances“.
+
+**Papageitaucher (`zuhause`)**
+- Alle Sätze stimmen. Audubon:
+  - „breeds in burrows and among rocks of sea islands“
+  - „Both sexes help excavate.“
+  - „Nests on islands where nesting sites provided by soil for burrows or crevices among rocks.“
+  - „Outside of breeding season … usually well offshore, even far out in mid-ocean“
+- „Erdhöhlen“ vereinfacht zulässig (manche brüten in Felsspalten). „oft auf Inseln“ ist vorsichtig und richtig.
+
+---
+
+### 4. Weg A bei Pflanzenfressern und bei der Schleiereule
+
+Alle Ersetzungen sind sicher falsch:
+- Elefant und Giraffe: „Zebras und Gnus“
+- Känguru: „Vor allem kleine Antilopen“
+- Koala: „Hirsche und Wildschweine“ (Entdecker und Profi)
+- Biene, Dromedar, Gorilla: „Vor allem Robben“
+- Okapi: „Tapire und Gürteltiere“ (Entdecker), „Hirsche und Wildschweine“ (Profi)
+- Monarchfalter und Biene (Profi): nur „Fleisch“ gestrichen
+
+Stichproben in den Kartenquellen:
+- ADW Dromedar: „Dromedary camels are herbivorous.“
+- SDZ Okapi: „leaves, twigs, fruits, and fungi … also eat clay“
+- Zoo Frankfurt Biene: „Die Nahrung der erwachsenen Honigbienen besteht aus Nektar und Pollen.“
+
+Nebenbei: Dass „Fleisch“ beim Gorilla wegfällt, ist fachlich ein Gewinn. Die Karte sagt dort „gelegentlich auch kleine Wirbellose“.
+
+---
+
+### 5. Offen 1: Gartenkreuzspinne
+
+- **Urteil:** Der Autor hat recht. „Pflanzen“ wäre bei der Gartenkreuzspinne halb richtig.
+- **Beleg:** Eggs und Sanders 2013, PLoS ONE 8(11): e82637, https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0082637 (Abstract selbst gelesen):
+  - Untersucht wurden „Aculepeira ceropegia and Araneus diadematus“.
+  - „We found that about 25% of juvenile orb-weaving spiders' diet consisted of pollen“
+  - „these spiders need to be classified as omnivores rather than pure carnivores“
+  - Araneus diadematus ist die Gartenkreuzspinne. Es geht um Jungtiere, also ist die Regel zu den Lebensstadien betroffen.
+- Die Kartenquelle (Wildlife Trusts, über WebFetch gelesen) nennt nur Insekten und „prey“. Sie widerspricht also nicht.
+- Fachlich ist „Profi vorerst nicht“ richtig.
+- Die Ersatzliste des Autors ist fachlich sicher falsch („Fische, Vögel …“, „Vor allem kleine Fische“, „Kleine Wassertiere“, „Früchte, Nüsse und Krebse“).
+  - Kleine Unsicherheit bei „Kleine Wassertiere“: Im Netz landen erwachsene Mücken und Eintagsfliegen, deren Larven im Wasser lebten. Als Fliegende sind sie keine Wassertiere mehr. Ich halte die Falle darum für vertretbar.
+
+---
+
+**Quellenlage:** Die Kartenquellen sind gut und tragen alle fünf Antworten und alle sieben Auflösungen: Smithsonian, WWF DE, WWF CH, SDZ, ADW, Audubon, BTO. Neue Kartenquellen braucht der Entwurf nicht, `animal-inquiries.json` bleibt unberührt. Die Fachübersichten von Hayward (Löwe 2005, Jaguar 2016) sind als Gegenprobe für „Hauptfutter“ stärker als Zoo-Seiten. Bei Jaguar und Tapir widersprechen sie WWF CH (B1).
+
+**Nicht geprüft:**
+- Britannica (Antilope, Gürteltier, Tapir, Gnu): 403 über curl **und** WebFetch. Ersetzt durch SDZ und ADW.
+- Stander 2019 (Löwen an der Skeleton Coast): nur über eine Suchzusammenfassung, Originalartikel nicht geöffnet.
+- Hayward 2016: nur das Abstract und Teile des Textes und der Tabelle 2 gelesen, nicht das letzte Drittel.
+- Hayward und Kerley 2005: nur das Abstract über Crossref.
+- Die Messwerte des Autors (R8, Quoten) und die Unit-Tests habe ich nicht nachgerechnet. Das ist nicht mein Fach.
+
+**Für die Fakten benutzte Quellen (Links):**
+- [Smithsonian Löwe](https://www.nationalzoo.si.edu/animals/lion)
+- [Smithsonian Gepard](https://nationalzoo.si.edu/animals/cheetah)
+- [WWF Bengal-Tiger](https://www.wwf.de/themen-projekte/artenlexikon/bengal-tiger)
+- [WWF Eisbär](https://www.wwf.de/themen-projekte/artenlexikon/eisbaer/)
+- [WWF CH Jaguar](https://www.wwf.ch/de/tierarten/jaguar-der-im-fliegen-jagt)
+- [SDZ Jaguar](https://animals.sandiegozoo.org/animals/jaguar)
+- [SDZ Eisbär](https://animals.sandiegozoo.org/animals/polar-bear)
+- [SDZ Tapir](https://animals.sandiegozoo.org/animals/tapir)
+- [SDZ Gürteltier](https://animals.sandiegozoo.org/animals/armadillo)
+- [SDZ Antilope](https://animals.sandiegozoo.org/animals/antelope)
+- [ADW Schabrackentapir](https://animaldiversity.org/accounts/Tapirus_indicus/)
+- [ADW Chamäleon](https://animaldiversity.org/accounts/Chamaeleo_chamaeleon/)
+- [ADW Dromedar](https://animaldiversity.org/accounts/Camelus_dromedarius/)
+- [Audubon Papageitaucher](https://www.audubon.org/field-guide/bird/atlantic-puffin)
+- [BTO Schleiereule](https://www.bto.org/learn/about-birds/birdfacts/barn-owl)
+- [Wildlife Trusts Gartenkreuzspinne](https://www.wildlifetrusts.org/wildlife-explorer/invertebrates/spiders/garden-spider)
+- [Eggs und Sanders 2013](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0082637)
+- [Hayward u. a. 2016, Jaguar](https://www.frontiersin.org/articles/10.3389/fevo.2015.00148/full)
+- [Hayward und Kerley 2005, Löwe](https://doi.org/10.1017/S0952836905007508)
+- [Löwen an der Skeleton Coast (Bericht)](https://africageographic.com/stories/beach-lions-hunting-seals-coastal-birds-namibia-35-years/)
+
+---
+
+### Ideen
+
+1. **Liste „Nie als Falle“ je Tier, mit Beleg**, in `content/research/animals.json`, dazu ein Unit-Test.
+   - Anlass: In diesem Paket hängen die Ausschlüsse an Nebenfutter, das in keiner Kartenzeile steht.
+   - Beispiele:
+     - Löwe: Robben (Stander 2019), Hirsche und Wildschweine (Gir)
+     - Jaguar: Hirsche und Wildschweine (Hayward 2016: „wild pig“)
+     - Eisbär: Hirsche (SDZ „caribou“)
+     - Papageitaucher: Würmer, Krill, Plankton (Audubon)
+     - Gartenkreuzspinne: Pflanzen (Eggs und Sanders)
+   - Der Test macht jede künftige Falle rot, die ein Glied dieser Liste trifft. So muss das Wissen nicht in jedem Auftrag neu ausgegraben werden.
+2. **Idee 2 des Autors nur ohne Erdteil-Logik umsetzen.** Die Denkfrage „Lebt diese Beute dort, wo das Tier jagt?“ führt beim Tiger zu einer Fehlvorstellung (Antilopen in Indien, SDZ) und beim Löwen auch (Löwen in Indien, Hirsche). Besser über die Größe fragen (Tipp und Auflösung tragen das) oder die Ausnahmen in die Auflösung schreiben.
+
+### Für meine Anleitung
+
+1. **Britannica sperrt beide Wege** (curl und WebFetch: 403). Für Verbreitungen SDZ und ADW nehmen. Für Studien liefert `https://api.crossref.org/works/<DOI>` oft das Abstract, wenn die Verlagsseite sperrt. PLoS und Frontiers gehen mit curl.
+2. **Hauptfutter bei Raubtieren gegen eine Beutevorlieben-Studie prüfen.** Die Reihe von Hayward u. a. (Löwe, Tiger, Jaguar, Gepard, Leopard …) unterscheidet „preferred / in proportion / avoided“. Das beantwortet direkt die Frage „Hauptfutter oder frisst es auch?“ aus der Regel zu Aufzählungen. Zoo- und WWF-Seiten nennen dagegen oft nur Beispiele.
 
 ## Kinder
 
