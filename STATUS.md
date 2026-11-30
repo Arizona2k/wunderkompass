@@ -36,7 +36,7 @@ Fertig und in `test-live` (Einzelheiten im CHANGELOG; alter Stand mit allen Beri
 - **Als Nächstes:**
   1. Schlusslauf auf dem fertigen Commit: `pnpm run check`, dann `--suite full core offline-cold-full playground animals challenge journeys` (im Protokoll `.qa-output/browser/zeiten-verlauf.jsonl` mit `commit` gleich dem Kopf, ohne `commitAmEnde`).
   2. Vorschau neu (die Froschkarte änderte sich), Smoke mit `--base`, PR-Text fertig (Entwurf im Scratchpad des Chats; fehlt er, aus CHANGELOG und den Berichten neu schreiben), PR nach `test-live`, `subscribe_pr_activity`.
-  3. Frage an den Nutzer (Schlussprüfung B6): Zwei alte Commit-Betreffzeilen auf dem Branch nennen ein Modell. Empfehlung: diesen PR als Squash mergen (`merge_method=squash`), dann kommen sie nicht in die Historie von `test-live`.
+  3. **Merge-Art entschieden (Nutzer, 30.11.2026: „hast mein go“):** Dieser PR wird als Squash gemergt (`merge_method=squash`), weil zwei alte Commit-Betreffzeilen auf dem Branch ein Modell nennen. Dabei `commit_title` und `commit_message` selbst mitgeben (`-F` mit Dateien): Die Voreinstellung des Repositorys (`COMMIT_MESSAGES`) würde sonst alle Betreffzeilen in den Text übernehmen. Der alte Branch `origin/claude/tier-aufloesung-vorbereitung` enthält dieselben zwei Commits: nie mergen. Ausnahme nur für diesen PR; sonst gilt `merge_method=merge` aus `CLAUDE.md`. Nachprüfung des `schluss-pruefer`: nichts blockiert ([Bericht](docs/entwurf/2026-11-30-tier-pr-schlusspruefung.md), Abschnitt „Nachprüfung“).
   4. Merge nach grüner CI samt Engine-Schnellprüfung (Freigabe des Nutzers liegt vor), dann `/nach-merge`.
 - **Danach:** Fleisch-Paket (BACKLOG, Phase 1, mit den Funden aus beiden Spieltests), dann das nächste Lebensraum-Paket.
 

@@ -36,6 +36,10 @@ test('Befehlszerlegung: Umleitungen, Klammern, Vorsätze, bash -c, Anführungsze
   assert.deepEqual(befehlTeile('V=$(git rev-parse HEAD) && git push origin "$V":refs/heads/vorschau'), [['git', 'rev-parse', 'HEAD'], ['git', 'push', 'origin', '$V:refs/heads/vorschau']]);
   assert.deepEqual(befehlTeile('if true; then pnpm run check; fi'), [['true'], ['pnpm', 'run', 'check'], ['fi']]);
   assert.deepEqual(befehlTeile('setsid stdbuf -o0 ionice -c 3 watch -n 1 git push origin main'), [['git', 'push', 'origin', 'main']]);
+  // Programme mit Pfad zählen wie ohne (Nachprüfung Tier-PR, D3 und D4): auch bei Vorsätzen und Shells.
+  assert.deepEqual(befehlTeile('/usr/bin/env A=1 /usr/bin/timeout 5 /usr/bin/pkill node'), [['pkill', 'node']]);
+  assert.deepEqual(befehlTeile('/bin/bash -c "/usr/bin/git push origin main"'), [['git', 'push', 'origin', 'main']]);
+  assert.deepEqual(befehlTeile('./node_modules/.bin/eslint . && A=/tmp/x node y.mjs'), [['eslint', '.'], ['node', 'y.mjs']]);
 });
 
 test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen', () => {
@@ -49,7 +53,8 @@ test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen
     "git push origin '':claude/x", 'git push --delete origin claude/x', 'git push --all origin',
     'git push', 'git push origin', 'git push origin HEAD', 'git push upstream claude/x', 'git push origin "claude/$NAME"',
     'git add -A && git commit -qm x && git push origin claude/x', 'git merge y && git push origin claude/x',
-    'find . -name x -exec git push origin claude/x \\;',
+    'find . -name x -exec git push origin claude/x \\;', '/usr/bin/git push origin main', '/usr/bin/git push --force origin claude/x',
+    '/usr/bin/sudo /usr/bin/git push origin main',
   ];
   for (const befehl of verboten) assert.equal(push(befehl).exit, 2, befehl);
 });
@@ -98,6 +103,7 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     'pgrep -f server.mjs | while read p; do kill $p; done', 'P=$(pidof node) && kill ${P}', '/usr/bin/pkill -f server.mjs', '/bin/kill $(pgrep node)',
     'npx kill-port 4173', 'pnpm dlx kill-port 4173', 'kill 0', 'kill -9 0', 'kill 1', 'kill -- -1', 'setsid pkill node', 'stdbuf -o0 pkill node',
     'ionice -c 3 pkill node', 'busybox pkill node', 'watch -n 1 pkill node', 'find . -maxdepth 0 -exec pkill node \\;', 'killall5 -9',
+    '/usr/bin/env pkill node', '/usr/bin/sudo pkill node', '/usr/bin/timeout 5 pkill node', '/usr/bin/nohup killall node', 'kill -- -1 4387',
   ];
   for (const befehl of gefaehrlich) assert.equal(prozess(befehl).exit, 2, befehl);
   const erlaubt = [
@@ -105,6 +111,7 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     'grep -n "pkill" docs/fehler-nicht-wiederholen.md', 'echo "kill $(pgrep node)"', 'git commit -m "pkill verboten"', 'ls skill',
     'kill $!', 'node s.mjs & sleep 2; kill $!', 'kill %+', 'kill %-', 'kill %treiber', 'kill -0 $P', "trap 'kill $P' EXIT",
     'kill -0 4387 && echo lebt', 'grep -rn kill-port .claude', 'timeout -s KILL 60 node x.mjs', 'pgrep -f preview-server; kill 4387',
+    'kill %%', 'kill -9 -- 4387', 'pgrep -f server.mjs; kill -0 $P', 'P=$(pgrep -f x); kill -s 0 $P',
   ];
   for (const befehl of erlaubt) assert.equal(prozess(befehl).exit, 0, befehl);
   assert.match(prozess('pkill -f server.mjs').text, /kill <PID>/);

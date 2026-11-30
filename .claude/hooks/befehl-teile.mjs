@@ -8,6 +8,7 @@
 //   - Umleitungen (2>&1, > datei, &> datei, <<< text) fallen weg.
 //   - Vorn stehende Hilfen fallen weg: NAME=wert, time, nohup, exec, command, builtin, sudo, nice, timeout, env, xargs,
 //     setsid, stdbuf, ionice, busybox, watch, dazu if, then, else, elif, do, while, until und !.
+//   - Programme mit Pfad kommen ohne Pfad zurück (/usr/bin/pkill wird zu pkill), auch bei Vorsätzen und Shells.
 // Ziel ist kein vollständiger Shell-Leser, sondern dass jede Schreibweise aus dem Alltag erkannt wird.
 // Was trotzdem ungewöhnlich aussieht, behandeln die Wächter streng (anhalten statt durchlassen).
 
@@ -46,8 +47,14 @@ function innererBefehl(woerter) {
 function vorsaetzeAb(eingang) {
   const w = [...eingang];
   for (;;) {
+    if (w[0] === undefined) return w;
+    // Programme mit Pfad zählen wie ohne: /usr/bin/git ist git, /usr/bin/env ist env (Nachprüfung Tier-PR, D3 und D4).
+    // Einmal hier statt in jedem Wächter, damit kein Wächter den Pfad vergisst.
+    if (w[0].includes('/') && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) {
+      const name = w[0].split('/').filter(Boolean).pop();
+      if (name) w[0] = name;
+    }
     const erstes = w[0];
-    if (erstes === undefined) return w;
     if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(erstes) || SCHLUESSELWOERTER.has(erstes)) { w.shift(); continue; }
     if (EINFACHE_VORSAETZE.has(erstes)) {
       w.shift();
