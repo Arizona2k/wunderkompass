@@ -24,8 +24,20 @@ test('jede heutige richtige Antwort steht in der Liste, damit sie beim nächsten
  for(const spiel of Object.keys(gespeichert.spiele)){
   for(const frage of worldGameBank(spiel)){
    const antwort=frage.answers[frage.correct];
-   assert.ok(gespeichert.spiele[spiel][frage.id]?.includes(antwort),spiel+': '+frage.id+': „'+antwort+'“ fehlt in der Liste');
+   assert.ok(gespeichert.spiele[spiel][frage.id]?.includes(antwort),spiel+': '+frage.id+': „'+antwort+'“ fehlt in der Liste (ergänzen, die alte Antwort nicht ersetzen)');
   }
+ }
+});
+
+test('die Liste wächst nur: keine Antwort und kein Spiel fällt heraus',()=>{
+ // Stand 30.11.2026 (Tier-PR). Wer eine Antwort ersetzt statt ergänzt, fällt hier auf (Schlussprüfung Tier-PR, K1).
+ // Die Zahlen dürfen nur steigen: Kommt eine Antwort dazu, hier die neue Zahl eintragen.
+ const mindestens={'animal-detective':48,food:52,habitats:55,people:36,records:5,technology:24,'then-now':24};
+ for(const[spiel,zahl]of Object.entries(mindestens)){
+  const eintraege=gespeichert.spiele[spiel];
+  assert.ok(eintraege,spiel+' fehlt in der Liste');
+  const n=Object.values(eintraege).reduce((s,a)=>s+a.length,0);
+  assert.ok(n>=zahl,spiel+': nur '+n+' Antworten, mindestens '+zahl+' (ergänzen, nicht ersetzen)');
  }
 });
 

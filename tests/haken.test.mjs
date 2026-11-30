@@ -35,6 +35,7 @@ test('Befehlszerlegung: Umleitungen, Klammern, Vorsätze, bash -c, Anführungsze
   assert.deepEqual(befehlTeile("cat > x.md <<'EOF'\ngit push origin main\nEOF\necho fertig"), [['cat'], ['echo', 'fertig']]);
   assert.deepEqual(befehlTeile('V=$(git rev-parse HEAD) && git push origin "$V":refs/heads/vorschau'), [['git', 'rev-parse', 'HEAD'], ['git', 'push', 'origin', '$V:refs/heads/vorschau']]);
   assert.deepEqual(befehlTeile('if true; then pnpm run check; fi'), [['true'], ['pnpm', 'run', 'check'], ['fi']]);
+  assert.deepEqual(befehlTeile('setsid stdbuf -o0 ionice -c 3 watch -n 1 git push origin main'), [['git', 'push', 'origin', 'main']]);
 });
 
 test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen', () => {
@@ -78,6 +79,7 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
     'node tests/browser/run.mjs --suite ci kontrast', 'node tests/browser/run.mjs --suite ci --browser firefox kontrast 2>&1 | tail',
     'git commit -m "Betreff\n\npnpm run check grün"', 'grep "suite full" CLAUDE.md', 'echo "node tests/browser/run.mjs --suite full"',
     "gh pr create --body \"$(cat <<'EOF'\n## Prüfung\npnpm run check grün (it's ok)\nEOF\n)\"",
+    'node --check tests/browser/run.mjs', 'node -c tests/browser/run.mjs && echo ok',
   ];
   for (const befehl of kurz) assert.equal(lang(befehl).exit, 0, befehl);
   assert.equal(lang('pnpm run check', { run_in_background: true }).exit, 2, 'Hintergrund ohne Frist');
@@ -91,11 +93,18 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     'pkill -f server.mjs', 'pkill node', 'killall node', 'sleep 1; pkill -f preview-server', 'bash -c "pkill -f vite"',
     'kill $(pgrep -f preview-server)', 'kill `lsof -t -i:4173`', 'pgrep -f server.mjs | xargs kill', 'pgrep -f x | xargs -r kill -9',
     'kill', 'kill -9', 'fuser -k 4173/tcp', 'kill "$(cat server.pid)"',
+    // Nach der Schlussprüfung (N1 bis N3): Umschreibungen über Variable, Pfad, Port, Prozessgruppe und Vorsätze.
+    'P=$(pgrep -f server.mjs); kill $P', 'P=`lsof -t -i:4173`; kill -9 $P', 'for p in $(pgrep -f server.mjs); do kill $p; done',
+    'pgrep -f server.mjs | while read p; do kill $p; done', 'P=$(pidof node) && kill ${P}', '/usr/bin/pkill -f server.mjs', '/bin/kill $(pgrep node)',
+    'npx kill-port 4173', 'pnpm dlx kill-port 4173', 'kill 0', 'kill -9 0', 'kill 1', 'kill -- -1', 'setsid pkill node', 'stdbuf -o0 pkill node',
+    'ionice -c 3 pkill node', 'busybox pkill node', 'watch -n 1 pkill node', 'find . -maxdepth 0 -exec pkill node \\;', 'killall5 -9',
   ];
   for (const befehl of gefaehrlich) assert.equal(prozess(befehl).exit, 2, befehl);
   const erlaubt = [
     'kill 4387', 'kill -9 4387', 'kill -TERM 4387 4388', 'kill -s TERM 4387', 'kill %1', 'kill -l', 'node treiber.mjs & P=$!; sleep 1; kill $P', 'kill ${P}', 'pgrep -f server.mjs',
     'grep -n "pkill" docs/fehler-nicht-wiederholen.md', 'echo "kill $(pgrep node)"', 'git commit -m "pkill verboten"', 'ls skill',
+    'kill $!', 'node s.mjs & sleep 2; kill $!', 'kill %+', 'kill %-', 'kill %treiber', 'kill -0 $P', "trap 'kill $P' EXIT",
+    'kill -0 4387 && echo lebt', 'grep -rn kill-port .claude', 'timeout -s KILL 60 node x.mjs', 'pgrep -f preview-server; kill 4387',
   ];
   for (const befehl of erlaubt) assert.equal(prozess(befehl).exit, 0, befehl);
   assert.match(prozess('pkill -f server.mjs').text, /kill <PID>/);
