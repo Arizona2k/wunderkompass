@@ -7,7 +7,7 @@ description: Nach einem Merge nach test-live in WunderKompass – Test-Seite auf
 
 Der Merge ist erst fertig, wenn die Test-Seite den neuen Stand zeigt, die Unterlagen stimmen und der nächste Schritt klar ist.
 
-1. **Merge bestätigen:** Der PR ist gemergt (`gh api repos/Arizona2k/wunderkompass/pulls/<n> --jq '.merged, .merge_commit_sha'`). Merge-Commit notieren.
+1. **Merge bestätigen:** Der PR ist gemergt (`gh api repos/Arizona2k/wunderkompass/pulls/<n> --jq '.merged, .merge_commit_sha'`). Merge-Commit notieren. Dazu die Dauer der Jobs aus der letzten CI des PR gegen `timeout-minutes` in `.github/workflows/quality.yml` stellen (Befehl in `.claude/agents/technik-pruefer.md`, Punkt 2): Puffer unter einem Viertel kommt ins BACKLOG (Paketspiegel, 01.12.2026: Pflicht-Check in einem Tag von 8:36 auf 12:28 bei 20 Minuten Grenze).
 2. **Test-Seite:** `list_deployments` (Vercel, Branch `test-live`; Team und Projekt aus `CLAUDE.md`, Abschnitt Vercel). Ist der Merge-Commit `READY`, den Link der Test-Seite in den Bericht. Wenn nicht (Tageslimit, Build-Fehler):
    - In `STATUS.md` unter „Adressen“ eintragen: „Test-Seite noch auf Stand `<sha>`“.
    - Im Bericht sagen. Nachgezogen wird mit dem nächsten Merge. Keine Deployments von Hand.
