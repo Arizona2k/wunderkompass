@@ -571,4 +571,83 @@ Bei beidem steht die Lösung nicht in einem einzigen Kartensatz.
 
 ## Entscheidung
 
-(folgt)
+Claude, 01.12.2026, nach allen drei Berichten. Grundsatz wie in Paket 1: Eine Falle muss sicher falsch sein, auch nach
+Kinderlogik. Lässt sich das mit den vorhandenen Texten nicht halten, bleibt ein Tier auf „Profi vorerst nicht“.
+
+### Der Kernfund: Giraffe und Koala fehlt eine dritte sichere Pflanzenfalle
+
+Nach dem Fakten-Bericht sind bei der Giraffe nur „Bambus“ und „Eukalyptusblätter“ sicher falsch, beim Koala nur „Bambus“
+und „Akazienblätter“. „Rinde und Wasserpflanzen“ ist bei beiden halb richtig (Rinde), „Nektar und Pollen“ bei beiden
+über die Blüten. R3 verlangt 3 von 4 Fallen derselben Futterart (`tests/tier-fallen-muster.test.mjs`), R7 drei sichere.
+Die allgemeinen Pflanzentexte („Pflanzen“, „Gräser und andere Pflanzen“, „Blätter und andere Pflanzenteile“, „Als
+erwachsenes Tier vor allem Pflanzen“) sind bei jedem Pflanzenfresser halb richtig. Es fehlt also ein Text.
+
+**Entscheidung, Weg 1:** Die Biber-Antwort wird genauer und nennt Bäume, die es in Afrika und Australien nicht gibt und
+die Kinder kennen, etwa „Rinde von Birken und Pappeln“ (ADW Castor canadensis nennt die bevorzugten Bäume; die genaue
+Wahl trifft der `karten-autor` mit Quelle). Dann ist dieser Text bei Giraffe, Koala und Panda sicher falsch, und beide
+Tiere haben ihre dritte Pflanzenfalle. Bei der Biene nicht nehmen: Kinder kennen Weidenkätzchen als Bienenfutter, und
+Bienen holen Harz an Pappelknospen. Dort tritt „Akazienblätter“ an seine Stelle (siehe Nr. 23).
+**Rückfall, Weg 2:** Hält der `fakten-pruefer` Weg 1 nicht für sicher, bleiben Giraffe und Koala auf „Profi vorerst
+nicht“. Panda, Biene und Biber kommen trotzdem zurück; „Akazienblätter“ und „Eukalyptusblätter“ sind dann auf Profi tote
+Fallen und stehen als Ausnahmen im neuen Test (Nr. 30). Die Verbesserungen auf Entdecker (Giraffe „Akazienblätter“,
+Auflösungen, Listen) gelten in beiden Wegen.
+
+### Tabelle
+
+| Nr. | Fund (wer) | Entscheidung | Grund |
+|---|---|---|---|
+| 1 | Giraffe P „Rinde und Wasserpflanzen“ halb richtig (Fakten 1) | ersetzen durch den neuen Biber-Text (Weg 1) | Giraffen fressen Rinde (SDZ Global Library, Dagg). |
+| 2 | Koala P „Rinde und Wasserpflanzen“ halb richtig (Fakten 2, Kinder C11) | ersetzen durch den neuen Biber-Text (Weg 1) | Koalas kauen Rinde (Martin et al. 2020); die Zuhause-Auflösung sagt „Rinde“. |
+| 3 | Koala P „Nektar und Pollen“ schwach halb richtig (Fakten) | ersetzen, 4. Falle aus einer anderen Futterart (z. B. „Ameisen und Termiten“) | Gleiches Maß wie bei der Giraffe; R3 erlaubt eine andere Futterart. |
+| 4 | Eisvogel P „Krill“ halb richtig (Fakten 3) | gelöst über Nr. 20 („Fast nur Krill“ ist beim Eisvogel sicher falsch) | Krebstiere sind 5–33 % seines Futters, „fast nur“ nie. |
+| 5 | Biber „Rinde“ ohne Kartenquelle (Fakten 4, Kinder A2, Stufen 9) | ADW Castor canadensis als Kartenquelle in `sources` und in `app/animal-inquiries.json` | Pflichtsatz Quelle; die alte Zeile war genauso unbelegt. |
+| 6 | Zweierlei Maß Känguru/Giraffe (Fakten 5) | erledigt mit Nr. 1 | ADW „wood, bark, or stems“ gilt für beide. |
+| 7 | Biber: „Blätter“ auf Karte und in der Auflösung neben zwei Blätter-Fallen (Stufen B1, Kinder C1, Fakten) | Kartenzeile und Auflösung ohne „Blätter“: Rinde (genaue Bäume nach Nr. 1), Zweige, Wasserpflanzen | Smithsonian „woody stems“ trägt es; die Fallen „Akazienblätter“ und „Eukalyptusblätter“ sind dann tragbar (Fakten, Stufen). Der Kinder-Vorschlag „Vor allem Robben“ ginge gegen R3 (nur 2 von 4 Pflanzen). |
+| 8 | Koala-Auflösung zu absolut, Schachtelsatz (Fakten, Kinder A3) | beides zusammen: „Der Koala frisst Eukalyptusblätter. Für die meisten Pflanzenfresser sind sie giftig. Sein Körper ist daran angepasst. Ab und zu frisst er etwas Erde. Das hilft wohl beim Verdauen.“ | Kurze Sätze zum Vorlesen; „angepasst“ statt „verträgt“; „wohl“, weil der Grund nicht erforscht ist. Quelle SDZ („a little dirt … to help them digest“). |
+| 9 | Giraffe-Auflösung erklärt „Akazie“ nicht (Kinder A1) | Kinder-Vorschlag übernehmen (Akazien = Bäume mit Dornen, Zunge, Spucke), der Kuh-Satz fällt weg | „Akazienblätter“ ist jetzt auch auf Entdecker richtig; 5- bis 7-Jährige kennen das Wort kaum. |
+| 10 | Biber-Auflösung ohne Grund fürs Ablegen (Kinder A2) | Satz 3: „Für den Winter sammelt er Äste im Teich, als Vorrat unter dem Eis.“ | Stand so schon in der geprüften alten Fassung; Smithsonian „winter food supply“. |
+| 11 | Waschbär „greift Früchte“, falsches „aber“ (Kinder A4) | Kinder-Vorschlag übernehmen („packt“, ohne „aber“) | Klingt natürlicher, gleiche Fakten. |
+| 12 | Giraffe-Kartenzeile „Triebe“ (Kinder B1) | „Blätter und junge Zweige, oft von Akazien.“ (Wortlaut nach Kartenform) | Kinder kennen „Triebe“ kaum. Kartentext ändert sich ohnehin beim Biber, `core` und `offline-cold-full` laufen sowieso. |
+| 13 | Waschbär E „Vor allem kleine Antilopen“ (Kinder C2) | → „Hirsche und Wildschweine“, wenn der `fakten-pruefer` Aas ausschließt; sonst „Zebras und Gnus“ mit Längenmessung | Die Karte sagt „kleine Tiere“; „Antilopen“ ist ein unbekanntes Wort. |
+| 14 | Igel E „Akazienblätter“ neben „Blätter und andere Pflanzenteile“ (Kinder C3) und Pflanzenteile halb richtig (Fakten, ADW Früchte) | beide Funde zusammen lösen: keine Teilmenge, kein Oberbegriff mit Früchten; Längen messen | R4 wörtlich; ADW nennt Früchte. |
+| 15 | Gepard P „Kleine wirbellose Tiere“ (Stufen B3, Kinder C4) | zurück zur Liste aus Paket 1: „Kaimane und Gürteltiere“, „Vor allem Robben“, „Vor allem Insekten“, „Verschiedene wirbellose Meerestiere“ | Schon geprüft und gemessen; „wirbellose“ zweimal und die Teilmenge „kleine Tiere“ fallen weg. |
+| 16 | Biber E „Käfer, Raupen und Würmer“ neben „Kleine Beutetiere“ (Kinder C5) | → „Hirsche und Wildschweine“ | Keine Teilmenge; gleiche Länge wie die Antwort (nachmessen, falls sich die Biber-Antwort nach Nr. 1 ändert). |
+| 17 | Biene E „Kleine Tiere“ (Kinder C6) | → „Zebras und Gnus“ | Insekten sind für Kinder kleine Tiere. |
+| 18 | Walross E: drei Oberbegriff-Fallen (Kinder C7) | „Gräser und andere Pflanzen“ wieder heraus, Längen messen | Höchstens ein Oberbegriff je Liste. |
+| 19 | Oberbegriff neben Unterbegriff auf Entdecker (Löwe, Feuersalamander, Aal, Delfin; Kinder C8) | wo es ohne Längenbruch geht, mit lösen; sonst BACKLOG | Niedrig, alter Muster-Rest aus Paket 1 (B10). |
+| 20 | Blauwal immer kürzeste Antwort (Stufen B4, Entwurf Offen 1) | Antwort „Fast nur Krill“ (Kartenzeile), Alias „Krill“; jede Falle „Krill“ wird „Fast nur Krill“; Blauwal E „Pflanzliches Material“ → „Pflanzen“ | „Krill“ ist Profi-Wissen, die Länge verriet es. Panda ist danach oft kürzeste, das verrät nichts. |
+| 21 | Blauwal P „Vor allem kleine Fische“ nur über „vor allem“ falsch (Fakten) | bleibt | Wie in Paket 1 entschieden; die Karte sagt „fast nur Krill“. Zählung der „vor allem“-Fallen als Idee ins BACKLOG. |
+| 22 | Blauwal P „Vor allem kleine Säugetiere“ (Kinder C9) und Eisvogel P „Vor allem Robben“ (Stufen B5) | tauschen: Blauwal bekommt „Vor allem Robben“, Eisvogel „Vor allem kleine Säugetiere“ | Wal = Säugetier ist Kinderwissen; Robben neben einem 17-cm-Vogel sind fast Quatsch. R6 bleibt bei 7. Fakten prüft: Eisvögel fressen keine Säugetiere. |
+| 23 | Biene: Begründung „Akazienhonig“ uneinheitlich (Fakten, Stufen B12) | einheitlich: „-blätter“ macht jeden Blätter-Text bei der Biene sicher falsch; „Akazienblätter“ darf in ihre Liste | Bienen fressen keine Blätter (Zoo Frankfurt). |
+| 24 | Schnabeltier P ohne Fachwissen lösbar (Stufen B2, Kinder C10) | auf „Profi vorerst nicht“ | Alle Fallen fallen mit Entdecker-Wissen weg. Zurück mit genauerer Antwort (BACKLOG). Preis: „Kleine Wassertiere“ wird beim Kurzschnabeligel tot; der `karten-autor` prüft einen Tausch. |
+| 25 | Schleiereule P: Meeresfalle zurück (Stufen B6) | hinnehmen | Kein besserer lebender Text über 27 Zeichen; „Fische, Vögel und auch tote Tiere“ wäre halb richtig. |
+| 26 | Hummer P: zwei tote Fallen (Stufen B7) | vorerst behalten, genauere Antwort ins BACKLOG | „Profi vorerst nicht“ machte seinen Text in 4 Listen tot. |
+| 27 | Löwe P „Insekten“ tot (Stufen B8) | → „Akazienblätter“ | Lebt (Giraffe), Kinderlogik gleich; Fakten prüft nebenbei. |
+| 28 | Futter-Tipp schiebt Pflanzenfresser zu „Nektar und Pollen“ (Stufen B9, Fakten Hinweis) | Tipp je Futterart (`world-game-food-data.json`, `comparison`); Text vom `karten-autor`, nennt keine Antwort | Pflichtsatz „Hinweis passt nicht zu einer falschen Antwort“; Profi spielt jetzt Pflanzenfresser. |
+| 29 | Panda E „Fisch und Meerestiere“ (Fakten, Nebenfund) | ersetzen durch einen sicher falschen Text | ADW nennt Fisch als seltenes Futter. |
+| 30 | Tests (Stufen 7) | alle vier: Mindestzahl ≥ 2 × Rundengröße; mindestens 2 Futterarten mit je ≥ 4 Profi-Tieren (bei Weg 2: je ≥ 3, mit Grund im Kommentar); feste ID-Liste „Profi vorerst nicht“; keine tote Falle auf Profi mit schrumpfender Ausnahmeliste | Jede Regel aus Paket 1 und 2 als Test statt als Satz. |
+| 31 | Wort-Quote ab 70 % falsch berichtet (Stufen 2) | im Entwurf berichtigen (wirbellose, raupen, fisch, vorwiegend) | Ehrliche Zahlen; `ratemuster` bleibt grün (unter 5 %). |
+| 32 | Restrisiken (Giraffe P Eukalyptus, Koala P Akazie, Panda P Akazie/Eukalyptus, Chamäleon Akazie, Biber P Akazie/Eukalyptus) | bleiben | Kein Beleg gefunden (Fakten), als Fallen tragbar. |
+| 33 | Panda und Biene so leicht wie Entdecker (Stufen 3), geschlossenes 5×5-Rätsel (Stufen B11) | hinnehmen | Halten die Pflanzentexte auf Profi lebendig; mehr Pflanzenfresser auf Profi (Känguru, Dromedar, Okapi mit genaueren Antworten) kommen ins BACKLOG. |
+
+### Ideen und Anleitungen
+
+- **BACKLOG (Ideen-Sammlung):** „vor allem“-Fallen zählen (Fakten 1); Test „Wort der eigenen Futterzeile in der Falle“
+  mit der Lesart „Wort unbekannt“ (Kinder 1, deckt C1, C2, C4, C10); Wort-Erklärer im Tierspiel (Kinder 2); Längen und
+  Formen in beide Richtungen messen, Band um den Zufall (Stufen 1, B10); „echte Fallen je Liste“ als Messskript
+  (Stufen 2); Wasser-Abkürzung bei Wassertieren nach Kinderlogik (Autor 2); Experte-Aufgaben „Verbinden“ und „Fehler
+  finden“ (Stufen 8).
+- **Gleich in die Anleitungen (`.claude/agents/`):** `fakten-pruefer` 1–2 (Fallen untereinander abgleichen; „nicht
+  lesbar“ selbst versuchen); `kinder-redaktion` 1–2 (Fallen gegen alle drei Auflösungen lesen; Besitzer über
+  `animal.diet`, gespielt ist alles außer `profiVorerstNicht`); `stufen-pruefer` 1–2 (Karte und Auflösung gegen die
+  Fallen; bei sinkendem Mittelwert den Zähler nennen); `karten-autor` (ADW „Food Habits“ und SDZ Global Library als
+  Gegenleser, Fakten-Idee 2). Der feste Pfad in `messen-mit-r7.cjs` (Autor, Anleitung 2) wird im Skript selbst behoben.
+
+### Nächste Schritte
+
+1. `karten-autor` überarbeitet den Entwurf nach dieser Tabelle (Nr. 1–29, 31) mit Messung, in
+   `2026-12-01-fleisch-paket-2-entwurf-2.md`.
+2. Nachprüfung nur der geänderten Stellen: `fakten-pruefer` (Weg 1, Nr. 13, 22, 27, 29), `kinder-redaktion` (neue
+   Texte, Tipp), `stufen-pruefer` (Messung, Weg 1 oder 2).
+3. Einbau als eigener PR nach dem Schriften-PR, mit den Tests aus Nr. 30; danach `core` und `offline-cold-full`
+   (Kartentexte ändern sich).
