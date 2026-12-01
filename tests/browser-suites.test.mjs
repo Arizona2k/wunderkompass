@@ -22,13 +22,15 @@ const PASS_OFFLINE = [
 const ANSICHTEN = ['reise-kapitel', 'solar-labels', 'globus-bedienung', 'spiel-fokus'];
 // Dazu die Tempo-Prüfung (Ladegröße, Layout-Rutschen), damit zu große Seiten schon im PR auffallen, der
 // Schriftkontrast auf ganzen Seiten, damit eine Farbänderung nicht erst in der Vollprüfung auffällt, und der Umbruch
-// bei 320 px mit großer Schrift in allen Engines, damit eine Schrift- oder Textänderung keine Wortbrüche bringt.
-const CI = [...PASS_OFFLINE, ...ANSICHTEN, 'performance', 'kontrast', 'umbruch'];
+// bei 320 px mit großer Schrift in allen Engines, damit eine Schrift- oder Textänderung keine Wortbrüche bringt, auch
+// auf allen Karten und Reisekapiteln (seit 01.12.2026; vorher fand das nur die Vollprüfung, spät).
+const UMBRUCH = ['umbruch', 'umbruch-karten', 'umbruch-reisen'];
+const CI = [...PASS_OFFLINE, ...ANSICHTEN, 'performance', 'kontrast', ...UMBRUCH];
 // Die große Prüfung: alles, was die alten Läufe portable-smoke und journey-engines erreichten.
 const FULL = [
   'components', 'offline-resilience', 'research', 'journeys', 'home', 'home-visits',
   'core', 'animals', 'animal-native-zoom', 'playground', 'challenge',
-  'offline-cold-full', 'engine-journeys', 'umbruch-karten',
+  'offline-cold-full', 'engine-journeys',
 ];
 
 test('jede Suite hat einen eindeutigen Namen, eine Funktion und eine gültige Stufe', () => {
@@ -56,7 +58,7 @@ test('CI-Satz enthält die Tempo-Prüfung', () => {
 });
 
 test('Pass- und Offline-Suiten sind nicht auf Chromium beschränkt', () => {
-  for (const name of ['smoke', ...PASS_OFFLINE, ...ANSICHTEN, 'umbruch']) {
+  for (const name of ['smoke', ...PASS_OFFLINE, ...ANSICHTEN, ...UMBRUCH]) {
     assert.notEqual(SUITES.find(suite => suite.name === name)?.chromiumOnly, true, name + ' darf nicht nur in Chromium laufen');
   }
 });

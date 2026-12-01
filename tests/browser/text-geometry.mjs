@@ -1,15 +1,45 @@
 import assert from 'node:assert/strict';
 
+// Text, der aus seinem eigenen Rahmen ragt, als Liste mit Überstand in px. Läuft im Browser:
+// `locator.evaluateAll(textAusserhalb)`. Darum ohne Bezug nach außen, Playwright überträgt nur den Quelltext.
+// Unsichtbares und Text in geschlossenen Aufklappern (außer der Zusammenfassung) zählt nicht.
+// Waagerecht zählt der Textkasten. Senkrecht zählt die Zeile, nicht der Platz, den die Schrift über und unter ihr für
+// gestapelte Akzente reserviert: Die Textschrift reserviert 1,61-mal die Schriftgröße (1,22 über, 0,39 unter der
+// Grundlinie), Zeilen sind 1,3- bis 1,5-mal so hoch. `Range.getClientRects()` liefert den reservierten Platz; der ragte
+// in allen drei Engines 1 bis 7 px über Rahmen, obwohl die Buchstaben drin blieben (Schriften-PR, 01.12.2026). Darum
+// zählt oben und unten nur die Zeile, wie CSS sie setzt, aber nie weniger als 1,3-mal die Schriftgröße: Bei engerer
+// Zeile würden Ober- und Unterlängen (gemessen 1,00 und 0,24) wirklich abgeschnitten (Technik-Prüfung, K1). Bei
+// `line-height: normal` zählt der ganze Kasten.
+export function textAusserhalb(elemente) {
+  return elemente.flatMap(element => {
+    if (!element.getClientRects().length) return [];
+    const rahmen = element.getBoundingClientRect(), walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT), funde = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const eltern = node.parentElement;
+      if (!node.textContent.trim() || !eltern.getClientRects().length) continue;
+      if (eltern.closest('details:not([open])') && !eltern.closest('summary')) continue;
+      const stil = getComputedStyle(eltern), zeile = Math.max(parseFloat(stil.lineHeight), 1.3 * parseFloat(stil.fontSize));
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        if (!r.width || !r.height) continue;
+        const rand = zeile < r.height ? (r.height - zeile) / 2 : 0;
+        const ueber = {
+          links: rahmen.left - r.left, rechts: r.right - rahmen.right,
+          oben: rahmen.top - (r.top + rand), unten: r.bottom - rand - rahmen.bottom,
+        };
+        if (Object.values(ueber).some(px => px > 1)) {
+          funde.push({text: node.textContent.trim(), ...Object.fromEntries(Object.entries(ueber).filter(([, px]) => px > 1).map(([seite, px]) => [seite, Math.round(px * 10) / 10]))});
+        }
+      }
+    }
+    return funde;
+  });
+}
+
 export async function assertTextInsideControls(page,selector,label){
  const controls=page.locator(selector);assert.ok(await controls.count(),label+' controls present');
- const overflow=await controls.evaluateAll(elements=>elements.flatMap(element=>{
-  const box=element.getBoundingClientRect(),walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT),found=[];let node;
-  while(node=walker.nextNode()){
-   if(!node.textContent.trim())continue;const range=document.createRange();range.selectNodeContents(node);
-   for(const r of range.getClientRects())if(r.width&&(r.left<box.left-1||r.right>box.right+1||r.top<box.top-1||r.bottom>box.bottom+1))found.push({text:node.textContent.trim(),left:r.left,right:r.right,controlLeft:box.left,controlRight:box.right});
-  }
-  return found;
- }));assert.deepEqual(overflow,[],label+' text stays within its own control');
+ assert.deepEqual(await controls.evaluateAll(textAusserhalb),[],label+' text stays within its own control');
 }
 
 // Read the actual painted colors of essential diagram parts on their real surface.

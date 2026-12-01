@@ -90,9 +90,7 @@
  .pass-header {padding:22px 28px}
  .pass-body {padding:24px 28px}
  .pass-body .passport-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:18px}
- /* 4 px Luft oben und unten: Die Textschrift ist mit Ober- und Unterlängen 1,61-mal so hoch wie ihre Größe, die Zeile
-    nur 1,4-mal; ohne Abstand ragten die Zahlen 2,5 px aus dem Feld (pass-atlas bei 1440 px, 01.12.2026). */
- .pass-body .passport-stats>div {display:block;padding:4px 0;border:0;border-right:1px solid var(--wk-line);min-height:0}
+ .pass-body .passport-stats>div {display:block;padding:0;border:0;border-right:1px solid var(--wk-line);min-height:0}
  .pass-body .passport-stats>div:last-child {border-right:0}
  .pass-body .passport-stats span {margin-top:8px}
  .pass-body .progress-overview {grid-template-columns:repeat(3,minmax(0,1fr))}

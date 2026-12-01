@@ -1,0 +1,32 @@
+import {webkit, devices} from 'playwright';
+import {ganz, go, shot, messen, hoverStand, log} from './lib.mjs';
+const browser = await webkit.launch();
+const ctx = await browser.newContext({...devices['iPhone 13']});
+const page = await ctx.newPage();
+page.on('pageerror', e => log('FEHLER', e.message));
+log('== WebKit Teil 3: Spielplatz');
+await go(page, '');
+await page.getByRole('navigation', {name: 'Bereiche', exact: true}).getByRole('link', {name: 'Spielen', exact: true}).tap();
+await page.waitForTimeout(1500);
+await shot(page, 'w09-spiele-oben');
+await ganz(page, 'w10-spiele-ganz');
+await messen(page, 'Spielplatz');
+log('Kacheln', await page.locator('.playground-tile').count(), 'mit Vorschau', await page.locator('.playground-tile.has-preview').count());
+// Klebende Hervorhebung: Wer lebt wo? antippen, zurück
+const t = page.locator('[data-game-key="classic:habitats"]').filter({visible: true}).first();
+await t.scrollIntoViewIfNeeded();
+const bg = el => el.evaluate(e => getComputedStyle(e).backgroundColor + ' / ' + getComputedStyle(e).boxShadow.slice(0, 40) + ' / ' + getComputedStyle(e).transform);
+log('vor Tipp', await bg(t));
+await t.tap();
+await page.waitForTimeout(1500);
+await shot(page, 'w11-spiel-werlebtwo-start');
+await hoverStand(page, 'im Spiel Wer lebt wo');
+await page.goBack();
+await page.waitForTimeout(1500);
+const t2 = page.locator('[data-game-key="classic:habitats"]').filter({visible: true}).first();
+await hoverStand(page, 'nach Zurück auf Spielplatz');
+log('nach Zurück', await bg(t2), 'hover?', await t2.evaluate(e => e.matches(':hover')));
+const box = await t2.boundingBox(); log('Kachel-Lage', JSON.stringify(box));
+await shot(page, 'w12-spiele-nach-zurueck');
+// Antippen und wegscrollen: andere Kachel antippen ohne zu öffnen geht nicht; daher Nachbar mit touchstart prüfen
+await browser.close();

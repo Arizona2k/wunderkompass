@@ -15,6 +15,8 @@ import {ANSICHTEN, oeffneAnsicht} from './rundgang.mjs';
 // der Browser setzt dann einen Strich) darf ein Wort ab 10 Buchstaben getrennt werden, wie bei „Was ist neu?“
 // (hyphenate-limit-chars: 10 4 4), ebenso jedes Wort mit weichem Trennstrich; kürzere Wörter und Text ohne
 // Silbentrennung nie. Erst die Rechtecke des ganzen Worts (schnell), bei mehr als einer Zeile ist es ein Fund.
+// Ob dabei wirklich ein Strich steht, sieht die Prüfung nicht: Das WebKit von Playwright unter Linux trennt kein Deutsch
+// und bricht dort ohne Strich. Die Silbentrennung prüfen darum Chromium und Firefox, WebKit nur den Überlauf (B5).
 export async function wortbrueche(page, auswahl = 'body') {
   return (await umbruchZahlen(page, auswahl)).funde;
 }
@@ -127,14 +129,17 @@ export async function umbruch(ctx) {
   assert.deepEqual(alle, [], 'Umbruch bei 320 und 768 px mit großer Schrift');
 }
 
-// Alle Wissenskarten (Vollprüfung): Der Rundgang zeigt nur eine Karte, aber Wortbrüche hängen am Text jeder einzelnen
-// Karte. Am 01.12.2026 brachen bei 320 px mit großer Schrift auf 35 Karten Wörter mitten durch („Hand-werk“ im Titel,
+// Alle Wissenskarten: Der Rundgang zeigt nur eine Karte, aber Wortbrüche hängen am Text jeder einzelnen Karte. Am
+// 01.12.2026 brachen bei 320 px mit großer Schrift auf 35 Karten Wörter mitten durch („Hand-werk“ im Titel,
 // „Konzentrationsausgleich“), die keine Suite sah. Dazu 360 und 390 px (häufigste Handybreiten) mit normaler Schrift und
 // 390 px mit großer: Dort brachen „Vierteldrehung“, „Sonnenabstände“ und „Widerstand“ in Modellen, und eine zu breite
 // Silbentrennung trennte bei 360 px rund 2000 Wörter ohne Not; beides sah nur die Schlussprüfung (01.12.2026, S1 und S2).
 // Die Obergrenze für getrennte Wörter liegt gut doppelt so hoch wie gemessen (Firefox trennt am meisten), aber weit
 // unter einer kartenweiten Silbentrennung. Karten mit freiwilligem Einstieg (history.sensitive) werden geöffnet, ebenso
-// alles Aufklappbare. Alle Karten einer Breite in einer Seite über den Hash, damit der Lauf kurz bleibt.
+// alles Aufklappbare. Alle Karten einer Breite in einer Seite über den Hash, damit der Lauf kurz bleibt (rund 40 s in
+// Chromium, 65 bis 75 s in Firefox und WebKit, 01.12.2026). Seit 01.12.2026 im CI-Satz: In der Vollprüfung allein kam die Klasse auf dem Schriften-Branch dreimal spät
+// (Technik-Prüfung, B1, docs/entwurf/2026-12-01-schriften-technik-spaete-funde.md).
+// WebKit zählt bei „getrennt“ auch Brüche ohne Strich mit (siehe wortbrueche); echte Safari-Geräte trennen Deutsch.
 const KARTEN_FAELLE = [
   {breite: 320, gross: true, grenze: Infinity},
   {breite: 360, gross: false, grenze: 150},
@@ -143,8 +148,52 @@ const KARTEN_FAELLE = [
 ];
 export async function umbruchKarten(ctx) {
   const karten = JSON.parse(await fs.readFile(new URL('../../app/world-catalog.json', import.meta.url), 'utf8'));
+  await alleSeiten(ctx, {
+    name: 'Karten',
+    faelle: KARTEN_FAELLE,
+    seiten: karten.map(karte => ({
+      id: karte.id,
+      hash: 'world/topic/' + karte.id,
+      oeffnen: async page => {
+        await page.getByRole('heading', {name: karte.title, exact: true}).waitFor();
+        if (karte.history?.sensitive) await page.getByRole('button', {name: 'Die Erklärung anschauen', exact: true}).click();
+        await page.locator('.wissenskarte').waitFor();
+      },
+    })),
+    auswahl: '.wissenskarte',
+  });
+}
+
+// Alle 80 Kapitel der Lernreisen, gleich gebaut: „Landschaftsformer“ war in der Überschriftenschrift bei 320 px mit
+// großer Schrift breiter als die Karte und schob die Seite seitlich. Das sah nur die Vollprüfung (journeys, 35 min,
+// bricht beim ersten Fund ab), im CI-Satz prüften Reisen nur ein Kapitel (01.12.2026, Technik-Prüfung, B2). Dazu 340 px
+// mit großer Schrift: Ab dort trennen Kapiteltitel nicht mehr, „Landschaftsformer“ hat nur wenige Pixel Luft (K2).
+const REISE_FAELLE = [
+  {breite: 320, gross: true, grenze: Infinity},
+  {breite: 340, gross: true, grenze: 60},
+  {breite: 360, gross: false, grenze: 60},
+  {breite: 390, gross: true, grenze: 60},
+];
+export async function umbruchReisen(ctx) {
+  const {journeys} = JSON.parse(await fs.readFile(new URL('../../app/journey-content.json', import.meta.url), 'utf8'));
+  await alleSeiten(ctx, {
+    name: 'Reisekapitel',
+    faelle: REISE_FAELLE,
+    seiten: journeys.flatMap(reise => reise.steps.map((kapitel, index) => ({
+      id: `${reise.id}/${index + 1}`,
+      hash: `journeys/${reise.id}/${index + 1}`,
+      oeffnen: page => page.locator('#journey-title').filter({hasText: kapitel.title}).waitFor(),
+    }))),
+    auswahl: '.journey-reader',
+  });
+}
+
+// Misst alle `seiten` je Fall in einer Seite über den Hash: Wortbrüche und getrennte Wörter unter `auswahl`, Seiten-
+// und Knopfüberlauf. Aufklappbares wird geöffnet: Chromium misst geschlossene Teile nicht, Firefox schon. Funde aller
+// Fälle kommen gesammelt.
+async function alleSeiten(ctx, {name, faelle, seiten, auswahl}) {
   const alle = [];
-  for (const {breite, gross, grenze} of KARTEN_FAELLE) {
+  for (const {breite, gross, grenze} of faelle) {
     const fall = `${breite} px ${gross ? 'mit großer' : 'mit normaler'} Schrift`;
     const pass = createSave();
     pass.progress.settings.largeText = gross;
@@ -161,27 +210,25 @@ export async function umbruchKarten(ctx) {
       }, {key: SAVE_KEY, save: pass});
       const page = await context.newPage();
       ctx.monitor(page);
-      await page.goto(ctx.base + '#world/topic/' + karten[0].id);
-      await page.locator('.wissenskarte').waitFor();
-      assert.equal(await page.locator('.earth-app.large-reading').count(), gross ? 1 : 0, `Karten ${fall}: Schriftgröße aus dem Pass nicht übernommen`);
+      await page.goto(ctx.base + '#' + seiten[0].hash);
+      await seiten[0].oeffnen(page);
+      assert.equal(await page.locator('.earth-app.large-reading').count(), gross ? 1 : 0, `${name} ${fall}: Schriftgröße aus dem Pass nicht übernommen`);
       await page.evaluate(() => document.fonts.ready);
-      for (const karte of karten) {
-        await page.evaluate(id => { location.hash = 'world/topic/' + id; }, karte.id);
-        await page.getByRole('heading', {name: karte.title, exact: true}).waitFor();
-        if (karte.history?.sensitive) await page.getByRole('button', {name: 'Die Erklärung anschauen', exact: true}).click();
-        await page.locator('.wissenskarte').waitFor();
-        // Aufklappbares öffnen („Mehr erfahren“, Quellen): Chromium misst geschlossene Teile nicht, Firefox schon.
-        await page.evaluate(() => { for (const teil of document.querySelectorAll('.wissenskarte details')) teil.open = true; });
+      for (const seite of seiten) {
+        await page.evaluate(hash => { location.hash = hash; }, seite.hash);
+        await seite.oeffnen(page);
+        // Aufklappbares öffnen („Mehr erfahren“, „Für Große“, Quellen).
+        await page.evaluate(auswahl => { for (const teil of document.querySelectorAll(auswahl + ' details')) teil.open = true; }, auswahl);
         await page.evaluate(() => document.fonts.ready);
-        const zahlen = await umbruchZahlen(page, '.wissenskarte');
+        const zahlen = await umbruchZahlen(page, auswahl);
         getrennt += zahlen.getrennt;
-        alle.push(...[...zahlen.funde, ...await ueberlauf(page)].map(fund => `${karte.id} (${fall}): ${fund}`));
+        alle.push(...[...zahlen.funde, ...await ueberlauf(page)].map(fund => `${seite.id} (${fall}): ${fund}`));
       }
     } finally {
       await context.close();
     }
     if (getrennt > grenze) alle.push(`${fall}: ${getrennt} Wörter getrennt (höchstens ${grenze}), Silbentrennung zu breit?`);
-    ctx.report.checks.push(`Umbruch aller ${karten.length} Karten bei ${fall}: kein Wortbruch, kein Seiten- oder Knopfüberlauf, ${getrennt} Wörter mit Strich getrennt${Number.isFinite(grenze) ? ` (höchstens ${grenze})` : ''}`);
+    ctx.report.checks.push(`Umbruch aller ${seiten.length} ${name} bei ${fall}: kein Wortbruch, kein Seiten- oder Knopfüberlauf, ${getrennt} Wörter mit Strich getrennt${Number.isFinite(grenze) ? ` (höchstens ${grenze})` : ''}`);
   }
-  assert.deepEqual(alle, [], 'Umbruch aller Karten');
+  assert.deepEqual(alle, [], `Umbruch aller ${name}`);
 }
