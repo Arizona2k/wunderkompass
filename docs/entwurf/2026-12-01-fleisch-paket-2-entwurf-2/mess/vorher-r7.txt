@@ -1,0 +1,65 @@
+
+== entdecker (48 Tiere) längste 27.0% kürzeste 14.4% Form-einzig 31.9% | ohneFW(Test) 96.2% | +Wasser-Abk 97.6% | kat.json 94.1%
+immer kürzeste: animal-giant-panda
+immer kürzeste: animal-blue-whale
+immer längste: animal-green-sea-turtle
+immer längste: animal-common-cuttlefish
+Text-Quote (richtig, wenn er dasteht), ab 60 %:
+   100.0% r 1 f 0.00 Krill
+   100.0% r 1 f 0.00 Kleine Tiere im Plankton
+   100.0% r 1 f 0.00 Muscheln vom Meeresboden
+   100.0% r 1 f 0.00 Käfer, Raupen und Würmer
+   100.0% r 1 f 0.00 Vor allem Pflanzen, auch kleine Tiere
+   100.0% r 1 f 0.00 Kleine wirbellose Tiere
+   100.0% r 1 f 0.00 Algen und Zooplankton
+   100.0% r 1 f 0.00 Raupen: Seidenpflanzen; Falter: Nektar
+   100.0% r 1 f 0.00 Verschiedene wirbellose Meerestiere
+   75.0% r 2 f 0.67 Fisch und Meerestiere
+   66.7% r 1 f 0.50 Vor allem kleine Antilopen
+   66.7% r 2 f 1.00 Vorwiegend Pflanzen
+   66.7% r 1 f 0.50 Kaimane und Gürteltiere
+   66.7% r 1 f 0.50 Vor allem kleine Tiere
+   66.7% r 1 f 0.50 Kleine Beutetiere
+   65.7% r 3 f 1.57 Pflanzen
+   63.2% r 2 f 1.17 Vor allem kleine Fische
+   60.0% r 1 f 0.67 Vor allem Insekten
+   60.0% r 1 f 0.67 Kleine Tiere
+Wort-Quote (Wort nur in einer Antwort), Anteil>=3 %, Quote>=70 %:
+   100.0% Anteil 4.2% raupen
+   100.0% Anteil 4.2% wirbellose
+   75.0% Anteil 5.6% fisch
+
+== profi (17 Tiere) längste 5.9% kürzeste 11.8% Form-einzig 26.5% | ohneFW(Test) 0.0% | +Wasser-Abk 7.4% | kat.json 0.0%
+immer kürzeste: animal-blue-whale
+Wasser-Abk. (Wassertiere): blue-whale 25.0%, whale-shark 25.0%, platypus 25.0%, atlantic-puffin 25.0%, european-lobster 25.0%
+Text-Quote (richtig, wenn er dasteht), ab 60 %:
+Wort-Quote (Wort nur in einer Antwort), Anteil>=3 %, Quote>=70 %:
+
+Nutzung je Fallentext (gespielte Profi-Listen):
+8× Vor allem kleine Säugetiere
+5× Muscheln vom Meeresboden
+5× Vor allem kleine Fische
+4× Vor allem Robben
+4× Vor allem Insekten
+4× Als erwachsenes Tier vor allem Pflanzen
+4× Ameisen und Termiten
+3× Kaimane und Gürteltiere
+3× Insekten
+3× Verschiedene wirbellose Meerestiere
+3× Zebras und Gnus
+3× Vor allem kleine Antilopen
+3× Krill
+3× Fische, Vögel und auch tote Tiere
+2× Kleine Tiere im Plankton
+2× Pflanzen und Rinde
+1× Pflanzen
+1× Kleine wirbellose Tiere
+1× Nektar und Pollen
+1× Vorwiegend Pflanzen
+1× Kleine Wassertiere
+1× Früchte, Nüsse und Krebse
+1× Hirsche und Wildschweine
+1× Mäuse, Würmer und Beeren
+1× Meerestiere
+
+Überschneidung E/P (gespielt): white-tailed-eagle: Als erwachsenes Tier vor allem Pflanzen | platypus: Vorwiegend Pflanzen | short-beaked-echidna: Früchte, Nüsse und Krebse | walrus: Als erwachsenes Tier vor allem Pflanzen | barn-owl: Als erwachsenes Tier vor allem Pflanzen | kingfisher: Mäuse, Würmer und Beeren | common-chameleon: Pflanzen und Rinde | european-lobster: Als erwachsenes Tier vor allem Pflanzen

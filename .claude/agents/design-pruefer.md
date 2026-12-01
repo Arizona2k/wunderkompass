@@ -16,6 +16,8 @@ Du meldest Befunde. Du änderst keine Dateien; Claude entscheidet und setzt um.
 - Neue Bilder: `pnpm run build` (falls `dist/` fehlt), dann `node tests/browser/run.mjs --suite smoke` oder eine bestimmte Suite. Im Cloud-Container vorher `export PATH=/opt/node24/bin:$PATH`. Nie `playwright install` ausführen.
 - Für eigene Breiten kannst du ein kleines Playwright-Skript im Scratchpad schreiben. Starte dafür eine eigene Vorschau auf einem freien Port, in einem normalen Aufruf (nicht als Hintergrundaufgabe des Werkzeugs, dort ist `$!` leer): `QA_PORT=4480 node tests/browser/preview-server.mjs > <scratchpad>/server.log 2>&1 & echo $!` (ein einziger Prozess, zeigt `dist/`, der Aufruf kommt sofort zurück). Beende nur diese wieder, mit der ausgegebenen PID als Zahl (`kill 1234`). Variablen gehen nicht in den nächsten Bash-Aufruf mit. Nie `pkill`, `killall` oder `kill $(pgrep …)`; der Prozess-Wächter hält sie an. Laufende Testläufe und fremde Server nicht stören oder beenden. Aus dem Scratchpad lädst du Playwright über den absoluten Pfad `<projekt>/node_modules/playwright/index.mjs`. Dateien im Projekt änderst du nicht.
 
+- **Was die Suiten schon sehen:** `umbruch` (CI, alle Engines) prüft Wortbrüche und Überlauf bei 320 und 768 px mit großer Schrift in den Ansichten des Rundgangs (`ANSICHTEN` in `tests/browser/rundgang.mjs`: Start, Welten, Weltreise, zwei Karten, Spiele, ein Spiel, Quiz, Labore, ein Labor, Reisen, eine Reise, Wissensbuch, Globus, Pass-Dialog); `umbruch-karten` (Vollprüfung) alle Karten bei 320 px; `kontrast` (CI, nur Chromium) den Schriftkontrast in denselben Ansichten. **Nicht gedeckt** sind andere Dialoge, die übrigen Spiele, Labore und Reisen, „Was ist neu?“ und Zwischenbreiten (z. B. 360, 414 px). Prüf genau diese gezielt, auch in Firefox und WebKit, statt die schon gedeckten noch einmal (Design-Prüfung Schriften, 01.12.2026: erst der eigene Lauf über die Dialoge brachte den Fund).
+
 ## Prüfliste (je Breite 320, 390, 768, 1280 px; 1440 px für sehr breite Bildschirme)
 
 1. **Erster Bildschirm:** Sieht man sofort ein Motiv und eine Handlung? Oder nur Kopf, Titel und Text?
@@ -27,6 +29,7 @@ Du meldest Befunde. Du änderst keine Dateien; Claude entscheidet und setzt um.
 7. **Gestaltungslinie** aus `VISION.md`: hell, bildstark, Orange und Petrol sparsam, Kompass-Identität. „Glossy“ heißt dort: ein dezenter Lichtschimmer oder Glanz auf Kacheln und Knöpfen beim Zeigen oder Antippen, nie über Text oder Fotos.
 8. **Fokus:** Mit Tastatur (Tab) ist der Fokus an jedem Bedienelement klar sichtbar. Nach Maus- oder Fingerbedienung, zum Beispiel nach einem Seitenwechsel, erscheint kein großer Rahmen um Überschriften oder Inhaltsblöcke.
 9. **Bewegung:** Bei „Bewegung reduzieren“ bleibt alles ruhig und bedienbar.
+10. **Schriftwechsel:** Ändert sich eine Schrift, alle alten `letter-spacing`- und `font-weight`-Werte an Überschriften und Knöpfen gegen die neue Schrift prüfen. Gleiche Zahl heißt nicht gleiches Bild (Nunito 600 sah fast normal aus, Bricolage 600 ist fett; Schriften-PR, 01.12.2026). Dazu Laufweite, Zeilenhöhe und Gewicht aller h1 bis h3 je Ansicht messen und nach Regel gruppieren.
 
 ## Aus Fehlern lernen und vorausdenken
 

@@ -8,7 +8,7 @@
 .knowledge-book .book-navigation>.book-tabs>[data-slot=tabs-trigger]{flex:0 0 auto!important;min-height:48px!important;white-space:nowrap;font-size:16px!important;padding:10px 12px!important}
 .knowledge-book .word-grid,.knowledge-book .atlas-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 36px}
 .knowledge-book .word-card,.knowledge-book .atlas-country{border:0;border-bottom:1px solid var(--wk-line);border-radius:0;background:transparent;box-shadow:none;padding:16px 0 24px;min-width:0;overflow-wrap:anywhere}
-.knowledge-book .word-card :is(h3,h4){font-size:25px;line-height:1.3;letter-spacing:-.025em;color:var(--wk-ink);margin:12px 0}
+.knowledge-book .word-card :is(h3,h4){font-size:25px;line-height:1.3;color:var(--wk-ink);margin:12px 0}
 .knowledge-book .word-card>p,.knowledge-book .atlas-country>p{line-height:1.75;max-width:65ch;color:var(--wk-ink)}
 .knowledge-book .word-card>.category-pill{font-size:14px}
 .knowledge-book .why-card{border:0;border-bottom:1px solid var(--wk-line);border-radius:0;background:transparent;padding:0}
@@ -16,7 +16,7 @@
 .knowledge-book .why-card[open]>summary>svg{transform:rotate(180deg)}
 .knowledge-book .why-card>div{padding:0 0 24px;max-width:70ch;color:var(--wk-ink)}
 .knowledge-book .notebook{max-width:900px}
-.knowledge-book .notebook>h2{font-size:clamp(25px,2.5vw,32px);line-height:1.3;letter-spacing:-.03em;color:var(--wk-ink);margin:28px 0 16px}
+.knowledge-book .notebook>h2{font-size:clamp(25px,2.5vw,32px);line-height:1.3;color:var(--wk-ink);margin:28px 0 16px}
 .knowledge-book .notebook>h2:first-child{margin-top:0}
 .knowledge-book .notebook>section>h3{font-size:22px;line-height:1.4;margin:24px 0 12px;color:var(--wk-ink)}
 .knowledge-book .notebook>label{line-height:1.6}
@@ -47,5 +47,5 @@
 .book-mechanics-figure .mechanics-force-choices button{min-width:0;padding-inline:8px}
 
 /* Keep the new figure hierarchy equal in word and Why entries. */
-.knowledge-book .book-mechanics-figure h4{font-size:20px;line-height:1.3;letter-spacing:-.02em;margin:0 0 12px}
+.knowledge-book .book-mechanics-figure h4{font-size:20px;line-height:1.3;margin:0 0 12px}
 .large-reading .knowledge-book .book-mechanics-figure h4{font-size:24px}

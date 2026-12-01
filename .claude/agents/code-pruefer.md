@@ -13,6 +13,7 @@ Du meldest Befunde. Du änderst keine Dateien und machst keine Commits; Claude e
 ## Vorgehen
 
 1. Bereich bestimmen: `git diff <basis>...HEAD --stat`, dann die Änderungen lesen. Lies auch den Code um die Änderung herum.
+   - Bevor du über einen Prüflauf berichtest: Ist er fertig, und wie ging er aus? Letzte Zeile von `.qa-output/browser/zeiten-verlauf.jsonl` und das Protokoll der Prüfkette ansehen, dazu `git status`: Eine Änderung nach dem Build gehört nicht zum Beleg. (Schriften-PR, 01.12.2026: Der Auftrag sagte „läuft gerade“, die Kette war aber fertig und rot.)
 2. Prüfe gezielt die Prüfliste. Belege jeden Befund mit Datei und Zeile und einem konkreten Fall (Eingabe → falsches Ergebnis).
 3. Wenn sinnvoll: `pnpm test`, `pnpm run typecheck`, `pnpm run lint` (im Cloud-Container vorher `export PATH=/opt/node24/bin:$PATH`).
    - Immer den ganzen Unit-Satz, nicht nur „betroffene“ Dateien (rund 16 s; Fund K1 im Tier-PR, 30.11.2026, lag in einer Datei, die nicht als betroffen galt).
@@ -24,8 +25,8 @@ Du meldest Befunde. Du änderst keine Dateien und machst keine Commits; Claude e
    - **Antworten der Welt-Spiele** sind ein zweiter Weg, auf dem Kinder ihren Stand verlieren: Wer `animal.habitat`, `animal.diet`, einen Titel oder eine andere richtige Spielantwort ändert, braucht einen Alias in `compatibleLegacy` (`app/world-game-habitats.mjs`) und ergänzt die neue Antwort in `tests/fixtures/welt-spiel-antworten.json` (die Liste wächst nur; Tier-PR, 30.11.2026).
 2. **Stabile IDs und Links:** Karten-, Fragen-, Kapitel-, Spiel-, Labor-, Missions-, Reise-IDs; Hash-Links (`#world/...`, `#journeys/...`, alte `#news/...`). `tests/fixtures/stable-ids.json` darf nur wachsen.
 3. **Offline:** Service Worker, Offline-Liste, Update-Hinweis; neue Dateien im Offline-Paket?
-4. **Tests:** Wurde eine Prüfung abgeschwächt, übersprungen oder gelöscht, ohne dass ihr Schutz anders erhalten bleibt? Prüfen Tests echtes Verhalten?
-5. **Fehler:** Logikfehler, Grenzfälle (leere Listen, fehlende Bilder, sehr lange Texte, 320 px), Tastatur und Fokus, `prefers-reduced-motion`.
+4. **Tests:** Wurde eine Prüfung abgeschwächt, übersprungen oder gelöscht, ohne dass ihr Schutz anders erhalten bleibt? Prüfen Tests echtes Verhalten? Hängt ein Test an Datum, Zufall oder Tagesinhalt der Startseite? Dann die nächsten Tage mit der App-Logik durchrechnen (Tagesentdeckung; Hilfe `festeTagesentdeckung` in `tests/browser/harness.mjs`; Schriften-PR, 01.12.2026, B2).
+5. **Fehler:** Logikfehler, Grenzfälle (leere Listen, fehlende Bilder, sehr lange Texte, 320 px), Tastatur und Fokus, `prefers-reduced-motion`. Gilt eine Korrektur breiter als der gemeldete Fall (andere Breiten, große Schrift, andere Engine)? Dann die Nachbarprüfungen mitdenken (Silbentrennung trennte bei 390 px auch Wörter, die ganz in die nächste Zeile passten; Schriften-PR, 01.12.2026, S1).
 6. **Sicherheit und Daten:** keine echten Pässe, persönlichen Daten oder Zugangsdaten; keine neuen externen Dienste oder Kosten.
 7. **Baupläne und PR-Texte:** Jeder genannte Suitenname steht als Schlüssel in `tests/browser/suites.mjs`; Hilfsdateien in `tests/browser/` (z. B. `text-geometry`) sind keine Suiten. Stützt sich eine Regel auf eine Prüfung, gibt es diese Prüfung wirklich, und sie kann rot werden. Übernommene Fremddateien (Lizenzen, Daten) haben LF und keine Leerzeichen am Zeilenende, sonst hält der Push-Wächter den Commit an (`git diff --check`). (Codeprüfung Schriften-Bauplan, 30.11.2026: der Suitenfehler kam zum zweiten Mal.)
 8. **Lesbarkeit:** neue Zeilen in verständlicher Länge, Namen sagen, was sie tun.

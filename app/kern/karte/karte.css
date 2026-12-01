@@ -39,7 +39,7 @@
 .kartenbild-symbol { align-self: flex-end; width: 112px; height: 112px; color: var(--motiv-symbol); }
 .kartenbild-motiv-titel {
   max-width: 18ch; font-size: 26px; font-weight: 800; line-height: 1.2;
-  overflow-wrap: anywhere; hyphens: auto;
+  overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 10 4 4;
 }
 .kartenbild-kachel .kartenbild-motiv { min-height: 180px; padding: 14px 16px; }
 .kartenbild-kachel .kartenbild-symbol { width: 72px; height: 72px; }
@@ -89,7 +89,9 @@
 .wissenskarte-kontext { font-weight: 600; }
 .wissenskarte-kopf :is(h1, h2) {
   margin: 0; font-size: clamp(30px, 7vw, 44px); line-height: 1.15; letter-spacing: -0.01em;
-  overflow-wrap: anywhere; hyphens: auto;
+  /* Erst ab 10 Buchstaben trennen, wie bei „Was ist neu?“: Sonst trennte der Browser bei 320 px mit großer Schrift auch
+     kurze Wörter („Hand-werk“, „ei-ner“) in 20 Titeln (alle 204 Karten gemessen am 01.12.2026, Suite umbruch-karten). */
+  overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 10 4 4;
 }
 .wissenskarte-einleitung { margin: 0; font-size: 19px; line-height: 1.55; }
 .wissenskarte-gelernt {
@@ -169,7 +171,7 @@
 .wissenskarte .rate-mal-schluss svg { flex-shrink: 0; margin-top: 2px; color: var(--motiv-symbol); }
 .wissenskarte .rate-mal-naechste-karte {
   display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: auto;
-  white-space: normal; overflow-wrap: break-word; hyphens: auto; text-align: left; line-height: 1.35;
+  white-space: normal; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 10 4 4; text-align: left; line-height: 1.35;
 }
 .wissenskarte .rate-mal-naechste-karte svg { flex-shrink: 0; }
 
@@ -281,6 +283,11 @@
 /* Sehr schmal: „Stimmt nicht“ passt nicht mehr neben „Stimmt“, darum untereinander (statt zweizeilig, 84 px hoch). */
 @media (max-width: 379px) {
   .wissenskarte .stimmt-das-knoepfe { grid-template-columns: 1fr; }
+  /* Unter 380 px passen lange Zusammensetzungen nicht in eine Zeile („Konzentrationsausgleich“, „Navigationsgeschichte“
+     auf 12 Karten bei 320 px, alle 204 Karten gemessen am 01.12.2026) und brachen ohne Strich mitten im Wort. Darum hier
+     Silbentrennung für die ganze Karte, erst ab 10 Buchstaben. Ab 380 px nicht: Dort trennt sie auch Wörter, die ganz in
+     die nächste Zeile passen („Termiten-hügel“ bei 390 px, Code-Prüfung 01.12.2026, S1). */
+  .wissenskarte { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 }
 
 @media (max-width: 560px) {
@@ -299,15 +306,17 @@
   .dazu-passt-kachel:is(.dazu-passt-globus, .dazu-passt-link, .dazu-passt-spiel) .dazu-passt-symbol svg { width: 48px; height: 48px; }
   .dazu-passt-kachel:is(.dazu-passt-globus, .dazu-passt-link, .dazu-passt-spiel) > .dazu-passt-titel { padding: 14px 14px 0; font-size: 18px; }
   .dazu-passt-kachel:is(.dazu-passt-globus, .dazu-passt-link, .dazu-passt-spiel) > .dazu-passt-text { padding: 4px 14px 14px; }
-  /* Steckbrief als ein Kasten, Frage über der Antwort: Nebeneinander blieben für die Frage bei 320 px mit großer
-     Schrift nur 88 px, und „Tiergruppe“ oder „Lebensraum“ brachen mitten im Wort (Suite umbruch, seit 01.12.2026). */
+  /* Steckbrief als ein Kasten, Frage über der Antwort, in jeder Breite bis 560 px: Nebeneinander blieben für die Frage
+     32 % der Breite, und Wörter brachen mitten durch, „Tiergrupp/e“ bei 320 px mit großer Schrift, „Forscherauftrag“ oder
+     „Arbeitsgebiet“ auf 23 Karten schon bei 390 px ohne große Schrift (alle 204 Karten gemessen am 01.12.2026). Die
+     Abstände sind knapp, damit die Elefantenkarte bei 390 px unter 3100 px bleibt (Suite wissenskarte, Grenze des Nutzers). */
   .wissenskarte .world-facts { grid-template-columns: 1fr; gap: 0; padding: 4px 16px; border-radius: 16px; background: #f0f6f8; }
   .wissenskarte .world-facts > div {
     display: grid; gap: 2px;
-    padding: 12px 0; border-radius: 0; background: none;
+    padding: 10px 0; border-radius: 0; background: none;
   }
   .wissenskarte .world-facts > div + div { border-top: 1px solid #d3e2e6; }
-  .wissenskarte .world-facts dt { margin: 0; }
+  .wissenskarte .world-facts dt { margin: 0; line-height: 1.3; }
   /* Die drei Aufklapper stehen als Gruppe enger zusammen (Abstand 12 statt 22 px). */
   .wissenskarte-aufklapper + :is(.wissenskarte-aufklapper, .wissenskarte-erwachsene) { margin-top: -10px; }
 }

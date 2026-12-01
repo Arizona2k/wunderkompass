@@ -28,7 +28,7 @@ const CI = [...PASS_OFFLINE, ...ANSICHTEN, 'performance', 'kontrast', 'umbruch']
 const FULL = [
   'components', 'offline-resilience', 'research', 'journeys', 'home', 'home-visits',
   'core', 'animals', 'animal-native-zoom', 'playground', 'challenge',
-  'offline-cold-full', 'engine-journeys',
+  'offline-cold-full', 'engine-journeys', 'umbruch-karten',
 ];
 
 test('jede Suite hat einen eindeutigen Namen, eine Funktion und eine gültige Stufe', () => {

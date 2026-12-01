@@ -62,7 +62,7 @@
 /* Keep the research subject, figure and its existing controls together. */
 .research-world>.reader-toolbar{padding-bottom:0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin:20px 0 24px}
 .research-world .research-workbench{display:block;background:transparent;border:0;border-radius:0;padding:0;max-width:960px;margin:0 auto}
-.research-workbench>h1{font-size:clamp(30px,3.5vw,46px);line-height:1.18;letter-spacing:-.035em;color:var(--wk-ink);margin:0 0 14px}
+.research-workbench>h1{font-size:clamp(30px,3.5vw,46px);line-height:1.18;color:var(--wk-ink);margin:0 0 14px}
 .research-workbench .learning-goal{padding:0;border:0;border-radius:0;background:transparent;line-height:1.65;margin:12px 0 18px;max-width:65ch}
 .research-workbench .research-prediction{margin:14px 0}
 .research-workbench .research-task{line-height:1.65;max-width:65ch;margin:16px 0 8px}

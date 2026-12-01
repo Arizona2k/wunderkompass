@@ -2,17 +2,19 @@
 .passport-dialog.passport-atlas {width:calc(100% - 24px);max-width:900px!important;max-height:calc(100dvh - 24px)!important;padding:0!important;gap:0!important;display:flex;flex-direction:column;overflow:hidden;background:var(--wk-paper)!important;border-radius:var(--wk-radius)!important;color:var(--wk-ink)}
 .pass-header {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;background:var(--wk-night);color:#fffdf8;flex-shrink:0}
 .passport-atlas .pass-header .eyebrow {font-size:11px!important;letter-spacing:.08em;line-height:1.6;margin:0 0 5px}
-.passport-atlas .pass-header [data-slot=dialog-title] {font-size:26px;line-height:1.2;letter-spacing:-.03em;font-weight:var(--kern-kopf-gewicht)}
+.passport-atlas .pass-header [data-slot=dialog-title] {font-size:26px;line-height:1.2;font-weight:var(--kern-kopf-gewicht)}
 .pass-header .icon-button {flex-shrink:0;border-color:#83aaa5;background:#18394c;color:#f5ead6;min-width:44px;min-height:44px}
 .pass-header .icon-button:hover,.pass-header .icon-button:focus-visible {background:#2a5360;color:#fff;border-color:#b5d6cb}
 .pass-body {position:relative;overflow:auto;min-height:0;padding:20px;overscroll-behavior:contain;scroll-padding-block:16px;overflow-wrap:break-word}
 .passport-atlas .pass-body>[data-slot=dialog-description] {font-size:16px;line-height:1.65;color:var(--wk-muted);margin:0 0 18px}
-.pass-wayfinder {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 26px}
-.pass-wayfinder button {display:flex;align-items:center;gap:9px;padding:12px;min-height:48px;font-size:16px;line-height:1.5;text-align:left;background:#fff;border:1px solid var(--wk-line);border-radius:12px;color:var(--wk-ink);min-width:0}
+/* Knöpfe so breit wie ihr Text, Zeilen füllen sich: Mit der Textschrift und großer Schrift passte „Gespeichertes“ in
+   keine feste Spalte (320 bis 768 px, 01.12.2026). */
+.pass-wayfinder {display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+.pass-wayfinder button {display:flex;align-items:center;gap:9px;padding:12px;min-height:48px;font-size:16px;line-height:1.5;text-align:left;background:#fff;border:1px solid var(--wk-line);border-radius:12px;color:var(--wk-ink);flex:1 1 auto;min-width:0}
 .pass-wayfinder button svg {color:var(--wk-teal)}
 .pass-wayfinder button:hover {background:#eaf3f1;border-color:var(--wk-teal)}
 .pass-body>[data-pass-section] {margin:0 0 28px;min-width:0;scroll-margin-block:16px}
-.pass-body h3 {font-size:22px;line-height:1.3;letter-spacing:-.02em;font-weight:700;margin:0 0 14px;color:var(--wk-ink)}
+.pass-body h3 {font-size:22px;line-height:1.3;font-weight:700;margin:0 0 14px;color:var(--wk-ink)}
 .pass-body p {font-size:16px;line-height:1.7;color:var(--wk-muted)}
 .pass-body .passport-stats {display:block;padding:4px 16px;margin:18px 0;background:#fff;border:1px solid var(--wk-line);border-radius:16px}
 .pass-body .progress-overview {grid-template-columns:minmax(0,1fr);gap:10px;margin:18px 0}
@@ -78,7 +80,7 @@
 .passport-atlas.large-reading .pass-header [data-slot=dialog-title] {font-size:28px}
 .passport-atlas.large-reading :is(.pass-wayfinder button,.passport-stats span,.progress-overview span,.settings-grid label,.pass-more-progress>summary,.pass-badge-collection>summary,.pass-setting-group>legend) {font-size:18px}
 .pass-confirmation {max-height:calc(100dvh - 32px);overflow:auto;color:var(--wk-ink);background:var(--wk-paper);overflow-wrap:break-word}
-.pass-confirmation [data-slot=alert-dialog-title] {font-size:22px;line-height:1.3;letter-spacing:-.02em}
+.pass-confirmation [data-slot=alert-dialog-title] {font-size:22px;line-height:1.3}
 .pass-confirmation [data-slot=alert-dialog-description] {font-size:16px;line-height:1.65}
 .pass-confirmation [data-slot=alert-dialog-action] {background:var(--wk-teal);color:#fff}
 .pass-confirmation [data-slot=alert-dialog-action]:hover {background:var(--kern-petrol-dunkel)}
@@ -87,9 +89,10 @@
 @media(min-width:700px) {
  .pass-header {padding:22px 28px}
  .pass-body {padding:24px 28px}
- .pass-wayfinder {grid-template-columns:repeat(4,minmax(0,1fr))}
  .pass-body .passport-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:18px}
- .pass-body .passport-stats>div {display:block;padding:0;border:0;border-right:1px solid var(--wk-line);min-height:0}
+ /* 4 px Luft oben und unten: Die Textschrift ist mit Ober- und Unterlängen 1,61-mal so hoch wie ihre Größe, die Zeile
+    nur 1,4-mal; ohne Abstand ragten die Zahlen 2,5 px aus dem Feld (pass-atlas bei 1440 px, 01.12.2026). */
+ .pass-body .passport-stats>div {display:block;padding:4px 0;border:0;border-right:1px solid var(--wk-line);min-height:0}
  .pass-body .passport-stats>div:last-child {border-right:0}
  .pass-body .passport-stats span {margin-top:8px}
  .pass-body .progress-overview {grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -117,7 +120,7 @@
 .pass-resume{display:grid;gap:8px;padding:20px;border:1px solid #a4bcb6;border-radius:16px;background:#edf4f0;margin-bottom:24px}.pass-resume p{margin:0}.pass-resume strong{font-size:20px;line-height:1.5}.pass-resume button{justify-self:start;margin-top:8px}
 .pass-saved-counts{display:flex;gap:12px;flex-wrap:wrap;margin-block:16px}.pass-saved-counts>span{display:flex;align-items:center;gap:8px;line-height:1.6}
 .pass-note-preview{list-style:none;padding:0;margin:16px 0}.pass-note-preview li{padding:14px 0;border-top:1px solid var(--wk-line);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--wk-ink);font-size:16px;line-height:1.7}
-.pass-wayfinder button:last-child{grid-column:1/-1}.passport-atlas .pass-body .pass-section-title{font-size:24px;line-height:1.3}
+.passport-atlas .pass-body .pass-section-title{font-size:24px;line-height:1.3}
 .passport-atlas.large-reading .pass-note-preview li,.passport-atlas.large-reading .pass-saved-counts{font-size:21px}
 .pass-confirmation .pass-restore-error{padding:14px;border:1px solid #b6745e;border-radius:10px;background:#fff5eb;color:#633d29;font-size:16px;line-height:1.6;margin:0}
 .pass-confirmation.large-reading :is(p,button){font-size:20px!important;line-height:1.6}

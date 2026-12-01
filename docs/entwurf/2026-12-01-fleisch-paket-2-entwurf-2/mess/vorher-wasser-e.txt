@@ -1,0 +1,8 @@
+western-lowland-gorilla nass 2/3 alle Fallen nass 33% hoechstens 1 trockene 100% | Fische, Vögel und auch tote Tiere; Meerestiere
+bornean-orangutan nass 2/3 alle Fallen nass 33% hoechstens 1 trockene 100% | Meerestiere; Fische, Vögel und auch tote Tiere
+honey-bee nass 2/4 alle Fallen nass 17% hoechstens 1 trockene 83% | Vor allem Robben; Fische, Vögel und auch tote Tiere
+okapi nass 2/4 alle Fallen nass 17% hoechstens 1 trockene 83% | Kaimane und Gürteltiere; Krebse, Fische und andere kleine Meerestiere
+ring-tailed-lemur nass 2/4 alle Fallen nass 17% hoechstens 1 trockene 83% | Kleine Wassertiere; Krebse, Fische und andere kleine Meerestiere
+ostrich nass 3/3 alle Fallen nass 100% hoechstens 1 trockene 100% | Vor allem kleine Fische; Kleine Wassertiere; Krebse, Fische und andere kleine Meerestiere
+monarch-butterfly nass 2/4 alle Fallen nass 17% hoechstens 1 trockene 83% | Kleine Wassertiere; Krebse, Fische und andere kleine Meerestiere
+entdecker: Landtiere mit trockener Antwort 24, Mittel "alle Fallen nass" 9.7%

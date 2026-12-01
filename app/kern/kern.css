@@ -73,8 +73,10 @@
    Überschriften ab 25 px werden damit gut 1 % zu breit. size-adjust vergrößert auch ascent- und descent-override, darum
    sind beide um 100,31/102,3 kleiner als gemessen (92,71 und 26,92 %), sonst wäre die Zeile 1 bis 2 px höher. Gemessen
    ohne Hinting (Firefox, Chromium mit --font-render-hinting=none): Chromium unter Linux rundet mit Hinting die Breiten
-   der Ersatzschrift ab, Knöpfe wirken dort 4 % schmaler; iPhone, Android und Mac runden nicht. Bricolage Ersatz nur für latin, damit Ṭ und ạ beim Laden aus
-   der Textschrift kommen. Firefox lädt eine Ersatzschrift aus local() nicht von selbst, solange die echte Schrift noch
+   der Ersatzschrift ab, Knöpfe wirken dort 4 % schmaler; iPhone, Android und Mac runden nicht. Für die Textschrift
+   genauso: Andika hat hhea 2500/−800 bei 2048 Einheiten, also 122,07 und 39,06 %; geteilt durch size-adjust ergibt das
+   115,95/37,10 % (normal, 105,28 %) und 120,02/38,41 % (fett, 101,71 %). Bricolage Ersatz nur für latin, damit Ṭ und ạ
+   beim Laden aus der Textschrift kommen. Firefox lädt eine Ersatzschrift aus local() nicht von selbst, solange die echte Schrift noch
    lädt: Das stößt app/kern/ersatz-schriften.ts an. */
 @font-face {
   font-family: 'WunderKompass Text Ersatz';
@@ -244,8 +246,12 @@
 }
 .quiz-answer > svg { margin-left: auto; }
 /* Lange Wörter wie „Eisenbahnstationen“ passen bei 320 px mit großer Schrift nicht in eine Zeile: lieber mit Strich
-   trennen (erst ab 10 Buchstaben, wie bei „Was ist neu?“) als irgendwo im Wort (Suite umbruch, seit 01.12.2026). */
-.quiz-answer > span:not(.answer-letter) { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+   trennen (erst ab 10 Buchstaben, wie bei „Was ist neu?“) als irgendwo im Wort (Suite umbruch, seit 01.12.2026). Nur
+   dort: Silbentrennung trennt ein Wort am Zeilenende auch, wenn es ganz in die nächste Zeile passt („Termiten-hügel“
+   bei 390 px), und Leseanfänger stolpern über getrennte Wörter (Code-Prüfung 01.12.2026, S1). */
+@media (max-width: 379px) {
+  .large-reading .quiz-answer > span:not(.answer-letter) { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+}
 @media (hover: hover) {
   .quiz-answer:not(:disabled):not(.is-correct):not(.is-incorrect):hover { background: var(--kern-petrol-zart); border-color: var(--kern-petrol); }
 }
@@ -360,6 +366,10 @@
    bleiben in der Textschrift, weil dort gelesen wird. Steht nach „font: inherit“, damit die Schrift nicht verloren geht. */
 .primary-button, .secondary-button, .kern-knopf { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; font-weight: 680; }
 h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
+/* Wahlknöpfe (gedrückt oder nicht, z. B. Stufen mit Beschreibung, „Eis · fest“) tragen oft „.secondary-button“, sind aber
+   Lesetext: Textschrift wie die Antwortknöpfe (Bauplan E4; Design-Prüfung 01.12.2026, Befund 4). Spielfragen stehen
+   aus demselben Grund in der Textschrift (in playground.css und globals.css, Befund 5). */
+.secondary-button[aria-pressed], .visual-choice button { font-family: var(--kern-schrift-text); }
 .kern-knopf:disabled { color: var(--kern-text-leise); cursor: progress; }
 .kern-pass span { display: none; }
 
