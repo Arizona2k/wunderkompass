@@ -34,7 +34,7 @@ Für Karten (Häppchen, „Stimmt das?“, Fragen je Stufe, Fallen, Tipps, Hinwe
    - Reine Geschmacksfragen entscheidet Claude im Ton der übrigen Seite.
 6. **Nachprüfen, nur Geändertes:** Nur die geänderten Texte gehen noch einmal hinaus, und nur an den Prüfer, dessen Fach berührt ist. Höchstens zwei Runden. Danach entscheidet Claude und notiert den offenen Punkt im Abschnitt „Entscheidung“.
 7. **Einbauen und testen:** Claude baut ein. Bei Änderungen an Inhalten (z. B. `app/world-catalog.json`) zuerst `pnpm run export:data`, sonst meldet `content-integrity` veraltete Exporte. Dann `pnpm test`. Dazu gehören `karten-inhalt` (Verbindungssätze), `challenge` (Hinweise), `animal-learning` (Tierquellen), `gespeicherte-antworten` und `ratemuster` (Fallen).
-   - Bei Änderungen an `app/world-catalog.json`, `app/kern/karte/` oder `app/kern/kern.css` danach `pnpm run check` (prüft auch Wortbrüche auf allen Karten) und `node tests/browser/run.mjs --suite full core offline-cold-full` (`CLAUDE.md`, Arbeitsablauf Punkt 4).
+   - Bei Änderungen an `app/world-catalog.json`, `app/kern/karte/` oder `app/kern/kern.css` danach `pnpm run check` (prüft auch Wortbrüche auf allen Karten und Reiseseiten, aber nur in Chromium), `node tests/browser/run.mjs --suite full core offline-cold-full` und `node tests/browser/run.mjs --suite ci --browser firefox umbruch umbruch-karten umbruch-reisen` (Firefox trennt am meisten; `CLAUDE.md`, Arbeitsablauf Punkt 4).
    - Bringt der Schritt neue Antworten, vor dem Merge die Antwortliste schreiben (`scripts/antworten-stand.mjs`).
 8. **Lernen:**
    - Die Abschnitte „Für meine Anleitung“ und „Ideen“ aus jedem Bericht lesen.

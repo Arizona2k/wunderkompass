@@ -139,6 +139,8 @@ export async function umbruch(ctx) {
 // alles Aufklappbare. Alle Karten einer Breite in einer Seite über den Hash, damit der Lauf kurz bleibt (rund 40 s in
 // Chromium, 65 bis 75 s in Firefox und WebKit, 01.12.2026). Seit 01.12.2026 im CI-Satz: In der Vollprüfung allein kam die Klasse auf dem Schriften-Branch dreimal spät
 // (Technik-Prüfung, B1, docs/entwurf/2026-12-01-schriften-technik-spaete-funde.md).
+// Nicht gemessen: die Karte nach einer Antwort (Rückmeldung) und die Fragen auf Profi und Experte; gemessen wird nur
+// der Anfangszustand auf der Stufe Entdecker (BACKLOG, Schritt 7, K4; Schluss-Nachprüfung 2, K3).
 // WebKit zählt bei „getrennt“ auch Brüche ohne Strich mit (siehe wortbrueche); echte Safari-Geräte trennen Deutsch.
 const KARTEN_FAELLE = [
   {breite: 320, gross: true, grenze: Infinity},
@@ -170,8 +172,9 @@ export async function umbruchKarten(ctx) {
 // prüften Reisen nur ein Kapitel (01.12.2026, Technik-Prüfung, B2). Dazu 340 px mit großer Schrift: Ab dort trennen
 // Kapiteltitel nicht mehr, „Landschaftsformer“ hat nur wenige Pixel Luft (K2). Stufe 2 und 3 und die Abschlussseiten kamen
 // mit der Nachprüfung (Schlussprüfung W1): Dort stehen die längsten Antwortwörter („Niederschlagsbedingungen“), und
-// Antwortknöpfe brechen mit overflow-wrap:anywhere ohne Strich. Nicht gemessen: die Rückmeldungen nach einer Antwort
-// (720 Zustände je Fall, zu langsam für den CI-Satz; sie stehen in breiten Kästen, nicht in Knöpfen).
+// Antwortknöpfe brechen mit overflow-wrap:anywhere ohne Strich. Je Stufe mit aufgeklapptem Tipp (Schluss-Nachprüfung 2,
+// N2). Nicht gemessen: die Rückmeldungen nach einer Antwort (720 Zustände je Fall, zu langsam für den CI-Satz; sie
+// stehen in breiten Kästen, nicht in Knöpfen).
 // Grenze bei 340 px: Unter 380 px trennen Antwortknöpfe mit großer Schrift gewollt (kern.css). Mit Stufe 2 und 3 und den
 // Abschlussseiten zählten Chromium 73, Firefox 112 und WebKit 1 Trennungen (01.12.2026, vorher nur Stufe 1 mit Grenze 60).
 // Die Grenze fängt eine Silbentrennung, die auf Fließtext übergreift; dann wären es Hunderte.
@@ -254,8 +257,11 @@ async function alleSeiten(ctx, {name, faelle, seiten, auswahl}) {
         getrennt += zahlen.getrennt;
         alle.push(...[...zahlen.funde, ...await ueberlauf(page)].map(fund => `${seite.id} (${fall}): ${fund}`));
         // Weitere Zustände derselben Seite (z. B. die Denkstufen eines Reisekapitels): nur den Teil messen, der wechselt.
+        // Aufklappbares danach noch einmal öffnen: Der Tipp eines Reisekapitels entsteht beim Stufenwechsel neu und ist
+        // dann wieder zu (React-key je Stufe in app/journey-inquiry.tsx; Schluss-Nachprüfung 2, N2).
         for (const zustand of seite.weitere ?? []) {
           await zustand.tun(page);
+          await page.evaluate(auswahl => { for (const teil of document.querySelectorAll(auswahl + ' details')) teil.open = true; }, zustand.auswahl);
           await page.evaluate(() => document.fonts.ready);
           const teil = await umbruchZahlen(page, zustand.auswahl);
           getrennt += teil.getrennt;
