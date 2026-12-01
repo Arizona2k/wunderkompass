@@ -15,7 +15,7 @@ Chats fassen ihren Verlauf erst kurz vor 300000 Token von selbst zusammen, in je
   - Fenster 300000, kein Wert je Modell, der vorginge.
   Gegengeprobt mit acht kaputten Fassungen, alle rot.
 - **Arbeitsweise:** Lehre „Test prüft den Namen, nicht die Wirkung“ in `docs/fehler-nicht-wiederholen.md`, Probe am installierten Programm in der Anleitung des `schluss-pruefer` ([Schlussprüfung](docs/entwurf/2026-12-01-autocompact-schlusspruefung.md)).
-- **Messwerte:** *Funde vor dem PR:* 8, alle nur `schluss-pruefer`. Davon 2 wichtig: Der erste Test prüfte nur Dateinamen, und dass die Schwelle auch für Helfer gilt, stand nirgends. Dazu 6 kleine: „erst bei 300000“ ungenau, Grenze kleinerer Modelle fehlte, „still“ unbelegt, irreführende Testmeldungen, Beleg aus der Anzeige-Funktion, Folge für den Nutzer fehlte. *Späte Funde:* folgt. *Dauer:* folgt.
+- **Messwerte:** *Funde vor dem PR:* 8, alle nur `schluss-pruefer`. Davon 2 wichtig: Der erste Test prüfte nur Dateinamen, und dass die Schwelle auch für Helfer gilt, stand nirgends. Dazu 6 kleine: „erst bei 300000“ ungenau, Grenze kleinerer Modelle fehlte, „still“ unbelegt, irreführende Testmeldungen, Beleg aus der Anzeige-Funktion, Folge für den Nutzer fehlte. *Späte Funde:* keine (CI samt Engine-Schnellprüfung grün, Test-Seite gebaut). *Dauer:* rund eine halbe Stunde, etwa 16:30 bis 17:01 Uhr ([PR #129](https://github.com/Arizona2k/wunderkompass/pull/129), Merge `4f92b1d`).
 
 ## 01.12.2026 – Eine Schrift zum Lesenlernen (Design-Umbau Schritt 2)
 
