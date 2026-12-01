@@ -25,7 +25,7 @@
     "animal-giraffe": {
       "detektiv": "Die Giraffe hat riesige Halsknochen. Einer kann fast so lang sein wie ein großes Lineal. Forscher vermuten: Ihre dunkle Zunge schützt vor Sonnenbrand.",
       "zuhause": "Die Giraffe kommt mit der trockenen Savanne gut zurecht. Viel Wasser bekommt sie aus saftigen Blättern. Darum muss sie nur selten trinken.",
-      "futter": "Die Giraffe zupft Blätter mit Zunge und beweglichen Lippen ab. Ihre dicke, klebrige Spucke umhüllt verschluckte Dornen. Wie eine Kuh kaut sie ihr Futter später noch einmal."
+      "futter": "In Afrika haben Akazien spitze Dornen. Die Giraffe zupft die Blätter mit ihrer langen Zunge ab. Ihre dicke, klebrige Spucke umhüllt verschluckte Dornen."
     },
     "animal-giant-panda": {
       "detektiv": "Der Große Panda ist ein Bär. Sein Junges ist bei der Geburt so leicht wie eine Tafel Schokolade. Es ist rosa, blind und fast nackt.",
@@ -85,7 +85,7 @@
     "animal-koala": {
       "detektiv": "Der Koala bekommt aus Eukalyptusblättern nur wenig Kraft. Darum schläft und döst er fast den ganzen Tag.",
       "zuhause": "Der Koala sucht sich an heißen Tagen die kühlsten Bäume aus. An kühlen Tagen sitzt er weiter weg vom Stamm, in der Sonne. Seine scharfen Krallen greifen fest in die Rinde.",
-      "futter": "Der Koala frisst Blätter, die für die meisten Pflanzenfresser giftig sind. Sein Körper ist an dieses Gift angepasst. Ab und zu frisst er etwas Erde, das hilft beim Verdauen."
+      "futter": "Der Koala frisst Eukalyptusblätter. Für die meisten Pflanzenfresser sind sie giftig. Sein Körper ist daran angepasst. Ab und zu frisst er etwas Erde. Das hilft wohl beim Verdauen."
     },
     "animal-jaguar": {
       "detektiv": "Der Jaguar hat Flecken, die wie Ringe aussehen. Oft sitzt in einem Ring noch ein Punkt. Manche Jaguare im dunklen Regenwald sind ganz schwarz.",
@@ -150,7 +150,7 @@
     "animal-north-american-beaver": {
       "detektiv": "Der Nordamerikanische Biber fällt Bäume mit seinen Nagezähnen. Die Zähne wachsen immer nach, so nutzen sie sich nie ganz ab. Sie sind orange, weil Eisen darin steckt.",
       "zuhause": "Der Nordamerikanische Biber schwimmt mit Schwimmhäuten an den Hinterfüßen. Mit dem flachen Schwanz steuert er wie mit einem Ruder. Unter Wasser verschließt er seine Ohren.",
-      "futter": "Der Nordamerikanische Biber frisst Rinde, Blätter und Wasserpflanzen. Für den Winter legt er Äste am Grund seines Teichs ab. So hat er Futter, auch wenn Eis den Teich bedeckt."
+      "futter": "Mit scharfen Zähnen nagt der Biber Rinde von Birke und Ahorn ab. Dazu frisst er Zweige und Wasserpflanzen. Für den Winter versenkt er Äste im Teich, als Vorrat unter dem Eis."
     },
     "animal-walrus": {
       "detektiv": "Das Walross zieht sich mit den Stoßzähnen aus dem Wasser aufs Eis. Sie wirken wie zwei große Haken. Bei Streit gibt meist das Tier mit kleineren Stoßzähnen nach.",
@@ -165,7 +165,7 @@
     "animal-raccoon": {
       "detektiv": "Der Waschbär hat eine schwarze Maske um die Augen. Oft sieht es aus, als würde er sein Futter waschen. Daher hat er seinen Namen.",
       "zuhause": "Der Waschbär klettert gut und schläft gern in hohlen Bäumen. In Dörfern und Städten nutzt er auch Scheunen. Er stammt aus Nordamerika, Menschen brachten ihn nach Europa.",
-      "futter": "Der Waschbär frisst Früchte, Nüsse und Eicheln, aber auch Krebse, Fische und Insekten. Er sucht sein Futter meist nachts. In Städten wühlt er auch im Müll."
+      "futter": "Mit seinen geschickten Vorderpfoten packt der Waschbär Früchte, Nüsse und Krebse. Er frisst auch Insekten, Fische und Vogeleier. In Städten wühlt er sogar im Müll."
     },
     "animal-hedgehog": {
       "detektiv": "Der Braunbrustigel frisst sich im Herbst ein dickes Fettpolster an. Im Winterschlaf schlägt sein Herz viel langsamer als sonst. Bis zum Frühling lebt er von seinem Fett.",

@@ -1,6 +1,7 @@
 import clues from './animal-detective-clues.json' with {type:'json'};
 import catalog from './world-catalog.json' with {type:'json'};
 import fallen from './world-game-fallen.json' with {type:'json'};
+import futterDaten from './world-game-food-data.json' with {type:'json'};
 const detective=new Map(clues.entries.map(row=>[row.id,row]));
 /** @param {string} id */
 export function animalDetectiveClue(id){const row=detective.get(id);if(!row)throw Error('Animal clue not reviewed: '+id);return row;}
@@ -150,6 +151,16 @@ const hints={
  technology:'Stell dir jede Erfindung bei der Arbeit vor. Welche passt zu allem, was in der Aufgabe steht?',
  'then-now':'Denk an Dinge, die du von zu Hause oder von unterwegs kennst. Klingt die Beschreibung nach heute oder nach früher?'
 };
+// Futter-Tipp je Futterart, nur auf Profi und Experte (Fleisch-Paket 2, Nr. 28): Dort gehören die Fallen meist zur
+// Futterart der richtigen Antwort (R3), und der Größen-Tipp schob Pflanzenfresser zu „Nektar und Pollen“. Entdecker behält
+// hints.food: Dort haben die Fallen fast immer eine andere Futterart, ein Tipp je Futterart verriete die Lösung.
+// Tierfresser und Monarchfalter („stages“) behalten hints.food. Kein Tipp nennt eine Antwort.
+const FUTTERART=new Map(futterDaten.entries.map(row=>[row.id,row.comparison]));
+/** @type {Record<string,string>} */
+const FUTTER_TIPP={
+ plant:'Was wächst dort, wo das Tier lebt? Was davon frisst es, und welchen Teil? Lies jede Antwort bis zum Ende.',
+ mixed:'Was frisst das Tier alles? Passt jeder Teil einer Antwort zu ihm? Lies jede Antwort bis zum Ende.'
+};
 /** @type {Record<string,string>} */
 const recordHints={
  'animal-blue-whale':'Unterscheide alle heute lebenden Tiere von Tieren, die ausschließlich an Land leben.',
@@ -205,6 +216,7 @@ export function worldGameHint(game,item,stufe){
  if(comparison)return comparison.hint;
  if(game==='animal-detective')return animalDetectiveClue(item.id).hint;
  if(game==='records')return recordHints[item.id]??'Welche Eigenschaft wird genau verglichen?';
+ if(game==='food'&&(stufe==='profi'||stufe==='experte')){const tipp=FUTTER_TIPP[FUTTERART.get(item.id)??''];if(tipp)return tipp;}
  return hints[game]??'Vergleiche alle Hinweise, bevor du dich entscheidest.';
 }
 /** @param {string} game @param {{id:string}} item @param {string} answer @param {string} [stufe] gespielte Stufe der Runde */

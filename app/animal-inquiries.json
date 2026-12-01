@@ -197,21 +197,21 @@
         },
         {
           "label": "Blätter erreichen",
-          "text": "Mit der langen Zunge erreichen sie Blätter zwischen dornigen Zweigen."
+          "text": "Mit der langen Zunge erreichen sie Blätter zwischen spitzen Dornen."
         }
       ],
       "reason": {
-        "prompt": "Was unterstützt das Fressen zwischen Zweigen?",
+        "prompt": "Was hilft beim Fressen zwischen Dornen?",
         "answers": [
           "Eine Angabe zur Körperhöhe erklärt schon das Greifen der Blätter.",
           "Die lange bewegliche Zunge."
         ],
         "correct": 1,
         "feedback": [
-          "Die Höhe beschreibt eine Strecke. Wie Blätter zwischen Zweigen erreicht werden, erklärt zusätzlich die bewegliche Zunge.",
-          "Die lange bewegliche Zunge. Die Höhe beschreibt eine Strecke. Wie Blätter zwischen Zweigen erreicht werden, erklärt zusätzlich die bewegliche Zunge."
+          "Die Höhe beschreibt eine Strecke. Wie Blätter zwischen Dornen erreicht werden, erklärt zusätzlich die bewegliche Zunge.",
+          "Die lange bewegliche Zunge. Die Höhe beschreibt eine Strecke. Wie Blätter zwischen Dornen erreicht werden, erklärt zusätzlich die bewegliche Zunge."
         ],
-        "hint": "Vergleiche die Höhe des Tiers mit dem Greifen eines Blatts zwischen Zweigen. Welche Körperteile erfüllen dabei welche Aufgabe?"
+        "hint": "Vergleiche die Höhe des Tiers mit dem Greifen eines Blatts zwischen Dornen. Welche Körperteile erfüllen dabei welche Aufgabe?"
       },
       "transfer": {
         "prompt": "Zwei Tierkarten nennen vier Meter. Sind die Tiere damit gleich hoch?",
@@ -1414,7 +1414,8 @@
         ]
       },
       "sourceUrls": [
-        "https://www.nationalzoo.si.edu/animals/beaver"
+        "https://www.nationalzoo.si.edu/animals/beaver",
+        "https://animaldiversity.org/accounts/Castor_canadensis/"
       ],
       "status": "Eigene Lernaufgaben zu den verlinkten Artenbeschreibungen. Vergleiche die Beobachtungen und beachte die auf der Karte erklärten Grenzen.",
       "observation": {
