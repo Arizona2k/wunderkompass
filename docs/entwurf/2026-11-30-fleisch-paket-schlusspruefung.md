@@ -282,4 +282,5 @@ Dazu die Messwerte: Zählst du die Funde dieser Nachprüfung mit wie beim Tier-P
 | Idee 1 (Haken-Fälle gegen alten Haken) | Diesmal von Hand mit einer Kopie im Scratchpad; die Umgebungsvariable und eigene `test()`-Blöcke ins BACKLOG (Arbeitssystem). |
 | Für meine Anleitung 1 und 2 | Übernommen in Punkt 10 der Anleitung; Lehre auch in `docs/fehler-nicht-wiederholen.md`. |
 | Messwerte | Nachprüfung mitgezählt wie beim Tier-PR: `schluss-pruefer` 13, nur die Schlussprüfung fand alle 13. |
+| PR-Entwurf | Nach dem Merge gelöscht (`/nach-merge`); der Text steht in [PR #125](https://github.com/Arizona2k/wunderkompass/pull/125). Die Zeilenangaben oben beziehen sich auf die gelöschte Datei. |
 | Noch einmal nachprüfen? | Nein: Nichts war blockierend (Regel „Schlussprüfung mit Fable“). Belegt durch die Haken-Tests (8 von 8) und die Gegenprobe. |
