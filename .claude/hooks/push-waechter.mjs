@@ -90,7 +90,7 @@ function pushPruefen({ optionen, rest }) {
     if (/[$`]/.test(ziel)) stopp(`Das Ziel „${ziel}“ steht in einer Variablen. Bitte ausschreiben, damit es vorher geprüft werden kann.`);
     const name = ziel.replace(/^refs\/heads\//, '');
     if (name === 'HEAD' || name === '') stopp('`HEAD` als Ziel ist nicht eindeutig. Bitte den Branch-Namen ausschreiben.');
-    if (name === 'main' || name === 'test-live') stopp(`Nie direkt nach „${name}“ pushen. Der Weg führt über einen PR nach test-live und das „ok“ des Nutzers.`);
+    if (name === 'main' || name === 'test-live') stopp(`Nie direkt nach „${name}“ pushen. Der Weg führt über einen PR nach test-live, gemergt nach grüner CI (CLAUDE.md, „Git“).`);
     if (!/^claude\/[\w./-]+$/.test(name) && name !== 'vorschau') stopp(`Ziel „${name}“ ist nicht erlaubt. Gepusht wird nur nach claude/... und, für die Vorschau, nach vorschau.`);
     const quelle = doppelpunkt > 0 ? spec.slice(0, doppelpunkt) : spec;
     // Eine Quelle in einer Variablen (Vorschau: "$V") ist ein neuer Commit aus dem Baum von HEAD: dann HEAD prüfen.

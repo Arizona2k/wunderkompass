@@ -627,6 +627,7 @@ test('Start-Haken: nach dem Zusammenfassen Hinweis auf neuen Chat, Deutsch und e
     });
     const nach = start('compact');
     assert.equal(nach.status, 0, nach.stderr);
+    assert.match(nach.stdout, /Weiterarbeiten, bis alles fertig ist/);
     assert.match(nach.stdout, /dann kommt immer ein neuer Chat/);
     assert.match(nach.stdout, /vorher nicht/);
     assert.match(nach.stdout, /nur Deutsch/);

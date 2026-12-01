@@ -19,7 +19,7 @@ fi
 
 # Vor der Installation, damit ein Fehler beim Installieren den Hinweis nicht verschluckt.
 if [ "$quelle" = "compact" ]; then
-  echo "Start-Haken: Dieser Chat wurde eben automatisch zusammengefasst. Weiterarbeiten, bis die Aufgabe ganz fertig ist (gemergt, /nach-merge durch, alles gesichert, nichts läuft mehr); dann kommt immer ein neuer Chat mit der Startnachricht aus STATUS.md, vorher nicht (CLAUDE.md, „Neuer Chat“). Nie mitten in laufenden Prüfungen wechseln. Laufende Hintergrund-Prüfungen und Helfer nicht neu starten, sondern auf ihre Meldung warten. Im Chat weiter nur Deutsch, auch die erste Zwischenmeldung; Uhrzeiten nur aus dem Zeit-Haken oder aus TZ=Europe/Berlin date, nie schätzen."
+  echo "Start-Haken: Dieser Chat wurde eben automatisch zusammengefasst. Weiterarbeiten, bis alles fertig ist (gemergt, /nach-merge durch, alles gesichert, nichts läuft mehr); dann kommt immer ein neuer Chat mit der Startnachricht aus STATUS.md, vorher nicht (CLAUDE.md, „Neuer Chat“). Nie mitten in laufenden Prüfungen wechseln. Laufende Hintergrund-Prüfungen und Helfer nicht neu starten, sondern auf ihre Meldung warten. Im Chat weiter nur Deutsch, auch die erste Zwischenmeldung; Uhrzeiten nur aus dem Zeit-Haken oder aus TZ=Europe/Berlin date, nie schätzen."
 fi
 
 hashes=node_modules/.session-start.sha256

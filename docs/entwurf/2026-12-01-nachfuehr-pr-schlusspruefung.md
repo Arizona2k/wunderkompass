@@ -60,3 +60,36 @@ Stand 01.12.2026. `schluss-pruefer` (fable / high) auf dem Kopf `d28a537`, Basis
 2. Bei Nachführ-PRs prüfen, ob „folgt“ im eigenen CHANGELOG-Eintrag einen Abnehmer in `STATUS.md` hat. CI-Dauern: Maßgeblich ist die Meldung des Skripts, nicht die Wanduhr des Schritts.
 
 → beide übernommen in `.claude/agents/schluss-pruefer.md` (Prüfliste, Punkte 9 und 10).
+
+## Nachprüfung auf `eca0f55` (zwei Regel-Commits)
+
+`schluss-pruefer` auf dem Diff `5bedf18..eca0f55`: „Stehendes „ok“ zum Merge“ (`91dce4e`) und „Neuer Chat immer, wenn alles fertig ist“ (`eca0f55`). **Ergebnis:** bereit mit kleinen Punkten, nichts blockiert.
+
+**Vor dem Merge beheben (sollte)**
+
+- **S1 – Modellname im PR-Text** („Schlussprüfung (…, Modellname) auf `d28a537`“). → gestrichen; Lehre in der Fehlerliste und in Punkt 9 der Prüfliste.
+- **S2 – Das stehende „ok“ ließ die mittlere Stufe aus.** `CLAUDE.md` verlangte nur „nichts Blockierendes“; auf `d28a537` hätte das zwei „vor dem Merge beheben“ übergangen. → Wortlaut jetzt „nichts mehr, was den Merge blockiert oder vor dem Merge behoben werden sollte“, ebenso im Abschnitt „Schlussprüfung“, im CHANGELOG und im PR-Text.
+- **S3 – Drei Stellen ließen nach dem Merge den nächsten Schritt im selben Chat beginnen** (`/nach-merge` Schritt 6, `CLAUDE.md` „Vorausdenken“, Anleitung des `technik-pruefer`), dazu Schritt 5 „gemergt oder in einem offenen PR“. → Vorausdenken läuft am besten schon während der CI des PR, sonst gleich nach dem Merge; vor dem neuen Chat wird auf den Bericht gewartet. Schritt 5: Muss noch etwas nach `test-live`, kleiner Nachführ-PR, gemergt vor Schritt 8.
+
+**Klein**
+
+- **K1** PR-Vorlage sagte „„ok“ im Chat“. → angepasst.
+- **K2** Stopp-Text des Push-Wächters nannte „das „ok“ des Nutzers“. → angepasst.
+- **K3** Der Test nagelte „Weiterarbeiten“ nicht fest. → eigene Zeile im Test.
+- **K4** Das Zitat des Nutzers in `CLAUDE.md` war gekürzt. → voll zitiert.
+- **K5** Titel, CHANGELOG-Überschrift, PR-Text, dieser Bericht und die Messwerte kannten die Nachprüfung nicht. → nachgeführt.
+- **K6** Alter Wortlaut ist ein Fehler, der wiederkommen kann. → Zeile in `docs/fehler-nicht-wiederholen.md`.
+- **K7** Zwei ältere Merge-Freigaben in `STATUS.md` sind überholt. → bleiben stehen (kein Widerspruch, geschichtlicher Eintrag).
+
+**Fragen**
+
+1. „Vorher nicht“ ist eine Lesart von „Merke du nur wenn du durch bist mit allem …“. → als Lesart in `STATUS.md` vermerkt und dem Nutzer im Bericht genannt.
+2. „Gewartet wird darauf nicht, Einwände kommen in den nächsten PR“ steht nicht im Wortlaut des Nutzers. → dem Nutzer im Bericht ausdrücklich genannt, im PR-Text ergänzt.
+3. „Eine Aufgabe“ gegen „mit allem“. → jetzt „alles, was im Chat anstand“; wartet etwas auf eine Entscheidung des Nutzers, bleibt der Chat offen.
+
+**Ideen**
+
+1. Der Bericht als einziger Blick des Nutzers. → umgesetzt in `/nach-merge` Schritt 7 (ohne eigenes „ok“ Gemergtes, neue Regeln, Auslegungen).
+2. Stichwort-Test für abgelöste Regeln. → BACKLOG, Ideen-Sammlung.
+
+**Für meine Anleitung:** beide übernommen (Prüfliste, Punkte 9 und 10).
