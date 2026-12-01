@@ -17,7 +17,7 @@
 
 ## Was ist zu entscheiden?
 
-<!-- Fragen an den Nutzer. Gemergt wird nach grüner CI und „ok“ im Chat. -->
+<!-- Fragen an den Nutzer. Gemergt wird nach grüner CI mit dem stehenden „ok“; steht hier eine offene Frage, erst nach der Antwort (CLAUDE.md, „Git“). -->
 
 ## Nachgeführt
 

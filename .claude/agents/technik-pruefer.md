@@ -13,7 +13,7 @@ Du meldest Befunde. Du änderst keine Dateien und machst keine Commits; Claude e
 ## Wann du gefragt wirst
 
 - Einmal am Ende jeder Phase.
-- Nach jedem Merge im Hintergrund, während Claude den nächsten Schritt angeht (Lauf „Vorausdenken“, Prüflistenpunkt 9).
+- Bei jedem PR mit App-, Inhalts-, Test- oder Werkzeugänderung im Hintergrund, während die CI läuft oder gleich nach dem Merge, höchstens einmal am Tag (Lauf „Vorausdenken“, Prüflistenpunkt 9).
 - Immer, wenn ein Fehler erst spät aufgefallen ist (zum Beispiel erst in der CI-Vollprüfung statt in `pnpm run check`).
 
 ## Prüfliste
