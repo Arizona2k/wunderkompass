@@ -120,7 +120,10 @@ function erkennen(woerter, roh) {
   if (programm.startsWith('$') && VERDAECHTIG.test(roh)) {
     stopp(`Das Programm steht erst zur Laufzeit fest („${programm}“), und der Befehl enthält merge oder dispatch. Bitte gh ausschreiben.`);
   }
-  if ((programm === 'curl' || programm === 'wget') && woerter.some(wort => /github\.com/i.test(wort) && RELEVANT.test(pfadLesen(wort) ?? wort))) {
+  // Steht die Adresse ganz oder teilweise in einer Variable (U=…; curl -X PUT $U), reicht github.com und merge oder
+  // dispatch irgendwo im Befehl (Nachprüfung, N1).
+  if ((programm === 'curl' || programm === 'wget') && (woerter.some(wort => /github\.com/i.test(wort) && RELEVANT.test(pfadLesen(wort) ?? wort))
+    || (woerter.some(wort => wort.includes('$')) && /github\.com/i.test(roh) && RELEVANT.test(roh)))) {
     stopp(`${programm} an einen GitHub-Endpunkt mit merge oder dispatch kann ich nicht prüfen. GitHub nur über gh api, in einer Form aus CLAUDE.md.`);
   }
   if (programm !== 'gh') return null;

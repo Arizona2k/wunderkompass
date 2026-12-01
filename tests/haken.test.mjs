@@ -397,8 +397,9 @@ test('beleg.mjs: grüner Pflicht-Check auf GitHub belegt genau diesen Commit', t
   assert.match(beleg([sha], { WK_GH_CHECKS: laeufe(['Required quality checks', 'completed', 'failure']) }).text, /failure/);
   assert.match(beleg([sha], { WK_GH_CHECKS: laeufe(['Engine-Schnellprüfung (webkit)', 'completed', 'success']) }).text, /kein „Required quality checks“/);
   assert.match(beleg([sha], { WK_GH_EXIT: '1' }).text, /GitHub antwortete nicht/);
-  // Zweite Check-Suite auf derselben SHA (Handstart, W1): Irgendein grüner Pflicht-Check belegt, derselbe Commit ist
-  // derselbe Code. Echter Fall 81a1f9d (Schlussprüfung, V4): der grüne Lauf ist der ältere, der neuere abgebrochen.
+  // Zweite Check-Suite auf derselben SHA (Handstart, W1): Der neueste fertige Pflicht-Check zählt, abgebrochene und
+  // laufende werden übergangen; derselbe Commit ist derselbe Code. Echter Fall 81a1f9d (Schlussprüfung, V4): der grüne
+  // Lauf ist der ältere, der neuere abgebrochen. Ein neuerer roter Lauf hebt einen älteren grünen auf (Nachprüfung, N2).
   const pflicht = (...folge) => laeufe(...folge.map(([status, ergebnis, id]) => ['Required quality checks', status, ergebnis, id]));
   for (const [folge, name] of [
     [[['completed', 'cancelled', 4], ['completed', 'success', 9]], 'älterer abgebrochen, neuerer grün'],
@@ -408,6 +409,7 @@ test('beleg.mjs: grüner Pflicht-Check auf GitHub belegt genau diesen Commit', t
   const nurRot = beleg([sha], { WK_GH_CHECKS: pflicht(['completed', 'failure', 4], ['completed', 'cancelled', 9]) });
   assert.equal(nurRot.exit, 1, 'kein grüner Lauf');
   assert.match(nurRot.text, /completed, cancelled/, 'Grund nennt den neuesten Lauf');
+  assert.equal(beleg([sha], { WK_GH_CHECKS: pflicht(['completed', 'success', 4], ['completed', 'failure', 9]) }).exit, 1, 'älterer grün, neuerer rot');
 });
 
 test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung nur mit Beleg', t => {
@@ -470,6 +472,9 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
     `curl -X PUT https://api.github.com/${R}/pulls/7/merge -d '{"sha":"${S}"}'`,
     `curl -s -X POST https://api.github.com/${R}/actions/workflows/quality.yml/dispatches -d '{"ref":"claude/x"}'`,
     `wget --method=PUT https://api.github.com/${R}/pulls/7/merge`, `curl -X PUT "https://api.github.com/${R}/pulls/7/%6Derge"`,
+    // Adresse in einer Variable (Nachprüfung, N1).
+    `U=https://api.github.com/${R}/pulls/7/merge; curl -X PUT $U -d '{"sha":"${S}"}'`,
+    `API=https://api.github.com; curl -X PUT "$API/${R}/pulls/7/merge"`,
   ]) assert.match(waechter(befehl, { WK_GH_CHECKS: GRUEN }).text, /GitHub nur über gh api/, befehl);
 
   // Auto-Merge: jede Methode außer GET und DELETE; der Pflicht-Check darf noch laufen, alles andere muss grün sein.
@@ -547,6 +552,7 @@ test('Beleg-Wächter: Alltagsaufrufe bleiben frei und fragen GitHub nicht', t =>
     `grep -n "gh api -X PUT" CLAUDE.md`, `git commit -m "gh api -X PUT ${W}/pulls/7/merge -f sha=${S}"`,
     `cat > /tmp/x.md <<'EOF'\ngh api -X PUT ${W}/pulls/7/merge -f sha=${S}\nEOF`, 'echo "gh pr merge 7"',
     `curl -s https://api.github.com/${W}/pulls/7`, 'curl -sI https://wunderkompass.vercel.app/', `curl -s https://example.org/merge`,
+    `curl -s -H "Authorization: Bearer $T" https://api.github.com/${W}/pulls/7`, 'curl -s "https://commons.wikimedia.org/w/api.php?titles=$NAME"',
   ]) assert.equal(waechter(befehl).exit, 0, `frei: ${befehl}`);
   assert.equal(ghAufrufe(), '', 'kein Alltagsaufruf fragt GitHub');
 });
@@ -598,7 +604,8 @@ test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 
   }
   assert.deepEqual(ist, SOLL);
   // Zeitgrenzen (Schlussprüfung, K2): Der Beleg-Wächter fragt GitHub bis zu dreimal je 15 s, der Start-Haken installiert
-  // Pakete. Ohne Eintrag gilt die Standardgrenze von 60 s.
+  // Pakete. Ohne Eintrag gälte die Standardgrenze von Claude Code; sie hängt von der Version ab (nicht nachgesehen,
+  // Nachprüfung, Frage 2), darum steht bei beiden eine feste Zahl.
   assert.deepEqual(zeitgrenzen, { 'session-start.sh': 600, 'beleg-waechter.mjs': 120 });
   assert.deepEqual(readdirSync(HAKEN).filter(n => n !== 'befehl-teile.mjs').sort(), Object.keys(SOLL).sort(),
     'Dateien in .claude/hooks/ und Einträge in .claude/settings.json decken sich');

@@ -5,13 +5,26 @@
 // (docs/fehler-nicht-wiederholen.md, „Während eines laufenden Tests committet oder neu gebaut“; zweimal passiert,
 // ein Satz in der Fehlerliste reichte nicht).
 // Marken toter Läufe (Abbruch, Absturz) zählen nicht und werden weggeräumt. Unter Linux zählt eine lebende PID nur,
-// wenn ihr Befehl run.mjs enthält: So sperrt eine wiederverwendete PID nicht.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// wenn ihr Befehl run.mjs enthält: So sperrt eine wiederverwendete PID nicht. Ordner werden mit realpath verglichen,
+// ein Symlink auf dist/ (QA_DIST) ist derselbe Ordner (Nachprüfung, N4).
+// Bekannte Grenzen (Nachprüfung, N4): Nur eine Richtung, ein Lauf, der während eines Builds startet, hält nicht an.
+// Eigene Vorschau-Server ohne run.mjs (Spieltester, Proben der Helfer) setzen keine Marke. `vite build` direkt geht
+// an der Sperre vorbei; Anleitungen und Skripte bauen nur mit `pnpm run build`. Ideen dazu im BACKLOG.
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PROJEKT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const ORDNER = path.join(PROJEKT, '.qa-output', 'laeufe');
+
+// Echter Pfad des Ordners; gibt es ihn (noch) nicht, der aufgelöste Pfad.
+function echterPfad(pfad) {
+  try {
+    return realpathSync(pfad);
+  } catch {
+    return path.resolve(pfad);
+  }
+}
 
 function istLauf(pid) {
   try {
@@ -32,14 +45,14 @@ function istLauf(pid) {
 export function markeSetzen(dist, { ordner = ORDNER, pid = process.pid } = {}) {
   mkdirSync(ordner, { recursive: true });
   const datei = path.join(ordner, `${pid}.json`);
-  writeFileSync(datei, `${JSON.stringify({ pid, dist: path.resolve(dist), start: new Date().toISOString() })}\n`);
+  writeFileSync(datei, `${JSON.stringify({ pid, dist: echterPfad(dist), start: new Date().toISOString() })}\n`);
   return () => rmSync(datei, { force: true });
 }
 
 // Lebende Läufe, die genau diesen Build-Ordner prüfen. Tote oder kaputte Marken werden dabei weggeräumt.
 export function laufendeLaeufe(dist, { ordner = ORDNER } = {}) {
   if (!existsSync(ordner)) return [];
-  const ziel = path.resolve(dist);
+  const ziel = echterPfad(dist);
   const laeufe = [];
   for (const name of readdirSync(ordner)) {
     if (!name.endsWith('.json')) continue;
@@ -54,7 +67,7 @@ export function laufendeLaeufe(dist, { ordner = ORDNER } = {}) {
       rmSync(datei, { force: true });
       continue;
     }
-    if (typeof marke.dist === 'string' && path.resolve(marke.dist) === ziel) laeufe.push(marke);
+    if (typeof marke.dist === 'string' && echterPfad(marke.dist) === ziel) laeufe.push(marke);
   }
   return laeufe;
 }
@@ -63,7 +76,7 @@ export function laufendeLaeufe(dist, { ordner = ORDNER } = {}) {
 export function sperrgrund(dist, optionen) {
   const laeufe = laufendeLaeufe(dist, optionen);
   if (!laeufe.length) return null;
-  const liste = laeufe.map(lauf => `PID ${lauf.pid}, gestartet ${lauf.start ?? 'unbekannt'} UTC`).join('; ');
+  const liste = laeufe.map(lauf => `PID ${lauf.pid}, gestartet ${lauf.start?.replace('T', ' ').replace(/(\.\d+)?Z$/, ' UTC') ?? 'unbekannt'}`).join('; ');
   return `Build angehalten: Ein Browser-Lauf prüft gerade ${path.relative(PROJEKT, dist) || dist}/ (${liste}). `
     + 'Ein Neubau jetzt ändert, was der Lauf prüft, und er belegt danach keinen Commit mehr. '
     + 'Erst das Ende abwarten oder den Lauf beenden (TaskStop), dann neu bauen.';

@@ -427,6 +427,10 @@ test('Engine-Schnellprüfung prüft den CI-Satz bei jedem PR in Firefox und WebK
   const ende = rest.search(/\n {2}[a-z][\w-]*:\n/);
   const job = ende < 0 ? rest : rest.slice(0, ende);
   assert.doesNotMatch(job, /^ {4}if:/m, 'Engine-Schnellprüfung darf nicht auf bestimmte PRs beschränkt sein');
+  // Der Beleg-Wächter verlangt vor Merge und Auto-Merge einen Lauf mit diesem Namen (Nachprüfung, N3).
+  const wachName = fs.readFileSync(new URL('../.claude/hooks/beleg-waechter.mjs', import.meta.url), 'utf8').match(/const SCHNELLPRUEFUNG = '([^']+)'/)?.[1];
+  assert.ok(wachName, 'SCHNELLPRUEFUNG fehlt im Beleg-Wächter');
+  assert.ok(job.match(/^ {4}name: (.+)$/m)?.[1].startsWith(wachName), `Jobname passt nicht zu „${wachName}“ im Beleg-Wächter`);
   assert.match(job, /browser: \[firefox, webkit\]/, 'Engine-Schnellprüfung braucht Firefox und WebKit');
   assert.match(job, /run: bash scripts\/ci-browser\.sh \$\{\{ matrix\.browser \}\}/);
   assert.match(job, /run: pnpm run test:browser -- --browser \$\{\{ matrix\.browser \}\}/);

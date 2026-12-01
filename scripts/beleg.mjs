@@ -12,9 +12,10 @@
 // Belegt ist ein Commit auf zwei Wegen:
 //   1. Lokal: Es gibt einen Beleg für ihn oder für einen Vorgänger, nach dem nur Übertrags-Pfade geändert wurden
 //      (uebertragbar unten; dieselbe Regel wie „Beleg-Lauf auf einem älteren Commit“ in docs/fehler-nicht-wiederholen.md).
-//   2. Auf GitHub: Ein Pflicht-Check „Required quality checks“ für diesen Commit ist fertig und grün, auch wenn danach
-//      ein weiterer Lauf auf derselben SHA abgebrochen wurde oder noch läuft: Derselbe Commit ist derselbe Code
-//      (Schlussprüfung, V4: Bei 81a1f9d war der grüne Lauf der ältere). Merge und Auto-Merge werten im Beleg-Wächter
+//   2. Auf GitHub: Der neueste fertige Pflicht-Check „Required quality checks“ für diesen Commit ist grün. Abgebrochene
+//      und noch laufende Läufe zählen dabei nicht: Derselbe Commit ist derselbe Code (Schlussprüfung, V4: Bei 81a1f9d war
+//      der grüne Lauf der ältere, der neuere abgebrochen). Ein neuerer roter Lauf hebt den grünen auf: Dann wackelt
+//      etwas, und die Vollprüfung wartet (Nachprüfung, N2). Merge und Auto-Merge werten im Beleg-Wächter
 //      dagegen den neuesten Lauf je Name. Der Pflicht-Check führt dieselben Schritte aus wie `pnpm run check`
 //      (tests/browser-suites.test.mjs prüft das). So muss ein neuer Chat nichts neu laufen lassen, wenn die CI den Stand
 //      schon geprüft hat. Genau genommen prüft die CI bei einem PR den
@@ -125,7 +126,8 @@ export function belegFuer(ziel, { ordner = process.cwd(), repo } = {}) {
   if (besitzerName) {
     try {
       const pflicht = checkRuns(besitzerName, sha, { alle: true }).filter(run => run.name === PFLICHT_CHECK);
-      if (pflicht.some(run => run.status === 'completed' && run.conclusion === 'success')) return { belegt: true, grund: `„${PFLICHT_CHECK}“ auf GitHub grün für ${kurz}.` };
+      const fertig = neuesteJeName(pflicht.filter(run => run.status === 'completed' && run.conclusion !== 'cancelled'))[0];
+      if (fertig?.conclusion === 'success') return { belegt: true, grund: `„${PFLICHT_CHECK}“ auf GitHub grün für ${kurz}.` };
       const lauf = neuesteJeName(pflicht)[0];
       aufGithub = lauf ? `„${PFLICHT_CHECK}“ auf GitHub: ${lauf.status}${lauf.conclusion ? `, ${lauf.conclusion}` : ''}` : `auf GitHub kein „${PFLICHT_CHECK}“ für diesen Commit`;
     } catch (fehler) {
