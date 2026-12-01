@@ -27,6 +27,7 @@ Fertig und in `test-live` (Einzelheiten im CHANGELOG; alter Stand mit allen Beri
 - **Entschieden am 25.11.2026 (Regel):** Der Nutzer nimmt die Empfehlung „Engine-Sonderverhalten“ an (jetzt in `CLAUDE.md`, Arbeitsablauf Punkt 4).
 - **Merge-Freigabe des Nutzers** für alle Teil-B-PRs nach grüner CI samt Engine-Schnellprüfung; Abweichungen vom Plan vorher melden (Entscheidungen 11 und 19).
 - **Entschieden am 01.12.2026 (stehendes „ok“):** Der Nutzer gibt sein „ok“ zum Merge dauerhaft, außer Claude hat Fragen oder der Nutzer muss etwas entscheiden (Regel und Ausnahmen in `CLAUDE.md`, „Git“).
+- **Entschieden am 01.12.2026 (neuer Chat):** Ist eine Aufgabe ganz fertig (gemergt, `/nach-merge` durch, alles gesichert, nichts läuft mehr), kommt immer ein neuer Chat; vorher nicht, auch nicht nach einer automatischen Zusammenfassung (`CLAUDE.md`, „Neuer Chat“).
 - **Entschieden am 30.11.2026 (Tier-PR):** Der Nutzer nahm die Empfehlung an, beim Futter vorerst 30 Tiere ohne Profi zu lassen und sie im Fleisch-Paket mit genaueren richtigen Antworten zurückzuholen („freigaben hast du mit meinem ok schon“).
 
 ## Adressen
