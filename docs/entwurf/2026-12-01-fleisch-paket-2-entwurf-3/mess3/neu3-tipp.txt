@@ -1,0 +1,75 @@
+
+plant: „Was wächst dort, wo das Tier lebt? Welche Pflanze frisst es, oder welchen Teil davon? Lies jede Antwort bis zum Ende.“ (117 Zeichen) gegen 11 Tiere (davon 6 PVN)
+  ok        african-savanna-elephant [PVN]: „Pflanzen“  | gleicher Wortstamm: pflanzen
+  ok        giraffe: „Akazienblätter“
+  ok        giant-panda: „Bambus“
+  ok        green-sea-turtle [PVN]: „Als erwachsenes Tier vor allem Pflanzen“  | gleicher Wortstamm: tier, pflanzen
+  ok        red-kangaroo [PVN]: „Pflanzen“  | gleicher Wortstamm: pflanzen
+  ok        koala: „Eukalyptusblätter“
+  ok        honey-bee: „Nektar und Pollen“
+  ok        dromedary [PVN]: „Gräser und andere Pflanzen“  | gleicher Wortstamm: pflanzen
+  ok        okapi [PVN]: „Blätter und andere Pflanzenteile“  | gleicher Wortstamm: pflanzenteile
+  ok        north-american-beaver: „Rinde von Birke und Ahorn“
+  ok        garden-snail [PVN]: „Pflanzliches Material“  | gleicher Wortstamm: pflanzliches
+  → wörtlich enthalten: 0
+
+mixed: „Frisst das Tier mehr Pflanzen oder mehr Tiere? Passen alle Teile einer Antwort zu ihm? Lies jede Antwort bis zum Ende.“ (118 Zeichen) gegen 7 Tiere (davon 7 PVN)
+  ok        western-lowland-gorilla [PVN]: „Vorwiegend Pflanzen“  | gleicher Wortstamm: pflanzen
+  ok        bornean-orangutan [PVN]: „Vorwiegend Pflanzen“  | gleicher Wortstamm: pflanzen
+  ok        ring-tailed-lemur [PVN]: „Früchte, Blätter und auch Insekten“
+  ok        red-fox [PVN]: „Mäuse, Würmer und Beeren“
+  ok        raccoon [PVN]: „Früchte, Nüsse und Krebse“
+  ok        ostrich [PVN]: „Vor allem Pflanzen, auch kleine Tiere“  | gleicher Wortstamm: pflanzen, tiere
+  ok        eastern-clown-anemonefish [PVN]: „Algen und Zooplankton“
+  → wörtlich enthalten: 0
+
+hints.food (alle): „Wie groß ist das Futter? Größer als du, so groß wie deine Hand oder wie ein Krümel? Große Tiere fressen nicht immer großes Futter. Lies jede Antwort bis zum Ende.“ (162 Zeichen) gegen 48 Tiere (davon 27 PVN)
+  ok        african-savanna-elephant [PVN]: „Pflanzen“
+  ok        lion: „Zebras und Gnus“
+  ok        cheetah: „Vor allem kleine Antilopen“
+  ok        bengal-tiger: „Hirsche und Wildschweine“
+  ok        giraffe: „Akazienblätter“
+  ok        giant-panda: „Bambus“
+  ok        western-lowland-gorilla [PVN]: „Vorwiegend Pflanzen“
+  ok        bornean-orangutan [PVN]: „Vorwiegend Pflanzen“
+  ok        polar-bear: „Vor allem Robben“
+  ok        emperor-penguin [PVN]: „Fisch und Meerestiere“
+  ok        blue-whale: „Fast nur Krill“
+  ok        common-bottlenose-dolphin [PVN]: „Fisch und Meerestiere“
+  ok        orca [PVN]: „Je nach Gruppe verschiedene Beutetiere“
+  ok        common-octopus [PVN]: „Meerestiere“
+  ok        green-sea-turtle [PVN]: „Als erwachsenes Tier vor allem Pflanzen“
+  ok        red-kangaroo [PVN]: „Pflanzen“
+  ok        koala: „Eukalyptusblätter“
+  ok        jaguar: „Kaimane und Gürteltiere“
+  ok        honey-bee: „Nektar und Pollen“
+  ok        axolotl [PVN]: „Kleine Wassertiere“
+  ok        whale-shark: „Kleine Tiere im Plankton“  | gleicher Wortstamm: tiere
+  ok        garden-cross-spider [PVN]: „Insekten“
+  ok        dromedary [PVN]: „Gräser und andere Pflanzen“
+  ok        white-tailed-eagle: „Fische, Vögel und auch tote Tiere“  | gleicher Wortstamm: tiere
+  ok        platypus [PVN]: „Kleine Wassertiere“
+  ok        short-beaked-echidna: „Ameisen und Termiten“
+  ok        okapi [PVN]: „Blätter und andere Pflanzenteile“
+  ok        meerkat [PVN]: „Vor allem kleine Tiere“  | gleicher Wortstamm: tiere
+  ok        ring-tailed-lemur [PVN]: „Früchte, Blätter und auch Insekten“
+  ok        north-american-beaver: „Rinde von Birke und Ahorn“
+  ok        walrus: „Muscheln vom Meeresboden“
+  ok        red-fox [PVN]: „Mäuse, Würmer und Beeren“
+  ok        raccoon [PVN]: „Früchte, Nüsse und Krebse“
+  ok        hedgehog [PVN]: „Käfer, Raupen und Würmer“
+  ok        barn-owl: „Vor allem kleine Säugetiere“
+  ok        kingfisher: „Vor allem kleine Fische“
+  ok        ostrich [PVN]: „Vor allem Pflanzen, auch kleine Tiere“  | gleicher Wortstamm: tiere
+  ok        atlantic-puffin: „Vor allem kleine Fische“
+  ok        common-chameleon: „Vor allem Insekten“
+  ok        fire-salamander: „Kleine wirbellose Tiere“  | gleicher Wortstamm: tiere
+  ok        common-frog [PVN]: „Kleine Tiere“  | gleicher Wortstamm: tiere
+  ok        eastern-clown-anemonefish [PVN]: „Algen und Zooplankton“
+  ok        european-eel [PVN]: „Kleine Wassertiere“
+  ok        monarch-butterfly [PVN]: „Raupen: Seidenpflanzen; Falter: Nektar“
+  ok        garden-snail [PVN]: „Pflanzliches Material“
+  ok        european-lobster: „Verschiedene wirbellose Meerestiere“
+  ok        common-cuttlefish [PVN]: „Krebse, Fische und andere kleine Meerestiere“
+  ok        short-snouted-seahorse [PVN]: „Kleine Beutetiere“
+  → wörtlich enthalten: 0

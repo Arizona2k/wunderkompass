@@ -1,6 +1,6 @@
 # CLAUDE.md – Arbeitshandbuch für WunderKompass
 
-Stand: 30.11.2026. Kurz, verbindlich, auf Deutsch. Bei Widerspruch gilt eine spätere ausdrückliche Weisung des Nutzers im Chat.
+Stand: 01.12.2026. Kurz, verbindlich, auf Deutsch. Bei Widerspruch gilt eine spätere ausdrückliche Weisung des Nutzers im Chat.
 
 ## Das Projekt in fünf Sätzen
 

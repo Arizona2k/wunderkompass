@@ -1,0 +1,1 @@
+5 Fälle: giant-panda E K100, giant-panda P K100, green-sea-turtle E L100, raccoon E L100, common-cuttlefish E L100
