@@ -378,7 +378,7 @@ test('WebKit-Kurzprüfung läuft bei jedem PR', () => {
 
   const ci = fs.readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8');
   const pflicht = ci.slice(ci.indexOf('name: Required quality checks'), ci.indexOf('\n  full:'));
-  assert.match(pflicht, /playwright install --with-deps chromium webkit\b/, 'Pflichtjob muss WebKit installieren');
+  assert.match(pflicht, /run: bash scripts\/ci-browser\.sh chromium webkit\b/, 'Pflichtjob muss WebKit installieren');
   assert.match(pflicht, /run: pnpm run test:browser:webkit\b/, 'Pflichtjob muss die WebKit-Kurzprüfung starten');
 });
 
@@ -393,7 +393,7 @@ test('Engine-Schnellprüfung prüft den CI-Satz bei jedem PR in Firefox und WebK
   const job = ende < 0 ? rest : rest.slice(0, ende);
   assert.doesNotMatch(job, /^ {4}if:/m, 'Engine-Schnellprüfung darf nicht auf bestimmte PRs beschränkt sein');
   assert.match(job, /browser: \[firefox, webkit\]/, 'Engine-Schnellprüfung braucht Firefox und WebKit');
-  assert.match(job, /playwright install --with-deps \$\{\{ matrix\.browser \}\}/);
+  assert.match(job, /run: bash scripts\/ci-browser\.sh \$\{\{ matrix\.browser \}\}/);
   assert.match(job, /run: pnpm run test:browser -- --browser \$\{\{ matrix\.browser \}\}/);
   const skripte = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
   assert.match(skripte['test:browser'], /run\.mjs --suite ci\b/, 'test:browser muss den CI-Satz starten');
