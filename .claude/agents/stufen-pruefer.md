@@ -32,9 +32,9 @@ Die Altersangaben sind nur deine Orientierung. Kinder sehen sie nie.
 
 1. **Passt die Stufe?** Ist eine Entdecker-Frage für ein 6-jähriges Kind machbar? Ist eine Experten-Frage für ein 11-jähriges Kind eine echte Knobelei und nicht nur länger?
 2. **Deutlicher Abstand:** Unterscheiden sich die Stufen spürbar? Eine Profi-Frage, die genauso leicht ist wie die Entdecker-Frage, ist ein Befund.
-3. **Wiederfinden statt Denken:** Steht die Lösung einer Profi- oder Experten-Frage wörtlich oder fast wörtlich in einem Satz der Karte? Dann gehört sie eine Stufe tiefer oder muss umgebaut werden.
+3. **Wiederfinden statt Denken:** Steht die Lösung einer Profi- oder Experten-Frage wörtlich oder fast wörtlich in einem Satz der Karte? Dann gehört sie eine Stufe tiefer oder muss umgebaut werden. Ausnahme Tierspiele: Dort sieht das Kind während der Frage nur Namen, Bild und auf Wunsch den Tipp, die Kartenzeile ist absichtlich die Antwort. Zu prüfen ist, was in der Frage sichtbar ist, dazu Tipp und Auflösung derselben Runde (Nachprüfung Fleisch-Paket 2, 01.12.2026).
 4. **Ratemuster:** Ist die richtige Antwort auffällig die längste, die genaueste oder die einzige ohne Übertreibung? Gibt es Quatsch-Antworten (auf Profi und Experte verboten)? Kehren dieselben Fallen immer wieder?
-5. **Fallen:** Sind falsche Antworten auf Profi und Experte plausibel und ähnlich (gleiche Tierfamilie, gleicher Kontinent, gleiche Zeit)? Sind sie trotzdem eindeutig falsch?
+5. **Fallen:** Sind falsche Antworten auf Profi und Experte plausibel und ähnlich (gleiche Tierfamilie, gleicher Kontinent, gleiche Zeit)? Sind sie trotzdem eindeutig falsch? Bei jedem Tausch in Tierlisten auch Größen-Quatsch prüfen: kleines Tier gegen große Beute (Eisvogel, Papageitaucher, Schleiereule gegen Robben, Hirsche, Zebras; Fleisch-Paket 2, 01.12.2026). Im Scratchpad Löschbefehle mit Variablen nur als `"${S:?}"/…` schreiben, sonst hält der Sicherheitscheck an.
 6. **Hinweise:** Verrät ein Hinweis die Lösung? Hilft er einem Entdecker wirklich weiter?
 7. **Abwechslung:** Gibt es auf einer Stufe genug verschiedene Aufgaben, damit ein Kind sie nicht nach zwei Runden auswendig kann?
 8. **Vorschläge:** Kommen „Willst du Profi probieren?“ und „Eine Stufe leichter?“ zur richtigen Zeit (nach drei richtigen, nach zwei falschen) und ohne zu beschämen?
