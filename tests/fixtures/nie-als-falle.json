@@ -1,0 +1,129 @@
+{
+ "_zweck": "Wörter, die bei einem Tier nie in einer Falle stehen dürfen, weil die Falle dann ganz oder halb stimmt. Je Spiel und Tier ein Wort (Teilwort, ohne Groß- und Kleinschreibung) mit Beleg. „ausser“: Die Falle ist erlaubt, wenn sie auch diesen Text enthält (z. B. „vor allem“). Gefüllt aus den „Nie als Falle“-Stellen der Prüfberichte (Fleisch-Paket 2, Entscheidungen 3, G9). Die Liste wächst nur: Ein Eintrag fällt nur weg, wenn ein Prüfbericht ihn mit Quelle widerlegt.",
+ "food": {
+  "animal-atlantic-puffin": [
+   {"wort": "würmer", "beleg": "Audubon (Kartenquelle), https://www.audubon.org/field-guide/bird/atlantic-puffin: „in addition to fish, it may include many crustaceans … as well as mollusks and marine worms“; Prüfung 1, 30.11.2026 (2026-11-30-fleisch-paket-pruefung-1.md, Papageitaucher Profi)"},
+   {"wort": "wurm", "beleg": "wie „würmer“"},
+   {"wort": "krill", "beleg": "Hedd et al. 2010 (Isotope, Neufundland): Erwachsene fressen im Winter „largely zooplankton“; Audubon: „euphausiid shrimp“ (Krill); Prüfung 1 und Entscheidungen 3, G3 (kam dreimal wieder)"},
+   {"wort": "plankton", "beleg": "Hedd et al. 2010: „largely zooplankton“; Audubon: „copepods“; Prüfung 1 („Kleine Tiere im Plankton“)"},
+   {"wort": "wirbellos", "beleg": "Audubon: Krebstiere, Weichtiere und Meereswürmer; Prüfung 1 („Verschiedene wirbellose Meerestiere“)"},
+   {"wort": "krebs", "beleg": "Audubon: „many crustaceans (such as euphausiid shrimp, mysids, copepods)“; Harris u. a. 2015 (Ibis 157:468): „six species of crustacea“ im Wintermagen"},
+   {"wort": "tintenfisch", "beleg": "Harris u. a. 2015 (Ibis 157:468), Wintermagen von 176 Vögeln: „single species of … squid“; Nachprüfung 1, 30.11.2026, Nr. 8"},
+   {"wort": "weichtier", "beleg": "Audubon: „mollusks“ (laut Harris u. a. 2015 Tintenfische); Nachprüfung 1, 30.11.2026, Nr. 8"}
+  ],
+  "animal-polar-bear": [
+   {"wort": "schalentier", "beleg": "WWF DE (Kartenquelle), https://www.wwf.de/themen-projekte/artenlexikon/eisbaer/: „An Land umfasst das Beutespektrum … Seevögel, Schalentiere und Fisch“; Nachprüfung 1, 30.11.2026, Nr. 5/6"},
+   {"wort": "muschel", "beleg": "Russell 1975 (Arctic 28:117–129), S. 125: „Mussels (Mytilus edulis) and sea urchins … were common in James Bay scats“; Nachprüfung 1, Nr. 5/6"},
+   {"wort": "krebs", "beleg": "WWF DE: „Schalentiere“; Nachprüfung 1, Nr. 5/6 („Schalentiere/Muscheln/Krebse“)"},
+   {"wort": "fisch", "ausser": "vor allem", "beleg": "WWF DE: „Schalentiere und Fisch“; Nachprüfung 1, Nr. 5/6 („Fisch ohne ‚vor allem‘“). „Vor allem kleine Fische“ bleibt als Falle für die Fehlvorstellung (Nachprüfung 1, Nr. 17/5)"},
+   {"wort": "seetang", "beleg": "WWF DE: „in der eisfreien Zeit von Eiern, Seetang, Beeren und andere Pflanzenteile“; Nachprüfung 1, Nr. 4b"},
+   {"wort": "algen", "beleg": "Russell 1975: „Marine algae and grasses were the foods most often eaten by bears on the mainland“; Nachprüfung 1, Nr. 4b und 5/6 (also auch „Algen und Zooplankton“)"},
+   {"wort": "beeren", "beleg": "WWF DE: „Eiern, Seetang, Beeren“; Nachprüfung 1, Nr. 4b"},
+   {"wort": "gras", "beleg": "Russell 1975: „algae and grasses“; Gormezano und Rockwell 2013 (BMC Ecol 13:51): Pflanzen in rund 85 % der Kotproben an Land; Nachprüfung 1, Nr. 4b"},
+   {"wort": "gräser", "beleg": "wie „gras“"},
+   {"wort": "pflanz", "ausser": "vor allem", "beleg": "WWF DE: „Beeren und andere Pflanzenteile“; Nachprüfung 1, Nr. 4b: „Keine Falle ohne ‚vor allem‘ wie ‚Gräser‘, ‚Beeren‘ oder ‚Seetang/Algen‘ beim Eisbär“"},
+   {"wort": "vögel", "beleg": "WWF DE: „Seevögel“; Nachprüfung 1, Nr. 5/6 („Vögel/Eier“)"},
+   {"wort": "vogel", "beleg": "wie „vögel“"},
+   {"wort": "eier", "beleg": "WWF DE: „von Eiern, Seetang, Beeren“; Nachprüfung 1, Nr. 5/6"},
+   {"wort": "rentier", "beleg": "WWF DE: „Moschusochsen, Rentiere“; Nachprüfung 1, Nr. 5/6"},
+   {"wort": "hirsch", "beleg": "WWF DE: „Rentiere“ (Hirsche); Nachprüfung 1, Nr. 5/6: „also ‚Hirsche und Wildschweine‘“"},
+   {"wort": "aas", "beleg": "Nachprüfung 1, Nr. 5/6 („Aas/Wale“)"},
+   {"wort": "tote tiere", "beleg": "Nachprüfung 1, Nr. 5/6 („Aas/Wale“)"},
+   {"wort": "wale", "beleg": "Nachprüfung 1, Nr. 5/6 („Aas/Wale“)"},
+   {"wort": "insekten", "ausser": "vor allem", "beleg": "Russell 1975: Insekten in Spuren; Nachprüfung 1, Nr. 5/6 („Insekten ohne ‚vor allem‘“, „Früchte, Blätter und auch Insekten“)"},
+   {"wort": "walross", "beleg": "WWF DE: „Walrosse, Narwale und Belugawale“ („wale“ trifft „Walrosse“ nicht); Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "nagetier", "beleg": "WWF DE: „kleine Nagetiere“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "moschusochse", "beleg": "WWF DE: „Moschusochsen, Rentiere“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"}
+  ],
+  "animal-dromedary": [
+   {"wort": "fisch", "beleg": "SDZ (Kartenquelle), https://animals.sandiegozoo.org/animals/camel: „they even eat fish“; Nachprüfung 2, 30.11.2026, Nr. 8 („alles mit Fisch“)"},
+   {"wort": "pflanz", "beleg": "Pflanzenfresser (ADW: „Primary Diet: herbivore“): jede Falle mit „Pflanz…“ stimmt ganz oder halb; Nachprüfung 2, Nr. 8 („alles mit Pflanzen“)"}
+  ],
+  "animal-bornean-orangutan": [
+   {"wort": "rinde", "beleg": "Karte: „Er frisst vor allem Früchte, außerdem Blätter, Rinde und Insekten.“ (WWF DE, SDZ); Prüfung Fleisch-Paket 2, 01.12.2026, C11"},
+   {"wort": "insekten", "beleg": "Karte: „… Blätter, Rinde und Insekten“"},
+   {"wort": "ameise", "beleg": "WWF DE (Kartenquelle), https://www.wwf.de/themen-projekte/artenlexikon/borneo-orang-utan: „regelmäßig Wirbellose wie Ameisen, Termiten und Raupen“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "termit", "beleg": "wie „ameise“"},
+   {"wort": "raupe", "beleg": "wie „ameise“"},
+   {"wort": "wirbellos", "beleg": "wie „ameise“"},
+   {"wort": "eier", "beleg": "SDZ (Kartenquelle), https://animals.sandiegozoo.org/animals/orangutan: „bark, honey, termites, ants and other insects, and even bird eggs“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "honig", "beleg": "wie „eier“"}
+  ],
+  "animal-western-lowland-gorilla": [
+   {"wort": "wasserpflanzen", "beleg": "Auflösung „zuhause“: „Dort frisst er Wasserpflanzen.“ (Smithsonian, WWF DE); Prüfung Fleisch-Paket 2, 01.12.2026, C11"},
+   {"wort": "wirbellos", "beleg": "Karte: „… gelegentlich auch kleine Wirbellose.“ (Smithsonian, WWF DE)"},
+   {"wort": "ameise", "beleg": "WWF DE (Kartenquelle), https://www.wwf.de/themen-projekte/artenlexikon/westlicher-gorilla: „gelegentlich auch Weberameisen und Termiten“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "termit", "beleg": "wie „ameise“"},
+   {"wort": "insekt", "ausser": "vor allem", "beleg": "wie „ameise“"},
+   {"wort": "rinde", "beleg": "WWF DE: „Kräutern, Blättern und Baumrinde“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"}
+  ],
+  "animal-african-savanna-elephant": [
+   {"wort": "rinde", "beleg": "Karte: „Er frisst Gras, Blätter, Zweige, Früchte und Rinde.“; Prüfung Fleisch-Paket 2, 01.12.2026, C11"}
+  ],
+  "animal-lion": [
+   {"wort": "robben", "beleg": "WWF DE (Kartenquelle), https://www.wwf.de/themen-projekte/artenlexikon/loewe/: Löwen jagen „an der Küste Namibias auf Südafrikanische Seebären“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md); Prüfung 1, 30.11.2026 (bewusst nicht als Falle)"},
+   {"wort": "hirsch", "beleg": "Ram et al. 2023 (J. Vertebr. Biol. 72:22065, doi 10.25225/jvb.22065), Gir-Löwen in Indien: „Sambar contributed most (38%) to the diet in PAs“ (Sambar ist ein Hirsch); Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md); Entwurf 1, 30.11.2026 (bewusst nicht als Falle)"},
+   {"wort": "wildschwein", "beleg": "MDPI 2025, https://www.mdpi.com/2673-7159/5/1/11, Löwen an der Küste von Saurashtra: „predominantly consumed wild prey, such as Boselaphus tragocamelus, Sus scrofa, and Axis axis“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "antilope", "beleg": "Taronga (Kartenquelle), https://www.taronga.org.au/wildlife-and-conservation/animals/detail/african-lion: „Lions hunt and eat animals including buffalo, zebra, antelope, and wildebeest.“; Nachprüfung 1, 30.11.2026, B1"},
+   {"wort": "fisch", "ausser": "vor allem", "beleg": "WWF DE (Kartenquelle): „Insgesamt reicht das Beutespektrum von Insekten und Fischen über Mäuse und Vögel bis zu jungen Nashörnern und Elefanten“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md). „Vor allem kleine Fische“ bleibt als Falle für die Fehlvorstellung (wie beim Eisbär)"},
+   {"wort": "insekt", "ausser": "vor allem", "beleg": "wie „fisch“"},
+   {"wort": "maus", "beleg": "wie „fisch“"},
+   {"wort": "mäuse", "beleg": "wie „fisch“"},
+   {"wort": "vögel", "beleg": "wie „fisch“"},
+   {"wort": "vogel", "beleg": "wie „fisch“"},
+   {"wort": "aas", "beleg": "WWF DE: „das Aasfressen“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "tote tiere", "beleg": "wie „aas“"},
+   {"wort": "krokodil", "beleg": "WWF DE: Löwen am Rufiji sind „auf Krokodile“ spezialisiert; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md). „Kaimane“ bleibt als Falle, Kaimane leben nur in Amerika (ADW, Nachprüfung 1, Nr. 1c)"},
+   {"wort": "büffel", "beleg": "Taronga: „buffalo“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "giraffe", "beleg": "WWF DE, Beutespektrum des Löwen; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md), Lücken beim Löwen"}
+  ],
+  "animal-cheetah": [
+   {"wort": "zebra", "beleg": "Smithsonian (Kartenquelle), https://nationalzoo.si.edu/animals/cheetah: „the young of larger animals“; Zebrafohlen als Beute nur in Einzelberichten (Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)). Bleibt als strenge Sperre; „Zebras und Gnus“ sperrt schon „gnu“"},
+   {"wort": "gnu", "beleg": "WWF DE (Kartenquelle), https://www.wwf.de/themen-projekte/artenlexikon/gepard/: „männliche Jagdverbände erlegen auch große Beutetiere wie Gnus“; SDZG nach Caro 1994: Gnu 9–26 % in der Serengeti; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "giraffe", "beleg": "WWF DE (Kartenquelle): „Jungtiere von Giraffen, Büffel und Warzenschweinen; gelegentlich auch Hasen und Bodenvögel“ und Strauße; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "büffel", "beleg": "wie „giraffe“"},
+   {"wort": "warzenschwein", "beleg": "wie „giraffe“"},
+   {"wort": "hase", "beleg": "wie „giraffe“"},
+   {"wort": "vögel", "beleg": "wie „giraffe“"},
+   {"wort": "vogel", "beleg": "wie „giraffe“"},
+   {"wort": "strauß", "beleg": "wie „giraffe“"}
+  ],
+  "animal-whale-shark": [
+   {"wort": "krill", "beleg": "Georgia Aquarium, https://www.georgiaaquarium.org/animal/whale-shark/: „as well as krill, jellies, copepods“; Nachprüfung Fakten, 01.12.2026, Z2: „‚Fast nur Krill‘ darf darum nie in seine Liste“"}
+  ],
+  "animal-barn-owl": [
+   {"wort": "maus", "beleg": "Prüfung der Überarbeitung, 30.11.2026 (2026-11-30-tier-fallen-ueberarbeitung-pruefung.md, Z. 170): „‚Mäuse, Würmer und Beeren‘ nie in die Liste der Schleiereule … oder des Igels“; Schleiereulen jagen vor allem Mäuse"},
+   {"wort": "mäuse", "beleg": "wie „maus“"}
+  ],
+  "animal-hedgehog": [
+   {"wort": "würmer", "beleg": "Prüfung der Überarbeitung, 30.11.2026 (2026-11-30-tier-fallen-ueberarbeitung-pruefung.md, Z. 170): „‚Mäuse, Würmer und Beeren‘ nie in die Liste der Schleiereule … oder des Igels“; Karte: „Käfer, Raupen, Regenwürmer“"},
+   {"wort": "wurm", "beleg": "wie „würmer“"}
+  ],
+  "animal-european-lobster": [
+   {"wort": "krebs", "beleg": "Prüfung der Überarbeitung, 30.11.2026 (2026-11-30-tier-fallen-ueberarbeitung-pruefung.md, Z. 170): „‚Früchte, Nüsse und Krebse‘ nie zu Hummer oder Krake“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md) („muschel“ passt bei beiden)"},
+   {"wort": "muschel", "beleg": "wie „krebs“"}
+  ],
+  "animal-common-octopus": [
+   {"wort": "krebs", "beleg": "Prüfung der Überarbeitung, 30.11.2026 (2026-11-30-tier-fallen-ueberarbeitung-pruefung.md, Z. 170): „‚Früchte, Nüsse und Krebse‘ nie zu Hummer oder Krake“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md) („muschel“ passt bei beiden); Karte: „Krebse, Muscheln, Schnecken und Fische“"},
+   {"wort": "muschel", "beleg": "wie „krebs“"}
+  ],
+  "animal-giant-panda": [
+   {"wort": "fisch", "beleg": "ADW nennt Fisch als seltenes Futter (Prüfung Fleisch-Paket 2, Nr. 29); Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "hirsch", "beleg": "SDZG: „small dead hooved animals (deer, boar)“; Nachprüfung Fakten, 01.12.2026, Tabelle Panda"},
+   {"wort": "wildschwein", "beleg": "wie „hirsch“"},
+   {"wort": "aas", "beleg": "WWF DE (Kartenquelle), https://www.wwf.de/themen-projekte/artenlexikon/grosser-panda/: „Nagetiere und kleine Huftiere, selbst gejagt oder als Aas“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md)"},
+   {"wort": "tote tiere", "beleg": "wie „aas“"},
+   {"wort": "nagetier", "beleg": "wie „aas“"}
+  ],
+  "animal-raccoon": [
+   {"wort": "hirsch", "beleg": "ADW (Kartenquelle), https://animaldiversity.org/accounts/Procyon_lotor/: „carrion from roadkilled animals“; Nachprüfung Fakten, 01.12.2026, Nr. 13"},
+   {"wort": "wildschwein", "beleg": "wie „hirsch“"},
+   {"wort": "aas", "beleg": "wie „hirsch“"},
+   {"wort": "tote tiere", "beleg": "wie „hirsch“"},
+   {"wort": "insekt", "beleg": "ADW: „Raccoons consume more invertebrates than vertebrates. Crayfish, insects …“ und „mainly one type of prey, such as crayfish, clams, or insects“; Fakten-Prüfung beim Einbau, 01.12.2026 (2026-12-01-fleisch-paket-2-einbau-fakten.md) („Ameisen und Termiten“ war halb richtig und ist ersetzt)"},
+   {"wort": "ameise", "beleg": "wie „insekt“"},
+   {"wort": "termit", "beleg": "wie „insekt“"},
+   {"wort": "muschel", "beleg": "wie „insekt“"}
+  ]
+ }
+}

@@ -165,7 +165,8 @@
     "Hirsche und Wildschweine"
    ],
    "animal-giraffe": [
-    "Pflanzen"
+    "Pflanzen",
+    "Akazienblätter"
    ],
    "animal-giant-panda": [
     "Bambus"
@@ -184,7 +185,8 @@
     "Fisch und Meerestiere"
    ],
    "animal-blue-whale": [
-    "Krill"
+    "Krill",
+    "Fast nur Krill"
    ],
    "animal-common-bottlenose-dolphin": [
     "Fisch und Meerestiere"
@@ -242,7 +244,8 @@
     "Früchte, Blätter und auch Insekten"
    ],
    "animal-north-american-beaver": [
-    "Pflanzen und Rinde"
+    "Pflanzen und Rinde",
+    "Rinde von Birke und Ahorn"
    ],
    "animal-walrus": [
     "Vor allem wirbellose Bodentiere",

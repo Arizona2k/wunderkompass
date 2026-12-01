@@ -1,0 +1,440 @@
+{
+ "diet": {
+  "animal-giraffe": "Akazienblätter",
+  "animal-north-american-beaver": "Rinde von Birke und Ahorn",
+  "animal-blue-whale": "Fast nur Krill"
+ },
+ "kartenText": {
+  "animal-north-american-beaver": {
+   "Nahrung": "Rinde und Zweige von Weide, Pappel, Birke und Ahorn, dazu Wasserpflanzen."
+  },
+  "animal-giraffe": {
+   "Was frisst es?": "Sie fressen Blätter und junge Zweige, oft von Akazien."
+  }
+ },
+ "quellen": {
+  "animal-north-american-beaver": [
+   {
+    "label": "University of Michigan · Animal Diversity Web · Nordamerikanischer Biber",
+    "url": "https://animaldiversity.org/accounts/Castor_canadensis/"
+   }
+  ]
+ },
+ "pvnMinus": [
+  "animal-giraffe",
+  "animal-giant-panda",
+  "animal-koala",
+  "animal-honey-bee",
+  "animal-north-american-beaver"
+ ],
+ "pvnPlus": [
+  "animal-platypus"
+ ],
+ "nahrung": {
+  "animal-giraffe": {
+   "profi": [
+    "Bambus",
+    "Eukalyptusblätter",
+    "Rinde von Birke und Ahorn",
+    "Ameisen und Termiten"
+   ]
+  },
+  "animal-giant-panda": {
+   "entdecker": [
+    "Zebras und Gnus",
+    "Vor allem Insekten",
+    "Eukalyptusblätter"
+   ],
+   "profi": [
+    "Akazienblätter",
+    "Eukalyptusblätter",
+    "Nektar und Pollen",
+    "Vor allem Robben"
+   ]
+  },
+  "animal-koala": {
+   "profi": [
+    "Bambus",
+    "Ameisen und Termiten",
+    "Rinde von Birke und Ahorn",
+    "Akazienblätter"
+   ]
+  },
+  "animal-honey-bee": {
+   "entdecker": [
+    "Vor allem Robben",
+    "Zebras und Gnus",
+    "Fische, Vögel und auch tote Tiere",
+    "Hirsche und Wildschweine"
+   ],
+   "profi": [
+    "Bambus",
+    "Eukalyptusblätter",
+    "Akazienblätter",
+    "Ameisen und Termiten"
+   ]
+  },
+  "animal-north-american-beaver": {
+   "entdecker": [
+    "Meerestiere",
+    "Hirsche und Wildschweine",
+    "Fische, Vögel und auch tote Tiere"
+   ],
+   "profi": [
+    "Nektar und Pollen",
+    "Eukalyptusblätter",
+    "Akazienblätter",
+    "Fische, Vögel und auch tote Tiere"
+   ]
+  },
+  "animal-lion": {
+   "entdecker": [
+    "Rinde von Birke und Ahorn",
+    "Nektar und Pollen",
+    "Akazienblätter"
+   ],
+   "profi": [
+    "Kaimane und Gürteltiere",
+    "Muscheln vom Meeresboden",
+    "Vor allem kleine Fische",
+    "Akazienblätter"
+   ]
+  },
+  "animal-cheetah": {
+   "entdecker": [
+    "Eukalyptusblätter",
+    "Als erwachsenes Tier vor allem Pflanzen",
+    "Akazienblätter"
+   ]
+  },
+  "animal-polar-bear": {
+   "profi": [
+    "Zebras und Gnus",
+    "Vor allem kleine Antilopen",
+    "Fast nur Krill",
+    "Vor allem kleine Fische"
+   ]
+  },
+  "animal-blue-whale": {
+   "entdecker": [
+    "Bambus",
+    "Pflanzen",
+    "Eukalyptusblätter",
+    "Mäuse, Würmer und Beeren"
+   ],
+   "profi": [
+    "Vor allem Robben",
+    "Muscheln vom Meeresboden",
+    "Akazienblätter",
+    "Vor allem kleine Fische"
+   ]
+  },
+  "animal-white-tailed-eagle": {
+   "entdecker": [
+    "Nektar und Pollen",
+    "Rinde von Birke und Ahorn",
+    "Früchte, Blätter und auch Insekten"
+   ],
+   "profi": [
+    "Vor allem Insekten",
+    "Kleine Tiere im Plankton",
+    "Verschiedene wirbellose Meerestiere",
+    "Rinde von Birke und Ahorn"
+   ]
+  },
+  "animal-walrus": {
+   "entdecker": [
+    "Nektar und Pollen",
+    "Rinde von Birke und Ahorn",
+    "Akazienblätter"
+   ],
+   "profi": [
+    "Vor allem kleine Fische",
+    "Vor allem Insekten",
+    "Kleine Tiere im Plankton",
+    "Nektar und Pollen"
+   ]
+  },
+  "animal-barn-owl": {
+   "entdecker": [
+    "Als erwachsenes Tier vor allem Pflanzen",
+    "Nektar und Pollen",
+    "Akazienblätter"
+   ],
+   "profi": [
+    "Vor allem Insekten",
+    "Hirsche und Wildschweine",
+    "Vor allem kleine Fische",
+    "Verschiedene wirbellose Meerestiere"
+   ]
+  },
+  "animal-common-chameleon": {
+   "entdecker": [
+    "Eukalyptusblätter",
+    "Vorwiegend Pflanzen",
+    "Vor allem kleine Fische"
+   ],
+   "profi": [
+    "Vor allem kleine Säugetiere",
+    "Fische, Vögel und auch tote Tiere",
+    "Verschiedene wirbellose Meerestiere",
+    "Akazienblätter"
+   ]
+  },
+  "animal-fire-salamander": {
+   "entdecker": [
+    "Eukalyptusblätter",
+    "Bambus",
+    "Rinde von Birke und Ahorn"
+   ],
+   "profi": [
+    "Vor allem kleine Säugetiere",
+    "Fische, Vögel und auch tote Tiere",
+    "Fast nur Krill",
+    "Rinde von Birke und Ahorn"
+   ]
+  },
+  "animal-kingfisher": {
+   "entdecker": [
+    "Als erwachsenes Tier vor allem Pflanzen",
+    "Akazienblätter",
+    "Mäuse, Würmer und Beeren"
+   ],
+   "profi": [
+    "Muscheln vom Meeresboden",
+    "Fast nur Krill",
+    "Ameisen und Termiten",
+    "Vor allem kleine Säugetiere"
+   ]
+  },
+  "animal-short-beaked-echidna": {
+   "entdecker": [
+    "Rinde von Birke und Ahorn",
+    "Eukalyptusblätter",
+    "Bambus",
+    "Früchte, Nüsse und Krebse"
+   ],
+   "profi": [
+    "Vor allem kleine Säugetiere",
+    "Fische, Vögel und auch tote Tiere",
+    "Fast nur Krill",
+    "Nektar und Pollen"
+   ]
+  },
+  "animal-whale-shark": {
+   "profi": [
+    "Kaimane und Gürteltiere",
+    "Vor allem Robben",
+    "Muscheln vom Meeresboden",
+    "Nektar und Pollen"
+   ]
+  },
+  "animal-african-savanna-elephant": {
+   "entdecker": [
+    "Zebras und Gnus",
+    "Insekten",
+    "Fisch und Meerestiere"
+   ]
+  },
+  "animal-european-lobster": {
+   "profi": [
+    "Insekten",
+    "Vor allem kleine Säugetiere",
+    "Vor allem kleine Fische",
+    "Als erwachsenes Tier vor allem Pflanzen"
+   ]
+  },
+  "animal-platypus": {
+   "entdecker": [
+    "Rinde von Birke und Ahorn",
+    "Bambus",
+    "Nektar und Pollen"
+   ],
+   "profi": [
+    "Ameisen und Termiten",
+    "Fast nur Krill",
+    "Vor allem kleine Säugetiere",
+    "Vorwiegend Pflanzen"
+   ]
+  },
+  "animal-orca": {
+   "entdecker": [
+    "Eukalyptusblätter",
+    "Rinde von Birke und Ahorn",
+    "Als erwachsenes Tier vor allem Pflanzen"
+   ],
+   "profi": [
+    "Fast nur Krill",
+    "Kleine Tiere im Plankton",
+    "Insekten",
+    "Ameisen und Termiten"
+   ]
+  },
+  "animal-common-octopus": {
+   "entdecker": [
+    "Rinde von Birke und Ahorn",
+    "Bambus",
+    "Nektar und Pollen"
+   ]
+  },
+  "animal-axolotl": {
+   "entdecker": [
+    "Akazienblätter",
+    "Bambus",
+    "Rinde von Birke und Ahorn"
+   ],
+   "profi": [
+    "Ameisen und Termiten",
+    "Vor allem kleine Säugetiere",
+    "Gräser und andere Pflanzen",
+    "Rinde von Birke und Ahorn"
+   ]
+  },
+  "animal-garden-cross-spider": {
+   "profi": [
+    "Vor allem kleine Säugetiere",
+    "Fische, Vögel und auch tote Tiere",
+    "Fast nur Krill",
+    "Bambus"
+   ]
+  },
+  "animal-meerkat": {
+   "entdecker": [
+    "Rinde von Birke und Ahorn",
+    "Nektar und Pollen",
+    "Als erwachsenes Tier vor allem Pflanzen"
+   ],
+   "profi": [
+    "Meerestiere",
+    "Fast nur Krill",
+    "Kleine Wassertiere",
+    "Eukalyptusblätter"
+   ]
+  },
+  "animal-ring-tailed-lemur": {
+   "entdecker": [
+    "Hirsche und Wildschweine",
+    "Krebse, Fische und andere kleine Meerestiere",
+    "Zebras und Gnus"
+   ]
+  },
+  "animal-red-fox": {
+   "entdecker": [
+    "Zebras und Gnus",
+    "Nektar und Pollen",
+    "Als erwachsenes Tier vor allem Pflanzen"
+   ],
+   "profi": [
+    "Algen und Zooplankton",
+    "Ameisen und Termiten",
+    "Raupen: Seidenpflanzen; Falter: Nektar",
+    "Fast nur Krill"
+   ]
+  },
+  "animal-raccoon": {
+   "entdecker": [
+    "Akazienblätter",
+    "Zebras und Gnus",
+    "Eukalyptusblätter"
+   ],
+   "profi": [
+    "Algen und Zooplankton",
+    "Ameisen und Termiten",
+    "Fast nur Krill",
+    "Bambus"
+   ]
+  },
+  "animal-hedgehog": {
+   "entdecker": [
+    "Nektar und Pollen",
+    "Akazienblätter",
+    "Rinde von Birke und Ahorn"
+   ]
+  },
+  "animal-atlantic-puffin": {
+   "entdecker": [
+    "Als erwachsenes Tier vor allem Pflanzen",
+    "Nektar und Pollen",
+    "Rinde von Birke und Ahorn"
+   ],
+   "profi": [
+    "Ameisen und Termiten",
+    "Muscheln vom Meeresboden",
+    "Vor allem kleine Säugetiere"
+   ]
+  },
+  "animal-common-frog": {
+   "entdecker": [
+    "Nektar und Pollen",
+    "Bambus",
+    "Akazienblätter"
+   ]
+  },
+  "animal-european-eel": {
+   "entdecker": [
+    "Vorwiegend Pflanzen",
+    "Rinde von Birke und Ahorn",
+    "Bambus"
+   ],
+   "profi": [
+    "Ameisen und Termiten",
+    "Vor allem kleine Säugetiere",
+    "Vorwiegend Pflanzen",
+    "Rinde von Birke und Ahorn"
+   ]
+  },
+  "animal-common-bottlenose-dolphin": {
+   "entdecker": [
+    "Rinde von Birke und Ahorn",
+    "Nektar und Pollen",
+    "Bambus"
+   ]
+  },
+  "animal-eastern-clown-anemonefish": {
+   "entdecker": [
+    "Vor allem kleine Säugetiere",
+    "Nektar und Pollen",
+    "Bambus"
+   ]
+  },
+  "animal-short-snouted-seahorse": {
+   "profi": [
+    "Rinde von Birke und Ahorn",
+    "Vor allem kleine Säugetiere",
+    "Vor allem Insekten",
+    "Ameisen und Termiten"
+   ]
+  }
+ },
+ "aufloesung": {
+  "animal-giraffe": {
+   "futter": "In Afrika haben Akazien spitze Dornen. Die Giraffe zupft die Blätter mit ihrer langen Zunge ab. Ihre dicke, klebrige Spucke umhüllt verschluckte Dornen."
+  },
+  "animal-north-american-beaver": {
+   "futter": "Mit scharfen Zähnen nagt der Biber Rinde von Birke und Ahorn ab. Dazu frisst er Zweige und Wasserpflanzen. Für den Winter versenkt er Äste im Teich, als Vorrat unter dem Eis."
+  },
+  "animal-koala": {
+   "futter": "Der Koala frisst Eukalyptusblätter. Für die meisten Pflanzenfresser sind sie giftig. Sein Körper ist daran angepasst. Ab und zu frisst er etwas Erde. Das hilft wohl beim Verdauen."
+  },
+  "animal-raccoon": {
+   "futter": "Mit seinen geschickten Vorderpfoten packt der Waschbär Früchte, Nüsse und Krebse. Er frisst auch Insekten, Fische und Vogeleier. In Städten wühlt er sogar im Müll."
+  }
+ },
+ "kat": {
+  "Akazienblätter": "P",
+  "Rinde von Birke und Ahorn": "P",
+  "Fast nur Krill": "T"
+ },
+ "tipp": {
+  "plant": "Was wächst dort, wo das Tier lebt? Was davon frisst es, und welchen Teil? Lies jede Antwort bis zum Ende.",
+  "mixed": "Was frisst das Tier alles? Passt jeder Teil einer Antwort zu ihm? Lies jede Antwort bis zum Ende."
+ },
+ "kartenAbsatz": {
+  "animal-giraffe": [
+   {
+    "alt": "Mit der langen Zunge erreichen sie Blätter zwischen dornigen Zweigen.",
+    "neu": "Mit der langen Zunge erreichen sie Blätter zwischen spitzen Dornen."
+   }
+  ]
+ }
+}

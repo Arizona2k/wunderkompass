@@ -719,7 +719,7 @@
       "entdecker": [
         "Zebras und Gnus",
         "Insekten",
-        "Vor allem Robben"
+        "Fisch und Meerestiere"
       ],
       "profi": [
         "Eukalyptusblätter",
@@ -730,22 +730,22 @@
     },
     "animal-lion": {
       "entdecker": [
-        "Pflanzen",
+        "Rinde von Birke und Ahorn",
         "Nektar und Pollen",
-        "Bambus"
+        "Akazienblätter"
       ],
       "profi": [
         "Kaimane und Gürteltiere",
         "Muscheln vom Meeresboden",
         "Vor allem kleine Fische",
-        "Insekten"
+        "Akazienblätter"
       ]
     },
     "animal-cheetah": {
       "entdecker": [
         "Eukalyptusblätter",
         "Als erwachsenes Tier vor allem Pflanzen",
-        "Bambus"
+        "Akazienblätter"
       ],
       "profi": [
         "Kaimane und Gürteltiere",
@@ -774,23 +774,23 @@
         "Zebras und Gnus"
       ],
       "profi": [
-        "Eukalyptusblätter",
         "Bambus",
-        "Algen und Zooplankton",
+        "Eukalyptusblätter",
+        "Rinde von Birke und Ahorn",
         "Ameisen und Termiten"
       ]
     },
     "animal-giant-panda": {
       "entdecker": [
-        "Fisch und Meerestiere",
+        "Zebras und Gnus",
         "Vor allem Insekten",
         "Eukalyptusblätter"
       ],
       "profi": [
+        "Akazienblätter",
         "Eukalyptusblätter",
         "Nektar und Pollen",
-        "Früchte, Blätter und auch Insekten",
-        "Algen und Zooplankton"
+        "Vor allem Robben"
       ]
     },
     "animal-western-lowland-gorilla": {
@@ -828,7 +828,7 @@
       "profi": [
         "Zebras und Gnus",
         "Vor allem kleine Antilopen",
-        "Krill",
+        "Fast nur Krill",
         "Vor allem kleine Fische"
       ]
     },
@@ -848,21 +848,21 @@
     "animal-blue-whale": {
       "entdecker": [
         "Bambus",
-        "Pflanzliches Material",
+        "Pflanzen",
         "Eukalyptusblätter",
         "Mäuse, Würmer und Beeren"
       ],
       "profi": [
-        "Vor allem kleine Säugetiere",
+        "Vor allem Robben",
         "Muscheln vom Meeresboden",
-        "Insekten",
-        "Pflanzen"
+        "Akazienblätter",
+        "Vor allem kleine Fische"
       ]
     },
     "animal-common-bottlenose-dolphin": {
       "entdecker": [
-        "Pflanzliches Material",
-        "Eukalyptusblätter",
+        "Rinde von Birke und Ahorn",
+        "Nektar und Pollen",
         "Bambus"
       ],
       "profi": [
@@ -875,11 +875,11 @@
     "animal-orca": {
       "entdecker": [
         "Eukalyptusblätter",
-        "Bambus",
+        "Rinde von Birke und Ahorn",
         "Als erwachsenes Tier vor allem Pflanzen"
       ],
       "profi": [
-        "Krill",
+        "Fast nur Krill",
         "Kleine Tiere im Plankton",
         "Insekten",
         "Ameisen und Termiten"
@@ -887,10 +887,9 @@
     },
     "animal-common-octopus": {
       "entdecker": [
-        "Pflanzen und Rinde",
-        "Nektar und Pollen",
+        "Rinde von Birke und Ahorn",
         "Bambus",
-        "Eukalyptusblätter"
+        "Nektar und Pollen"
       ],
       "profi": [
         "Ameisen und Termiten",
@@ -933,9 +932,9 @@
       ],
       "profi": [
         "Bambus",
-        "Algen und Zooplankton",
         "Ameisen und Termiten",
-        "Hirsche und Wildschweine"
+        "Rinde von Birke und Ahorn",
+        "Akazienblätter"
       ]
     },
     "animal-jaguar": {
@@ -956,27 +955,26 @@
         "Vor allem Robben",
         "Zebras und Gnus",
         "Fische, Vögel und auch tote Tiere",
-        "Je nach Gruppe verschiedene Beutetiere"
+        "Hirsche und Wildschweine"
       ],
       "profi": [
-        "Eukalyptusblätter",
         "Bambus",
-        "Algen und Zooplankton",
-        "Früchte, Blätter und auch Insekten"
+        "Eukalyptusblätter",
+        "Akazienblätter",
+        "Ameisen und Termiten"
       ]
     },
     "animal-axolotl": {
       "entdecker": [
-        "Gräser und andere Pflanzen",
-        "Nektar und Pollen",
+        "Akazienblätter",
         "Bambus",
-        "Eukalyptusblätter"
+        "Rinde von Birke und Ahorn"
       ],
       "profi": [
         "Ameisen und Termiten",
         "Vor allem kleine Säugetiere",
         "Gräser und andere Pflanzen",
-        "Pflanzen und Rinde"
+        "Rinde von Birke und Ahorn"
       ]
     },
     "animal-whale-shark": {
@@ -986,8 +984,8 @@
         "Mäuse, Würmer und Beeren"
       ],
       "profi": [
-        "Vor allem kleine Säugetiere",
-        "Insekten",
+        "Kaimane und Gürteltiere",
+        "Vor allem Robben",
         "Muscheln vom Meeresboden",
         "Nektar und Pollen"
       ]
@@ -1001,7 +999,7 @@
       "profi": [
         "Vor allem kleine Säugetiere",
         "Fische, Vögel und auch tote Tiere",
-        "Krill",
+        "Fast nur Krill",
         "Bambus"
       ]
     },
@@ -1022,34 +1020,32 @@
     "animal-white-tailed-eagle": {
       "entdecker": [
         "Nektar und Pollen",
-        "Bambus",
-        "Früchte, Blätter und auch Insekten",
-        "Als erwachsenes Tier vor allem Pflanzen"
+        "Rinde von Birke und Ahorn",
+        "Früchte, Blätter und auch Insekten"
       ],
       "profi": [
         "Vor allem Insekten",
         "Kleine Tiere im Plankton",
         "Verschiedene wirbellose Meerestiere",
-        "Als erwachsenes Tier vor allem Pflanzen"
+        "Rinde von Birke und Ahorn"
       ]
     },
     "animal-platypus": {
       "entdecker": [
-        "Vorwiegend Pflanzen",
+        "Rinde von Birke und Ahorn",
         "Bambus",
-        "Eukalyptusblätter",
         "Nektar und Pollen"
       ],
       "profi": [
         "Ameisen und Termiten",
-        "Krill",
+        "Fast nur Krill",
         "Vor allem kleine Säugetiere",
         "Vorwiegend Pflanzen"
       ]
     },
     "animal-short-beaked-echidna": {
       "entdecker": [
-        "Als erwachsenes Tier vor allem Pflanzen",
+        "Rinde von Birke und Ahorn",
         "Eukalyptusblätter",
         "Bambus",
         "Früchte, Nüsse und Krebse"
@@ -1057,8 +1053,8 @@
       "profi": [
         "Vor allem kleine Säugetiere",
         "Fische, Vögel und auch tote Tiere",
-        "Kleine Wassertiere",
-        "Früchte, Nüsse und Krebse"
+        "Fast nur Krill",
+        "Nektar und Pollen"
       ]
     },
     "animal-okapi": {
@@ -1077,24 +1073,22 @@
     },
     "animal-meerkat": {
       "entdecker": [
-        "Bambus",
-        "Eukalyptusblätter",
+        "Rinde von Birke und Ahorn",
         "Nektar und Pollen",
         "Als erwachsenes Tier vor allem Pflanzen"
       ],
       "profi": [
         "Meerestiere",
-        "Krill",
+        "Fast nur Krill",
         "Kleine Wassertiere",
         "Eukalyptusblätter"
       ]
     },
     "animal-ring-tailed-lemur": {
       "entdecker": [
-        "Kleine Wassertiere",
+        "Hirsche und Wildschweine",
         "Krebse, Fische und andere kleine Meerestiere",
-        "Bambus",
-        "Vor allem kleine Säugetiere"
+        "Zebras und Gnus"
       ],
       "profi": [
         "Algen und Zooplankton",
@@ -1105,37 +1099,33 @@
     },
     "animal-north-american-beaver": {
       "entdecker": [
-        "Kleine Beutetiere",
         "Meerestiere",
-        "Vor allem kleine Säugetiere",
+        "Hirsche und Wildschweine",
         "Fische, Vögel und auch tote Tiere"
       ],
       "profi": [
+        "Nektar und Pollen",
         "Eukalyptusblätter",
-        "Bambus",
-        "Algen und Zooplankton",
-        "Vor allem kleine Fische"
+        "Akazienblätter",
+        "Fische, Vögel und auch tote Tiere"
       ]
     },
     "animal-walrus": {
       "entdecker": [
         "Nektar und Pollen",
-        "Bambus",
-        "Eukalyptusblätter",
-        "Als erwachsenes Tier vor allem Pflanzen",
-        "Früchte, Blätter und auch Insekten"
+        "Rinde von Birke und Ahorn",
+        "Akazienblätter"
       ],
       "profi": [
         "Vor allem kleine Fische",
         "Vor allem Insekten",
         "Kleine Tiere im Plankton",
-        "Als erwachsenes Tier vor allem Pflanzen"
+        "Nektar und Pollen"
       ]
     },
     "animal-red-fox": {
       "entdecker": [
-        "Bambus",
-        "Eukalyptusblätter",
+        "Zebras und Gnus",
         "Nektar und Pollen",
         "Als erwachsenes Tier vor allem Pflanzen"
       ],
@@ -1143,30 +1133,27 @@
         "Algen und Zooplankton",
         "Ameisen und Termiten",
         "Raupen: Seidenpflanzen; Falter: Nektar",
-        "Krill"
+        "Fast nur Krill"
       ]
     },
     "animal-raccoon": {
       "entdecker": [
-        "Bambus",
-        "Eukalyptusblätter",
-        "Nektar und Pollen",
-        "Vor allem kleine Säugetiere"
+        "Akazienblätter",
+        "Zebras und Gnus",
+        "Eukalyptusblätter"
       ],
       "profi": [
         "Algen und Zooplankton",
-        "Ameisen und Termiten",
-        "Krill",
+        "Eukalyptusblätter",
+        "Fast nur Krill",
         "Bambus"
       ]
     },
     "animal-hedgehog": {
       "entdecker": [
-        "Als erwachsenes Tier vor allem Pflanzen",
         "Nektar und Pollen",
-        "Eukalyptusblätter",
-        "Bambus",
-        "Blätter und andere Pflanzenteile"
+        "Akazienblätter",
+        "Rinde von Birke und Ahorn"
       ],
       "profi": [
         "Krebse, Fische und andere kleine Meerestiere",
@@ -1178,30 +1165,27 @@
     "animal-barn-owl": {
       "entdecker": [
         "Als erwachsenes Tier vor allem Pflanzen",
-        "Blätter und andere Pflanzenteile",
         "Nektar und Pollen",
-        "Bambus",
-        "Früchte, Nüsse und Krebse"
+        "Akazienblätter"
       ],
       "profi": [
         "Vor allem Insekten",
         "Hirsche und Wildschweine",
         "Vor allem kleine Fische",
-        "Als erwachsenes Tier vor allem Pflanzen"
+        "Verschiedene wirbellose Meerestiere"
       ]
     },
     "animal-kingfisher": {
       "entdecker": [
         "Als erwachsenes Tier vor allem Pflanzen",
-        "Bambus",
-        "Eukalyptusblätter",
+        "Akazienblätter",
         "Mäuse, Würmer und Beeren"
       ],
       "profi": [
         "Muscheln vom Meeresboden",
-        "Krill",
+        "Fast nur Krill",
         "Ameisen und Termiten",
-        "Mäuse, Würmer und Beeren"
+        "Vor allem kleine Säugetiere"
       ]
     },
     "animal-ostrich": {
@@ -1219,53 +1203,47 @@
     },
     "animal-atlantic-puffin": {
       "entdecker": [
+        "Als erwachsenes Tier vor allem Pflanzen",
         "Nektar und Pollen",
-        "Pflanzliches Material",
-        "Bambus",
-        "Eukalyptusblätter",
-        "Früchte, Blätter und auch Insekten"
+        "Rinde von Birke und Ahorn"
       ],
       "profi": [
         "Ameisen und Termiten",
         "Muscheln vom Meeresboden",
-        "Vor allem kleine Säugetiere",
-        "Vor allem Robben"
+        "Vor allem kleine Säugetiere"
       ]
     },
     "animal-common-chameleon": {
       "entdecker": [
         "Eukalyptusblätter",
-        "Pflanzen und Rinde",
-        "Bambus",
+        "Vorwiegend Pflanzen",
         "Vor allem kleine Fische"
       ],
       "profi": [
         "Vor allem kleine Säugetiere",
         "Fische, Vögel und auch tote Tiere",
         "Verschiedene wirbellose Meerestiere",
-        "Pflanzen und Rinde"
+        "Akazienblätter"
       ]
     },
     "animal-fire-salamander": {
       "entdecker": [
         "Eukalyptusblätter",
         "Bambus",
-        "Nektar und Pollen",
-        "Als erwachsenes Tier vor allem Pflanzen",
-        "Blätter und andere Pflanzenteile"
+        "Rinde von Birke und Ahorn"
       ],
       "profi": [
         "Vor allem kleine Säugetiere",
         "Fische, Vögel und auch tote Tiere",
-        "Meerestiere",
-        "Pflanzen und Rinde"
+        "Fast nur Krill",
+        "Rinde von Birke und Ahorn"
       ]
     },
     "animal-common-frog": {
       "entdecker": [
         "Nektar und Pollen",
         "Bambus",
-        "Eukalyptusblätter"
+        "Akazienblätter"
       ],
       "profi": [
         "Fisch und Meerestiere",
@@ -1277,8 +1255,8 @@
     "animal-eastern-clown-anemonefish": {
       "entdecker": [
         "Vor allem kleine Säugetiere",
-        "Bambus",
-        "Eukalyptusblätter"
+        "Nektar und Pollen",
+        "Bambus"
       ],
       "profi": [
         "Früchte, Blätter und auch Insekten",
@@ -1290,15 +1268,14 @@
     "animal-european-eel": {
       "entdecker": [
         "Vorwiegend Pflanzen",
-        "Eukalyptusblätter",
-        "Bambus",
-        "Nektar und Pollen"
+        "Rinde von Birke und Ahorn",
+        "Bambus"
       ],
       "profi": [
         "Ameisen und Termiten",
         "Vor allem kleine Säugetiere",
         "Vorwiegend Pflanzen",
-        "Pflanzen und Rinde"
+        "Rinde von Birke und Ahorn"
       ]
     },
     "animal-monarch-butterfly": {
@@ -1335,7 +1312,7 @@
         "Eukalyptusblätter"
       ],
       "profi": [
-        "Ameisen und Termiten",
+        "Insekten",
         "Vor allem kleine Säugetiere",
         "Vor allem kleine Fische",
         "Als erwachsenes Tier vor allem Pflanzen"
@@ -1364,7 +1341,7 @@
         "Eukalyptusblätter"
       ],
       "profi": [
-        "Pflanzen und Rinde",
+        "Rinde von Birke und Ahorn",
         "Vor allem kleine Säugetiere",
         "Vor allem Insekten",
         "Ameisen und Termiten"
@@ -1386,18 +1363,14 @@
       "animal-european-eel",
       "animal-garden-cross-spider",
       "animal-garden-snail",
-      "animal-giant-panda",
-      "animal-giraffe",
       "animal-green-sea-turtle",
       "animal-hedgehog",
-      "animal-honey-bee",
-      "animal-koala",
       "animal-meerkat",
       "animal-monarch-butterfly",
-      "animal-north-american-beaver",
       "animal-okapi",
       "animal-orca",
       "animal-ostrich",
+      "animal-platypus",
       "animal-raccoon",
       "animal-red-fox",
       "animal-red-kangaroo",

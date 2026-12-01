@@ -33,6 +33,9 @@ Du meldest Befunde. Du änderst keine Dateien und machst keine Commits; Claude e
 
 ## Aus Fehlern lernen und vorausdenken
 
+- **Listen-Tests mit zwei Gegenproben:** Verspricht ein Test „Sperrklinke“, „wächst nur“ oder „fällt nicht still zurück“, probe immer zwei Mutationen in einer Kopie: Tausch (einer heraus, einer hinein, Zahl gleich) und Löschen eines ganzen Eintrags. Ein Test, der nur zählt, hält den Tausch nicht (Fleisch-Paket 2, V-C und V-D).
+- **Alter Wortlaut überall:** Bei Text-PRs den alten Wortlaut auch in `content/research/` und in den Vergleichsdaten großer Suiten suchen (z. B. vergleicht `animals` die Quellen-Links genau mit `sourceUrls` in `app/animal-inquiries.json`) und sagen, welche `full`-Suite an der geänderten Datei hängt, auch wenn sie nicht `core` heißt (Fleisch-Paket 2, Fragen).
+
 - **Gründlich, egal wie alt:** Was du anpackst, prüfst du richtig, und was dir am alten Stand in der Nähe auffällt, meldest du auch. Alte, neue und bald kommende Themen werden gleich gründlich behandelt (Regel „Kein Bestandsschutz“).
 - Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` und achte auf die Zeilen zu deinem Fach.
 - **Vorausdenken in deinem Fach:** Melde unter **„Ideen“** höchstens zwei Verbesserungen, die über deinen Auftrag hinausgehen und Kindern oder der Arbeit helfen würden, mit Anlass und Beleg. Zum Beispiel: Prüfungen, die bei diesem PR gefehlt haben und künftig von selbst laufen sollten; Muster, die über mehrere PRs wiederkehren. Claude prüft sie und setzt sie um oder legt sie ins BACKLOG (Ideen-Sammlung). Keine Ideen ist eine ehrliche Antwort.
