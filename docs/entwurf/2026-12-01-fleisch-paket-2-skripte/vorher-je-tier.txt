@@ -1,0 +1,144 @@
+african-savanna-elephant [PVN] „Pflanzen“
+   entdecker: L 0% K 33% Form-einzig 33% gleiche Art 0/3
+   profi: L 0% K 100% Form-einzig 25% gleiche Art 2/4
+lion „Zebras und Gnus“
+   entdecker: L 33% K 0% Form-einzig 33% gleiche Art 0/3
+   profi: L 0% K 25% Form-einzig 25% gleiche Art 4/4
+cheetah „Vor allem kleine Antilopen“
+   entdecker: L 33% K 0% Form-einzig 33% gleiche Art 0/3
+   profi: L 25% K 0% Form-einzig 0% gleiche Art 4/4
+bengal-tiger „Hirsche und Wildschweine“
+   entdecker: L 33% K 0% Form-einzig 0% gleiche Art 0/3
+   profi: L 25% K 0% Form-einzig 0% gleiche Art 4/4
+giraffe [PVN] „Pflanzen“
+   entdecker: L 0% K 33% Form-einzig 33% gleiche Art 0/3
+   profi: L 0% K 25% Form-einzig 0% gleiche Art 2/4
+giant-panda [PVN] „Bambus“
+   entdecker: L 0% K 100% Form-einzig 33% gleiche Art 1/3
+   profi: L 0% K 100% Form-einzig 25% gleiche Art 2/4
+western-lowland-gorilla [PVN] „Vorwiegend Pflanzen“
+   entdecker: L 0% K 33% Form-einzig 33% gleiche Art 0/3
+   profi: L 0% K 0% Form-einzig 25% gleiche Art 1/4
+bornean-orangutan [PVN] „Vorwiegend Pflanzen“
+   entdecker: L 0% K 33% Form-einzig 33% gleiche Art 0/3
+   profi: L 0% K 0% Form-einzig 25% gleiche Art 1/4
+polar-bear „Vor allem Robben“
+   entdecker: L 0% K 33% Form-einzig 33% gleiche Art 0/3
+   profi: L 0% K 0% Form-einzig 0% gleiche Art 4/4
+emperor-penguin [PVN] „Fisch und Meerestiere“
+   entdecker: L 33% K 0% Form-einzig 33% gleiche Art 0/3
+   profi: L 0% K 0% Form-einzig 25% gleiche Art 3/4
+blue-whale „Krill“
+   entdecker: L 0% K 100% Form-einzig 0% gleiche Art 0/4
+   profi: L 0% K 100% Form-einzig 0% gleiche Art 3/4
+common-bottlenose-dolphin [PVN] „Fisch und Meerestiere“
+   entdecker: L 33% K 0% Form-einzig 100% gleiche Art 0/3
+   profi: L 0% K 0% Form-einzig 100% gleiche Art 2/4
+orca [PVN] „Je nach Gruppe verschiedene Beutetiere“
+   entdecker: L 33% K 0% Form-einzig 0% gleiche Art 0/3
+   profi: L 100% K 0% Form-einzig 0% gleiche Art 4/4
+common-octopus [PVN] „Meerestiere“
+   entdecker: L 0% K 50% Form-einzig 17% gleiche Art 0/4
+   profi: L 0% K 25% Form-einzig 25% gleiche Art 3/4
+green-sea-turtle [PVN] „Als erwachsenes Tier vor allem Pflanzen“
+   entdecker: L 100% K 0% Form-einzig 33% gleiche Art 0/3
+   profi: L 100% K 0% Form-einzig 25% gleiche Art 2/4
+red-kangaroo [PVN] „Pflanzen“
+   entdecker: L 0% K 33% Form-einzig 33% gleiche Art 0/3
+   profi: L 0% K 25% Form-einzig 0% gleiche Art 3/4
+koala [PVN] „Eukalyptusblätter“
+   entdecker: L 0% K 33% Form-einzig 33% gleiche Art 0/3
+   profi: L 0% K 25% Form-einzig 25% gleiche Art 1/4
+jaguar „Kaimane und Gürteltiere“
+   entdecker: L 33% K 0% Form-einzig 0% gleiche Art 0/3
+   profi: L 0% K 0% Form-einzig 25% gleiche Art 4/4
+honey-bee [PVN] „Nektar und Pollen“
+   entdecker: L 17% K 17% Form-einzig 17% gleiche Art 0/4
+   profi: L 0% K 0% Form-einzig 0% gleiche Art 2/4
+axolotl [PVN] „Kleine Wassertiere“
+   entdecker: L 50% K 0% Form-einzig 17% gleiche Art 0/4
+   profi: L 0% K 25% Form-einzig 100% gleiche Art 2/4
+whale-shark „Kleine Tiere im Plankton“
+   entdecker: L 33% K 0% Form-einzig 33% gleiche Art 1/3
+   profi: L 0% K 0% Form-einzig 0% gleiche Art 3/4
+garden-cross-spider [PVN] „Insekten“
+   entdecker: L 0% K 33% Form-einzig 0% gleiche Art 0/3
+   profi: L 0% K 0% Form-einzig 0% gleiche Art 3/4
+dromedary [PVN] „Gräser und andere Pflanzen“
+   entdecker: L 17% K 0% Form-einzig 17% gleiche Art 0/4
+   profi: L 100% K 0% Form-einzig 25% gleiche Art 2/4
+white-tailed-eagle „Fische, Vögel und auch tote Tiere“
+   entdecker: L 17% K 17% Form-einzig 17% gleiche Art 0/4
+   profi: L 0% K 0% Form-einzig 100% gleiche Art 3/4
+platypus „Kleine Wassertiere“
+   entdecker: L 50% K 0% Form-einzig 17% gleiche Art 0/4
+   profi: L 0% K 25% Form-einzig 25% gleiche Art 3/4
+short-beaked-echidna „Ameisen und Termiten“
+   entdecker: L 17% K 17% Form-einzig 50% gleiche Art 0/4
+   profi: L 0% K 25% Form-einzig 0% gleiche Art 3/4
+okapi [PVN] „Blätter und andere Pflanzenteile“
+   entdecker: L 17% K 17% Form-einzig 17% gleiche Art 0/4
+   profi: L 100% K 0% Form-einzig 0% gleiche Art 2/4
+meerkat [PVN] „Vor allem kleine Tiere“
+   entdecker: L 50% K 0% Form-einzig 50% gleiche Art 0/4
+   profi: L 100% K 0% Form-einzig 100% gleiche Art 3/4
+ring-tailed-lemur [PVN] „Früchte, Blätter und auch Insekten“
+   entdecker: L 50% K 0% Form-einzig 50% gleiche Art 0/4
+   profi: L 100% K 0% Form-einzig 25% gleiche Art 1/4
+north-american-beaver [PVN] „Pflanzen und Rinde“
+   entdecker: L 17% K 17% Form-einzig 50% gleiche Art 0/4
+   profi: L 0% K 0% Form-einzig 25% gleiche Art 2/4
+walrus „Muscheln vom Meeresboden“
+   entdecker: L 30% K 10% Form-einzig 30% gleiche Art 0/5
+   profi: L 0% K 0% Form-einzig 25% gleiche Art 3/4
+red-fox [PVN] „Mäuse, Würmer und Beeren“
+   entdecker: L 50% K 0% Form-einzig 50% gleiche Art 0/4
+   profi: L 25% K 0% Form-einzig 0% gleiche Art 1/4
+raccoon [PVN] „Früchte, Nüsse und Krebse“
+   entdecker: L 50% K 0% Form-einzig 50% gleiche Art 0/4
+   profi: L 100% K 0% Form-einzig 0% gleiche Art 1/4
+hedgehog [PVN] „Käfer, Raupen und Würmer“
+   entdecker: L 30% K 10% Form-einzig 30% gleiche Art 0/5
+   profi: L 0% K 0% Form-einzig 0% gleiche Art 3/4
+barn-owl „Vor allem kleine Säugetiere“
+   entdecker: L 30% K 10% Form-einzig 60% gleiche Art 0/5
+   profi: L 25% K 0% Form-einzig 0% gleiche Art 3/4
+kingfisher „Vor allem kleine Fische“
+   entdecker: L 17% K 17% Form-einzig 50% gleiche Art 0/4
+   profi: L 0% K 0% Form-einzig 100% gleiche Art 3/4
+ostrich [PVN] „Vor allem Pflanzen, auch kleine Tiere“
+   entdecker: L 33% K 0% Form-einzig 33% gleiche Art 0/3
+   profi: L 100% K 0% Form-einzig 100% gleiche Art 1/4
+atlantic-puffin „Vor allem kleine Fische“
+   entdecker: L 60% K 0% Form-einzig 100% gleiche Art 0/5
+   profi: L 0% K 0% Form-einzig 0% gleiche Art 4/4
+common-chameleon „Vor allem Insekten“
+   entdecker: L 17% K 0% Form-einzig 50% gleiche Art 1/4
+   profi: L 0% K 25% Form-einzig 25% gleiche Art 3/4
+fire-salamander „Kleine wirbellose Tiere“
+   entdecker: L 30% K 10% Form-einzig 30% gleiche Art 0/5
+   profi: L 0% K 0% Form-einzig 25% gleiche Art 3/4
+common-frog [PVN] „Kleine Tiere“
+   entdecker: L 0% K 33% Form-einzig 0% gleiche Art 0/3
+   profi: L 0% K 25% Form-einzig 25% gleiche Art 2/4
+eastern-clown-anemonefish [PVN] „Algen und Zooplankton“
+   entdecker: L 33% K 0% Form-einzig 100% gleiche Art 0/3
+   profi: L 0% K 25% Form-einzig 0% gleiche Art 1/4
+european-eel [PVN] „Kleine Wassertiere“
+   entdecker: L 50% K 0% Form-einzig 17% gleiche Art 0/4
+   profi: L 0% K 25% Form-einzig 100% gleiche Art 2/4
+monarch-butterfly [PVN] „Raupen: Seidenpflanzen; Falter: Nektar“
+   entdecker: L 17% K 0% Form-einzig 17% gleiche Art 0/4
+   profi: L 100% K 0% Form-einzig 0% gleiche Art 0/4
+garden-snail [PVN] „Pflanzliches Material“
+   entdecker: L 33% K 0% Form-einzig 33% gleiche Art 0/3
+   profi: L 25% K 0% Form-einzig 0% gleiche Art 3/4
+european-lobster „Verschiedene wirbellose Meerestiere“
+   entdecker: L 33% K 0% Form-einzig 0% gleiche Art 0/3
+   profi: L 25% K 0% Form-einzig 100% gleiche Art 3/4
+common-cuttlefish [PVN] „Krebse, Fische und andere kleine Meerestiere“
+   entdecker: L 100% K 0% Form-einzig 30% gleiche Art 0/5
+   profi: L 100% K 0% Form-einzig 25% gleiche Art 3/4
+short-snouted-seahorse [PVN] „Kleine Beutetiere“
+   entdecker: L 17% K 0% Form-einzig 0% gleiche Art 0/4
+   profi: L 0% K 100% Form-einzig 100% gleiche Art 3/4
