@@ -3,6 +3,18 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 01.12.2026 – Beleg-Wächter und schnellerer Paketspiegel (Arbeitsweise)
+
+Die große Prüfung auf GitHub startet nur noch, wenn die ganze Prüfkette auf genau diesem Stand grün war, und gemergt wird erst, wenn auf GitHub kein Lauf mehr rot ist oder läuft. Die Browser-Installation in der CI wählt den schnelleren Ubuntu-Spiegel.
+
+- **Beleg:** `pnpm run check` hält am Ende fest, für welchen Commit die Kette grün lief (`scripts/beleg.mjs`, Ablage im Git-Ordner, nicht im Repository). Ein Sicherungs-Commit mit nur Unterlagen während des Laufs kostet den Beleg nicht; ein ungesicherter Stand, ein anderer Build (`QA_DIST`) oder eine Code-Änderung während des Laufs bekommen keinen. `node scripts/beleg.mjs <commit>` sagt, ob ein Stand belegt ist: lokal, über einen Vorgänger mit danach nur Übertrags-Pfaden, oder über den grünen Pflicht-Check auf GitHub (dann muss ein neuer Chat nichts neu laufen lassen).
+- **Beleg-Wächter** (`.claude/hooks/beleg-waechter.mjs`, vor jedem Bash-Befehl): hält den Handstart der Vollprüfung ohne Beleg für den gepushten Stand an und sagt „Erst pushen“, wenn der Branch lokal weiter ist. Vor dem Merge müssen alle Läufe für die SHA fertig und grün sein, vor dem Einschalten von Auto-Merge alle außer dem Pflicht-Check (auf den wartet GitHub selbst). Das deckt vor allem die „Engine-Schnellprüfung“ ab, die kein Pflicht-Check ist. Streng angehalten: `gh pr merge`, `gh workflow run`, Merge über GraphQL und `$…` in Endpunkt, SHA oder Branch.
+- **Tests:** vier neue Tests in `tests/haken.test.mjs` mit einem Schein-`gh` (Belegregeln, GitHub-Weg, alle Schreibweisen aus der Code-Prüfung, freie Alltagsaufrufe ohne GitHub-Anfrage); `tests/browser-suites.test.mjs` prüft, dass `pnpm run check` und der Pflicht-Check dieselben Schritte ausführen. Gegengeprobt mit 23 absichtlichen Fehlern, alle rot.
+- **Paketspiegel** (`scripts/ci-paketspiegel.sh`, `scripts/ci-browser.sh`): Vor jeder Browser-Installation laden der Spiegel des Rechenzentrums und der offizielle Spiegel gleichzeitig dieselbe Paketliste (höchstens 8 s); der schnellere bekommt Vorrang, der andere bleibt Ersatz. Ausfälle und Installationen über 3 Minuten kommen als Warnung in die Zusammenfassung des Laufs. Pflicht-Check 30 statt 20 Minuten, Installation dort höchstens 15.
+- **Suche im Test:** `inSucheTippen` meldet beim Fehlschlag den Zustand (Feldinhalt, Fokus, Überschrift, Kapiteltexte), `withPage` legt ein Fehlerbild ab; Anlass war das zweite Auftreten der seltenen WebKit-Lücke (PR #130).
+- **Arbeitsweise:** zwei Lehren in `docs/fehler-nicht-wiederholen.md` (gefilterte Ausgabe verschluckt den Abbruch; Hilfe erreicht den Fehlerfall nie), zwei Punkte in der Anleitung des `code-pruefer` (erst lesen, was GitHub schon erzwingt; Entwürfe ausgepackt laufen lassen), Beleg-Befehl in `schluss-pruefer` und `/sichern` ([Code-Prüfung mit Entscheidungen](docs/entwurf/2026-12-01-beleg-haken-code-pruefung.md)).
+- **Messwerte:** *Funde vor dem PR:* 17 aus der Code-Prüfung des Entwurfs (1 blockierend: Merge-Sperre hätte GitHub doppelt und teuer geprüft; 8 wichtig, darunter Schreibweisen am Wächter vorbei, umbenannte Code-Datei als „nur Unterlagen“, verlorene Belege beim Sichern; 8 klein) und 2 aus der Mutationsprobe (Testlücken); weitere folgen. *Späte Funde:* folgt. *Dauer:* folgt.
+
 ## 01.12.2026 – Später zusammenfassen (Arbeitsweise)
 
 Chats fassen ihren Verlauf erst kurz vor 300000 Token von selbst zusammen, in jedem neuen Chat, ohne dass jemand `/autocompact 300000` eingeben muss (Wunsch des Nutzers).
