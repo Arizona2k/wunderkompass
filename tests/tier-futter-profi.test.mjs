@@ -14,6 +14,19 @@ const nahrung = TIER_FALLEN.nahrung;
 const vorerstNicht = new Set(TIER_FALLEN.profiVorerstNicht.nahrung);
 const gespieltAufProfi = tiere.filter(t => !vorerstNicht.has(t.id));
 
+// Sperrklinke (Technik-Prüfung, Vorausdenken Fleisch 2, B2): „Profi vorerst nicht“ darf nur schrumpfen, damit kein Tier
+// still von Profi zurückfällt. Kommt ein Tier zurück auf Profi, die Grenze senken. Muss ein Tier neu pausieren, steht es mit
+// Grund in PAUSE_MIT_GRUND und zählt nicht mit.
+const VORERST_NICHT_GRENZE = 26;
+const PAUSE_MIT_GRUND = { 'animal-platypus': 'Fleisch-Paket 2, Entscheidungen 3 (Weg 1): pausiert, bis es eine genauere Antwort gibt' };
+
+test('E7: Sperrklinke für „Profi vorerst nicht“', () => {
+  assert.deepEqual(Object.keys(PAUSE_MIT_GRUND).filter(id => !vorerstNicht.has(id)), [], 'spielt wieder Profi, aus PAUSE_MIT_GRUND streichen');
+  const ohneGrund = [...vorerstNicht].filter(id => !PAUSE_MIT_GRUND[id]).length;
+  assert.ok(ohneGrund <= VORERST_NICHT_GRENZE, 'neu pausierende Tiere nur mit Grund in PAUSE_MIT_GRUND');
+  assert.ok(ohneGrund >= VORERST_NICHT_GRENZE, 'Tier zurück auf Profi: VORERST_NICHT_GRENZE auf ' + ohneGrund + ' senken');
+});
+
 test('E7: genug Tiere auf Profi, mindestens zwei Futterarten mit je vier Tieren', () => {
   assert.deepEqual([...futterart.keys()].sort(), tiere.map(t => t.id).sort(), 'jedes Tier hat eine Futterart');
   assert.ok(gespieltAufProfi.length >= 16, 'Profi spielt nur ' + gespieltAufProfi.length + ' Tiere');
@@ -24,7 +37,9 @@ test('E7: genug Tiere auf Profi, mindestens zwei Futterarten mit je vier Tieren'
 });
 
 // E9 „Tipp-Echo“: Ein Wortstamm aus dem Tipp (erste 6 Buchstaben jedes Worts ab 5 Buchstaben) darf in der richtigen
-// Antwort nur am Wortanfang stehen, wenn er auch in einer Falle derselben Liste steht. Sonst zeigt der Tipp auf die Lösung.
+// Antwort nur am Wortanfang stehen, wenn ihn in jeder möglichen Runde auch eine gezogene Falle trägt. Sonst zeigt der Tipp
+// auf die Lösung. Gezogen werden 2 (Entdecker) bzw. 3 (Profi) Fallen aus der Liste; gedeckt ist der Stamm also erst ab
+// (Listenlänge − gezogene + 1) Fallen mit dem Stamm (Code-Prüfung beim Einbau, K3: „eine Falle“ reichte nicht).
 // Stoppwörter: „tier“ und „tiere“ meinen das fressende Tier und stehen in jeder Frage (sonst 9 Fehltreffer aus hints.food).
 // Teilwörter zählen nicht („tiere“ in „Meerestiere“).
 const STOPP = new Set(['tier', 'tiere']);
@@ -33,12 +48,14 @@ const staemme = tipp => [...new Set(woerter(tipp).filter(w => w.length >= 5 && !
 const amWortanfang = (text, stamm) => woerter(text).some(w => w.startsWith(stamm));
 // Ausnahmen mit Grund, Schlüssel „Tier|Stufe|Stamm“. Zurzeit keine.
 const ECHO_AUSNAHMEN = {};
+const GEZOGEN = { entdecker: 2, profi: 3 };
+const gedeckt = (liste, stamm, stufe) => liste.filter(f => amWortanfang(f, stamm)).length >= liste.length - GEZOGEN[stufe] + 1;
 const echoFunde = () => {
   const funde = [];
   for (const t of tiere) for (const stufe of ['entdecker', 'profi']) {
     const tipp = worldGameHint('food', { id: t.id }, stufe), liste = nahrung[t.id][stufe], richtig = t.animal.diet;
     for (const stamm of staemme(tipp))
-      if (amWortanfang(richtig, stamm) && !liste.some(f => amWortanfang(f, stamm))) funde.push(t.id + '|' + stufe + '|' + stamm);
+      if (amWortanfang(richtig, stamm) && !gedeckt(liste, stamm, stufe)) funde.push(t.id + '|' + stufe + '|' + stamm);
   }
   return funde;
 };
@@ -52,6 +69,9 @@ test('E9: kein Futter-Tipp spiegelt die richtige Antwort (Tipp-Echo)', () => {
   assert.ok(stamm.includes('pflanz'));
   assert.ok(amWortanfang(tier('animal-african-savanna-elephant').animal.diet, 'pflanz'));
   assert.ok(!amWortanfang('Kleine Meerestiere', 'tiere'), 'Teilwörter zählen nicht');
+  // Gegenprobe zur Deckung: Bei vier Profi-Fallen reicht eine Falle mit dem Stamm nicht, zwei reichen.
+  assert.ok(!gedeckt(['Pflanzen', 'Bambus', 'Krill', 'Fisch'], 'pflanz', 'profi'));
+  assert.ok(gedeckt(['Pflanzen', 'Pflanzensaft', 'Krill', 'Fisch'], 'pflanz', 'profi'));
 });
 
 test('E9: Profi-Tipp je Futterart für Pflanzen- und Mischfresser, sonst der Größen-Tipp', () => {
@@ -70,22 +90,23 @@ test('E9: Profi-Tipp je Futterart für Pflanzen- und Mischfresser, sonst der Gr�
 // vier Erdteilen (Faktenprüfung 3). Die Gründe prüft der fakten-pruefer beim Einbau, nicht dieser Test.
 // Gründe: erdteil (wächst dort nicht wild), lebensraum (wächst nicht dort, wo das Tier lebt, oder das Tier frisst dort
 // anderes), pflanzenteil (das Tier frisst einen anderen Teil), ausnahme (Restrisiko mit Quelle und Nummer der Entscheidung).
+// Sätze und Gründe nach der Fakten-Prüfung beim Einbau (docs/entwurf/2026-12-01-fleisch-paket-2-einbau-fakten.md).
 const PAARE = {
-  'animal-giraffe|Bambus': ['lebensraum', 'Bambus wächst in Afrika vor allem in Bergwäldern; die Giraffe frisst in der Savanne laut SDZ Blätter von Bäumen und Sträuchern wie Akazien, keinen Bambus.'],
+  'animal-giraffe|Bambus': ['ausnahme', 'Savannen-Bambus wächst auch in Afrikas Baumsavannen (PROTA). Die Giraffe frisst vor allem Akazienblätter; Bambus ist ein Gras, und Gras frisst sie selten (SDZG).', 'PROTA (Oxytenanthera abyssinica); SDZG „Rarely eat grass“; kein Fraßbeleg gefunden', 'Nr. 32'],
   'animal-giraffe|Eukalyptusblätter': ['erdteil', 'Eukalyptus ist in Australien und auf Inseln Südostasiens heimisch, in Afrika nur gepflanzt (PROSEA). Restrisiko gepflanzte Bäume: Nr. 32.'],
-  'animal-giraffe|Rinde von Birke und Ahorn': ['erdteil', 'Birke und Ahorn wachsen auf der Nordhalbkugel, nicht in der afrikanischen Savanne (Trees and Shrubs Online).'],
-  'animal-giant-panda|Akazienblätter': ['lebensraum', 'Akazien wachsen in Asien in warmen, trockenen Gegenden; der Panda lebt in kühlen Bergwäldern Chinas und frisst fast nur Bambus (Kartenquellen). Restrisiko: Nr. 32.'],
+  'animal-giraffe|Rinde von Birke und Ahorn': ['erdteil', 'Birke und Ahorn wachsen wild auf der Nordhalbkugel, nicht in der afrikanischen Savanne (Trees and Shrubs Online). Restrisiko Zoo-Futter: Nr. 32.'],
+  'animal-giant-panda|Akazienblätter': ['lebensraum', 'Wilde Akazien wachsen in Westchina vor allem in heißen, trockenen Flusstälern (GBIF); der Panda lebt höher in kühlen Bambuswäldern und frisst zu 99 % Bambus (WWF). Restrisiko: Nr. 32.'],
   'animal-giant-panda|Eukalyptusblätter': ['erdteil', 'Eukalyptus ist nicht in China heimisch, dort steht er nur in Plantagen (PROSEA). Restrisiko Plantagen: Nr. 32.'],
-  'animal-giant-panda|Nektar und Pollen': ['pflanzenteil', 'Der Panda frisst Halme, Blätter und Sprosse vom Bambus, keine Blüten.'],
-  'animal-koala|Bambus': ['lebensraum', 'Die wenigen heimischen Bambusarten Australiens wachsen im tropischen Norden; der Koala frisst laut SDZ fast nur Eukalyptusblätter.'],
+  'animal-giant-panda|Nektar und Pollen': ['pflanzenteil', 'Der Panda frisst Halme, Blätter und Sprosse vom Bambus, selten andere Pflanzenteile, aber keinen Nektar und keinen Pollen (WWF DE, SDZG).'],
+  'animal-koala|Bambus': ['lebensraum', 'Australiens wenige heimische Bambusarten wachsen im Norden im Regenwald (RFK, ALA); der Koala lebt in Eukalyptuswäldern und frisst laut SDZ nur Eukalyptusblätter.'],
   'animal-koala|Rinde von Birke und Ahorn': ['erdteil', 'Birke und Ahorn wachsen auf der Nordhalbkugel, nicht in Australien (Trees and Shrubs Online).'],
   'animal-koala|Akazienblätter': ['ausnahme', 'Als Hauptfutter sicher falsch, als Spurenfutter nicht ausgeschlossen.', 'Sullivan et al. 2003 (doi 10.1071/WR00032): über 90 % fünf Eukalyptusarten, auch im Akazienland; Melzer et al. 2014', 'Nr. 32'],
   'animal-honey-bee|Bambus': ['pflanzenteil', 'Die Honigbiene holt Nektar und Pollen aus Blüten; Halme und Blätter frisst sie nicht.'],
   'animal-honey-bee|Eukalyptusblätter': ['pflanzenteil', 'Bienen besuchen Eukalyptusblüten, Blätter fressen sie nicht.'],
-  'animal-honey-bee|Akazienblätter': ['pflanzenteil', 'Bienen besuchen Akazienblüten, Blätter fressen sie nicht.'],
+  'animal-honey-bee|Akazienblätter': ['pflanzenteil', 'Bienen holen an Akazien Pollen und etwas Nektar, die Blätter selbst fressen sie nicht (PlantNET NSW).'],
   'animal-north-american-beaver|Nektar und Pollen': ['pflanzenteil', 'Der Biber frisst Rinde, Zweige, Blätter und Wasserpflanzen, keinen Nektar und keinen Pollen (ADW, Smithsonian).'],
-  'animal-north-american-beaver|Eukalyptusblätter': ['erdteil', 'Eukalyptus ist in Nordamerika nicht heimisch, in Kalifornien nur gepflanzt (PROSEA). Restrisiko: Nr. 32.'],
-  'animal-north-american-beaver|Akazienblätter': ['lebensraum', 'Akazien wachsen in Nordamerika nur im trockenen Süden; der Biber frisst laut Kartenquellen Pappel, Espe, Weide, Birke und Ahorn. Die Robinie („Akazie“ im Volksmund) ist im Osten heimisch. Restrisiko: Nr. 32.']
+  'animal-north-american-beaver|Eukalyptusblätter': ['erdteil', 'Eukalyptus ist in Nordamerika nicht heimisch, in Kalifornien nur gepflanzt (USDA PLANTS). Restrisiko: Nr. 32.'],
+  'animal-north-american-beaver|Akazienblätter': ['ausnahme', 'Akazien wachsen in Nordamerika nur im Süden (GBIF, USDA); der Biber frisst laut Kartenquellen vor allem Pappel, Espe, Weide, Birke und Ahorn. Die Robinie („Akazie“) ist im Osten heimisch.', 'GBIF, USDA PLANTS; kein Fraßbeleg gefunden', 'Nr. 32']
 };
 const GRUENDE = new Set(['erdteil', 'lebensraum', 'pflanzenteil', 'ausnahme']);
 const pflanzenTexte = new Set(tiere.filter(t => futterart.get(t.id) === 'plant').map(t => t.animal.diet));

@@ -22,6 +22,8 @@ Du meldest Befunde mit Beleg. Du änderst nichts; Claude entscheidet und setzt u
 5. Prüfe Vereinfachungen: Kindgerecht verkürzt ist gut, falsch verkürzt nicht. Eine Vereinfachung darf keine typische Fehlvorstellung erzeugen.
 6. Prüfe Verbindungen zu anderen Themen: Ist der Zusammenhang fachlich echt (Abschnitt „Ziel 6: Alles hängt zusammen“ in `VISION.md`)?
 7. Füge keine bekannten Mythen als Fakten hinzu, auch nicht als Vereinfachung (Beispiel: Eisbärhaare leiten kein Licht wie Glasfasern zur Haut).
+8. **Paarlisten mit Lebensraum-Grund** („wächst dort nicht, wo das Tier lebt“): Lege nicht nur den Erdteil, sondern Fundorte oder Breitengrade der Pflanze gegen das Gebiet des Tiers. Wege: ALA `api.ala.org.au/occurrences/occurrences/search?q=taxa:"<Art>"&pageSize=100` (mehr gibt 503), GBIF `api.gbif.org/v1/occurrence/search?country=<CC>&taxonKey=<k>&facet=stateProvince`, für Nord-Queensland der Rainforest Key (`apps.lucidcentral.org/rainforest/text/entities/<gattung_art>.htm`, Lebensraum im Wortlaut). eFloras (Flora of China) ist über beide Wege gesperrt. (Einbau Fleisch-Paket 2, 01.12.2026: Savannen-Bambus wächst im Giraffengebiet, Akazien im Gebiet des Bibers, die Sätze sagten anderes.)
+9. **Die Quelle muss den Ort tragen, den der Satz nennt:** PROSEA nennt Nordamerika und China nicht, also nicht „Kalifornien (PROSEA)“. Für die USA trägt USDA PLANTS den Status „Introduced/Native“. Für Listen wie „Nie als Falle“: Die deutschen WWF-Seiten nennen oft mehr Nebenfutter als englische Zooseiten; lies den Futterabsatz aller Kartenquellen (Einbau Fleisch-Paket 2: beim Löwen fehlte „fisch“, obwohl seine deutsche Quelle es nennt).
 
 ## Aus Fehlern lernen und vorausdenken
 

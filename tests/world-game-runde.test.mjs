@@ -216,6 +216,18 @@ test('jedes Tier hat genug geprüfte Fallen, alle sind Texte anderer Tiere', () 
   }
 });
 
+// G10 belegt (Code-Prüfung beim Einbau, K2): Eine gespeicherte Profi-Runde mit der gestrichenen Papageitaucher-Falle
+// „Vor allem Robben“ ist ungültig und wird beim Laden ersetzt; mit drei heutigen Fallen bleibt sie gültig.
+test('G10: gespeicherte Profi-Runde mit gestrichener Papageitaucher-Falle wird neu gezogen', () => {
+  const pool = worldGameBank('food'), frage = pool.find(q => q.id === 'animal-atlantic-puffin'), richtig = frage.answers[frage.correct];
+  const { entdecker, profi } = TIER_FALLEN.nahrung['animal-atlantic-puffin'];
+  assert.ok(![...entdecker, ...profi].includes('Vor allem Robben'), 'die Falle ist gestrichen');
+  const alt = [richtig, ...profi.slice(0, 2), 'Vor allem Robben'], ersatz = Object.fromEntries(pool.map(q => [q.id, q.answers]));
+  assert.equal(validWorldGameOrder(alt, frage, pool, 'food'), false);
+  assert.deepEqual(restoreWorldGameOrders({ [frage.id]: alt }, ersatz, pool, 'food')[frage.id], ersatz[frage.id]);
+  assert.equal(validWorldGameOrder([richtig, ...profi], frage, pool, 'food'), true);
+});
+
 // Tier-Fallen, Entscheidung R7 (30.11.2026): Tiere ohne drei ähnliche, sicher falsche Profi-Fallen kommen in neuen
 // Profi-Runden nicht dran. Entdecker spielt sie weiter, und ihre Profi-Liste bleibt für gespeicherte Runden stehen.
 test('„Profi vorerst nicht“: nie in neuen Profi-Runden, weiter auf Entdecker, Profi-Liste bleibt', () => {
