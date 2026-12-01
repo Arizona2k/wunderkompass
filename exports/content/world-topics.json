@@ -592,7 +592,7 @@
     "intro": "Giraffen leben in afrikanischen Savannen und offenen Wäldern. Netzgiraffen leben zum Beispiel im Norden Kenias.",
     "paragraphs": [
       "Giraffen treffen sich in Gruppen. An Wasserstellen können andere auf Gefahr achten, während ein Tier trinkt.",
-      "Mit der langen Zunge erreichen sie Blätter zwischen dornigen Zweigen."
+      "Mit der langen Zunge erreichen sie Blätter zwischen spitzen Dornen."
     ],
     "facts": [
       {
@@ -601,7 +601,7 @@
       },
       {
         "label": "Was frisst es?",
-        "text": "Sie fressen Blätter und Triebe, oft von Akazien."
+        "text": "Sie fressen Blätter und junge Zweige, oft von Akazien."
       },
       {
         "label": "Wie alt?",
@@ -667,7 +667,7 @@
       "group": "Säugetiere",
       "habitat": "Savanne",
       "continent": "Afrika",
-      "diet": "Pflanzen",
+      "diet": "Akazienblätter",
       "skill": "Langer Hals",
       "size": {
         "measurement_de": "Gesamthöhe bis zum Kopf, nicht Schulterhöhe",
@@ -1434,7 +1434,7 @@
       "group": "Säugetiere",
       "habitat": "Ozean",
       "continent": "Ozean",
-      "diet": "Krill",
+      "diet": "Fast nur Krill",
       "skill": "Barten",
       "size": {
         "measurement_de": "Körperlänge; gerundet aus 80–100 Fuß",
@@ -12246,7 +12246,7 @@
       },
       {
         "label": "Nahrung",
-        "text": "Pflanzen und Rinde."
+        "text": "Rinde und Zweige von Weide, Pappel, Birke und Ahorn, dazu Wasserpflanzen."
       },
       {
         "label": "Maß und Messrichtung",
@@ -12280,6 +12280,10 @@
       {
         "label": "Smithsonian National Zoo · Nordamerikanischer Biber",
         "url": "https://www.nationalzoo.si.edu/animals/beaver"
+      },
+      {
+        "label": "University of Michigan · Animal Diversity Web · Nordamerikanischer Biber",
+        "url": "https://animaldiversity.org/accounts/Castor_canadensis/"
       }
     ],
     "sourceNote": "Quellenstand 18.10.2026. Die Karte beschreibt den Nordamerikanischen Biber, nicht den Eurasischen Biber. Dammbau kann je nach Ort unterschiedliche Folgen haben. Die Ortsmarke zeigt eine Beispielregion. Der Schutztext erklärt Rücksicht und Quellenbefunde: keine eigene weltweite Gefährdungseinstufung. Die eigene schematische Grafik ist keine sichere Bestimmungshilfe.",
@@ -12287,7 +12291,7 @@
       "group": "Säugetiere",
       "habitat": "Flüsse und Feuchtgebiete",
       "continent": "Nordamerika",
-      "diet": "Pflanzen und Rinde",
+      "diet": "Rinde von Birke und Ahorn",
       "skill": "Dämme bauen",
       "size": {
         "min": 16,

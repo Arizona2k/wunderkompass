@@ -1,4 +1,5 @@
 {
+  "autoCompactWindow": 300000,
   "hooks": {
     "SessionStart": [
       {
@@ -20,7 +21,8 @@
         "hooks": [
           { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/push-waechter.mjs" },
           { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lange-pruefung.mjs" },
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/prozess-waechter.mjs" }
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/prozess-waechter.mjs" },
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/beleg-waechter.mjs", "timeout": 120 }
         ]
       }
     ],

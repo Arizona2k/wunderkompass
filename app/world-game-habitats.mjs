@@ -33,7 +33,10 @@ const compatibleLegacy={
   'animal-cheetah':['Fleisch'],
   'animal-bengal-tiger':['Fleisch'],
   'animal-jaguar':['Fleisch'],
-  'animal-polar-bear':['Fleisch']
+  'animal-polar-bear':['Fleisch'],
+  'animal-giraffe':['Pflanzen'],
+  'animal-north-american-beaver':['Pflanzen und Rinde'],
+  'animal-blue-whale':['Krill']
  }
 };
 /** @param {string} game @param {{id:string,answers:string[],correct:number}} item @param {unknown} answer */

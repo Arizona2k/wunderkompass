@@ -193,21 +193,39 @@ import { worldGameWrongFeedback } from '../app/world-game-support.mjs';
 import { worldGameAnswerCorrect } from '../app/world-game-habitats.mjs';
 const TIERSPIELE = [['habitats', 'lebensraum', 'habitat'], ['food', 'nahrung', 'diet']];
 const tiere = CATALOG.filter(t => t.animal);
+// Profi braucht mindestens 4 Fallen. Benannte Ausnahmen mit Grund statt einer kleineren Grenze, damit keine andere Liste
+// still auf drei schrumpft (Fleisch-Paket 2, Entscheidungen 3, G10). Gespeicherte Runden mit der gestrichenen Falle zieht
+// validWorldGameOrder neu.
+const PROFI_MIT_DREI = { nahrung: { 'animal-atlantic-puffin': 'G3, Krill nicht sicher falsch' } };
 
 test('jedes Tier hat genug geprüfte Fallen, alle sind Texte anderer Tiere', () => {
+  for (const [art, ausnahmen] of Object.entries(PROFI_MIT_DREI)) for (const id of Object.keys(ausnahmen))
+    assert.equal(TIER_FALLEN[art][id]?.profi.length, 3, art + ' ' + id + ': Ausnahme nur für genau drei Fallen, sonst streichen');
   for (const [, art, feld] of TIERSPIELE) {
     const texte = new Set(tiere.map(t => t.animal[feld]));
     assert.deepEqual(Object.keys(TIER_FALLEN[art]).sort(), tiere.map(t => t.id).sort(), art + ': jedes Tier hat einen Eintrag');
     for (const t of tiere) {
       const { entdecker, profi } = TIER_FALLEN[art][t.id];
       assert.ok(entdecker.length >= 3, art + ' ' + t.id + ': Entdecker');
-      assert.ok(profi.length >= 4, art + ' ' + t.id + ': Profi');
+      assert.ok(profi.length >= (PROFI_MIT_DREI[art]?.[t.id] ? 3 : 4), art + ' ' + t.id + ': Profi');
       for (const liste of [entdecker, profi]) {
         assert.equal(new Set(liste).size, liste.length, art + ' ' + t.id + ': keine doppelten Fallen');
         assert.ok(liste.every(x => texte.has(x) && x !== t.animal[feld]), art + ' ' + t.id + ': nur Texte anderer Tiere');
       }
     }
   }
+});
+
+// G10 belegt (Code-Prüfung beim Einbau, K2): Eine gespeicherte Profi-Runde mit der gestrichenen Papageitaucher-Falle
+// „Vor allem Robben“ ist ungültig und wird beim Laden ersetzt; mit drei heutigen Fallen bleibt sie gültig.
+test('G10: gespeicherte Profi-Runde mit gestrichener Papageitaucher-Falle wird neu gezogen', () => {
+  const pool = worldGameBank('food'), frage = pool.find(q => q.id === 'animal-atlantic-puffin'), richtig = frage.answers[frage.correct];
+  const { entdecker, profi } = TIER_FALLEN.nahrung['animal-atlantic-puffin'];
+  assert.ok(![...entdecker, ...profi].includes('Vor allem Robben'), 'die Falle ist gestrichen');
+  const alt = [richtig, ...profi.slice(0, 2), 'Vor allem Robben'], ersatz = Object.fromEntries(pool.map(q => [q.id, q.answers]));
+  assert.equal(validWorldGameOrder(alt, frage, pool, 'food'), false);
+  assert.deepEqual(restoreWorldGameOrders({ [frage.id]: alt }, ersatz, pool, 'food')[frage.id], ersatz[frage.id]);
+  assert.equal(validWorldGameOrder([richtig, ...profi], frage, pool, 'food'), true);
 });
 
 // Tier-Fallen, Entscheidung R7 (30.11.2026): Tiere ohne drei ähnliche, sicher falsche Profi-Fallen kommen in neuen

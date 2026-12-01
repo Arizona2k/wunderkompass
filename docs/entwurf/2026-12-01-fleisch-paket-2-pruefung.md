@@ -627,7 +627,7 @@ Auflösungen, Listen) gelten in beiden Wegen.
 | 29 | Panda E „Fisch und Meerestiere“ (Fakten, Nebenfund) | ersetzen durch einen sicher falschen Text | ADW nennt Fisch als seltenes Futter. |
 | 30 | Tests (Stufen 7) | alle vier: Mindestzahl ≥ 2 × Rundengröße; mindestens 2 Futterarten mit je ≥ 4 Profi-Tieren (bei Weg 2: je ≥ 3, mit Grund im Kommentar); feste ID-Liste „Profi vorerst nicht“; keine tote Falle auf Profi mit schrumpfender Ausnahmeliste | Jede Regel aus Paket 1 und 2 als Test statt als Satz. |
 | 31 | Wort-Quote ab 70 % falsch berichtet (Stufen 2) | im Entwurf berichtigen (wirbellose, raupen, fisch, vorwiegend) | Ehrliche Zahlen; `ratemuster` bleibt grün (unter 5 %). |
-| 32 | Restrisiken (Giraffe P Eukalyptus, Koala P Akazie, Panda P Akazie/Eukalyptus, Chamäleon Akazie, Biber P Akazie/Eukalyptus) | bleiben | Kein Beleg gefunden (Fakten), als Fallen tragbar. |
+| 32 | Restrisiken (Giraffe P Eukalyptus, Koala P Akazie, Panda P Akazie/Eukalyptus, Chamäleon Akazie, Biber P Akazie/Eukalyptus; beim Einbau ergänzt: Giraffe P Bambus, Giraffe P Birke/Ahorn als Zoo-Futter, Biber P Akazie jetzt als Ausnahme) | bleiben | Kein Beleg gefunden (Fakten), als Fallen tragbar. Ergänzung nach der [Fakten-Prüfung beim Einbau](2026-12-01-fleisch-paket-2-einbau-fakten.md): Savannen-Bambus wächst auch in Giraffengebieten, Akazien auch in Gebieten des Bibers; ein Fraßbeleg fand sich nicht. |
 | 33 | Panda und Biene so leicht wie Entdecker (Stufen 3), geschlossenes 5×5-Rätsel (Stufen B11) | hinnehmen | Halten die Pflanzentexte auf Profi lebendig; mehr Pflanzenfresser auf Profi (Känguru, Dromedar, Okapi mit genaueren Antworten) kommen ins BACKLOG. |
 
 ### Ideen und Anleitungen
