@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -266,6 +266,18 @@ test('Zeit- und Limit-Haken: deutsche Zeit immer, Hinweis auf /sichern bei hoher
   }
   // Schreibt der Nutzer selbst und zitiert dabei nur den Anfang eines Helferberichts, gilt der Hinweis weiter.
   assert.match(kontext('Ich bin bei 92 %. Der Helfer schrieb: [Subagent hand-back] fertig'), /\/sichern/);
+});
+
+test('Einstellungen: gültig, alle Haken eingetragen, Zusammenfassen erst bei 300000 (Nutzer, 01.12.2026)', () => {
+  // Kaputtes JSON in .claude/settings.json schaltet alle Haken still ab, darum hier zuerst lesen.
+  const einstellungen = JSON.parse(readFileSync(new URL('../.claude/settings.json', import.meta.url), 'utf8'));
+  assert.equal(einstellungen.autoCompactWindow, 300000, 'Schwelle für das automatische Zusammenfassen (CLAUDE.md, „Neuer Chat“)');
+  const eingetragen = Object.values(einstellungen.hooks).flat().flatMap(eintrag => eintrag.hooks)
+    .map(h => h.command.match(/\.claude\/hooks\/([\w.-]+)/)?.[1]);
+  for (const name of ['session-start.sh', 'zeit-und-limit.mjs', 'push-waechter.mjs', 'lange-pruefung.mjs', 'prozess-waechter.mjs', 'sicherung.mjs']) {
+    assert.ok(eingetragen.includes(name), `${name} fehlt in .claude/settings.json`);
+  }
+  for (const name of eingetragen) assert.ok(name && existsSync(path.join(HAKEN, name)), `eingetragener Haken ${name} fehlt`);
 });
 
 test.after(() => rmSync(LEER, { recursive: true, force: true }));

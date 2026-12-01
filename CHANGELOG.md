@@ -3,6 +3,14 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 01.12.2026 – Später zusammenfassen (Arbeitsweise)
+
+Chats fassen ihren Verlauf erst bei 300000 Token von selbst zusammen, in jedem neuen Chat, ohne dass jemand `/autocompact 300000` eingeben muss (Wunsch des Nutzers).
+
+- **Einstellung:** `"autoCompactWindow": 300000` in `.claude/settings.json`. Gilt für jedes Modell, auch nach einem Modellwechsel, und geht einer Eingabe von `/autocompact` im Chat vor (die landet in den Einstellungen des Containers, die Projektdatei wird danach gelesen und gewinnt). Regel in `CLAUDE.md` unter „Neuer Chat“.
+- **Test:** `tests/haken.test.mjs` prüft, dass `.claude/settings.json` gültiges JSON ist (sonst wären alle Haken still aus), dass alle sechs Haken eingetragen sind und es sie gibt und dass die Schwelle 300000 ist.
+- **Messwerte:** *Funde vor dem PR:* folgt nach der Schlussprüfung. *Späte Funde:* folgt. *Dauer:* folgt.
+
 ## 01.12.2026 – Eine Schrift zum Lesenlernen (Design-Umbau Schritt 2)
 
 Die Texte stehen jetzt in „WunderKompass Text“, einem Zuschnitt der Leseanfänger-Schrift Andika: großes I, kleines l und die 1 sind gut zu unterscheiden, a und g haben die Schulform. Überschriften und große Knöpfe stehen in Bricolage Grotesque, wie in der Stilprobe „Kompass“. Nunito ist entfernt ([Bauplan](docs/entwurf/2026-11-30-umbau-schritt-2-bauplan.md)).
