@@ -26,6 +26,7 @@ Fertig und in `test-live` (Einzelheiten im CHANGELOG; alter Stand mit allen Beri
 - **Freigabe am 25.11.2026:** Der Nutzer gibt den [Design-Umbau-Entwurf](docs/entwurf/2026-11-25-design-umbau.md) frei und sein OK zum Merge für die kommenden PRs (Personen-Rätsel, „Auflösung und Rückmeldung im Blick“, Umbau-Schritte 1 bis 8, PR 3 und 4), jeweils nach grüner CI samt Engine-Schnellprüfung („du hast meine freigaben und auch mein ok“). Vorschau und Screenshots bekommt er weiterhin vor jedem Merge einer sichtbaren Änderung; Befunde des `code-pruefer` zum Entwurf fließen noch ein.
 - **Entschieden am 25.11.2026 (Regel):** Der Nutzer nimmt die Empfehlung „Engine-Sonderverhalten“ an (jetzt in `CLAUDE.md`, Arbeitsablauf Punkt 4).
 - **Merge-Freigabe des Nutzers** für alle Teil-B-PRs nach grüner CI samt Engine-Schnellprüfung; Abweichungen vom Plan vorher melden (Entscheidungen 11 und 19).
+- **Entschieden am 01.12.2026 (stehendes „ok“):** Der Nutzer gibt sein „ok“ zum Merge dauerhaft, außer Claude hat Fragen oder der Nutzer muss etwas entscheiden (Regel und Ausnahmen in `CLAUDE.md`, „Git“).
 - **Entschieden am 30.11.2026 (Tier-PR):** Der Nutzer nahm die Empfehlung an, beim Futter vorerst 30 Tiere ohne Profi zu lassen und sie im Fleisch-Paket mit genaueren richtigen Antworten zurückzuholen („freigaben hast du mit meinem ok schon“).
 
 ## Adressen
@@ -36,7 +37,7 @@ Fertig und in `test-live` (Einzelheiten im CHANGELOG; alter Stand mit allen Beri
 
 ## Nächster Schritt
 
-**Stand 01.12.2026, 20:45 Uhr:** Der Werkzeug-PR „Beleg-Wächter und schnellerer Paketspiegel“ ist in `test-live` (PR #131, Merge `f44b7b2`, Test-Seite gebaut). Offen ist nur der kleine Nachführ-PR #132 vom Branch `claude/determined-hamilton-o4ut1r`: Messwerte von PR #131 und der Start-Haken erinnert nach einer Zusammenfassung an Deutsch und echte Uhrzeiten. Ist er beim Einstieg noch offen: CI ansehen, Merge nach „ok“.
+**Stand 01.12.2026, 20:45 Uhr:** Der Werkzeug-PR „Beleg-Wächter und schnellerer Paketspiegel“ ist in `test-live` (PR #131, Merge `f44b7b2`, Test-Seite gebaut). Offen ist nur der kleine Nachführ-PR #132 vom Branch `claude/determined-hamilton-o4ut1r`: Messwerte von PR #131 und der Start-Haken erinnert nach einer Zusammenfassung an Deutsch und echte Uhrzeiten. Ist er beim Einstieg noch offen: CI ansehen, bei Grün mergen (stehendes „ok“).
 - **Messwerte offen: PR #132** (späte Funde und Dauer). Der Fleisch-Paket-2-PR trägt sie im CHANGELOG nach; einen eigenen Nachtrag-PR nur dafür gibt es nicht.
 - **Nie normal mergen:** `origin/claude/tender-goldberg-s4frcq` und `origin/claude/tier-aufloesung-vorbereitung` tragen zwei alte Commits mit Modellnamen in der Betreffzeile; beide werden nicht mehr benutzt.
 - **Suche im Test:** Der seltene WebKit-Fehler „Getipptes war weg“ (BACKLOG) meldet jetzt den Zustand und legt ein Fehlerbild ab. Kommt er wieder, zuerst Bild und Meldung lesen.
