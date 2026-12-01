@@ -20,9 +20,10 @@ const PASS_OFFLINE = [
 // Sichtbare Lernansichten, die nicht auf Chromium beschränkt sind. globus-bedienung: Fehlergrenze, wenn ein
 // nachgeladener Programmteil fehlt (sonst weiße Seite).
 const ANSICHTEN = ['reise-kapitel', 'solar-labels', 'globus-bedienung', 'spiel-fokus'];
-// Dazu die Tempo-Prüfung (Ladegröße, Layout-Rutschen), damit zu große Seiten schon im PR auffallen, und der
-// Schriftkontrast auf ganzen Seiten, damit eine Farbänderung nicht erst in der Vollprüfung auffällt.
-const CI = [...PASS_OFFLINE, ...ANSICHTEN, 'performance', 'kontrast'];
+// Dazu die Tempo-Prüfung (Ladegröße, Layout-Rutschen), damit zu große Seiten schon im PR auffallen, der
+// Schriftkontrast auf ganzen Seiten, damit eine Farbänderung nicht erst in der Vollprüfung auffällt, und der Umbruch
+// bei 320 px mit großer Schrift in allen Engines, damit eine Schrift- oder Textänderung keine Wortbrüche bringt.
+const CI = [...PASS_OFFLINE, ...ANSICHTEN, 'performance', 'kontrast', 'umbruch'];
 // Die große Prüfung: alles, was die alten Läufe portable-smoke und journey-engines erreichten.
 const FULL = [
   'components', 'offline-resilience', 'research', 'journeys', 'home', 'home-visits',
@@ -55,7 +56,7 @@ test('CI-Satz enthält die Tempo-Prüfung', () => {
 });
 
 test('Pass- und Offline-Suiten sind nicht auf Chromium beschränkt', () => {
-  for (const name of ['smoke', ...PASS_OFFLINE, ...ANSICHTEN]) {
+  for (const name of ['smoke', ...PASS_OFFLINE, ...ANSICHTEN, 'umbruch']) {
     assert.notEqual(SUITES.find(suite => suite.name === name)?.chromiumOnly, true, name + ' darf nicht nur in Chromium laufen');
   }
 });
