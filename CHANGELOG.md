@@ -3,6 +3,17 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 01.12.2026 – Fleisch-Paket 2: Pflanzenfresser zurück auf Profi (Tierspiel „Wer frisst was?“)
+
+Auf Profi und Experte spielen jetzt auch Giraffe, Großer Panda, Koala, Honigbiene und Biber wieder mit, mit genaueren richtigen Antworten und sicher falschen Fallen. Profi fragt damit wieder Tier- und Pflanzenfresser ab (21 Tiere statt 16). Die Pflanzenfresser bekommen auf Profi und Experte einen eigenen Tipp, der kein Futter verrät.
+
+- **Inhalt** ([Entwurf 3](docs/entwurf/2026-12-01-fleisch-paket-2-entwurf-3.md), [Entscheidungen 3](docs/entwurf/2026-12-01-fleisch-paket-2-entscheidungen-3.md), davor Entwurf 2 mit [Entscheidungen 2](docs/entwurf/2026-12-01-fleisch-paket-2-entscheidungen-2.md)): Giraffe „Akazienblätter“, Biber „Rinde von Birke und Ahorn“, Blauwal „Fast nur Krill“; die alten Antworten „Pflanzen“, „Pflanzen und Rinde“ und „Krill“ bleiben in gespeicherten Runden richtig (`compatibleLegacy.food`). 35 Fallenlisten neu, darunter der Papageitaucher auf Profi mit drei Fallen ohne Krill (G3). Das Schnabeltier geht auf „Profi vorerst nicht“. Kartenabsatz der Giraffe „zwischen spitzen Dornen“ (E6), dazu die Forscherfrage in `app/animal-inquiries.json` (G8); neue Quelle beim Biber (Animal Diversity Web). Exporte neu erzeugt.
+- **Tipp je Futterart** (`FUTTER_TIPP` in `app/world-game-support.mjs`): nur auf Profi und Experte, für Pflanzen- und Mischfresser; Entdecker und Tierfresser behalten den Größen-Tipp. Mischfresser stehen alle noch auf „Profi vorerst nicht“, ihr Tipp liegt also bereit und ist noch nirgends zu sehen.
+- **Neue Tests** (`tests/tier-futter-profi.test.mjs`): mindestens 16 Tiere und zwei Futterarten auf Profi (E7); „Tipp-Echo“: kein Wortanfang aus einem Tipp steht nur in der richtigen Antwort (E9); Paarliste „Tier, Falle, Grund“ für alle 15 Paare aus Profi-Pflanzenfresser und Pflanzenfalle, Koala und „Akazienblätter“ als benannte Ausnahme (E10, Restrisiko Nr. 32); „Nie als Falle“ mit belegter Wortliste je Tier in `tests/fixtures/nie-als-falle.json` (G9). `tests/world-game-runde.test.mjs` erlaubt drei Profi-Fallen nur beim Papageitaucher, mit Grund (G10). Jeder neue Test wurde mit einem absichtlich eingebauten Fehler einmal rot gesehen.
+- **Browser-Tests:** `habitat-answer-semantics` spielt eine gespeicherte Runde mit der alten Löwen-Antwort „Fleisch“ durch (Import, Neuladen, „Nächste Aufgabe“, Stempel erst nach fünf Aufgaben) und prüft die alte Giraffen-Antwort „Pflanzen“ (B1); `world-game-learning-copy` hat jetzt ein Raubtier in der Futter-Gruppe (B2).
+- **Messwerte von PR #132 nachgetragen:** *späte Funde:* 0 (frühere Stände wurden durch neuere Pushes abgebrochen, der letzte Stand war beim ersten Lauf grün); *Dauer:* rund 1 Stunde (Merge von PR #131 bis Merge von PR #132).
+- **Messwerte:** *Funde vor dem PR:* offen; *späte Funde:* offen; *Dauer:* offen.
+
 ## 01.12.2026 – Stehendes „ok“, neuer Chat und Deutsch nach dem Zusammenfassen (Arbeitsweise)
 
 Nach einer automatischen Zusammenfassung des Chats erinnert der Start-Haken jetzt auch daran, im Chat nur Deutsch zu schreiben und Uhrzeiten nachzusehen statt zu schätzen. Beides war in PR #131 schiefgegangen. Dazu zwei neue Regeln des Nutzers: Gemergt wird ohne eigenes „ok“, wenn nichts zu entscheiden ist, und wenn alles fertig ist, kommt immer ein neuer Chat.
