@@ -1,11 +1,12 @@
-// Haken aus .claude/hooks: Befehlszerlegung, Push-Wächter, Wächter für lange Prüfungen, Prozess-Wächter, Sicherungs- und Zeit-Haken.
+// Haken aus .claude/hooks: Befehlszerlegung, Push-Wächter, Wächter für lange Prüfungen, Prozess-Wächter, Beleg-Wächter
+// (mit scripts/beleg.mjs), Sicherungs- und Zeit-Haken.
 // Die Fälle stammen aus den Prüfberichten (docs/entwurf/2026-11-30-haken-codepruefung.md, …-haken-schlusspruefung-fable.md).
 // Git-Prüfungen laufen in einem Wegwerf-Repository mit ausgedachten Daten. Adressen und Schlüssel werden erst zur
 // Laufzeit zusammengesetzt, sonst hielte der Push-Wächter diese Datei selbst an.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
+import { chmodSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -249,6 +250,232 @@ test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal 
   assert.equal(push('git push origin claude/lint-merge-sauber', arbeit).exit, 0, 'sauberer Merge: gepushte Gegenseite zählt nicht (Nachprüfung, N5)');
 });
 
+// Beleg-Wächter und scripts/beleg.mjs (Technik-Prüfung Schriften, 01.12.2026, D1; Fälle aus der Code-Prüfung
+// docs/entwurf/2026-12-01-beleg-haken-code-pruefung.md). Ein ausgedachtes gh im PATH antwortet je Endpunkt aus der
+// Umgebung und schreibt jeden Aufruf mit; ins Netz geht nichts.
+const BELEG = fileURLToPath(new URL('../scripts/beleg.mjs', import.meta.url));
+const R = 'repos/Beispiel/projekt';
+const laeufe = (...liste) => JSON.stringify({ check_runs: liste.map(([name, status, conclusion = null]) => ({ name, status, conclusion })) });
+const GRUEN = laeufe(['Required quality checks', 'completed', 'success'], ['Engine-Schnellprüfung (firefox)', 'completed', 'success'],
+  ['Engine-Schnellprüfung (webkit)', 'completed', 'success'], ['Vollprüfung (${{ matrix.browser }} ${{ matrix.shard }})', 'completed', 'skipped']);
+
+function belegUmgebung(t) {
+  const basis = mkdtempSync(path.join(tmpdir(), 'wk-beleg-'));
+  t.after(() => rmSync(basis, { recursive: true, force: true }));
+  const bin = path.join(basis, 'bin');
+  mkdirSync(bin);
+  writeFileSync(path.join(bin, 'gh'), `#!/bin/sh
+printf '%s\\n' "$*" >> "$WK_GH_LOG"
+case "$2" in
+  */check-runs*) printf '%s' "$WK_GH_CHECKS" ;;
+  */branches/*) printf '%s' "$WK_GH_BRANCH" ;;
+  */pulls/*) printf '%s' "$WK_GH_PR" ;;
+  *) echo "unbekannter Endpunkt $2" >&2; exit 1 ;;
+esac
+exit "\${WK_GH_EXIT:-0}"
+`);
+  chmodSync(path.join(bin, 'gh'), 0o755);
+  const log = path.join(basis, 'gh.log');
+  const arbeit = path.join(basis, 'arbeit');
+  const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', ...args], { cwd: arbeit, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  execFileSync('git', ['init', '-q', '-b', 'claude/x', arbeit]);
+  writeFileSync(path.join(arbeit, '.gitignore'), '.qa-output/\n');
+  const schreiben = (datei, inhalt) => { mkdirSync(path.dirname(path.join(arbeit, datei)), { recursive: true }); writeFileSync(path.join(arbeit, datei), inhalt); };
+  const commit = (datei, inhalt) => { schreiben(datei, inhalt); git('add', '-A'); git('commit', '-qm', `ändert ${datei}`); return git('rev-parse', 'HEAD'); };
+  const umgebung = (extra = {}) => ({ PATH: `${bin}:${process.env.PATH}`, WK_GH_LOG: log, WK_GH_CHECKS: laeufe(), WK_GH_BRANCH: '{}', WK_GH_PR: '{}', QA_DIST: '', npm_lifecycle_event: '', ...extra });
+  // Wie in `pnpm run check`: beide Schritte mit npm_lifecycle_event=check.
+  const beleg = (args, extra = {}, cwd = arbeit) => {
+    const lauf = spawnSync(process.execPath, [BELEG, ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...umgebung(extra) } });
+    return { exit: lauf.status, text: `${lauf.stdout}${lauf.stderr}` };
+  };
+  const check = (extra = {}) => beleg(['--start'], { npm_lifecycle_event: 'check', ...extra });
+  const merken = (extra = {}) => beleg(['--merken'], { npm_lifecycle_event: 'check', ...extra });
+  const waechter = (command, extra = {}, cwd = arbeit) => haken('beleg-waechter.mjs', { tool_input: { command }, cwd }, umgebung(extra));
+  const ghAufrufe = () => { try { return readFileSync(log, 'utf8'); } catch { return ''; } };
+  return { basis, arbeit, git, schreiben, commit, beleg, check, merken, waechter, ghAufrufe };
+}
+
+test('beleg.mjs: Beleg nur aus `pnpm run check` auf gesichertem Stand; Übertrags-Pfade zählen mit', t => {
+  const { basis, arbeit, git, schreiben, commit, beleg, check, merken } = belegUmgebung(t);
+  const start = commit('app/a.ts', 'export const a = 1;\n');
+  const ohne = beleg([start]);
+  assert.equal(ohne.exit, 1, 'ohne Prüfkette kein Beleg');
+  assert.match(ohne.text, /pnpm run check/);
+
+  // Von Hand gerufen (ohne npm_lifecycle_event=check) schreibt --merken nichts (W6).
+  beleg(['--start'], { npm_lifecycle_event: '' });
+  assert.match(beleg(['--merken']).text, /nur als Schritt von `pnpm run check`/);
+  check();
+  beleg(['--merken']);
+  assert.equal(beleg([start]).exit, 1, '--merken von Hand nach einem echten Start');
+  assert.match(merken().text, /festgehalten/, 'Startdatei blieb liegen, der echte Schritt belegt');
+  const zweiter = commit('app/a.ts', 'export const a = 2;\n');
+  assert.match(merken().text, /kein Startpunkt/, 'Startdatei wird nach --merken gelöscht');
+
+  // Ungesichert, Commit mit Code während der Kette, anderer Build (k5): kein Beleg.
+  schreiben('app/a.ts', 'export const a = 3;\n');
+  assert.match(check().text, /ungesicherte Änderungen \(app\/a\.ts\)/);
+  git('checkout', '-q', '--', 'app/a.ts');
+  assert.match(merken().text, /begann auf einem ungesicherten Stand/, 'vor dem Ende zurückgenommen');
+  check();
+  const zwischendurch = commit('app/b.ts', 'export const b = 1;\n');
+  assert.match(merken().text, /mehr als Unterlagen \(app\/b\.ts\)/);
+  check();
+  assert.match(merken({ QA_DIST: '/anderer/build' }).text, /anderen Build/);
+  for (const sha of [zweiter, zwischendurch]) assert.equal(beleg([sha]).exit, 1, sha);
+
+  // Sichern während der Kette (W5): Bericht committet, STATUS.md und ein Unit-Test offen: Beleg für den Start-Commit.
+  schreiben('docs/Übersicht.md', '# offen beim Start\n');
+  assert.doesNotMatch(check().text, /ungesichert/, 'offene Übertrags-Pfade beim Start (Umlaut, k6)');
+  git('add', '-A');
+  git('commit', '-qm', 'Sichern');
+  schreiben('STATUS.md', '# Stand\n');
+  schreiben('tests/neu.test.mjs', '// Probe\n');
+  git('add', 'tests/neu.test.mjs');
+  assert.match(merken().text, new RegExp(`grün auf ${zwischendurch.slice(0, 7)} festgehalten`));
+  assert.equal(beleg([zwischendurch]).exit, 0);
+  git('add', '-A');
+  git('commit', '-qm', 'Unterlagen');
+  const doku = commit('.claude/agents/x.md', 'Anleitung\n');
+  assert.match(beleg([doku]).text, /danach bis .* nur Übertrags-Pfade/);
+
+  // Danach Code, eine Umbenennung nach docs/ (W3), ein Browser-Test oder eine .md außerhalb des obersten Ordners: neu prüfen.
+  git('checkout', '-q', '-b', 'claude/umbenannt');
+  git('mv', 'app/b.ts', 'docs/b.md');
+  git('commit', '-qm', 'umbenannt');
+  assert.equal(beleg(['HEAD']).exit, 1, 'umbenannte Code-Datei');
+  for (const [datei, name] of [['app/c.ts', 'code'], ['tests/browser/x.mjs', 'browser'], ['app/notiz.md', 'md']]) {
+    git('checkout', '-q', '-b', `claude/${name}`, doku);
+    assert.equal(beleg([commit(datei, 'x\n')]).exit, 1, datei);
+  }
+
+  // Nebenordner (W7): Belege gelten überall, die Startdatei nur im eigenen Ordner.
+  git('checkout', '-q', 'claude/x');
+  const neben = path.join(basis, 'neben');
+  git('worktree', 'add', '-q', '-b', 'claude/neben', neben, doku);
+  assert.equal(beleg([doku], {}, neben).exit, 0, 'Beleg aus dem Hauptordner gilt im Nebenordner');
+  check();
+  assert.match(beleg(['--merken'], { npm_lifecycle_event: 'check' }, neben).text, /kein Startpunkt/);
+  assert.match(merken().text, /festgehalten/);
+
+  // Ohne Git (k4): Hinweis, Exit 0, damit `pnpm run check` weiterläuft.
+  const leer = mkdtempSync(path.join(basis, 'leer-'));
+  const ohneGit = beleg(['--start'], { npm_lifecycle_event: 'check' }, leer);
+  assert.equal(ohneGit.exit, 0);
+  assert.match(ohneGit.text, /kein Git-Ordner/);
+  assert.ok(arbeit);
+});
+
+test('beleg.mjs: grüner Pflicht-Check auf GitHub belegt genau diesen Commit', t => {
+  const { git, commit, beleg, ghAufrufe } = belegUmgebung(t);
+  const sha = commit('app/a.ts', 'export const a = 1;\n');
+  assert.equal(beleg([sha]).exit, 1);
+  assert.equal(ghAufrufe(), '', 'ohne origin keine Nachfrage');
+  git('remote', 'add', 'origin', 'https://github.com/Beispiel/projekt.git');
+  const gruen = beleg([sha], { WK_GH_CHECKS: GRUEN });
+  assert.equal(gruen.exit, 0, gruen.text);
+  assert.match(ghAufrufe(), new RegExp(`api repos/Beispiel/projekt/commits/${sha}/check-runs`));
+  assert.match(beleg([sha], { WK_GH_CHECKS: laeufe(['Required quality checks', 'in_progress']) }).text, /in_progress/);
+  assert.match(beleg([sha], { WK_GH_CHECKS: laeufe(['Required quality checks', 'completed', 'failure']) }).text, /failure/);
+  assert.match(beleg([sha], { WK_GH_CHECKS: laeufe(['Engine-Schnellprüfung (webkit)', 'completed', 'success']) }).text, /kein „Required quality checks“/);
+  assert.match(beleg([sha], { WK_GH_EXIT: '1' }).text, /GitHub antwortete nicht/);
+});
+
+test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung nur mit Beleg', t => {
+  const { git, commit, merken, check, waechter, ghAufrufe } = belegUmgebung(t);
+  const S = commit('app/a.ts', 'export const a = 1;\n');
+  const rot = laeufe(['Required quality checks', 'completed', 'success'], ['Engine-Schnellprüfung (webkit)', 'completed', 'failure']);
+  const merge = `gh api -X PUT ${R}/pulls/7/merge -f merge_method=merge -f sha=${S}`;
+
+  // Merge: alle Schreibweisen werden erkannt (W2) und bei rotem Lauf angehalten.
+  for (const befehl of [
+    merge, `gh api --method=PUT ${R}/pulls/7/merge -f sha=${S}`, `gh api -XPUT ${R}/pulls/7/merge -fsha=${S}`,
+    `gh api -X=PUT ${R}/pulls/7/merge -f=sha=${S}`, `gh api -X put ${R}/pulls/7/merge -f sha=${S}`,
+    `gh api -X PUT https://api.github.com/${R}/pulls/7/merge -f sha=${S}`, `gh api -X PUT /${R}/pulls/7/merge/ -f sha=${S}`,
+    `gh api -X PUT "${R}/pulls/7/merge?x=1" -f sha=${S}`, `gh api ${R}/pulls/7/merge -X PUT --raw-field sha=${S}`,
+    `bash -c "${merge}"`, `${merge} 2>&1 | tail -2`, `cd /tmp && ${merge}`,
+  ]) {
+    const { exit, text } = waechter(befehl, { WK_GH_CHECKS: rot });
+    assert.equal(exit, 2, `rot angehalten: ${befehl}`);
+    assert.match(text, /Vor dem Merge von PR #7: .*rot: „Engine-Schnellprüfung \(webkit\)“ \(failure\)/, befehl);
+    assert.equal(waechter(befehl, { WK_GH_CHECKS: GRUEN }).exit, 0, `grün frei: ${befehl}`);
+  }
+  assert.match(waechter(merge, { WK_GH_CHECKS: laeufe(['Required quality checks', 'completed', 'success'], ['Engine-Schnellprüfung (webkit)', 'in_progress']) }).text, /läuft .*noch: „Engine-Schnellprüfung \(webkit\)“/);
+  assert.match(waechter(merge).text, /noch keine Läufe/);
+  assert.match(waechter(merge, { WK_GH_EXIT: '1' }).text, /nicht nachfragen/);
+  assert.match(waechter(`gh api -X PUT ${R}/pulls/7/merge -f merge_method=merge`).text, /„-f sha=<volle SHA des PR-Kopfs>“ fehlt/);
+  assert.match(waechter(`gh api -X PUT ${R}/pulls/7/merge -f sha=${S.slice(0, 7)}`).text, /keine ausgeschriebene volle SHA/);
+  // Erst zur Laufzeit bekannt (k2) und andere Wege: streng angehalten.
+  for (const befehl of [
+    `gh api -X PUT ${R}/pulls/7/merge -f sha=$SHA`, `gh api -X PUT ${R}/pulls/7/merge -f sha=$(git rev-parse HEAD)`,
+    `gh api -X PUT repos/$R/pulls/7/merge -f sha=${S}`, `gh api -X PUT ${R}/pulls/$N/merge -f sha=${S}`, `gh api -X $M ${R}/pulls/7/merge -f sha=${S}`,
+    'gh pr merge 7 --merge', `gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }'`,
+  ]) assert.equal(waechter(befehl, { WK_GH_CHECKS: GRUEN }).exit, 2, `angehalten: ${befehl}`);
+
+  // Auto-Merge: jede Methode außer GET und DELETE; der Pflicht-Check darf noch laufen, alles andere muss grün sein.
+  const pr = JSON.stringify({ head: { sha: S } });
+  const pflichtLaeuft = laeufe(['Required quality checks', 'in_progress'], ['Engine-Schnellprüfung (firefox)', 'completed', 'success'], ['Engine-Schnellprüfung (webkit)', 'completed', 'success']);
+  for (const methode of ['PUT', 'POST', 'PATCH']) {
+    const auto = `gh api -X ${methode} ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`;
+    assert.equal(waechter(auto, { WK_GH_PR: pr, WK_GH_CHECKS: pflichtLaeuft }).exit, 0, `${methode}: Pflicht-Check läuft noch`);
+    const offen = waechter(auto, { WK_GH_PR: pr, WK_GH_CHECKS: laeufe(['Required quality checks', 'in_progress'], ['Engine-Schnellprüfung (webkit)', 'queued']) });
+    assert.equal(offen.exit, 2, methode);
+    assert.match(offen.text, /Vor dem Einschalten von Auto-Merge für PR #7: .*noch: „Engine-Schnellprüfung \(webkit\)“/);
+  }
+  assert.equal(waechter(`gh api -X PUT ${R}/pulls/7/ccr/auto_merge`, { WK_GH_PR: pr, WK_GH_CHECKS: laeufe(['Required quality checks', 'completed', 'failure']) }).exit, 2, 'Pflicht-Check rot');
+  assert.match(waechter(`gh api -X PUT ${R}/pulls/7/ccr/auto_merge`, { WK_GH_PR: '{}' }).text, /keinen Kopf/);
+
+  // Vollprüfung von Hand: gepushter Stand von GitHub, Beleg lokal oder grüner Pflicht-Check.
+  const branch = JSON.stringify({ commit: { sha: S } });
+  const voll = `gh api -X POST ${R}/actions/workflows/quality.yml/dispatches -f ref=claude/x`;
+  const ohne = waechter(voll, { WK_GH_BRANCH: branch });
+  assert.equal(ohne.exit, 2);
+  assert.match(ohne.text, /Vor der Vollprüfung auf claude\/x: Für .* keine grüne Prüfkette belegt/);
+  assert.match(ghAufrufe(), /api repos\/Beispiel\/projekt\/branches\/claude\/x/);
+  assert.equal(waechter(voll, { WK_GH_BRANCH: branch, WK_GH_CHECKS: GRUEN }).exit, 0, 'grüner Pflicht-Check auf GitHub');
+  for (const befehl of [`gh api ${R}/actions/workflows/12345/dispatches -f ref=refs/heads/claude/x`, `gh api ${R}/actions/workflows/quality.yml/dispatches --raw-field ref=claude/x`]) {
+    assert.equal(waechter(befehl, { WK_GH_BRANCH: branch }).exit, 2, befehl);
+  }
+  for (const befehl of [`gh api -X POST ${R}/actions/workflows/quality.yml/dispatches --input body.json`, `gh api ${R}/actions/workflows/quality.yml/dispatches --input body.json`]) {
+    assert.match(waechter(befehl).text, /„-f ref=<branch>“ fehlt/, `--input heißt POST: ${befehl}`);
+  }
+  assert.match(waechter(`gh api -X POST ${R}/actions/workflows/quality.yml/dispatches -f ref=$B`).text, /erst zur Laufzeit/);
+  assert.equal(waechter('gh workflow run quality.yml --ref claude/x').exit, 2);
+  assert.match(waechter(voll, { WK_GH_EXIT: '1' }).text, /nicht nachfragen/);
+  check({});
+  merken({});
+  assert.equal(waechter(voll, { WK_GH_BRANCH: branch }).exit, 0, 'lokaler Beleg');
+  // Lokal weiter als gepusht (k3): erst pushen, auch wenn der lokale Stand belegt ist.
+  commit('app/b.ts', 'export const b = 1;\n');
+  check({});
+  merken({});
+  assert.match(waechter(voll, { WK_GH_BRANCH: branch }).text, /Erst pushen/);
+  assert.equal(waechter(`gh api -X POST ${R}/actions/workflows/quality.yml/dispatches -f ref=claude/anders`, { WK_GH_BRANCH: branch }).exit, 0, 'anderer Branch mit belegtem Stand');
+  assert.ok(git);
+});
+
+test('Beleg-Wächter: Alltagsaufrufe bleiben frei und fragen GitHub nicht', t => {
+  const { waechter, ghAufrufe } = belegUmgebung(t);
+  const W = 'repos/Arizona2k/wunderkompass';
+  const S = 'a'.repeat(40);
+  for (const befehl of [
+    `gh api -X POST ${W}/pulls -f head=claude/x -f base=test-live -F title=@/tmp/titel.txt -F body=@/tmp/text.md`,
+    `gh api "${W}/pulls?base=test-live&state=open" --jq '.[]|[.number,.head.ref]|@tsv'`,
+    `gh api ${W}/commits/${S}/check-runs --jq '.check_runs[]|[.name,.status,.conclusion]|@tsv'`,
+    `gh api "${W}/commits/$SHA/check-runs"`,
+    `gh api "${W}/actions/runs?branch=claude/x&event=workflow_dispatch&per_page=3" --jq '.workflow_runs[]|[.id]|@tsv'`,
+    `gh api ${W}/actions/runs/123/jobs --jq '.jobs[]|[.name,.status,.conclusion]|@tsv'`,
+    `gh api -X POST ${W}/actions/runs/123/rerun-failed-jobs`,
+    `gh api ${W}/pulls/130 --jq '.merged, .merge_commit_sha'`, `gh api ${W}/pulls/$N/merge`,
+    `gh api -X DELETE ${W}/pulls/7/ccr/auto_merge`, `gh api ${W}/pulls/7/ccr/auto_merge`,
+    `gh api -X PATCH ${W}/pulls/7 -F body=@/tmp/text.md`, `gh api -X POST ${W}/issues/7/comments -F body=@/tmp/kommentar.md`,
+    `gh api -X POST ${W}/issues/7/comments -f body='Merge mit gh api -X PUT ${W}/pulls/7/merge'`,
+    `grep -n "gh api -X PUT" CLAUDE.md`, `git commit -m "gh api -X PUT ${W}/pulls/7/merge -f sha=${S}"`,
+    `cat > /tmp/x.md <<'EOF'\ngh api -X PUT ${W}/pulls/7/merge -f sha=${S}\nEOF`, 'echo "gh pr merge 7"',
+  ]) assert.equal(waechter(befehl).exit, 0, `frei: ${befehl}`);
+  assert.equal(ghAufrufe(), '', 'kein Alltagsaufruf fragt GitHub');
+});
+
 test('Zeit- und Limit-Haken: deutsche Zeit immer, Hinweis auf /sichern bei hoher Prozentzahl', () => {
   const kontext = prompt => JSON.parse(haken('zeit-und-limit.mjs', { prompt }).text).hookSpecificOutput.additionalContext;
   assert.match(kontext('Hallo'), /^Deutsche Zeit: /);
@@ -278,7 +505,7 @@ test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 
   const SOLL = {
     'session-start.sh': 'SessionStart', 'zeit-und-limit.mjs': 'UserPromptSubmit',
     'push-waechter.mjs': 'PreToolUse:Bash', 'lange-pruefung.mjs': 'PreToolUse:Bash', 'prozess-waechter.mjs': 'PreToolUse:Bash',
-    'sicherung.mjs': 'Stop',
+    'beleg-waechter.mjs': 'PreToolUse:Bash', 'sicherung.mjs': 'Stop',
   };
   const ist = {};
   for (const [ereignis, gruppen] of Object.entries(einstellungen.hooks ?? {})) {

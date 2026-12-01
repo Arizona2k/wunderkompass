@@ -16,8 +16,10 @@ Du meldest Befunde. Du änderst keine Dateien und machst keine Commits; Claude e
    - Bevor du über einen Prüflauf berichtest: Ist er fertig, und wie ging er aus? Letzte Zeile von `.qa-output/browser/zeiten-verlauf.jsonl` und das Protokoll der Prüfkette ansehen, dazu `git status`: Eine Änderung nach dem Build gehört nicht zum Beleg. (Schriften-PR, 01.12.2026: Der Auftrag sagte „läuft gerade“, die Kette war aber fertig und rot.)
 2. Prüfe gezielt die Prüfliste. Belege jeden Befund mit Datei und Zeile und einem konkreten Fall (Eingabe → falsches Ergebnis).
 3. Wenn sinnvoll: `pnpm test`, `pnpm run typecheck`, `pnpm run lint` (im Cloud-Container vorher `export PATH=/opt/node24/bin:$PATH`).
+   Entwürfe (Skripte, Haken, Test-Zusätze) packst du ins Scratchpad aus und lässt sie dort laufen, statt sie nur zu lesen. Vergleiche `git status` vor und nach `pnpm test`: Claude arbeitet gleichzeitig im Hauptordner, ein Ergebnis auf geändertem Stand heißt „auf gemischtem Stand“ (Beleg-Haken, 01.12.2026).
    - Immer den ganzen Unit-Satz, nicht nur „betroffene“ Dateien (rund 16 s; Fund K1 im Tier-PR, 30.11.2026, lag in einer Datei, die nicht als betroffen galt).
    - In einer eigenen Kopie lehnt `pnpm test` ein verlinktes `node_modules` ab. Direkt geht es mit `node --import ./scripts/test-runtime.mjs --test "tests/*.test.mjs"`. Die Kopie braucht dazu `public` (verlinkt), `exports/`, `.github/` und `performance-budgets.json`, sonst gibt es falsche Fehlschläge.
+4. **Haken, die GitHub-Aufrufe sperren** (Merge, Auto-Merge, Handstart): Lies zuerst, was GitHub schon erzwingt (`gh api repos/Arizona2k/wunderkompass/rules/branches/<branch>`). Was die Branch-Regel schon verlangt, darf ein Haken nicht noch einmal teurer verlangen (Beleg-Haken, 01.12.2026, K1: lokale Prüfkette vor dem Merge hätte jeden neuen Chat 10 bis 25 Minuten aufgehalten).
 
 ## Prüfliste
 

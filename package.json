@@ -18,7 +18,7 @@
     "test:browser:webkit": "node tests/browser/run.mjs --suite ci --browser webkit --jobs 2 offline-cold backup",
     "test:full": "node scripts/export-content.mjs && node tests/browser/run.mjs --suite full",
     "test:smoke": "node tests/browser/run.mjs --suite smoke",
-    "check": "pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build && pnpm run test:browser && pnpm run test:browser:webkit"
+    "check": "node scripts/beleg.mjs --start && pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build && pnpm run test:browser && pnpm run test:browser:webkit && node scripts/beleg.mjs --merken"
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",

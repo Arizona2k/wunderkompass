@@ -30,6 +30,9 @@ export function ready(page) {
 //    `tippenWaehrendKapiteltexteKommen` (portable-flows.mjs, CI-Satz, alle drei Browser).
 // 2. Erst danach die Treffer lesen: Vorher stehen dort die Startideen (erste: lab:moon).
 //    „Passende Entdeckungen“ erscheint nur über Treffern zu einer Eingabe.
+// Während des Wartens auf die Treffer wird das Feld laufend gelesen: Geht die Eingabe verloren, kommt sofort eine klare
+// Meldung mit dem, was im Feld und im Fenster steht. Vorher wartete die Hilfe dann 30 s auf die Treffer und meldete nur
+// „Timeout“ (zweiter Fall in der CI: Lauf 46686613261, WebKit, PR #130, 01.12.2026; Ursache weiter offen, BACKLOG).
 export async function inSucheTippen(page, text) {
   await page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}).click();
   const dialog = page.getByRole('dialog');
@@ -37,8 +40,22 @@ export async function inSucheTippen(page, text) {
   await input.waitFor();
   await dialog.getByText('Kapiteltexte werden noch ergänzt …', {exact: true}).waitFor({state: 'detached'});
   await input.fill(text);
-  await dialog.getByText('Passende Entdeckungen', {exact: true}).waitFor();
-  if (await input.inputValue() !== text) throw new Error(`Suche: Eingabe ${JSON.stringify(text)} ist nicht im Suchfeld angekommen`);
+  const treffer = dialog.getByText('Passende Entdeckungen', {exact: true});
+  const ende = Date.now() + 30_000;
+  while (!(await treffer.isVisible())) {
+    const lage = await input.evaluate(feld => {
+      const fenster = feld.closest('[role="dialog"]');
+      return {
+        feld: feld.value,
+        fokus: document.activeElement === feld ? 'Suchfeld' : document.activeElement?.outerHTML.slice(0, 80) ?? null,
+        ueberschrift: fenster?.querySelector('[cmdk-group-heading]')?.textContent ?? null,
+        kapiteltexte: Boolean(fenster?.textContent.includes('Kapiteltexte')),
+      };
+    }, null, {timeout: 2000}).catch(fehler => ({feld: null, fehler: fehler.message.split('\n')[0]}));
+    if (lage.feld !== text) throw new Error(`Suche: Eingabe ${JSON.stringify(text)} ist nicht im Suchfeld angekommen (Lage: ${JSON.stringify(lage)})`);
+    if (Date.now() > ende) throw new Error(`Suche: Eingabe ${JSON.stringify(text)} steht im Feld, aber nach 30 s keine „Passende Entdeckungen“ (Lage: ${JSON.stringify(lage)})`);
+    await page.waitForTimeout(50);
+  }
   return dialog;
 }
 
@@ -153,6 +170,8 @@ export async function fokusZurueck(ziel, nachricht, timeout = 5000) {
 
 // Öffnet die Startseite in einem frischen Kontext, wartet auf Bereitschaft und ruft `fn(page)` auf.
 // `isMobile` kennt nur Chromium; andere Engines bekommen bei Touch nur `hasTouch`.
+// Scheitert `fn`, liegt ein Bild der Seite als `fehler-<breite>.png` bei den Bildern der Suite; die CI lädt es mit hoch.
+// Ohne Bild ließ sich der Suchfehler vom 01.12.2026 (PR #130) nicht mehr nachvollziehen.
 export async function withPage(ctx, {width, height, touch = false}, fn) {
   const context = await ctx.browser.newContext({
     viewport: {width, height},
@@ -160,12 +179,16 @@ export async function withPage(ctx, {width, height, touch = false}, fn) {
     ...(touch ? {hasTouch: true} : {}),
     ...(touch && ctx.engine === 'chromium' ? {isMobile: true} : {}),
   });
+  let page;
   try {
-    const page = await context.newPage();
+    page = await context.newPage();
     ctx.monitor(page);
     await page.goto(ctx.base);
     await ready(page);
     await fn(page);
+  } catch (fehler) {
+    if (page && ctx.shots) await page.screenshot({path: path.join(ctx.shots, `fehler-${width}.png`), timeout: 5000}).catch(() => {});
+    throw fehler;
   } finally {
     await context.close();
   }

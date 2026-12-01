@@ -382,6 +382,17 @@ test('WebKit-Kurzprüfung läuft bei jedem PR', () => {
   assert.match(pflicht, /run: pnpm run test:browser:webkit\b/, 'Pflichtjob muss die WebKit-Kurzprüfung starten');
 });
 
+// Ein grüner Pflicht-Check zählt für den Beleg-Wächter wie ein grünes `pnpm run check` (scripts/beleg.mjs). Das stimmt
+// nur, solange beide dieselben Schritte in derselben Reihenfolge ausführen (Code-Prüfung Beleg-Haken, Idee 2).
+test('pnpm run check und der Pflicht-Check führen dieselben Schritte aus', () => {
+  const skripte = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
+  const ci = fs.readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8');
+  const pflicht = ci.slice(ci.indexOf('name: Required quality checks'), ci.indexOf('\n  full:'));
+  const schritte = [...pflicht.matchAll(/^ +run: (pnpm .+)$/gm)].map(treffer => treffer[1].trim()).filter(schritt => !schritt.startsWith('pnpm install'));
+  assert.ok(schritte.length >= 6, `Pflichtjob: zu wenige pnpm-Schritte gefunden (${schritte.join(' | ')})`);
+  assert.equal(skripte.check, ['node scripts/beleg.mjs --start', ...schritte, 'node scripts/beleg.mjs --merken'].join(' && '));
+});
+
 // Jeder PR prüft den CI-Satz auch in Firefox und WebKit (Job „Engine-Schnellprüfung“). Läuft der Job nur bei
 // Veröffentlichungs-PRs oder fehlt ein Browser, fallen browserspezifische Fehler wieder erst am Phasenende auf.
 test('Engine-Schnellprüfung prüft den CI-Satz bei jedem PR in Firefox und WebKit', () => {
