@@ -3,7 +3,7 @@
 - **Helfer:** `schluss-pruefer`, Modell fable, Stufe high
 - **Datum:** 30.11.2026, fertig gegen 19:27 Uhr deutscher Zeit
 - **Auftrag:** letzte Prüfung des fertigen Diffs `origin/test-live...9b366b0` (Branch `claude/loving-euler-7r1t6p`) mit PR-Text-Entwurf und Liste der gelaufenen Prüfungen, vor dem PR-Link
-- **Entscheidung:** folgt nach dem „Go“ des Nutzers (Pause seit 19:17 Uhr). Bericht unten im Wortlaut.
+- **Entscheidung:** am Ende unter „Entscheidung“ (Claude, 01.12.2026). Bericht im Wortlaut.
 
 ## 1. Ergebnis
 
@@ -136,3 +136,25 @@ Die Zeile „Was frisst es?“ hat jetzt 165 Zeichen und ist die längste Steckb
 2. **Punkt 9 ergänzen:** Sätze mit „alle“ oder „je Tier“ gegen die ganze Menge nachmessen (`je-tier.cjs` ohne IDs über alle 48), nicht nur gegen die geänderten Listen. Und am Ende `zeiten-verlauf.jsonl` auf `commitAmEnde` lesen: Auch der Auftraggeber kann während eines Beleg-Laufs committen.
 
 Proben und Messungen lagen im Scratchpad des Chats (`hakenprobe/probe.mjs`, `hakenprobe/probe2.mjs`, `fleisch-wege.mjs`, `analyse.cjs`); sie gehen beim Chatwechsel verloren. Im Repository hat der Helfer nichts geändert.
+
+## Entscheidung
+
+Claude, 01.12.2026, nach dem „Go“ des Nutzers.
+
+| Nr. | Befund | Entscheidung |
+|---|---|---|
+| V1 | Lint-Schritt: Umbenennung, Umlaut, Merge, Symlink | Behoben wie vorgeschlagen (`git log -z -m --no-renames`, Symlinks mit Modus `120000` aus). Sechs neue Fälle in `tests/haken.test.mjs`, alle grün. Mit dem alten Haken rot gesehen: Umlaut bei der Pass-Datei und „umbenannt und geändert“ (dort hält ein Test beim ersten Fehler an); die übrigen Durchlässe hat der `schluss-pruefer` im Wegwerf-Repository belegt. Dieselbe Leseweise für die Pass-Datei-Prüfung (Umlaut-Teil von B5). Satz in `docs/fehler-nicht-wiederholen.md` angepasst, neue Zeile „Haken liest Dateinamen aus Git“. |
+| V2 | „Je Tier halten alle Listen …“ | Berichtigt auf „die geänderten Listen, die gespielt werden“, mit den Ausnahmen über alle 48 Tiere (alter Stand). |
+| V3 | „Fallen der Raubtiere sind die Beute der anderen“ | Berichtigt auf „zum Teil“, mit Zahlen je Tier. |
+| V4 | Ersatz in 12 Listen | Nachgezählt gegen `test-live`: 10 mit Ersatz, bei Honigbiene (Profi) und Monarchfalter (Entdecker) ersatzlos. Berichtigt. |
+| V5 | Beleg-Lauf | Im PR-Text benannt: Commit des Laufs, Sicherungs-Commit währenddessen, Übertrag auf den Kopf. Satz in `/sichern`. |
+| V6 | Modellname, Papageitaucher | Modellname gestrichen; Satz zum Papageitaucher berichtigt. |
+| B1, B2 | Alias-Weg und Raubtiere im Browser | BACKLOG, mit Paket 2 (bringt weitere Aliasse). |
+| B3 | Jaguar-Karte | Angesehen bei 320 px, normal und groß: nichts abgeschnitten, kein Überlauf. Nebenbei: „Tiergruppe“ bricht bei großer Schrift mitten im Wort (alter Stand, alle Tierkarten) → BACKLOG, mit Design-Schritt 2. |
+| B4, B5 | Lint ohne `node_modules`, Merge-Änderungen in Schritt 3 und 4 | BACKLOG, Arbeitssystem-Paket. |
+| B6 | Blauwal „Krill“ | BACKLOG, Paket 2. |
+| B7 | Veralteter Satz zum Dromedar | Im BACKLOG berichtigt. |
+| Frage 1 | Frist des Hakens | BACKLOG, Arbeitssystem-Paket (proben, ob ein Abbruch den Push durchlässt). |
+| Frage 2 | `animals` laufen lassen | Nicht nötig: Die Suite prüft die Steckbrief-Zeile nicht; die Karte ist von Hand angesehen. |
+| Ideen 1, 2 | Beleg-Prüfer, Alias-Fall je Spiel | Idee 1 ergänzt die vorhandene Idee „Beleg-Befehl“ im Arbeitssystem-Paket; Idee 2 steht bei Paket 2. |
+| Für meine Anleitung | Fünf Fälle für Haken; „alle“ gegen die ganze Menge, `commitAmEnde` am Ende | Beide übernommen (`.claude/agents/schluss-pruefer.md`, Punkte 9 und 10). |

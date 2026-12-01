@@ -108,6 +108,9 @@ function gitPruefen(ordner, { optionen, quellen }) {
       continue; // Quelle gibt es nicht: git push scheitert selbst, es geht nichts hinaus
     }
     const bereich = [quelle, '--not', '--remotes'];
+    // Dateinamen der ungepushten Commits: -z ohne Anführungszeichen (Umlaute), -m auch Merge-Commits,
+    // --no-renames zeigt Umbenanntes als neu (Schlussprüfung Fleisch-Paket 1, 30.11.2026).
+    const dateien = filter => [...new Set(git('log', '-z', '-m', '--no-renames', `--diff-filter=${filter}`, '--name-only', '--format=', ...bereich).split('\0').map(p => p.trim()).filter(Boolean))];
     const commits = git('log', '--format=%h%x09%an%x09%ae%x09%cn%x09%ce%x09%s', ...bereich).split('\n').filter(Boolean).map(z => z.split('\t'));
     if (commits.length === 0) continue;
 
@@ -147,7 +150,7 @@ function gitPruefen(ordner, { optionen, quellen }) {
       if (nachricht) textPruefen(nachricht, `${h.trim()} Commit-Nachricht`);
     }
     // Neue JSON-Dateien mit Pass-Kennung außerhalb der ausgedachten Testpässe.
-    for (const pfad of git('log', '--diff-filter=A', '--name-only', '--format=', ...bereich).split('\n').filter(Boolean)) {
+    for (const pfad of dateien('A')) {
       if (!pfad.endsWith('.json') || pfad.startsWith('tests/fixtures/')) continue;
       let inhalt = '';
       try { inhalt = git('show', `${quelle}:${pfad}`); } catch { continue; } // später wieder gelöscht
@@ -155,8 +158,11 @@ function gitPruefen(ordner, { optionen, quellen }) {
     }
     // 5. Geänderte Skripte für den Lint vormerken, im Stand der Quelle (nicht der Arbeitskopie).
     const wurzel = git('rev-parse', '--show-toplevel').trim();
-    for (const pfad of new Set(git('log', '--diff-filter=AM', '--name-only', '--format=', ...bereich).split('\n').filter(p => LINT_DATEIEN.test(p)))) {
-      try { lintAuftraege.push({ wurzel, quelle, pfad, text: git('show', `${quelle}:${pfad}`) }); } catch { /* später wieder gelöscht */ }
+    for (const pfad of dateien('AM').filter(p => LINT_DATEIEN.test(p))) {
+      try {
+        if (git('ls-tree', quelle, '--', pfad).startsWith('120000')) continue; // Symlink: Inhalt ist nur der Zielpfad
+        lintAuftraege.push({ wurzel, quelle, pfad, text: git('show', `${quelle}:${pfad}`) });
+      } catch { /* später wieder gelöscht */ }
     }
     if (funde.length) {
       stopp(`Möglicherweise private Daten in ungepushten Commits auf „${quelle}“:\n${[...new Set(funde)].slice(0, 12).map(f => '  ' + f).join('\n')}\nNur ausgedachte Testdaten ins Repository (CLAUDE.md, „Daten“). Bei einem Fehlalarm: Muster im Wächter ergänzen, nicht umgehen.`);

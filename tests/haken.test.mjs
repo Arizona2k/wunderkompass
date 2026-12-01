@@ -158,6 +158,8 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
   assert.equal(push('git push origin claude/privat', arbeit).exit, 2, 'Muster aus WK_PRIVAT');
   zweig('claude/pass', () => commit('wunderkompass-pass.json', '{"app":"earth-explorer"}\n'));
   assert.equal(push('git push origin claude/pass', arbeit).exit, 2);
+  zweig('claude/pass-umlaut', () => commit('daten/päss.json', '{"app":"earth-explorer"}\n'));
+  assert.equal(push('git push origin claude/pass-umlaut', arbeit).exit, 2, 'Umlaut im Dateinamen (Git setzt ihn sonst in Anführungszeichen; Schlussprüfung, 30.11.2026)');
   zweig('claude/harmlos', () => {
     commit('tests/fixtures/testpass.json', '{"app":"earth-explorer"}\n');
     commit('g.txt', `Bild icon@2x.webp, ${['beispiel', 'example.com'].join('@')}\nCo-Authored-By: Claude <noreply@anthropic.com>\n`);
@@ -209,6 +211,29 @@ test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal 
   assert.equal(push('git push origin claude/lint-geloescht', arbeit).exit, 0, 'später gelöschte Datei');
   zweig('claude/lint-text', () => commit('notiz.txt', 'const x = 1;\n'));
   assert.equal(push('git push origin claude/lint-text', arbeit).exit, 0, 'nur Skriptdateien');
+  // Dateinamen aus Git: Umbenennung, Umlaut, nur im Merge geändert, Symlink (Schlussprüfung Fleisch-Paket 1, 30.11.2026).
+  const langerText = 'module.exports = {\n  eins: 1,\n  zwei: 2,\n  drei: 3,\n  vier: 4,\n  fuenf: 5,\n};\n';
+  zweig('claude/lint-alt', () => commit('alt.cjs', langerText));
+  git('push', '-q', 'origin', 'claude/lint-alt');
+  git('checkout', '-q', '-b', 'claude/lint-umbenannt', 'claude/lint-alt');
+  git('mv', 'alt.cjs', 'neu.cjs');
+  commit('neu.cjs', langerText + 'const unbenutzt = 1;\n');
+  const umbenannt = push('git push origin claude/lint-umbenannt', arbeit);
+  assert.equal(umbenannt.exit, 2, 'umbenannt und geändert');
+  assert.match(umbenannt.text, /neu\.cjs:8 Warnung/);
+  zweig('claude/lint-neu-umbenannt', () => { commit('a.cjs', 'const unbenutzt = 1;\n'); git('mv', 'a.cjs', 'b.cjs'); git('commit', '-qm', 'umbenannt'); });
+  assert.match(push('git push origin claude/lint-neu-umbenannt', arbeit).text, /b\.cjs:1 Warnung/, 'neu und im nächsten Commit umbenannt');
+  zweig('claude/lint-umlaut', () => commit('größe-messen.cjs', 'const unbenutzt = 1;\n'));
+  assert.match(push('git push origin claude/lint-umlaut', arbeit).text, /größe-messen\.cjs:1 Warnung/, 'Umlaut im Dateinamen');
+  zweig('claude/lint-seite', () => commit('seite.txt', 'x\n'));
+  git('push', '-q', 'origin', 'claude/lint-seite');
+  zweig('claude/lint-merge', () => commit('eigen.txt', 'y\n'));
+  git('push', '-q', 'origin', 'claude/lint-merge');
+  git('merge', '-q', '--no-commit', 'claude/lint-seite');
+  commit('nur-im-merge.cjs', 'const unbenutzt = 1;\n');
+  assert.match(push('git push origin claude/lint-merge', arbeit).text, /nur-im-merge\.cjs:1 Warnung/, 'nur im Merge-Commit geändert');
+  zweig('claude/lint-symlink', () => { commit('ziel.mjs', 'export const genutzt = 1;\n'); symlinkSync('ziel.mjs', path.join(arbeit, 'link.mjs')); git('add', 'link.mjs'); git('commit', '-qm', 'Symlink'); });
+  assert.equal(push('git push origin claude/lint-symlink', arbeit).exit, 0, 'Symlink: kein Fehlalarm');
 });
 
 test('Zeit- und Limit-Haken: deutsche Zeit immer, Hinweis auf /sichern bei hoher Prozentzahl', () => {
