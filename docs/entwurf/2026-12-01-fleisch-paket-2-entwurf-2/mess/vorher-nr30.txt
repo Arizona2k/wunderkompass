@@ -1,0 +1,21 @@
+1. Mindestzahl: 48 Tiere − 31 PVN = 17 gespielt; verlangt ≥ 16: ok
+2. Futterarten (gespielt): animal 17 → Klassen mit ≥ 4: 1 ROT | mit ≥ 3: 1
+   animal: lion, cheetah, bengal-tiger, polar-bear, blue-whale, jaguar, whale-shark, white-tailed-eagle, platypus, short-beaked-echidna, walrus, barn-owl, kingfisher, atlantic-puffin, common-chameleon, fire-salamander, european-lobster
+3. PVN (31): animal-african-savanna-elephant, animal-axolotl, animal-bornean-orangutan, animal-common-bottlenose-dolphin, animal-common-cuttlefish, animal-common-frog, animal-common-octopus, animal-dromedary, animal-eastern-clown-anemonefish, animal-emperor-penguin, animal-european-eel, animal-garden-cross-spider, animal-garden-snail, animal-giant-panda, animal-giraffe, animal-green-sea-turtle, animal-hedgehog, animal-honey-bee, animal-koala, animal-meerkat, animal-monarch-butterfly, animal-north-american-beaver, animal-okapi, animal-orca, animal-ostrich, animal-raccoon, animal-red-fox, animal-red-kangaroo, animal-ring-tailed-lemur, animal-short-snouted-seahorse, animal-western-lowland-gorilla
+4. Tote Fallen auf Profi: 15
+   lion: Insekten (Besitzer: garden-cross-spider)
+   blue-whale: Insekten (Besitzer: garden-cross-spider)
+   blue-whale: Pflanzen (Besitzer: african-savanna-elephant, giraffe, red-kangaroo)
+   whale-shark: Insekten (Besitzer: garden-cross-spider)
+   whale-shark: Nektar und Pollen (Besitzer: honey-bee)
+   white-tailed-eagle: Als erwachsenes Tier vor allem Pflanzen (Besitzer: green-sea-turtle)
+   platypus: Vorwiegend Pflanzen (Besitzer: western-lowland-gorilla, bornean-orangutan)
+   short-beaked-echidna: Früchte, Nüsse und Krebse (Besitzer: raccoon)
+   walrus: Als erwachsenes Tier vor allem Pflanzen (Besitzer: green-sea-turtle)
+   barn-owl: Als erwachsenes Tier vor allem Pflanzen (Besitzer: green-sea-turtle)
+   kingfisher: Mäuse, Würmer und Beeren (Besitzer: red-fox)
+   common-chameleon: Pflanzen und Rinde (Besitzer: north-american-beaver)
+   fire-salamander: Meerestiere (Besitzer: common-octopus)
+   fire-salamander: Pflanzen und Rinde (Besitzer: north-american-beaver)
+   european-lobster: Als erwachsenes Tier vor allem Pflanzen (Besitzer: green-sea-turtle)
+   Profi-Aufgaben mit mindestens einer toten Falle: 57.4 %

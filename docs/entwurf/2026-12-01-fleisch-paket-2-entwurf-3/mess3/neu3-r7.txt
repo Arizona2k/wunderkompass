@@ -1,0 +1,65 @@
+
+== entdecker (48 Tiere) längste 23.3% kürzeste 14.6% Form-einzig 19.4% | ohneFW(Test) 95.8% | +Wasser-Abk 97.2% | kat.json 93.1%
+immer kürzeste: animal-giant-panda
+immer längste: animal-green-sea-turtle
+immer längste: animal-raccoon
+immer längste: animal-common-cuttlefish
+Text-Quote (richtig, wenn er dasteht), ab 60 %:
+   100.0% r 1 f 0.00 Fast nur Krill
+   100.0% r 1 f 0.00 Kleine Tiere im Plankton
+   100.0% r 1 f 0.00 Muscheln vom Meeresboden
+   100.0% r 1 f 0.00 Käfer, Raupen und Würmer
+   100.0% r 1 f 0.00 Vor allem Pflanzen, auch kleine Tiere
+   100.0% r 1 f 0.00 Kleine wirbellose Tiere
+   100.0% r 1 f 0.00 Algen und Zooplankton
+   100.0% r 1 f 0.00 Raupen: Seidenpflanzen; Falter: Nektar
+   100.0% r 1 f 0.00 Pflanzliches Material
+   100.0% r 1 f 0.00 Verschiedene wirbellose Meerestiere
+   100.0% r 1 f 0.00 Kleine Beutetiere
+   75.0% r 2 f 0.67 Fisch und Meerestiere
+   66.7% r 1 f 0.50 Vor allem kleine Antilopen
+   66.7% r 1 f 0.50 Vor allem Robben
+   66.7% r 1 f 0.50 Kaimane und Gürteltiere
+   66.7% r 1 f 0.50 Vor allem kleine Tiere
+   62.1% r 3 f 1.83 Kleine Wassertiere
+   60.0% r 1 f 0.67 Blätter und andere Pflanzenteile
+   60.0% r 1 f 0.67 Vor allem Insekten
+   60.0% r 2 f 1.33 Vorwiegend Pflanzen
+   60.0% r 1 f 0.67 Kleine Tiere
+   60.0% r 2 f 1.33 Vor allem kleine Fische
+Wort-Quote (Wort nur in einer Antwort), Anteil>=3 %, Quote>=70 %:
+   100.0% Anteil 4.2% raupen
+   100.0% Anteil 4.2% wirbellose
+   75.0% Anteil 5.6% fisch
+
+== profi (21 Tiere) längste 9.5% kürzeste 10.7% Form-einzig 13.1% | ohneFW(Test) 0.0% | +Wasser-Abk 2.4% | kat.json 0.0%
+immer kürzeste: animal-giant-panda
+Wasser-Abk. (Wassertiere): whale-shark 25.0%, european-lobster 25.0%
+Text-Quote (richtig, wenn er dasteht), ab 60 %:
+Wort-Quote (Wort nur in einer Antwort), Anteil>=3 %, Quote>=70 %:
+
+Nutzung je Fallentext (gespielte Profi-Listen):
+7× Akazienblätter
+6× Vor allem kleine Fische
+6× Vor allem Robben
+6× Vor allem kleine Säugetiere
+5× Muscheln vom Meeresboden
+5× Ameisen und Termiten
+5× Nektar und Pollen
+5× Fast nur Krill
+4× Kaimane und Gürteltiere
+4× Vor allem Insekten
+4× Verschiedene wirbellose Meerestiere
+4× Eukalyptusblätter
+4× Rinde von Birke und Ahorn
+4× Fische, Vögel und auch tote Tiere
+3× Zebras und Gnus
+3× Vor allem kleine Antilopen
+3× Bambus
+2× Kleine Tiere im Plankton
+1× Kleine wirbellose Tiere
+1× Hirsche und Wildschweine
+1× Insekten
+1× Als erwachsenes Tier vor allem Pflanzen
+
+Überschneidung E/P (gespielt): lion: Akazienblätter | giant-panda: Eukalyptusblätter | white-tailed-eagle: Rinde von Birke und Ahorn | north-american-beaver: Fische, Vögel und auch tote Tiere | walrus: Nektar und Pollen | fire-salamander: Rinde von Birke und Ahorn | european-lobster: Als erwachsenes Tier vor allem Pflanzen

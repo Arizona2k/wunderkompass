@@ -2,7 +2,7 @@
 // Die Grundlage läuft schmal mit Touch (320 × 568) und breit (1440 × 900),
 // die Hülle bei 320 und 390 px mit Touch sowie bei 768 und 1440 px.
 import assert from 'node:assert/strict';
-import {withPage, ready, ladeanfragen, klickNachRuhe, bereich} from './harness.mjs';
+import {withPage, ready, ladeanfragen, klickNachRuhe, bereich, festeTagesentdeckung} from './harness.mjs';
 import {homeContrast} from './discovery-central.mjs';
 import {BEREICHE} from '../../app/kern/bereiche.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
@@ -10,6 +10,7 @@ import {NEUIGKEITEN, aufteilen, datumLesbar} from '../../app/kern/neuigkeiten.ts
 import {HOME_MOTIFS} from '../../app/discovery-selection.ts';
 import {navigationsTempo} from '../../scripts/navigation-tempo.mjs';
 import {prepareAxe} from './axe-loader.mjs';
+import {wortbrueche} from './umbruch.mjs';
 
 const SCHMAL = {width: 320, height: 568, touch: true};
 const BREIT = {width: 1440, height: 900};
@@ -47,6 +48,9 @@ export async function kernHuelle(ctx) {
   ctx.report.checks.push('Buch am Handy gedreht (390 ↔ 844 px): Bereichsleiste wechselt ohne ResizeObserver-Schleife, Pfeile passen zur Leiste, gewählter Bereich (auch „Kleiner Atlas“) bleibt ganz sichtbar');
   await grosseSchrift320(ctx);
   ctx.report.checks.push('Hülle 320 mit größerer Schrift: Leiste lesbar, Beispieltexte passen, Suchfeld ganz sichtbar, Pass unverändert');
+  const sprung = await schriftenOhneSprung(ctx);
+  ctx.report.checks.push(`Schriften verzögert geladen (320): Absatz, Überschrift und Hauptknopf behalten ihre Zeilenhöhe (± ${ZEILE_GRENZE_PX} px), die Breite des Texts ändert sich um höchstens ${SPRUNG_GRENZE * 100} %`
+    + `${sprung.ohneOptischeGroesse ? ' (WebKit ohne optische Größe: Breite nur beim Absatz)' : ''}; Startseite lädt genau die drei Startdateien, keine Erweiterung. Gemessen: ${JSON.stringify(sprung)}`);
   for (const view of [SCHMAL, BREIT]) {
     await withPage(ctx, view, async page => {
       const width = view.width;
@@ -54,7 +58,7 @@ export async function kernHuelle(ctx) {
       await ruhigerFokus(page, width);
       await suchfeldRahmen(page, width);
       if (width === 320) await platzhalterPassen(page, '320');
-      ctx.report.checks.push(`Kern ${width}: Schrift Nunito, Grundfarbe, ruhiger Fokus auf Überschriften, Suchfeld-Rahmen frei`
+      ctx.report.checks.push(`Kern ${width}: Schriften WunderKompass Text und Bricolage (Überschrift, Hauptknopf, „Białowieża“, „Ṭ“ aus der Textschrift), Grundfarbe, ruhiger Fokus auf Überschriften, Suchfeld-Rahmen frei`
         + (width === 320 ? ', Beispieltexte passen in die Felder' : ''));
     });
     await withPage(ctx, view, async page => {
@@ -157,35 +161,204 @@ async function bausteineUeberall(page, width) {
   await fokusRahmen(page, `Pass ${width}`, '.passport-atlas .primary-button');
 }
 
-// Die Seite nutzt Nunito, 18 px und das Kartenpapier des Designs „Kompass“ (#EDF1EA).
+// Die Seite nutzt „WunderKompass Text“ für den Text, Bricolage für Überschriften und Hauptknöpfe, 18 px und das
+// Kartenpapier des Designs „Kompass“ (#EDF1EA). Schriften: Umbau-Schritt 2 (docs/entwurf/2026-11-30-umbau-schritt-2-bauplan.md).
 async function grundlage(page, width) {
   const info = await page.evaluate(async () => {
     await document.fonts.ready;
     const style = getComputedStyle(document.body);
+    const geladen = familie => [...document.fonts].some(face => face.family.replace(/["']/g, '') === familie && face.status === 'loaded');
+    const ersteSchrift = el => (el ? getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '').trim() : 'fehlt');
     return {
-      nunito: [...document.fonts].some(face => face.family.replace(/["']/g, '') === 'Nunito Variable' && face.status === 'loaded'),
+      text: geladen('WunderKompass Text'),
+      kopf: geladen('Bricolage Grotesque Variable'),
       fontSize: style.fontSize,
       background: style.backgroundColor,
       fontFamily: style.fontFamily,
+      ueberschrift: ersteSchrift(document.querySelector('main h2')),
+      knopf: ersteSchrift(document.querySelector('main .primary-button')),
     };
   });
-  assert.ok(info.nunito, `grundlage ${width}: Schrift „Nunito Variable“ ist nicht geladen`);
+  assert.ok(info.text, `grundlage ${width}: Schrift „WunderKompass Text“ ist nicht geladen`);
+  assert.ok(info.kopf, `grundlage ${width}: Schrift „Bricolage Grotesque Variable“ ist nicht geladen`);
   assert.equal(info.fontSize, '18px', `grundlage ${width}: Fließtext`);
   assert.equal(info.background, 'rgb(237, 241, 234)', `grundlage ${width}: Seitenhintergrund`);
-  assert.match(info.fontFamily, /^"?Nunito Variable"?/, `grundlage ${width}: Schriftliste`);
-  // Namen wie „Białowieża“ oder „Chișinău“ bleiben in einer Schrift: Nunito bringt den erweiterten lateinischen Satz mit.
-  // („ō“ in „Hōryū-ji“ setzt schon der Grundsatz aus „o“ und Strich zusammen; „ł“, „ż“, „ș“ gehen nicht so.)
+  assert.match(info.fontFamily, /^"?WunderKompass Text"?,/, `grundlage ${width}: Schriftliste`);
+  assert.equal(info.ueberschrift, 'Bricolage Grotesque Variable', `grundlage ${width}: Schrift der Überschrift`);
+  assert.equal(info.knopf, 'Bricolage Grotesque Variable', `grundlage ${width}: Schrift des Hauptknopfs`);
+  // Namen wie „Białowieża“ oder „Chișinău“ bleiben in einer Schrift: Die Textschrift bringt den erweiterten lateinischen
+  // Satz als eigene Datei mit (U+0100–024F), die der Browser nur bei Bedarf lädt.
   const erweitert = await page.evaluate(async () => {
     const probe = document.createElement('p');
     probe.textContent = 'Wald von Białowieża, Chișinău';
     document.querySelector('main')?.append(probe);
     probe.getBoundingClientRect();
     await document.fonts.ready;
-    const geladen = [...document.fonts].some(face => face.family.replace(/["']/g, '') === 'Nunito Variable' && /U\+0*100\b/i.test(face.unicodeRange) && face.status === 'loaded');
+    const geladen = [...document.fonts].some(face => face.family.replace(/["']/g, '') === 'WunderKompass Text' && /U\+0*100\b/i.test(face.unicodeRange) && face.status === 'loaded');
     probe.remove();
     return geladen;
   });
-  assert.ok(erweitert, `grundlage ${width}: „Białowieża“ nutzt nicht die Nunito mit erweiterten Buchstaben`);
+  assert.ok(erweitert, `grundlage ${width}: „Białowieża“ lädt nicht die Textschrift mit erweiterten Buchstaben`);
+  // Bricolage hat kein „Ṭ“ (Rabīndranāth Ṭhākur): In Überschriften kommt es aus der Textschrift, die in der Schriftliste
+  // gleich nach Bricolage steht. Gleich breit wie mit der Textschrift allein; die Gegenprobe mit system-ui muss anders
+  // breit sein, sonst könnte der Vergleich nie rot werden.
+  const tee = await page.evaluate(async () => {
+    const main = document.querySelector('main');
+    const probe = familie => {
+      const el = document.createElement('h2');
+      el.textContent = 'Ṭ';
+      el.style.cssText = 'position:absolute;left:0;top:0;display:inline-block;margin:0;padding:0;font-size:80px;line-height:1;letter-spacing:0;white-space:nowrap';
+      if (familie) el.style.fontFamily = familie;
+      main.append(el);
+      return el;
+    };
+    const proben = {kopf: probe(), text: probe('"WunderKompass Text"'), system: probe('system-ui')};
+    proben.kopf.getBoundingClientRect();
+    await Promise.all([document.fonts.load('700 80px "WunderKompass Text"', 'Ṭ'), document.fonts.load('700 80px "Bricolage Grotesque Variable"', 'Ṭ')]);
+    await document.fonts.ready;
+    const breiten = Object.fromEntries(Object.entries(proben).map(([name, el]) => [name, el.getBoundingClientRect().width]));
+    for (const el of Object.values(proben)) el.remove();
+    return breiten;
+  });
+  assert.ok(Math.abs(tee.kopf - tee.text) < 0.5, `grundlage ${width}: „Ṭ“ in einer Überschrift kommt nicht aus der Textschrift (${JSON.stringify(tee)})`);
+  assert.ok(Math.abs(tee.system - tee.text) >= 0.5, `grundlage ${width}: Gegenprobe – „Ṭ“ ist in system-ui gleich breit, der Vergleich beweist nichts (${JSON.stringify(tee)})`);
+}
+
+// Beim ersten Besuch stehen die Texte erst in der Ersatzschrift, bis die echten Schriften da sind (font-display: swap).
+// Die Ersatzschriften haben die Maße der echten (Bauplan E5), damit der Text beim Wechsel nicht springt. Der Test hält
+// alle Schriftdateien an, misst Absatz, Überschrift und Hauptknopf in der Ersatzschrift, gibt die Dateien frei und misst
+// noch einmal: Zeilenhöhe (senkrecht) und Breite des Texts in einer Zeile (waagerecht). Die Zahl der Zeilen wird nicht
+// verglichen: Die Startseite zeigt jeden Tag andere Texte, und bei einem Absatz, der gerade so passt, kippt schon 1 %
+// Breite eine Zeile. Dazu: Die Startseite lädt genau die drei Startdateien, keine Erweiterung (latin-ext).
+// Ohne Service Worker, weil page.route Anfragen über den Worker nicht sieht. Firefox und WebKit lassen das Ereignis
+// „load“ auf die Schriften warten, darum wartet goto nur auf das HTML.
+// Engine-Sonderverhalten WebKit: Das WebKit unter Linux (Playwright, auch in der CI) wendet font-optical-sizing: auto
+// nicht an und zeichnet Bricolage immer mit opsz 96, rund 9 % schmaler als der Ersatz, der für 17 bis 24 px abgestimmt
+// ist (gemessen am 01.12.2026). Dort gilt für Überschrift und Hauptknopf nur die Gegenprobe: Zeichnet WebKit „auto“ eines
+// Tages anders als opsz 96, wird der Test rot, und die Breite wird wieder verglichen. Ob Safari auf iPhone und iPad
+// optisch anpasst, zeigt nur ein echtes Gerät (Vorschau).
+// Engine-Sonderverhalten Firefox: Firefox lädt eine Ersatzschrift aus local() nicht von selbst, solange die echte lädt
+// (siehe app/kern/ersatz-schriften.ts); der Test wartet darum erst, bis alle Ersatzschriften geladen sind, und wird rot,
+// wenn das Anstoßen fehlt.
+// Engine-Sonderverhalten Chromium: Unter Linux rundet Chromium mit Hinting die Breiten der Ersatzschrift (Liberation
+// Sans) auf ganze Pixel, bei Knöpfen mit 17 px im Mittel 4 % schmaler als ohne (gemessen am 01.12.2026 an 48 Knöpfen:
+// 0,957 mit, 1,006 ohne Hinting, Firefox 1,006). iPhone, Android und Mac runden nicht. Der Test startet darum einen
+// eigenen Chromium mit --font-render-hinting=none und misst, was diese Geräte sehen.
+const START_SCHRIFTEN = ['bricolage-grotesque-latin-opsz-normal', 'wk-text-latin-500', 'wk-text-latin-700'];
+const SPRUNG_GRENZE = 0.05;
+const ZEILE_GRENZE_PX = 1;
+
+async function schriftenOhneSprung(ctx) {
+  const eigener = ctx.engine === 'chromium'
+    ? await ctx.browserType.launch({...ctx.launchOptions, args: [...(ctx.launchOptions.args ?? []), '--font-render-hinting=none']})
+    : null;
+  try {
+    return await schriftenOhneSprungIn(ctx, eigener ?? ctx.browser);
+  } finally {
+    await eigener?.close();
+  }
+}
+
+async function schriftenOhneSprungIn(ctx, browser) {
+  const context = await browser.newContext({
+    viewport: {width: 320, height: 568},
+    reducedMotion: 'reduce',
+    hasTouch: true,
+    serviceWorkers: 'block',
+    ...(ctx.engine === 'chromium' ? {isMobile: true} : {}),
+  });
+  try {
+    await festeTagesentdeckung(context);
+    let freigeben;
+    const tor = new Promise(resolve => { freigeben = resolve; });
+    const angefragt = [];
+    // Grundname vor dem Hash von Vite: assets/wk-text-latin-500-Dg_9TLRq.woff2 → wk-text-latin-500
+    const grundname = url => new URL(url).pathname.split('/').pop().replace(/-[\w-]{8}\.woff2$/, '');
+    await context.route('**/*.woff2', async route => {
+      angefragt.push(grundname(route.request().url()));
+      await tor;
+      await route.continue();
+    });
+    const page = await context.newPage();
+    const anfragenFertig = ladeanfragen(page);
+    ctx.monitor(page);
+    await page.goto(ctx.base, {waitUntil: 'domcontentloaded'});
+    await ready(page);
+    // Firefox lädt die Ersatzschriften aus local() nicht von selbst, solange die echten fehlen, und zeichnet dann mit
+    // system-ui (Zeilen 17 statt 23 px, gemessen am 01.12.2026). Die App stößt sie an (app/kern/ersatz-schriften.ts).
+    const ersatz = await page.waitForFunction(() => {
+      const faces = [...document.fonts].filter(face => /Ersatz/.test(face.family));
+      return faces.length >= 3 && faces.every(face => face.status === 'loaded') && faces.length;
+    }, null, {timeout: 5000}).then(handle => handle.jsonValue()).catch(() => 0);
+    assert.ok(ersatz >= 3, 'Schriften verzögert: Ersatzschriften nicht geladen, solange die echten fehlen (ersatzSchriftenLaden)');
+    const vorher = await schriftMasse(page);
+    assert.equal(vorher.geladen, 0, `Schriften verzögert: vor der Freigabe ist schon eine Schrift geladen (${vorher.geladen})`);
+    assert.ok(angefragt.length > 0, 'Schriften verzögert: die Seite hat noch keine Schrift angefragt, gemessen würde nichts');
+    freigeben();
+    const nachher = await schriftMasse(page, {warten: true});
+    assert.ok(nachher.geladen >= 3, `Schriften verzögert: nach der Freigabe sind nur ${nachher.geladen} Schriften geladen`);
+    const ohneOptischeGroesse = ctx.engine === 'webkit' && nachher.optischFest;
+    if (ctx.engine === 'webkit') {
+      assert.ok(nachher.optischFest, 'WebKit wendet font-optical-sizing jetzt an: Ausnahme in schriftenOhneSprung streichen, Breite von Überschrift und Knopf wieder vergleichen');
+    }
+    for (const name of ['absatz', 'ueberschrift', 'knopf']) {
+      const a = vorher.masse[name], b = nachher.masse[name];
+      assert.ok(a && b, `Schriften verzögert: ${name} nicht gefunden`);
+      const wo = `Schriften verzögert, ${name} „${a.text}“`;
+      assert.ok(Math.abs(b.zeile - a.zeile) <= ZEILE_GRENZE_PX, `${wo}: Zeilenhöhe vorher ${a.zeile}, nachher ${b.zeile}`);
+      if (ohneOptischeGroesse && name !== 'absatz') continue;
+      const abweichung = Math.abs(b.breite - a.breite) / a.breite;
+      assert.ok(abweichung <= SPRUNG_GRENZE, `${wo}: Breite vorher ${a.breite.toFixed(1)}, nachher ${b.breite.toFixed(1)} (${(abweichung * 100).toFixed(1)} %)`);
+    }
+    await anfragenFertig();
+    assert.deepEqual([...new Set(angefragt)].sort(), START_SCHRIFTEN, `Schriften der Startseite: ${angefragt.join(', ')}`);
+    const runde = masse => Object.fromEntries(Object.entries(masse).map(([k, v]) => [k, {zeile: v.zeile, breite: Math.round(v.breite)}]));
+    return {vorher: runde(vorher.masse), nachher: runde(nachher.masse), ohneOptischeGroesse};
+  } finally {
+    await context.close();
+  }
+}
+
+// Zeilenhöhe und Breite des Texts in einer Zeile für Absatz, Überschrift und Hauptknopf der Startseite. Beim ersten Aufruf
+// merkt sich die Seite die Elemente (data-schrift-probe), damit der zweite Aufruf dieselben misst. Gemessen wird mit einer
+// unsichtbaren Kopie des Texts im Element selbst: Sie erbt Schrift, Größe, Stärke und Laufweite.
+function schriftMasse(page, {warten = false} = {}) {
+  return page.evaluate(async warten => {
+    if (warten) {
+      // Je Startschrift einzeln laden: fonts.ready allein kann sich erfüllen, bevor eine Schrift angefragt ist (WebKit).
+      await Promise.all(['500 1em "WunderKompass Text"', '700 1em "WunderKompass Text"', '740 1em "Bricolage Grotesque Variable"'].map(s => document.fonts.load(s)));
+      await document.fonts.ready;
+    }
+    const main = document.querySelector('main');
+    const merke = (name, el) => { if (el && !main.querySelector(`[data-schrift-probe="${name}"]`)) el.dataset.schriftProbe = name; };
+    merke('absatz', [...main.querySelectorAll('p')].find(p => p.getClientRects().length && p.textContent.trim().length > 80));
+    merke('ueberschrift', main.querySelector('h2'));
+    merke('knopf', main.querySelector('.primary-button'));
+    const masse = {};
+    for (const name of ['absatz', 'ueberschrift', 'knopf']) {
+      const el = main.querySelector(`[data-schrift-probe="${name}"]`);
+      if (!el) { masse[name] = null; continue; }
+      const kopie = document.createElement('span');
+      kopie.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;line-height:normal';
+      kopie.textContent = el.textContent.trim();
+      el.append(kopie);
+      const r = kopie.getBoundingClientRect();
+      kopie.remove();
+      masse[name] = {zeile: Math.round(r.height * 10) / 10, breite: r.width, text: el.textContent.trim().slice(0, 40)};
+    }
+    const geladen = [...document.fonts].filter(face => /^(WunderKompass Text|Bricolage Grotesque Variable)$/.test(face.family.replace(/["']/g, '')) && face.status === 'loaded').length;
+    // Gegenprobe zur WebKit-Ausnahme: zeichnet „auto“ wie opsz 96?
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-family:"Bricolage Grotesque Variable";font-weight:740;font-size:16px';
+    probe.textContent = 'Sechs Welten entdecken';
+    document.body.append(probe);
+    probe.style.fontOpticalSizing = 'auto';
+    const auto = probe.getBoundingClientRect().width;
+    probe.style.fontVariationSettings = '"opsz" 96';
+    const fest = probe.getBoundingClientRect().width;
+    probe.remove();
+    return {masse, geladen, optischFest: Math.abs(auto - fest) < 0.5};
+  }, warten);
 }
 
 // Springt das Programm auf eine Überschrift, zeigt sie keinen Rahmen –
@@ -715,32 +888,11 @@ async function neuigkeiten(page, width) {
   await kurzeWoerterGanz(page, `neuigkeiten ${width} (Früher offen)`);
 }
 
-// Leseanfänger stolpern über getrennte Wörter („ei-ner“). Im Fließtext gibt es keine Silbentrennung,
-// ein Bruch hätte dort nicht einmal einen Bindestrich: kein Wort darf über zwei Zeilen laufen.
-// Überschriften trennen lange Wörter, aber keins unter 10 Buchstaben. Gemessen an jedem Buchstaben.
+// Leseanfänger stolpern über getrennte Wörter („ei-ner“). Im Fließtext gibt es keine Silbentrennung, ein Bruch hätte
+// dort nicht einmal einen Bindestrich: kein Wort darf über zwei Zeilen laufen. Überschriften trennen lange Wörter, aber
+// keins unter 10 Buchstaben. Dieselbe Regel prüft die Suite umbruch in allen Hauptansichten.
 async function kurzeWoerterGanz(page, wo) {
-  const geteilt = await page.evaluate(() => {
-    const funde = [];
-    for (const el of document.querySelectorAll('.kern-neuigkeiten li :is(h2, p)')) {
-      if (!el.getClientRects().length) continue;
-      const gang = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      for (let knoten = gang.nextNode(); knoten; knoten = gang.nextNode()) {
-        for (const wort of knoten.textContent.matchAll(/\p{L}+/gu)) {
-          if (el.tagName === 'H2' && wort[0].length >= 10) continue;
-          const zeilen = new Set(), bereich = document.createRange();
-          for (let i = 0; i < wort[0].length; i++) {
-            bereich.setStart(knoten, wort.index + i);
-            bereich.setEnd(knoten, wort.index + i + 1);
-            const r = bereich.getBoundingClientRect();
-            if (r.width) zeilen.add(Math.round(r.top));
-          }
-          if (zeilen.size > 1) funde.push(wort[0]);
-        }
-      }
-    }
-    return funde;
-  });
-  assert.deepEqual(geteilt, [], `${wo}: Wörter über zwei Zeilen getrennt`);
+  assert.deepEqual(await wortbrueche(page, '.kern-neuigkeiten li :is(h2, p)'), [], `${wo}: Wörter über zwei Zeilen getrennt`);
 }
 
 // Die Startfrage wechselt bei jedem Besuch zufällig. Mit großer Schrift bei 320 px (dem engsten Fall)

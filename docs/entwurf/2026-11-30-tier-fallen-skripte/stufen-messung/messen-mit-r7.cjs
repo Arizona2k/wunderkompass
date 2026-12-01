@@ -1,8 +1,8 @@
-// Messung Tier-Fallen Futter, beachtet "Profi vorerst nicht". Aufruf: node messen.cjs <ordner>
+// Messung Tier-Fallen Futter, beachtet "Profi vorerst nicht". Aufruf: node messen-mit-r7.cjs <ordner>; kat.json liegt neben dem Skript (in einer Messkopie den ganzen Ordner mitkopieren) oder steht in KAT=<pfad>.
 const W=process.argv[2];const c=require(W+'/app/world-catalog.json'),FF=require(W+'/app/world-game-tier-fallen.json'),F=FF.nahrung;
 const fg=new Map(require(W+'/app/world-game-food-data.json').entries.map(e=>[e.id,e.comparison])),hg=new Map(require(W+'/app/world-game-habitat-data.json').entries.map(e=>[e.id,e.comparison]));
 const pvn=new Set(FF.profiVorerstNicht?.nahrung??[]);const tiere=c.filter(x=>x.animal);
-const K=require('/home/user/wunderkompass/docs/entwurf/2026-11-30-tier-fallen-skripte/stufen-messung/kat.json');
+const K=require(process.env.KAT || __dirname+'/kat.json');
 // Unbekannte Texte würden alle als dieselbe Art zählen (Stufen-Prüfung Fleisch-Paket 1): dann abbrechen.
 const unbekannt=[...new Set(Object.values(F).flatMap(v=>[...v.entdecker,...v.profi]).concat(tiere.map(t=>t.animal.diet)))].filter(x=>!(x in K));
 if(unbekannt.length){console.error('Texte fehlen in kat.json (T Tier, P Pflanze, M gemischt):',unbekannt);process.exit(1);}

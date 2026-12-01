@@ -1,0 +1,9 @@
+1. Mindestzahl: 48 Tiere − 27 PVN = 21 gespielt; verlangt ≥ 16: ok
+2. Futterarten (gespielt): animal 16, plant 5 → Klassen mit ≥ 4: 2 ok | mit ≥ 3: 2
+   animal: lion, cheetah, bengal-tiger, polar-bear, blue-whale, jaguar, whale-shark, white-tailed-eagle, short-beaked-echidna, walrus, barn-owl, kingfisher, atlantic-puffin, common-chameleon, fire-salamander, european-lobster
+   plant: giraffe, giant-panda, koala, honey-bee, north-american-beaver
+3. PVN (27): animal-african-savanna-elephant, animal-axolotl, animal-bornean-orangutan, animal-common-bottlenose-dolphin, animal-common-cuttlefish, animal-common-frog, animal-common-octopus, animal-dromedary, animal-eastern-clown-anemonefish, animal-emperor-penguin, animal-european-eel, animal-garden-cross-spider, animal-garden-snail, animal-green-sea-turtle, animal-hedgehog, animal-meerkat, animal-monarch-butterfly, animal-okapi, animal-orca, animal-ostrich, animal-platypus, animal-raccoon, animal-red-fox, animal-red-kangaroo, animal-ring-tailed-lemur, animal-short-snouted-seahorse, animal-western-lowland-gorilla
+4. Tote Fallen auf Profi: 2
+   european-lobster: Insekten (Besitzer: garden-cross-spider)
+   european-lobster: Als erwachsenes Tier vor allem Pflanzen (Besitzer: green-sea-turtle)
+   Profi-Aufgaben mit mindestens einer toten Falle: 4.8 %

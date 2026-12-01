@@ -1,6 +1,7 @@
 import {AXE_FILE} from './axe-loader.mjs';
 import assert from 'node:assert/strict';
 import {fokusZurueck} from './harness.mjs';
+import {textAusserhalb} from './text-geometry.mjs';
 
 // Check the usable scroll area, not just the outer dialog rectangle: fixed
 // headers/footers can cover a control while the dialog itself still fits.
@@ -15,11 +16,7 @@ async function touchSize(control,name){
  assert.equal(await control.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44}),true,name+' touch target at least 44px');
 }
 async function textFits(pass){
- const clipped=await pass.locator('.pass-wayfinder button,.pass-backup-actions button,.settings-grid label,.passport-stats>div,.progress-overview>div,.pass-more-progress>summary,.pass-badge-collection>summary').evaluateAll(elements=>elements.flatMap(el=>{
-  const box=el.getBoundingClientRect(),walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),bad=[];
-  while(walker.nextNode()){const node=walker.currentNode;if(!node.textContent.trim())continue;const range=document.createRange();range.selectNodeContents(node);for(const r of range.getClientRects())if(r.width&&r.height&&(r.left<box.left-1||r.right>box.right+1||r.top<box.top-1||r.bottom>box.bottom+1))bad.push(node.textContent.trim())}
-  return bad;
- }));assert.deepEqual(clipped,[],'pass labels stay inside their own controls/cards');
+ assert.deepEqual(await pass.locator('.pass-wayfinder button,.pass-backup-actions button,.settings-grid label,.passport-stats>div,.progress-overview>div,.pass-more-progress>summary,.pass-badge-collection>summary').evaluateAll(textAusserhalb),[],'pass labels stay inside their own controls/cards');
 }
 async function keyboardRing(control,name){
  assert.equal(await control.evaluate(el=>el.matches(':focus-visible')),true,name+' visible keyboard focus');
