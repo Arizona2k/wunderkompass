@@ -156,6 +156,10 @@ const hints={
 // hints.food: Dort haben die Fallen fast immer eine andere Futterart, ein Tipp je Futterart verriete die Lösung.
 // Tierfresser und Monarchfalter („stages“) behalten hints.food. Kein Tipp nennt eine Antwort.
 const FUTTERART=new Map(futterDaten.entries.map(row=>[row.id,row.comparison]));
+// Kein Futterwort im Tipp (Entscheidungen 3, G6 und G7): Der Test „Tipp-Echo“ (tests/tier-futter-profi.test.mjs) prüft nur
+// Wörter ab 5 Buchstaben. Kommt ein Mischfresser mit „Pflanzen“ oder „Tiere“ in der Antwort (Strauß, Gorilla, Orang-Utan) oder
+// ein Pflanzenfresser mit Oberbegriff (Elefant, Känguru, Okapi; beim Okapi auch das kurze Tipp-Wort „Teil“) zurück auf Profi,
+// Tipp und Antwort von Hand neu lesen.
 /** @type {Record<string,string>} */
 const FUTTER_TIPP={
  plant:'Was wächst dort, wo das Tier lebt? Was davon frisst es, und welchen Teil? Lies jede Antwort bis zum Ende.',

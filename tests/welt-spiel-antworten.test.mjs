@@ -38,7 +38,7 @@ test('eine gespeicherte Runde mit alter Antwort zeigt nach dem Laden die heutige
    }
   }
  }
- assert.ok(geprueft>=16,'zu wenige alte Antworten geprüft: '+geprueft); // Stand 30.11.2026: 7 Lebensraum, 9 Futter
+ assert.ok(geprueft>=19,'zu wenige alte Antworten geprüft: '+geprueft); // Stand 01.12.2026: 7 Lebensraum, 12 Futter
 });
 
 test('jede heutige richtige Antwort steht in der Liste, damit sie beim nächsten Wechsel geschützt ist',()=>{
@@ -52,7 +52,7 @@ test('jede heutige richtige Antwort steht in der Liste, damit sie beim nächsten
 });
 
 test('die Liste wächst nur: keine Antwort und kein Spiel fällt heraus',()=>{
- // Stand 30.11.2026 (Fleisch-Paket 1). Wer eine Antwort ersetzt statt ergänzt, fällt hier auf (Schlussprüfung Tier-PR, K1).
+ // Stand 01.12.2026 (Fleisch-Paket 2). Wer eine Antwort ersetzt statt ergänzt, fällt hier auf (Schlussprüfung Tier-PR, K1).
  // Die Zahlen dürfen nur steigen: Kommt eine Antwort dazu, hier die neue Zahl eintragen.
  const mindestens={'animal-detective':48,food:60,habitats:55,people:36,records:5,technology:24,'then-now':24};
  for(const[spiel,zahl]of Object.entries(mindestens)){

@@ -1,0 +1,61 @@
+{
+ "_zweck": "Wörter, die bei einem Tier nie in einer Falle stehen dürfen, weil die Falle dann ganz oder halb stimmt. Je Spiel und Tier ein Wort (Teilwort, ohne Groß- und Kleinschreibung) mit Beleg. „ausser“: Die Falle ist erlaubt, wenn sie auch diesen Text enthält (z. B. „vor allem“). Gefüllt aus den „Nie als Falle“-Stellen der Prüfberichte (Fleisch-Paket 2, Entscheidungen 3, G9). Die Liste wächst nur: Ein Eintrag fällt nur weg, wenn ein Prüfbericht ihn mit Quelle widerlegt.",
+ "food": {
+  "animal-atlantic-puffin": [
+   {"wort": "würmer", "beleg": "Audubon (Kartenquelle), https://www.audubon.org/field-guide/bird/atlantic-puffin: „in addition to fish, it may include many crustaceans … as well as mollusks and marine worms“; Prüfung 1, 30.11.2026 (2026-11-30-fleisch-paket-pruefung-1.md, Papageitaucher Profi)"},
+   {"wort": "wurm", "beleg": "wie „würmer“"},
+   {"wort": "krill", "beleg": "Hedd et al. 2010 (Isotope, Neufundland): Erwachsene fressen im Winter „largely zooplankton“; Audubon: „euphausiid shrimp“ (Krill); Prüfung 1 und Entscheidungen 3, G3 (kam dreimal wieder)"},
+   {"wort": "plankton", "beleg": "Hedd et al. 2010: „largely zooplankton“; Audubon: „copepods“; Prüfung 1 („Kleine Tiere im Plankton“)"},
+   {"wort": "wirbellos", "beleg": "Audubon: Krebstiere, Weichtiere und Meereswürmer; Prüfung 1 („Verschiedene wirbellose Meerestiere“)"},
+   {"wort": "krebs", "beleg": "Audubon: „many crustaceans (such as euphausiid shrimp, mysids, copepods)“; Harris u. a. 2015 (Ibis 157:468): „six species of crustacea“ im Wintermagen"},
+   {"wort": "tintenfisch", "beleg": "Harris u. a. 2015 (Ibis 157:468), Wintermagen von 176 Vögeln: „single species of … squid“; Nachprüfung 1, 30.11.2026, Nr. 8"},
+   {"wort": "weichtier", "beleg": "Audubon: „mollusks“ (laut Harris u. a. 2015 Tintenfische); Nachprüfung 1, 30.11.2026, Nr. 8"}
+  ],
+  "animal-polar-bear": [
+   {"wort": "schalentier", "beleg": "WWF DE (Kartenquelle), https://www.wwf.de/themen-projekte/artenlexikon/eisbaer/: „An Land umfasst das Beutespektrum … Seevögel, Schalentiere und Fisch“; Nachprüfung 1, 30.11.2026, Nr. 5/6"},
+   {"wort": "muschel", "beleg": "Russell 1975 (Arctic 28:117–129), S. 125: „Mussels (Mytilus edulis) and sea urchins … were common in James Bay scats“; Nachprüfung 1, Nr. 5/6"},
+   {"wort": "krebs", "beleg": "WWF DE: „Schalentiere“; Nachprüfung 1, Nr. 5/6 („Schalentiere/Muscheln/Krebse“)"},
+   {"wort": "fisch", "ausser": "vor allem", "beleg": "WWF DE: „Schalentiere und Fisch“; Nachprüfung 1, Nr. 5/6 („Fisch ohne ‚vor allem‘“). „Vor allem kleine Fische“ bleibt als Falle für die Fehlvorstellung (Nachprüfung 1, Nr. 17/5)"},
+   {"wort": "seetang", "beleg": "WWF DE: „in der eisfreien Zeit von Eiern, Seetang, Beeren und andere Pflanzenteile“; Nachprüfung 1, Nr. 4b"},
+   {"wort": "algen", "beleg": "Russell 1975: „Marine algae and grasses were the foods most often eaten by bears on the mainland“; Nachprüfung 1, Nr. 4b und 5/6 (also auch „Algen und Zooplankton“)"},
+   {"wort": "beeren", "beleg": "WWF DE: „Eiern, Seetang, Beeren“; Nachprüfung 1, Nr. 4b"},
+   {"wort": "gras", "beleg": "Russell 1975: „algae and grasses“; Gormezano und Rockwell 2013 (BMC Ecol 13:51): Pflanzen in rund 85 % der Kotproben an Land; Nachprüfung 1, Nr. 4b"},
+   {"wort": "gräser", "beleg": "wie „gras“"},
+   {"wort": "pflanz", "ausser": "vor allem", "beleg": "WWF DE: „Beeren und andere Pflanzenteile“; Nachprüfung 1, Nr. 4b: „Keine Falle ohne ‚vor allem‘ wie ‚Gräser‘, ‚Beeren‘ oder ‚Seetang/Algen‘ beim Eisbär“"},
+   {"wort": "vögel", "beleg": "WWF DE: „Seevögel“; Nachprüfung 1, Nr. 5/6 („Vögel/Eier“)"},
+   {"wort": "vogel", "beleg": "wie „vögel“"},
+   {"wort": "eier", "beleg": "WWF DE: „von Eiern, Seetang, Beeren“; Nachprüfung 1, Nr. 5/6"},
+   {"wort": "rentier", "beleg": "WWF DE: „Moschusochsen, Rentiere“; Nachprüfung 1, Nr. 5/6"},
+   {"wort": "hirsch", "beleg": "WWF DE: „Rentiere“ (Hirsche); Nachprüfung 1, Nr. 5/6: „also ‚Hirsche und Wildschweine‘“"},
+   {"wort": "aas", "beleg": "Nachprüfung 1, Nr. 5/6 („Aas/Wale“)"},
+   {"wort": "tote tiere", "beleg": "Nachprüfung 1, Nr. 5/6 („Aas/Wale“)"},
+   {"wort": "wale", "beleg": "Nachprüfung 1, Nr. 5/6 („Aas/Wale“)"},
+   {"wort": "insekten", "ausser": "vor allem", "beleg": "Russell 1975: Insekten in Spuren; Nachprüfung 1, Nr. 5/6 („Insekten ohne ‚vor allem‘“, „Früchte, Blätter und auch Insekten“)"}
+  ],
+  "animal-dromedary": [
+   {"wort": "fisch", "beleg": "SDZ (Kartenquelle), https://animals.sandiegozoo.org/animals/camel: „they even eat fish“; Nachprüfung 2, 30.11.2026, Nr. 8 („alles mit Fisch“)"},
+   {"wort": "pflanz", "beleg": "Pflanzenfresser (ADW: „Primary Diet: herbivore“): jede Falle mit „Pflanz…“ stimmt ganz oder halb; Nachprüfung 2, Nr. 8 („alles mit Pflanzen“)"}
+  ],
+  "animal-bornean-orangutan": [
+   {"wort": "rinde", "beleg": "Karte: „Er frisst vor allem Früchte, außerdem Blätter, Rinde und Insekten.“ (WWF DE, SDZ); Prüfung Fleisch-Paket 2, 01.12.2026, C11"},
+   {"wort": "insekten", "beleg": "Karte: „… Blätter, Rinde und Insekten“"}
+  ],
+  "animal-western-lowland-gorilla": [
+   {"wort": "wasserpflanzen", "beleg": "Auflösung „zuhause“: „Dort frisst er Wasserpflanzen.“ (Smithsonian, WWF DE); Prüfung Fleisch-Paket 2, 01.12.2026, C11"},
+   {"wort": "wirbellos", "beleg": "Karte: „… gelegentlich auch kleine Wirbellose.“ (Smithsonian, WWF DE)"}
+  ],
+  "animal-african-savanna-elephant": [
+   {"wort": "rinde", "beleg": "Karte: „Er frisst Gras, Blätter, Zweige, Früchte und Rinde.“; Prüfung Fleisch-Paket 2, 01.12.2026, C11"}
+  ],
+  "animal-lion": [
+   {"wort": "robben", "beleg": "Wüstenlöwen an der Skeleton Coast (Namibia) fressen Robben: Stander 2019 (Namibian J. Environment, nur über Suchzusammenfassung gelesen); Prüfung 1, 30.11.2026, und Entwurf 1 (bewusst nicht als Falle)"},
+   {"wort": "hirsch", "beleg": "Smithsonian (Kartenquelle), https://www.nationalzoo.si.edu/animals/lion, nennt die Gir-Löwen in Indien; dort jagen Löwen Hirsche und Wildschweine; Entwurf 1, 30.11.2026 (bewusst nicht als Falle)"},
+   {"wort": "wildschwein", "beleg": "wie „hirsch“"},
+   {"wort": "antilope", "beleg": "Löwen jagen auch Antilopen; Nachprüfung 1, 30.11.2026, Abschnitt B1: „Antilopen und Robben sind beim Löwen halb richtig“"}
+  ],
+  "animal-cheetah": [
+   {"wort": "zebra", "beleg": "Smithsonian (Kartenquelle), https://nationalzoo.si.edu/animals/cheetah: „the young of larger animals“; Entwurf 1, 30.11.2026, Ideen: „Zwischen Löwe und Gepard wäre ‚Zebras und Gnus‘ halb richtig“"},
+   {"wort": "gnu", "beleg": "wie „zebra“"}
+  ]
+ }
+}
