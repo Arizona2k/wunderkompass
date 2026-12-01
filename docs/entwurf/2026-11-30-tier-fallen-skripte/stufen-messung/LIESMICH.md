@@ -8,3 +8,6 @@ Gehören zum Abschnitt „Stufen“ in `../../2026-11-30-tier-fallen-ueberarbeit
 - `node vorrat.cjs <ordner>`: wie oft jeder Fallentext in Profi-Listen steht.
 
 Vorlage für einen möglichen Unit-Test „ohne Fachwissen lösbar ≤ X %“ (Vorschlag im Bericht, „Für meine Anleitung“).
+- `node je-tier.cjs <ordner> [ids...]` (karten-autor, Fleisch-Paket 1): je Tier und Stufe einzige längste (L), einzige kürzeste (K), „Form einzigartig“ und wie viele Fallen dieselbe Futterart haben. Ziel: je Tier höchstens 33 % auf Entdecker und 25 % auf Profi.
+- `node kind-wasser.cjs <ordner> [stufe]` (stufen-pruefer, Fleisch-Paket 1): Landtiere, bei denen Fallen nach Kinderlogik nach Meer klingen (Fisch, Meer, Robben, Krill, Plankton, Muschel, Wasser, Krebs, Algen). `messen-mit-r7.cjs` sieht das nicht, weil es nach dem Lebensraum des Besitzers zählt.
+- `messen-mit-r7.cjs` bricht ab, wenn ein Antworttext nicht in `kat.json` steht. Neue Texte dort mit T (Tier), P (Pflanze) oder M (gemischt) eintragen.

@@ -145,7 +145,7 @@ const hints={
  // „am Meer, auf dem Eis“ führte beim Eisbären zu Fisch und Krill, beim Biber zu Fisch (Tier-Fallen Entwurf 2, stufen-pruefer).
  // Größe mit Vergleichen statt „klein“ (steht in vielen Fallen) und mit „nicht immer“: sonst führt „großes Tier, großes Futter“
  // bei Elefant, Okapi oder Blauwal zur Falle (Nachprüfung kinder-redaktion und stufen-pruefer).
- food:'Überlege: Ist das Futter so groß wie du, wie deine Hand oder wie ein Krümel? Große Tiere fressen nicht immer großes Futter. Lies jede Antwort bis zum Ende.',
+ food:'Wie groß ist das Futter? Größer als du, so groß wie deine Hand oder wie ein Krümel? Große Tiere fressen nicht immer großes Futter. Lies jede Antwort bis zum Ende.',
  people:'Manche Menschen hier machten ähnliche Dinge. Achte auf Einzelheiten im Hinweis: einen Ort, ein Jahr oder ein Ding. Welchen Namen kannst du sicher streichen?',
  technology:'Stell dir jede Erfindung bei der Arbeit vor. Welche passt zu allem, was in der Aufgabe steht?',
  'then-now':'Denk an Dinge, die du von zu Hause oder von unterwegs kennst. Klingt die Beschreibung nach heute oder nach früher?'
