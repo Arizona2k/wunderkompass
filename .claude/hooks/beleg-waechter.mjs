@@ -9,15 +9,19 @@
 //      dass ein roter Lauf vor dem Merge geklärt wird.
 //   3. Auto-Merge einschalten (…/pulls/<n>/ccr/auto_merge, jede Methode außer GET und DELETE): nur, wenn alle Läufe
 //      außer dem Pflicht-Check fertig und grün sind; der Pflicht-Check darf noch laufen, aber nicht rot sein (CLAUDE.md:
-//      „Auto-Merge darum erst einschalten, wenn auch die Engine-Schnellprüfung grün ist“).
-// Je Prüfung zählt nur ihr neuester Lauf: Ein Handstart legt auf derselben SHA eine zweite Check-Suite an.
+//      „Auto-Merge darum erst einschalten, wenn auch die Engine-Schnellprüfung grün ist“). Grenze: Nach dem Einschalten
+//      prüft niemand einen späteren Push; GitHub wartet dann nur auf den Pflicht-Check. Darum danach nicht mehr pushen.
+// Je Prüfung zählt nur ihr neuester Lauf: Ein Handstart legt auf derselben SHA eine zweite Check-Suite an. Merge und
+// Auto-Merge verlangen außerdem mindestens einen Lauf „Engine-Schnellprüfung“: Steht nur der Pflicht-Check da, hat die
+// Schnellprüfung noch nicht begonnen (Schlussprüfung, K6).
 //
 // Erkannt wird nach einer Positivliste (Code-Prüfung, 01.12.2026, Idee 1): Schreibt ein gh-api-Aufruf an einen
 // Endpunkt mit „merge“ oder „dispatch“ und passt zu keiner der drei Formen oben, hält der Wächter an. Gelesen wird wie
 // gh selbst (gh 2.89, mit GH_DEBUG=api nachgeprüft): Schalter auch vor dem Unterbefehl (gh -X PUT api …), gebündelte
 // Kurzschalter (-iXPUT, -if ref=…), %-kodierte Endpunkte. Streng angehalten werden außerdem gh pr merge und
-// gh workflow run (CLAUDE.md: GitHub nur über gh api), --input bei Merge und Vollprüfung, Platzhalter ({owner}) und
-// alles, was erst zur Laufzeit feststeht ($…) und den Endpunkt, die Methode, die SHA oder den Branch betrifft.
+// gh workflow run (CLAUDE.md: GitHub nur über gh api), --input bei Merge und Vollprüfung, Platzhalter ({owner}),
+// alles, was erst zur Laufzeit feststeht ($…) und den Endpunkt, die Methode, die SHA oder den Branch betrifft, und
+// curl oder wget an GitHub mit merge oder dispatch in der Adresse (Schlussprüfung, V1: Der Proxy meldet curl selbst an).
 // Exit 2 hält den Aufruf an, der Grund geht an Claude. Unerwartete Fehler halten an, wenn ein solcher Aufruf erkannt
 // wurde oder der Befehl verdächtig aussieht; sonst lässt der Wächter alles durch. Den Befehl zerlegt befehl-teile.mjs.
 import { execFileSync } from 'node:child_process';
@@ -25,6 +29,7 @@ import { readFileSync } from 'node:fs';
 import { befehlTeile } from './befehl-teile.mjs';
 
 const PFLICHT_CHECK = 'Required quality checks';
+const SCHNELLPRUEFUNG = 'Engine-Schnellprüfung';
 const GRUEN = new Set(['success', 'skipped', 'neutral']);
 const LESEN = new Set(['GET', 'HEAD']);
 // Endpunkte, die der Wächter kennen muss, und Befehle, die auf merge oder dispatch hindeuten.
@@ -115,9 +120,21 @@ function erkennen(woerter, roh) {
   if (programm.startsWith('$') && VERDAECHTIG.test(roh)) {
     stopp(`Das Programm steht erst zur Laufzeit fest („${programm}“), und der Befehl enthält merge oder dispatch. Bitte gh ausschreiben.`);
   }
+  if ((programm === 'curl' || programm === 'wget') && woerter.some(wort => /github\.com/i.test(wort) && RELEVANT.test(pfadLesen(wort) ?? wort))) {
+    stopp(`${programm} an einen GitHub-Endpunkt mit merge oder dispatch kann ich nicht prüfen. GitHub nur über gh api, in einer Form aus CLAUDE.md.`);
+  }
   if (programm !== 'gh') return null;
-  const stelle = woerter.findIndex((wort, i) => i > 0 && GH_BEFEHLE.has(wort));
-  if (stelle < 0) return null;
+  // Jedes Wort, das ein Unterbefehl sein kann, einmal als Unterbefehl lesen: In gh -t api api … ist das erste „api“
+  // der Wert von -t (Schlussprüfung, K1). Eine Lesart, die einen Fund liefert oder anhält, gilt.
+  for (let stelle = 1; stelle < woerter.length; stelle++) {
+    if (!GH_BEFEHLE.has(woerter[stelle])) continue;
+    const fund = lesart(woerter, stelle);
+    if (fund) return fund;
+  }
+  return null;
+}
+
+function lesart(woerter, stelle) {
   const rest = woerter.slice(stelle + 1);
   if (woerter[stelle] === 'pr' && rest.includes('merge')) stopp('„gh pr merge“ geht hier nicht und umgeht die Prüfung. Merge nur mit gh api -X PUT …/pulls/<n>/merge -f sha=<volle SHA> (CLAUDE.md).');
   if (woerter[stelle] === 'workflow' && rest.includes('run')) stopp('„gh workflow run“ umgeht die Prüfung. Vollprüfung von Hand nur mit gh api -X POST …/actions/workflows/quality.yml/dispatches -f ref=<branch> (CLAUDE.md).');
@@ -210,6 +227,9 @@ function pruefeLaeufe(repo, sha, was, pflichtDarfLaufen) {
   const rot = liste.filter(run => run.status === 'completed' && !GRUEN.has(run.conclusion));
   if (rot.length) {
     stopp(`${was}: Auf GitHub ist für ${sha.slice(0, 7)} rot: ${namen(rot)}. Erst klären (Ursache, Gegenmittel, Lauf neu), dann noch einmal. Soll trotz rotem Lauf gemergt werden, entscheidet das der Nutzer auf GitHub selbst.`);
+  }
+  if (!liste.some(run => run.name.startsWith(SCHNELLPRUEFUNG))) {
+    stopp(`${was}: Für ${sha.slice(0, 7)} hat die „${SCHNELLPRUEFUNG}“ auf GitHub noch nicht begonnen (Läufe: ${namen(liste)}). Erst abwarten.`);
   }
   const offen = liste.filter(run => run.status !== 'completed' && !(pflichtDarfLaufen && run.name === PFLICHT_CHECK));
   if (offen.length) stopp(`${was}: Auf GitHub läuft für ${sha.slice(0, 7)} noch: ${namen(offen)}. Erst abwarten.`);

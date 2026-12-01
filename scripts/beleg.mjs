@@ -12,15 +12,20 @@
 // Belegt ist ein Commit auf zwei Wegen:
 //   1. Lokal: Es gibt einen Beleg für ihn oder für einen Vorgänger, nach dem nur Übertrags-Pfade geändert wurden
 //      (uebertragbar unten; dieselbe Regel wie „Beleg-Lauf auf einem älteren Commit“ in docs/fehler-nicht-wiederholen.md).
-//   2. Auf GitHub: Der neueste Pflicht-Check „Required quality checks“ für diesen Commit ist fertig und grün. Er führt
-//      dieselben Schritte aus wie `pnpm run check` (tests/browser-suites.test.mjs prüft das). So muss ein neuer Chat
-//      nichts neu laufen lassen, wenn die CI den Stand schon geprüft hat. Genau genommen prüft die CI bei einem PR den
+//   2. Auf GitHub: Ein Pflicht-Check „Required quality checks“ für diesen Commit ist fertig und grün, auch wenn danach
+//      ein weiterer Lauf auf derselben SHA abgebrochen wurde oder noch läuft: Derselbe Commit ist derselbe Code
+//      (Schlussprüfung, V4: Bei 81a1f9d war der grüne Lauf der ältere). Merge und Auto-Merge werten im Beleg-Wächter
+//      dagegen den neuesten Lauf je Name. Der Pflicht-Check führt dieselben Schritte aus wie `pnpm run check`
+//      (tests/browser-suites.test.mjs prüft das). So muss ein neuer Chat nichts neu laufen lassen, wenn die CI den Stand
+//      schon geprüft hat. Genau genommen prüft die CI bei einem PR den
 //      Commit zusammengeführt mit dem damaligen Stand der Basis (Code-Prüfung, k10). Der Unterschied zählt kaum: Die
 //      Vollprüfung startet nur auf Arbeits-Branches, und deren Basis ist test-live, das sich nur durch geprüfte Merges
 //      ändert.
 //
 // Ein Sichern während der Prüfkette (Laufend sichern, Helferberichte) kostet den Beleg nicht, solange es nur
 // Übertrags-Pfade berührt. Belegt wird immer der Commit vom Start, denn genau den haben die Prüfungen gesehen.
+// Bekannte Grenze: Verglichen wird der Stand am Start mit dem am Ende. Eine Code-Änderung, die vor dem Ende wieder weg
+// ist (zurückgenommen, git stash, Branch hin und zurück), sieht der Beleg nicht (Schlussprüfung, K5).
 // Die Belege liegen im Git-Ordner dieses Containers (für alle Nebenordner gemeinsam), nie im Repository.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -84,9 +89,9 @@ export function neuesteJeName(liste) {
   return [...je.values()];
 }
 
-// Check-Runs eines Commits auf GitHub, je Name der neueste. Wirft, wenn GitHub nicht antwortet (je Anfrage 15 s,
-// höchstens zwei Seiten: Der Beleg-Wächter hat insgesamt 120 s).
-export function checkRuns(repo, sha) {
+// Check-Runs eines Commits auf GitHub, je Name der neueste (mit alle: true jeder Lauf). Wirft, wenn GitHub nicht
+// antwortet (je Anfrage 15 s, höchstens zwei Seiten: Der Beleg-Wächter hat insgesamt 120 s).
+export function checkRuns(repo, sha, { alle: alleLaeufe = false } = {}) {
   const alle = [];
   for (let seite = 1; seite <= 2; seite++) {
     const text = execFileSync('gh', ['api', `repos/${repo}/commits/${sha}/check-runs?filter=latest&per_page=100&page=${seite}`], { encoding: 'utf8', timeout: 15_000, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -94,7 +99,7 @@ export function checkRuns(repo, sha) {
     alle.push(...(antwort.check_runs ?? []));
     if (alle.length >= (antwort.total_count ?? 0) || (antwort.check_runs ?? []).length < 100) break;
   }
-  return neuesteJeName(alle);
+  return alleLaeufe ? alle : neuesteJeName(alle);
 }
 
 // Liefert { belegt, grund } für einen Commit (SHA, Kurz-SHA oder Name).
@@ -119,8 +124,9 @@ export function belegFuer(ziel, { ordner = process.cwd(), repo } = {}) {
   let aufGithub = 'GitHub nicht gefragt (Repository unbekannt)';
   if (besitzerName) {
     try {
-      const lauf = checkRuns(besitzerName, sha).find(run => run.name === PFLICHT_CHECK);
-      if (lauf?.status === 'completed' && lauf.conclusion === 'success') return { belegt: true, grund: `„${PFLICHT_CHECK}“ auf GitHub grün für ${kurz}.` };
+      const pflicht = checkRuns(besitzerName, sha, { alle: true }).filter(run => run.name === PFLICHT_CHECK);
+      if (pflicht.some(run => run.status === 'completed' && run.conclusion === 'success')) return { belegt: true, grund: `„${PFLICHT_CHECK}“ auf GitHub grün für ${kurz}.` };
+      const lauf = neuesteJeName(pflicht)[0];
       aufGithub = lauf ? `„${PFLICHT_CHECK}“ auf GitHub: ${lauf.status}${lauf.conclusion ? `, ${lauf.conclusion}` : ''}` : `auf GitHub kein „${PFLICHT_CHECK}“ für diesen Commit`;
     } catch (fehler) {
       aufGithub = `GitHub antwortete nicht (${String(fehler.message).split('\n')[0]})`;

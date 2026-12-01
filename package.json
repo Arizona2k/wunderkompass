@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build && node scripts/performance-budget.mjs",
+    "build": "node scripts/lauf-sperre.mjs && vite build && node scripts/performance-budget.mjs",
     "start": "vite preview --host 127.0.0.1",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --import ./scripts/test-runtime.mjs --test \"tests/*.test.mjs\"",

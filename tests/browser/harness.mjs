@@ -56,6 +56,9 @@ export async function inSucheTippen(page, text) {
     if (Date.now() > ende) throw new Error(`Suche: Eingabe ${JSON.stringify(text)} steht im Feld, aber nach 30 s keine „Passende Entdeckungen“ (Lage: ${JSON.stringify(lage)})`);
     await page.waitForTimeout(50);
   }
+  // Auch wenn die Treffer schon beim ersten Blick da sind, muss die Eingabe im Feld stehen (Schlussprüfung, K8).
+  const feld = await input.inputValue();
+  if (feld !== text) throw new Error(`Suche: Treffer sichtbar, aber im Suchfeld steht ${JSON.stringify(feld)} statt ${JSON.stringify(text)}`);
   return dialog;
 }
 

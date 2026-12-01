@@ -397,10 +397,17 @@ test('beleg.mjs: grüner Pflicht-Check auf GitHub belegt genau diesen Commit', t
   assert.match(beleg([sha], { WK_GH_CHECKS: laeufe(['Required quality checks', 'completed', 'failure']) }).text, /failure/);
   assert.match(beleg([sha], { WK_GH_CHECKS: laeufe(['Engine-Schnellprüfung (webkit)', 'completed', 'success']) }).text, /kein „Required quality checks“/);
   assert.match(beleg([sha], { WK_GH_EXIT: '1' }).text, /GitHub antwortete nicht/);
-  // Zweite Check-Suite auf derselben SHA (Handstart, W1): Es zählt der neueste Pflicht-Check, nicht der erste.
-  const abgebrochenDannGruen = laeufe(['Required quality checks', 'completed', 'cancelled', 4], ['Required quality checks', 'completed', 'success', 9]);
-  assert.equal(beleg([sha], { WK_GH_CHECKS: abgebrochenDannGruen }).exit, 0, 'älterer Lauf abgebrochen, neuerer grün');
-  assert.match(beleg([sha], { WK_GH_CHECKS: laeufe(['Required quality checks', 'completed', 'success', 4], ['Required quality checks', 'in_progress', null, 9]) }).text, /in_progress/);
+  // Zweite Check-Suite auf derselben SHA (Handstart, W1): Irgendein grüner Pflicht-Check belegt, derselbe Commit ist
+  // derselbe Code. Echter Fall 81a1f9d (Schlussprüfung, V4): der grüne Lauf ist der ältere, der neuere abgebrochen.
+  const pflicht = (...folge) => laeufe(...folge.map(([status, ergebnis, id]) => ['Required quality checks', status, ergebnis, id]));
+  for (const [folge, name] of [
+    [[['completed', 'cancelled', 4], ['completed', 'success', 9]], 'älterer abgebrochen, neuerer grün'],
+    [[['completed', 'success', 4], ['completed', 'cancelled', 9]], 'älterer grün, neuerer abgebrochen (81a1f9d)'],
+    [[['completed', 'success', 4], ['in_progress', null, 9]], 'älterer grün, neuerer läuft noch'],
+  ]) assert.equal(beleg([sha], { WK_GH_CHECKS: pflicht(...folge) }).exit, 0, name);
+  const nurRot = beleg([sha], { WK_GH_CHECKS: pflicht(['completed', 'failure', 4], ['completed', 'cancelled', 9]) });
+  assert.equal(nurRot.exit, 1, 'kein grüner Lauf');
+  assert.match(nurRot.text, /completed, cancelled/, 'Grund nennt den neuesten Lauf');
 });
 
 test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung nur mit Beleg', t => {
@@ -423,6 +430,9 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
     // Anführungszeichen und Rückstrich im Programmnamen, %-Kodierung im Endpunkt (k1, k2).
     `g''h api -X PUT ${R}/pulls/7/merge -f sha=${S}`, `g\\h api -X PUT ${R}/pulls/7/merge -f sha=${S}`,
     `gh api -X PUT ${R}/pulls/7/%6Derge -f sha=${S}`, `gh api -X PUT ${R}/pulls/7/merg%65 -f sha=${S}`,
+    // Schalterwert, der wie ein Unterbefehl heißt (Schlussprüfung, K1): gh 2.89 sendet hier PUT …/merge.
+    `gh -t api api -X PUT ${R}/pulls/7/merge -f sha=${S}`, `gh --jq pr api -X PUT ${R}/pulls/7/merge -f sha=${S}`,
+    `gh -q status api -X PUT ${R}/pulls/7/merge -f sha=${S}`,
   ]) {
     const { exit, text } = waechter(befehl, { WK_GH_CHECKS: rot });
     assert.equal(exit, 2, `rot angehalten: ${befehl}`);
@@ -453,6 +463,14 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
   const zweiSuiten = (alt, neu) => laeufe(['Required quality checks', 'completed', alt, 3], ['Engine-Schnellprüfung (webkit)', 'completed', 'success', 4], ['Required quality checks', 'completed', neu, 8]);
   assert.equal(waechter(merge, { WK_GH_CHECKS: zweiSuiten('cancelled', 'success') }).exit, 0, 'älterer Lauf abgebrochen, neuerer grün');
   assert.match(waechter(merge, { WK_GH_CHECKS: zweiSuiten('success', 'failure') }).text, /rot: „Required quality checks“ \(failure\)/);
+  // Engine-Schnellprüfung noch nicht begonnen (Schlussprüfung, K6): Merge hält an, auch wenn der Pflicht-Check grün ist.
+  assert.match(waechter(merge, { WK_GH_CHECKS: laeufe(['Required quality checks', 'completed', 'success']) }).text, /„Engine-Schnellprüfung“ auf GitHub noch nicht begonnen/);
+  // curl und wget an GitHub mit merge oder dispatch (Schlussprüfung, V1): der Proxy meldet curl selbst an.
+  for (const befehl of [
+    `curl -X PUT https://api.github.com/${R}/pulls/7/merge -d '{"sha":"${S}"}'`,
+    `curl -s -X POST https://api.github.com/${R}/actions/workflows/quality.yml/dispatches -d '{"ref":"claude/x"}'`,
+    `wget --method=PUT https://api.github.com/${R}/pulls/7/merge`, `curl -X PUT "https://api.github.com/${R}/pulls/7/%6Derge"`,
+  ]) assert.match(waechter(befehl, { WK_GH_CHECKS: GRUEN }).text, /GitHub nur über gh api/, befehl);
 
   // Auto-Merge: jede Methode außer GET und DELETE; der Pflicht-Check darf noch laufen, alles andere muss grün sein.
   const pr = JSON.stringify({ head: { sha: S } });
@@ -467,6 +485,9 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
   assert.equal(waechter(`gh api -X PUT ${R}/pulls/7/ccr/auto_merge`, { WK_GH_PR: pr, WK_GH_CHECKS: laeufe(['Required quality checks', 'completed', 'failure']) }).exit, 2, 'Pflicht-Check rot');
   assert.match(waechter(`gh api -X PUT ${R}/pulls/7/ccr/auto_merge`, { WK_GH_PR: '{}' }).text, /keinen Kopf/);
   assert.equal(waechter(`gh -i api -iXPOST ${R}/pulls/7/ccr/auto_merge`, { WK_GH_PR: pr, WK_GH_CHECKS: laeufe(['Engine-Schnellprüfung (webkit)', 'queued']) }).exit, 2, 'gebündelt (W3)');
+  const nurPflicht = waechter(`gh api -X PUT ${R}/pulls/7/ccr/auto_merge`, { WK_GH_PR: pr, WK_GH_CHECKS: laeufe(['Required quality checks', 'in_progress']) });
+  assert.equal(nurPflicht.exit, 2, 'nur der Pflicht-Check steht da (K6)');
+  assert.match(nurPflicht.text, /noch nicht begonnen/);
 
   // Vollprüfung von Hand: gepushter Stand von GitHub, Beleg lokal oder grüner Pflicht-Check.
   const branch = JSON.stringify({ commit: { sha: S } });
@@ -525,6 +546,7 @@ test('Beleg-Wächter: Alltagsaufrufe bleiben frei und fragen GitHub nicht', t =>
     `gh api -X POST ${W}/issues/7/comments -f body='Merge mit gh api -X PUT ${W}/pulls/7/merge'`,
     `grep -n "gh api -X PUT" CLAUDE.md`, `git commit -m "gh api -X PUT ${W}/pulls/7/merge -f sha=${S}"`,
     `cat > /tmp/x.md <<'EOF'\ngh api -X PUT ${W}/pulls/7/merge -f sha=${S}\nEOF`, 'echo "gh pr merge 7"',
+    `curl -s https://api.github.com/${W}/pulls/7`, 'curl -sI https://wunderkompass.vercel.app/', `curl -s https://example.org/merge`,
   ]) assert.equal(waechter(befehl).exit, 0, `frei: ${befehl}`);
   assert.equal(ghAufrufe(), '', 'kein Alltagsaufruf fragt GitHub');
 });
@@ -561,6 +583,7 @@ test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 
     'beleg-waechter.mjs': 'PreToolUse:Bash', 'sicherung.mjs': 'Stop',
   };
   const ist = {};
+  const zeitgrenzen = {};
   for (const [ereignis, gruppen] of Object.entries(einstellungen.hooks ?? {})) {
     for (const gruppe of gruppen) {
       for (const h of gruppe.hooks) {
@@ -568,10 +591,15 @@ test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 
         const name = h.command?.match(/^(?:node )?"\$CLAUDE_PROJECT_DIR"\/\.claude\/hooks\/([\w.-]+)$/)?.[1];
         assert.ok(name, `${ereignis}: Haken liegt nicht in .claude/hooks/ (${h.command})`);
         ist[name] = gruppe.matcher ? `${ereignis}:${gruppe.matcher}` : ereignis;
+        if (h.timeout !== undefined) zeitgrenzen[name] = h.timeout;
+        assert.deepEqual(Object.keys(h).filter(k => !['type', 'command', 'timeout'].includes(k)), [], `${name}: unbekannter Schlüssel (Tippfehler?)`);
       }
     }
   }
   assert.deepEqual(ist, SOLL);
+  // Zeitgrenzen (Schlussprüfung, K2): Der Beleg-Wächter fragt GitHub bis zu dreimal je 15 s, der Start-Haken installiert
+  // Pakete. Ohne Eintrag gilt die Standardgrenze von 60 s.
+  assert.deepEqual(zeitgrenzen, { 'session-start.sh': 600, 'beleg-waechter.mjs': 120 });
   assert.deepEqual(readdirSync(HAKEN).filter(n => n !== 'befehl-teile.mjs').sort(), Object.keys(SOLL).sort(),
     'Dateien in .claude/hooks/ und Einträge in .claude/settings.json decken sich');
 });

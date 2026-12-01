@@ -42,6 +42,10 @@ if (!engines.some(engine => suites.some(suite => engine === 'chromium' || !suite
 if (!options.base) {
   const dist = path.resolve(PROJECT, process.env.QA_DIST ?? 'dist');
   if (!existsSync(path.join(dist, 'index.html'))) stop(`Erst pnpm run build ausführen (${dist}/index.html fehlt).`);
+  // Solange die Marke steht, hält `pnpm run build` an (scripts/lauf-sperre.mjs). Jeder Ausstieg über process.exit
+  // räumt sie weg; bleibt sie nach einem Abbruch liegen, zählt sie nicht, weil die PID nicht mehr lebt.
+  const {markeSetzen} = await import('../../scripts/lauf-sperre.mjs');
+  process.on('exit', markeSetzen(dist));
 }
 
 const playwright = await import(process.env.QA_PLAYWRIGHT_MODULE ?? 'playwright');
