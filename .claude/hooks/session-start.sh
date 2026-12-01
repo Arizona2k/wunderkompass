@@ -3,7 +3,8 @@
 # 1. Node 24 für alle späteren Befehle (sonst ist im Container Node 22 aktiv; CLAUDE.md, „Befehle“).
 # 2. Pakete nur nachziehen, wenn sich package.json, Lockfile oder dieses Skript seit der letzten Installation geändert
 #    haben (das Start-Skript der Umgebung „wunderkompass“ installiert sie meist schon).
-# 3. Nach dem Zusammenfassen an die Regel „Neuer Chat“ erinnern (CLAUDE.md, Arbeitsablauf).
+# 3. Nach dem Zusammenfassen an die Regel „Neuer Chat“ erinnern (CLAUDE.md, Arbeitsablauf), dazu an Deutsch im Chat und
+#    nachgesehene Uhrzeiten: Beides ging nach einer Zusammenfassung schon einmal verloren (Fehlerliste, 01.12.2026).
 set -euo pipefail
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
 cd "${CLAUDE_PROJECT_DIR:-.}"
@@ -18,7 +19,7 @@ fi
 
 # Vor der Installation, damit ein Fehler beim Installieren den Hinweis nicht verschluckt.
 if [ "$quelle" = "compact" ]; then
-  echo "Start-Haken: Dieser Chat wurde eben automatisch zusammengefasst. Im nächsten Bericht ausdrücklich sagen, ob jetzt ein neuer Chat sinnvoll ist, und die Startnachricht aus STATUS.md nennen (CLAUDE.md, „Neuer Chat“). Nie mitten in laufenden Prüfungen wechseln. Laufende Hintergrund-Prüfungen und Helfer nicht neu starten, sondern auf ihre Meldung warten."
+  echo "Start-Haken: Dieser Chat wurde eben automatisch zusammengefasst. Im nächsten Bericht ausdrücklich sagen, ob jetzt ein neuer Chat sinnvoll ist, und die Startnachricht aus STATUS.md nennen (CLAUDE.md, „Neuer Chat“). Nie mitten in laufenden Prüfungen wechseln. Laufende Hintergrund-Prüfungen und Helfer nicht neu starten, sondern auf ihre Meldung warten. Im Chat weiter nur Deutsch, auch die erste Zwischenmeldung; Uhrzeiten nur aus dem Zeit-Haken oder aus TZ=Europe/Berlin date, nie schätzen."
 fi
 
 hashes=node_modules/.session-start.sha256

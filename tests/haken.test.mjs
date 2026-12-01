@@ -611,4 +611,29 @@ test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 
     'Dateien in .claude/hooks/ und Einträge in .claude/settings.json decken sich');
 });
 
+test('Start-Haken: nach dem Zusammenfassen Hinweis auf neuen Chat, Deutsch und echte Uhrzeit, sonst still', () => {
+  // Nach einer Zusammenfassung kam die erste Meldung einmal auf Englisch, und Uhrzeiten waren geschätzt (Fehlerliste,
+  // 01.12.2026). Die Paket-Prüfung läuft gegen eine erfundene Prüfsummen-Datei, so installiert der Test nichts.
+  const ordner = mkdtempSync(path.join(tmpdir(), 'wk-start-haken-'));
+  try {
+    writeFileSync(path.join(ordner, 'a'), 'x');
+    mkdirSync(path.join(ordner, 'node_modules'));
+    execFileSync('sh', ['-c', 'sha256sum a > node_modules/.session-start.sha256'], { cwd: ordner });
+    const start = quelle => spawnSync('bash', [path.join(HAKEN, 'session-start.sh')], {
+      input: JSON.stringify({ source: quelle }), encoding: 'utf8',
+      env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', CLAUDE_PROJECT_DIR: ordner, CLAUDE_ENV_FILE: '' },
+    });
+    const nach = start('compact');
+    assert.equal(nach.status, 0, nach.stderr);
+    assert.match(nach.stdout, /ob jetzt ein neuer Chat sinnvoll ist/);
+    assert.match(nach.stdout, /nur Deutsch/);
+    assert.match(nach.stdout, /TZ=Europe\/Berlin date/);
+    const neu = start('startup');
+    assert.equal(neu.status, 0, neu.stderr);
+    assert.equal(neu.stdout, '', 'beim normalen Start kein Text im Chat');
+  } finally {
+    rmSync(ordner, { recursive: true, force: true });
+  }
+});
+
 test.after(() => rmSync(LEER, { recursive: true, force: true }));
