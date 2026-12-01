@@ -17,7 +17,9 @@ jobs:
   checks:
     name: Required quality checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # 30 statt 20 Minuten: Der Job brauchte zuletzt 12:28, mit einer langsamen Installation wie am 01.12.2026
+    # (6:23 statt 3:31) wären es rund 15:20 gewesen, zu wenig Puffer. Actions-Minuten kosten hier nichts.
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -44,10 +46,10 @@ jobs:
       - name: Production build
         run: pnpm run build
       - name: Install Chromium and WebKit
-        run: |
-          # Ubuntu-Pakete zuerst vom offiziellen Spiegel; der Spiegel des Rechenzentrums hing mehrmals (siehe Skript).
-          bash scripts/ci-paketspiegel.sh
-          pnpm exec playwright install --with-deps chromium webkit
+        # Schnelleren Ubuntu-Spiegel wählen, installieren, Dauer melden (Skript). Eigene Grenze, damit ein Hänger
+        # hier als Fehler dieses Schritts endet, nicht als abgebrochener Job.
+        timeout-minutes: 15
+        run: bash scripts/ci-browser.sh chromium webkit
       - name: Browser tests
         run: pnpm run test:browser
       # Pass und Offline zusätzlich in WebKit (Safari auf iPhone und iPad): Beide alten WebKit-Fehler fielen
@@ -106,9 +108,7 @@ jobs:
         # Sonst gewöhnlich 1 bis 7 Minuten. Lauf 257 hing hier über eine Stunde (Chromium); so fällt ein
         # Hänger früh auf und der Lauf kann neu starten.
         timeout-minutes: 20
-        run: |
-          bash scripts/ci-paketspiegel.sh
-          pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        run: bash scripts/ci-browser.sh ${{ matrix.browser }}
       - name: Full browser tests
         run: pnpm run test:full -- --browser ${{ matrix.browser }} --shard ${{ matrix.shard }}
       # Dauer je Suite, um die Gruppen neu auszugleichen (auch wenn eine Suite scheitert).
@@ -162,9 +162,7 @@ jobs:
         run: pnpm run build
       - name: Install ${{ matrix.browser }}
         timeout-minutes: 20
-        run: |
-          bash scripts/ci-paketspiegel.sh
-          pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        run: bash scripts/ci-browser.sh ${{ matrix.browser }}
       - name: CI-Satz in ${{ matrix.browser }}
         run: pnpm run test:browser -- --browser ${{ matrix.browser }}
       - name: Upload suite times

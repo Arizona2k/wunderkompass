@@ -40,6 +40,9 @@ yarn-error.log*
 # Local QA evidence and browser profiles are not source
 .qa-output/
 
+# Arbeitsprotokoll der Sitzung (nicht in Git, CLAUDE.md „Übergabe beim Chatwechsel“); sonst kostet es jeden Beleg
+.superpowers/
+
 # Generated TypeScript incremental cache
 *.tsbuildinfo
 # Checkout-local quality evidence

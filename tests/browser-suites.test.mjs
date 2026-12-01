@@ -378,8 +378,43 @@ test('WebKit-Kurzprüfung läuft bei jedem PR', () => {
 
   const ci = fs.readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8');
   const pflicht = ci.slice(ci.indexOf('name: Required quality checks'), ci.indexOf('\n  full:'));
-  assert.match(pflicht, /playwright install --with-deps chromium webkit\b/, 'Pflichtjob muss WebKit installieren');
+  assert.match(pflicht, /run: bash scripts\/ci-browser\.sh chromium webkit\b/, 'Pflichtjob muss WebKit installieren');
   assert.match(pflicht, /run: pnpm run test:browser:webkit\b/, 'Pflichtjob muss die WebKit-Kurzprüfung starten');
+});
+
+// Ein grüner Pflicht-Check zählt für den Beleg-Wächter wie ein grünes `pnpm run check` (scripts/beleg.mjs). Das stimmt
+// nur, solange beide dieselben Schritte in derselben Reihenfolge ausführen (Code-Prüfung Beleg-Haken, Idee 2).
+test('pnpm run check und der Pflicht-Check führen dieselben Schritte aus', () => {
+  const skripte = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
+  const ci = fs.readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8');
+  const pflicht = ci.slice(ci.indexOf('name: Required quality checks'), ci.indexOf('\n  full:'));
+  const schritte = [...pflicht.matchAll(/^ +run: (pnpm .+)$/gm)].map(treffer => treffer[1].trim()).filter(schritt => !schritt.startsWith('pnpm install'));
+  assert.ok(schritte.length >= 6, `Pflichtjob: zu wenige pnpm-Schritte gefunden (${schritte.join(' | ')})`);
+  assert.equal(skripte.check, ['node scripts/beleg.mjs --start', ...schritte, 'node scripts/beleg.mjs --merken'].join(' && '));
+});
+
+// Gleichlauf, ganz (Code-Prüfung Beleg-Wächter, k8, k9 und Idee 2): Jede Browser-Installation geht über
+// scripts/ci-browser.sh (Spiegelwahl, Dauer, Warnung) und hat eine eigene Grenze, damit ein Hänger als Fehler dieses
+// Schritts endet. Kein Schritt des Pflicht-Checks darf still übersprungen werden oder scheitern dürfen: Sein Grün
+// zählt für den Beleg-Wächter wie ein grünes `pnpm run check`.
+test('CI: Browser nur über ci-browser.sh mit Grenze, Pflicht-Check ohne Ausnahmen', () => {
+  const ci = fs.readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8');
+  const schritte = ci.split(/\n(?= {6}- )/).slice(1);
+  const installationen = schritte.filter(schritt => /playwright install|ci-browser\.sh/.test(schritt));
+  assert.ok(installationen.length >= 3, `zu wenige Installationsschritte gefunden (${installationen.length})`);
+  for (const schritt of installationen) {
+    const name = schritt.match(/name: (.+)/)?.[1] ?? schritt.slice(0, 60);
+    assert.match(schritt, /^ {8}run: bash scripts\/ci-browser\.sh /m, `${name}: Installation nur über scripts/ci-browser.sh`);
+    assert.doesNotMatch(schritt, /playwright install/, `${name}: kein eigenes playwright install`);
+    assert.match(schritt, /^ {8}timeout-minutes: \d+$/m, `${name}: eigene Grenze (timeout-minutes)`);
+  }
+  const pflicht = ci.slice(ci.indexOf('name: Required quality checks'), ci.indexOf('\n  full:'));
+  assert.doesNotMatch(pflicht, /continue-on-error/, 'Pflicht-Check: kein Schritt darf scheitern dürfen');
+  assert.doesNotMatch(pflicht.slice(0, pflicht.indexOf('\n    steps:')), /^ {4}if:/m, 'Pflicht-Check: läuft bei jedem PR');
+  for (const schritt of pflicht.split(/\n(?= {6}- )/).slice(1)) {
+    const bedingung = schritt.match(/^ {8}if: (.+)$/m)?.[1];
+    if (bedingung) assert.ok(bedingung === 'failure()' && /uses: actions\/upload-artifact@/.test(schritt), `Pflicht-Check: Bedingung „${bedingung}“ nur beim Hochladen nach einem Fehler`);
+  }
 });
 
 // Jeder PR prüft den CI-Satz auch in Firefox und WebKit (Job „Engine-Schnellprüfung“). Läuft der Job nur bei
@@ -392,8 +427,12 @@ test('Engine-Schnellprüfung prüft den CI-Satz bei jedem PR in Firefox und WebK
   const ende = rest.search(/\n {2}[a-z][\w-]*:\n/);
   const job = ende < 0 ? rest : rest.slice(0, ende);
   assert.doesNotMatch(job, /^ {4}if:/m, 'Engine-Schnellprüfung darf nicht auf bestimmte PRs beschränkt sein');
+  // Der Beleg-Wächter verlangt vor Merge und Auto-Merge einen Lauf mit diesem Namen (Nachprüfung, N3).
+  const wachName = fs.readFileSync(new URL('../.claude/hooks/beleg-waechter.mjs', import.meta.url), 'utf8').match(/const SCHNELLPRUEFUNG = '([^']+)'/)?.[1];
+  assert.ok(wachName, 'SCHNELLPRUEFUNG fehlt im Beleg-Wächter');
+  assert.ok(job.match(/^ {4}name: (.+)$/m)?.[1].startsWith(wachName), `Jobname passt nicht zu „${wachName}“ im Beleg-Wächter`);
   assert.match(job, /browser: \[firefox, webkit\]/, 'Engine-Schnellprüfung braucht Firefox und WebKit');
-  assert.match(job, /playwright install --with-deps \$\{\{ matrix\.browser \}\}/);
+  assert.match(job, /run: bash scripts\/ci-browser\.sh \$\{\{ matrix\.browser \}\}/);
   assert.match(job, /run: pnpm run test:browser -- --browser \$\{\{ matrix\.browser \}\}/);
   const skripte = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
   assert.match(skripte['test:browser'], /run\.mjs --suite ci\b/, 'test:browser muss den CI-Satz starten');
