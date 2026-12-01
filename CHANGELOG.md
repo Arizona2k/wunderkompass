@@ -3,6 +3,20 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 01.12.2026 – Später zusammenfassen (Arbeitsweise)
+
+Chats fassen ihren Verlauf erst kurz vor 300000 Token von selbst zusammen, in jedem neuen Chat, ohne dass jemand `/autocompact 300000` eingeben muss (Wunsch des Nutzers).
+
+- **Einstellung:** `"autoCompactWindow": 300000` in `.claude/settings.json`, das Fenster für das Zusammenfassen. Ausgelöst wird kurz davor, im Cloud-Container bei rund 276000 (dort sind 92 % vorgegeben), wie nach `/autocompact 300000`. Gilt für jedes Modell, auch nach einem Modellwechsel, und auch für die Helfer; bei einem Modell mit kleinerem Fenster gilt dessen Grenze. Die Projektdatei geht einer Eingabe von `/autocompact` im Chat vor: Die landet in den Einstellungen des Containers, und die gelten weniger (am installierten Programm erprobt). Regel in `CLAUDE.md` unter „Neuer Chat“.
+- **Test:** `tests/haken.test.mjs` prüft `.claude/settings.json`:
+  - gültiges JSON, sonst lädt die ganze Datei nicht, und alle Haken sind aus;
+  - jeder der sechs Haken am richtigen Ereignis mit richtigem Matcher und als Befehl;
+  - Dateien in `.claude/hooks/` und Einträge decken sich;
+  - Fenster 300000, kein Wert je Modell, der vorginge.
+  Gegengeprobt mit acht kaputten Fassungen, alle rot.
+- **Arbeitsweise:** Lehre „Test prüft den Namen, nicht die Wirkung“ in `docs/fehler-nicht-wiederholen.md`, Probe am installierten Programm in der Anleitung des `schluss-pruefer` ([Schlussprüfung](docs/entwurf/2026-12-01-autocompact-schlusspruefung.md)).
+- **Messwerte:** *Funde vor dem PR:* 8, alle nur `schluss-pruefer`. Davon 2 wichtig: Der erste Test prüfte nur Dateinamen, und dass die Schwelle auch für Helfer gilt, stand nirgends. Dazu 6 kleine: „erst bei 300000“ ungenau, Grenze kleinerer Modelle fehlte, „still“ unbelegt, irreführende Testmeldungen, Beleg aus der Anzeige-Funktion, Folge für den Nutzer fehlte. *Späte Funde:* folgt. *Dauer:* folgt.
+
 ## 01.12.2026 – Eine Schrift zum Lesenlernen (Design-Umbau Schritt 2)
 
 Die Texte stehen jetzt in „WunderKompass Text“, einem Zuschnitt der Leseanfänger-Schrift Andika: großes I, kleines l und die 1 sind gut zu unterscheiden, a und g haben die Schulform. Überschriften und große Knöpfe stehen in Bricolage Grotesque, wie in der Stilprobe „Kompass“. Nunito ist entfernt ([Bauplan](docs/entwurf/2026-11-30-umbau-schritt-2-bauplan.md)).
