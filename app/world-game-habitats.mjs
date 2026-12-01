@@ -13,6 +13,7 @@ export function habitatDistractors(id){
 // original saved strings and IDs; never accept arbitrary fuzzy synonyms.
 // Je Spiel getrennt: Eine alte Antwort zählt nur im Spiel, in dem sie früher richtig war.
 // Tier-Fallen Entwurf 2 (30.11.2026): genauere richtige Antworten (Weg C) und „und“ statt „&“; ein alter Text gilt nur beim eigenen Tier als richtig (bei einem anderen Tier kann er Antwort oder Falle sein, z. B. „Kleine wirbellose Tiere“ beim Feuersalamander).
+// Fleisch-Paket 1 (30.11.2026): Löwe, Gepard, Bengaltiger, Jaguar und Eisbär haben ihre echte Beute als Antwort; „Fleisch“ bleibt bei ihnen richtig (gespeicherte Antworten, tests/fixtures/welt-spiel-antworten.json).
 /** @type {Record<string,Record<string,readonly string[]>>} */
 const compatibleLegacy={
  habitats:{
@@ -27,7 +28,12 @@ const compatibleLegacy={
   'animal-red-fox':['Verschiedene tierische und pflanzliche Nahrung'],
   'animal-raccoon':['Verschiedene tierische und pflanzliche Nahrung'],
   'animal-walrus':['Vor allem wirbellose Bodentiere'],
-  'animal-hedgehog':['Kleine wirbellose Tiere']
+  'animal-hedgehog':['Kleine wirbellose Tiere'],
+  'animal-lion':['Fleisch'],
+  'animal-cheetah':['Fleisch'],
+  'animal-bengal-tiger':['Fleisch'],
+  'animal-jaguar':['Fleisch'],
+  'animal-polar-bear':['Fleisch']
  }
 };
 /** @param {string} game @param {{id:string,answers:string[],correct:number}} item @param {unknown} answer */

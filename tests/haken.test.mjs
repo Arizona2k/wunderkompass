@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +36,10 @@ test('Befehlszerlegung: Umleitungen, Klammern, Vorsätze, bash -c, Anführungsze
   assert.deepEqual(befehlTeile('V=$(git rev-parse HEAD) && git push origin "$V":refs/heads/vorschau'), [['git', 'rev-parse', 'HEAD'], ['git', 'push', 'origin', '$V:refs/heads/vorschau']]);
   assert.deepEqual(befehlTeile('if true; then pnpm run check; fi'), [['true'], ['pnpm', 'run', 'check'], ['fi']]);
   assert.deepEqual(befehlTeile('setsid stdbuf -o0 ionice -c 3 watch -n 1 git push origin main'), [['git', 'push', 'origin', 'main']]);
+  // Programme mit Pfad zählen wie ohne (Nachprüfung Tier-PR, D3 und D4): auch bei Vorsätzen und Shells.
+  assert.deepEqual(befehlTeile('/usr/bin/env A=1 /usr/bin/timeout 5 /usr/bin/pkill node'), [['pkill', 'node']]);
+  assert.deepEqual(befehlTeile('/bin/bash -c "/usr/bin/git push origin main"'), [['git', 'push', 'origin', 'main']]);
+  assert.deepEqual(befehlTeile('./node_modules/.bin/eslint . && A=/tmp/x node y.mjs'), [['eslint', '.'], ['node', 'y.mjs']]);
 });
 
 test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen', () => {
@@ -49,7 +53,10 @@ test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen
     "git push origin '':claude/x", 'git push --delete origin claude/x', 'git push --all origin',
     'git push', 'git push origin', 'git push origin HEAD', 'git push upstream claude/x', 'git push origin "claude/$NAME"',
     'git add -A && git commit -qm x && git push origin claude/x', 'git merge y && git push origin claude/x',
-    'find . -name x -exec git push origin claude/x \\;',
+    'find . -name x -exec git push origin claude/x \\;', '/usr/bin/git push origin main', '/usr/bin/git push --force origin claude/x',
+    '/usr/bin/sudo /usr/bin/git push origin main',
+    // Nachprüfung Tier-PR (K1): Pfad hinter find -exec.
+    'find . -name x -exec /usr/bin/git push origin main \\;', 'find . -name x -exec /usr/bin/git push --force origin claude/x \\;',
   ];
   for (const befehl of verboten) assert.equal(push(befehl).exit, 2, befehl);
 });
@@ -98,6 +105,9 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     'pgrep -f server.mjs | while read p; do kill $p; done', 'P=$(pidof node) && kill ${P}', '/usr/bin/pkill -f server.mjs', '/bin/kill $(pgrep node)',
     'npx kill-port 4173', 'pnpm dlx kill-port 4173', 'kill 0', 'kill -9 0', 'kill 1', 'kill -- -1', 'setsid pkill node', 'stdbuf -o0 pkill node',
     'ionice -c 3 pkill node', 'busybox pkill node', 'watch -n 1 pkill node', 'find . -maxdepth 0 -exec pkill node \\;', 'killall5 -9',
+    '/usr/bin/env pkill node', '/usr/bin/sudo pkill node', '/usr/bin/timeout 5 pkill node', '/usr/bin/nohup killall node', 'kill -- -1 4387',
+    // Nachprüfung Tier-PR (K2): Nach dem ersten Signal ist -1 oder -PID ein Ziel (alle Prozesse, Prozessgruppe).
+    'kill -9 -1 4387', 'kill -TERM -1 4387', 'kill -s TERM -1 4387', 'kill -KILL -4387 4388', 'kill 4387 -9',
   ];
   for (const befehl of gefaehrlich) assert.equal(prozess(befehl).exit, 2, befehl);
   const erlaubt = [
@@ -105,6 +115,7 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     'grep -n "pkill" docs/fehler-nicht-wiederholen.md', 'echo "kill $(pgrep node)"', 'git commit -m "pkill verboten"', 'ls skill',
     'kill $!', 'node s.mjs & sleep 2; kill $!', 'kill %+', 'kill %-', 'kill %treiber', 'kill -0 $P', "trap 'kill $P' EXIT",
     'kill -0 4387 && echo lebt', 'grep -rn kill-port .claude', 'timeout -s KILL 60 node x.mjs', 'pgrep -f preview-server; kill 4387',
+    'kill %%', 'kill -9 -- 4387', 'pgrep -f server.mjs; kill -0 $P', 'P=$(pgrep -f x); kill -s 0 $P',
   ];
   for (const befehl of erlaubt) assert.equal(prozess(befehl).exit, 0, befehl);
   assert.match(prozess('pkill -f server.mjs').text, /kill <PID>/);
@@ -147,6 +158,8 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
   assert.equal(push('git push origin claude/privat', arbeit).exit, 2, 'Muster aus WK_PRIVAT');
   zweig('claude/pass', () => commit('wunderkompass-pass.json', '{"app":"earth-explorer"}\n'));
   assert.equal(push('git push origin claude/pass', arbeit).exit, 2);
+  zweig('claude/pass-umlaut', () => commit('daten/päss.json', '{"app":"earth-explorer"}\n'));
+  assert.equal(push('git push origin claude/pass-umlaut', arbeit).exit, 2, 'Umlaut im Dateinamen (Git setzt ihn sonst in Anführungszeichen; Schlussprüfung, 30.11.2026)');
   zweig('claude/harmlos', () => {
     commit('tests/fixtures/testpass.json', '{"app":"earth-explorer"}\n');
     commit('g.txt', `Bild icon@2x.webp, ${['beispiel', 'example.com'].join('@')}\nCo-Authored-By: Claude <noreply@anthropic.com>\n`);
@@ -166,6 +179,61 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
   assert.equal(sicherung.exit, 2);
   assert.match(sicherung.text, /z\. B\. a\.txt/);
   assert.equal(haken('sicherung.mjs', { cwd: arbeit, stop_hook_active: true }).exit, 0);
+});
+
+test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal vergessen, 30.11.2026)', t => {
+  const basis = mkdtempSync(path.join(tmpdir(), 'wk-haken-lint-'));
+  t.after(() => rmSync(basis, { recursive: true, force: true }));
+  const arbeit = path.join(basis, 'arbeit');
+  const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', ...args], { cwd: arbeit, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const commit = (datei, inhalt) => { writeFileSync(path.join(arbeit, datei), inhalt); git('add', datei); git('commit', '-qm', 'Probe'); };
+  execFileSync('git', ['init', '-q', '--bare', path.join(basis, 'remote.git')]);
+  execFileSync('git', ['init', '-q', '-b', 'claude/basis', arbeit]);
+  git('remote', 'add', 'origin', path.join(basis, 'remote.git'));
+  commit('eslint.config.mjs', "export default [{ rules: { 'no-unused-vars': 'warn' } }];\n");
+  git('push', '-q', 'origin', 'claude/basis');
+  const zweig = (name, ...schritte) => { git('checkout', '-q', '-b', name, 'claude/basis'); for (const s of schritte) s(); };
+
+  zweig('claude/lint-warnung', () => commit('messen.cjs', 'const unbenutzt = 1;\n'));
+  assert.equal(push('git push origin claude/lint-warnung', arbeit).exit, 0, 'ohne node_modules entfällt nur der Lint');
+  symlinkSync(path.join(HAKEN, '..', '..', 'node_modules'), path.join(arbeit, 'node_modules'));
+  writeFileSync(path.join(arbeit, '.git', 'info', 'exclude'), 'node_modules\n');
+  const warnung = push('git push origin claude/lint-warnung', arbeit);
+  assert.equal(warnung.exit, 2, 'auch eine Warnung hält an (--max-warnings 0)');
+  assert.match(warnung.text, /messen\.cjs:1 Warnung no-unused-vars/);
+  // Geprüft wird der Stand des Commits, nicht die Arbeitskopie; ein anderer Branch zählt nicht.
+  zweig('claude/lint-sauber', () => commit('gut.mjs', 'export const genutzt = 1;\n'));
+  writeFileSync(path.join(arbeit, 'gut.mjs'), 'const kaputt = 1;\n');
+  assert.equal(push('git push origin claude/lint-sauber', arbeit).exit, 0, 'nicht committete Änderung zählt nicht');
+  git('checkout', '-q', '--', 'gut.mjs');
+  assert.equal(push('git push origin claude/lint-warnung', arbeit).exit, 2, 'Quelle ist ein anderer Branch als HEAD');
+  zweig('claude/lint-geloescht', () => { commit('weg.js', 'const weg = 1;\n'); git('rm', '-q', 'weg.js'); git('commit', '-qm', 'weg'); });
+  assert.equal(push('git push origin claude/lint-geloescht', arbeit).exit, 0, 'später gelöschte Datei');
+  zweig('claude/lint-text', () => commit('notiz.txt', 'const x = 1;\n'));
+  assert.equal(push('git push origin claude/lint-text', arbeit).exit, 0, 'nur Skriptdateien');
+  // Dateinamen aus Git: Umbenennung, Umlaut, nur im Merge geändert, Symlink (Schlussprüfung Fleisch-Paket 1, 30.11.2026).
+  const langerText = 'module.exports = {\n  eins: 1,\n  zwei: 2,\n  drei: 3,\n  vier: 4,\n  fuenf: 5,\n};\n';
+  zweig('claude/lint-alt', () => commit('alt.cjs', langerText));
+  git('push', '-q', 'origin', 'claude/lint-alt');
+  git('checkout', '-q', '-b', 'claude/lint-umbenannt', 'claude/lint-alt');
+  git('mv', 'alt.cjs', 'neu.cjs');
+  commit('neu.cjs', langerText + 'const unbenutzt = 1;\n');
+  const umbenannt = push('git push origin claude/lint-umbenannt', arbeit);
+  assert.equal(umbenannt.exit, 2, 'umbenannt und geändert');
+  assert.match(umbenannt.text, /neu\.cjs:8 Warnung/);
+  zweig('claude/lint-neu-umbenannt', () => { commit('a.cjs', 'const unbenutzt = 1;\n'); git('mv', 'a.cjs', 'b.cjs'); git('commit', '-qm', 'umbenannt'); });
+  assert.match(push('git push origin claude/lint-neu-umbenannt', arbeit).text, /b\.cjs:1 Warnung/, 'neu und im nächsten Commit umbenannt');
+  zweig('claude/lint-umlaut', () => commit('größe-messen.cjs', 'const unbenutzt = 1;\n'));
+  assert.match(push('git push origin claude/lint-umlaut', arbeit).text, /größe-messen\.cjs:1 Warnung/, 'Umlaut im Dateinamen');
+  zweig('claude/lint-seite', () => commit('seite.txt', 'x\n'));
+  git('push', '-q', 'origin', 'claude/lint-seite');
+  zweig('claude/lint-merge', () => commit('eigen.txt', 'y\n'));
+  git('push', '-q', 'origin', 'claude/lint-merge');
+  git('merge', '-q', '--no-commit', 'claude/lint-seite');
+  commit('nur-im-merge.cjs', 'const unbenutzt = 1;\n');
+  assert.match(push('git push origin claude/lint-merge', arbeit).text, /nur-im-merge\.cjs:1 Warnung/, 'nur im Merge-Commit geändert');
+  zweig('claude/lint-symlink', () => { commit('ziel.mjs', 'export const genutzt = 1;\n'); symlinkSync('ziel.mjs', path.join(arbeit, 'link.mjs')); git('add', 'link.mjs'); git('commit', '-qm', 'Symlink'); });
+  assert.equal(push('git push origin claude/lint-symlink', arbeit).exit, 0, 'Symlink: kein Fehlalarm');
 });
 
 test('Zeit- und Limit-Haken: deutsche Zeit immer, Hinweis auf /sichern bei hoher Prozentzahl', () => {

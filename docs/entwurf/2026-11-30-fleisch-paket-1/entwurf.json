@@ -1,0 +1,234 @@
+{
+ "diet": {
+  "animal-lion": "Zebras und Gnus",
+  "animal-cheetah": "Vor allem kleine Antilopen",
+  "animal-bengal-tiger": "Hirsche und Wildschweine",
+  "animal-jaguar": "Kaimane und Gürteltiere",
+  "animal-polar-bear": "Vor allem Robben"
+ },
+ "nahrung": {
+  "animal-lion": {
+   "entdecker": [
+    "Pflanzen",
+    "Nektar und Pollen",
+    "Bambus"
+   ],
+   "profi": [
+    "Kaimane und Gürteltiere",
+    "Muscheln vom Meeresboden",
+    "Vor allem kleine Fische",
+    "Insekten"
+   ]
+  },
+  "animal-cheetah": {
+   "entdecker": [
+    "Eukalyptusblätter",
+    "Als erwachsenes Tier vor allem Pflanzen",
+    "Bambus"
+   ],
+   "profi": [
+    "Kaimane und Gürteltiere",
+    "Vor allem Robben",
+    "Vor allem Insekten",
+    "Verschiedene wirbellose Meerestiere"
+   ]
+  },
+  "animal-bengal-tiger": {
+   "entdecker": [
+    "Blätter und andere Pflanzenteile",
+    "Bambus",
+    "Nektar und Pollen"
+   ],
+   "profi": [
+    "Zebras und Gnus",
+    "Kaimane und Gürteltiere",
+    "Vor allem Robben",
+    "Vor allem kleine Antilopen"
+   ]
+  },
+  "animal-jaguar": {
+   "entdecker": [
+    "Gräser und andere Pflanzen",
+    "Eukalyptusblätter",
+    "Nektar und Pollen"
+   ],
+   "profi": [
+    "Zebras und Gnus",
+    "Vor allem kleine Antilopen",
+    "Vor allem Robben",
+    "Kleine wirbellose Tiere"
+   ]
+  },
+  "animal-polar-bear": {
+   "entdecker": [
+    "Nektar und Pollen",
+    "Bambus",
+    "Als erwachsenes Tier vor allem Pflanzen"
+   ],
+   "profi": [
+    "Zebras und Gnus",
+    "Vor allem kleine Antilopen",
+    "Krill",
+    "Vor allem kleine Fische"
+   ]
+  },
+  "animal-atlantic-puffin": {
+   "profi": [
+    "Ameisen und Termiten",
+    "Muscheln vom Meeresboden",
+    "Vor allem kleine Säugetiere",
+    "Vor allem Robben"
+   ]
+  },
+  "animal-barn-owl": {
+   "profi": [
+    "Vor allem Insekten",
+    "Hirsche und Wildschweine",
+    "Vor allem kleine Fische",
+    "Als erwachsenes Tier vor allem Pflanzen"
+   ]
+  },
+  "animal-african-savanna-elephant": {
+   "entdecker": [
+    "Zebras und Gnus",
+    "Insekten",
+    "Vor allem Robben"
+   ]
+  },
+  "animal-giraffe": {
+   "entdecker": [
+    "Krebse, Fische und andere kleine Meerestiere",
+    "Insekten",
+    "Zebras und Gnus"
+   ]
+  },
+  "animal-red-kangaroo": {
+   "entdecker": [
+    "Hirsche und Wildschweine",
+    "Insekten",
+    "Fische, Vögel und auch tote Tiere"
+   ]
+  },
+  "animal-koala": {
+   "entdecker": [
+    "Hirsche und Wildschweine",
+    "Kleine Tiere",
+    "Fische, Vögel und auch tote Tiere"
+   ],
+   "profi": [
+    "Bambus",
+    "Algen und Zooplankton",
+    "Ameisen und Termiten",
+    "Hirsche und Wildschweine"
+   ]
+  },
+  "animal-honey-bee": {
+   "entdecker": [
+    "Vor allem Robben",
+    "Zebras und Gnus",
+    "Fische, Vögel und auch tote Tiere",
+    "Je nach Gruppe verschiedene Beutetiere"
+   ],
+   "profi": [
+    "Eukalyptusblätter",
+    "Bambus",
+    "Algen und Zooplankton",
+    "Früchte, Blätter und auch Insekten"
+   ]
+  },
+  "animal-dromedary": {
+   "entdecker": [
+    "Zebras und Gnus",
+    "Ameisen und Termiten",
+    "Vor allem kleine Antilopen",
+    "Je nach Gruppe verschiedene Beutetiere"
+   ]
+  },
+  "animal-okapi": {
+   "entdecker": [
+    "Kaimane und Gürteltiere",
+    "Vor allem kleine Tiere",
+    "Krebse, Fische und andere kleine Meerestiere",
+    "Je nach Gruppe verschiedene Beutetiere"
+   ],
+   "profi": [
+    "Eukalyptusblätter",
+    "Bambus",
+    "Algen und Zooplankton",
+    "Hirsche und Wildschweine"
+   ]
+  },
+  "animal-western-lowland-gorilla": {
+   "profi": [
+    "Algen und Zooplankton",
+    "Eukalyptusblätter",
+    "Vor allem Robben",
+    "Fisch und Meerestiere"
+   ]
+  },
+  "animal-monarch-butterfly": {
+   "entdecker": [
+    "Ameisen und Termiten",
+    "Kleine Wassertiere",
+    "Krebse, Fische und andere kleine Meerestiere",
+    "Je nach Gruppe verschiedene Beutetiere"
+   ]
+  }
+ },
+ "aufloesung": {
+  "animal-lion": {
+   "futter": "Bei Löwen jagen meist die Löwinnen, oft gemeinsam. Sie kommen von mehreren Seiten auf die Beute zu. So fangen sie sogar große Tiere wie Zebras."
+  },
+  "animal-cheetah": {
+   "futter": "Kleine Antilopen sind flink, aber der Gepard ist noch schneller. Er schleicht sich erst nah heran. Dann rennt er los, doch nur etwa 20 Sekunden lang. Zähl mal mit!"
+  },
+  "animal-bengal-tiger": {
+   "futter": "Der Bengaltiger lebt in Asien und jagt am liebsten große Tiere. Er bleibt gut versteckt, bis er ganz nah an der Beute ist. Dann packt er sie mit einem Biss in den Hals."
+  },
+  "animal-jaguar": {
+   "futter": "Der Jaguar hat einen sehr kräftigen Biss. Damit beißt er sogar durch die harte Haut von Kaimanen. Er jagt in Amerika, oft nachts aus dem Versteck."
+  },
+  "animal-polar-bear": {
+   "futter": "Auf dem Meereis wartet der Eisbär an Löchern, wo Robben Luft holen. Robben haben viel Fett, das gibt ihm viel Kraft. Fische fängt er nur selten."
+  },
+  "animal-common-chameleon": {
+   "futter": "Das Chamäleon fängt Insekten mit seiner klebrigen Zunge. Es wartet ruhig, bis ein Insekt still sitzt. Dann schießt die Zunge weit heraus."
+  },
+  "animal-atlantic-puffin": {
+   "zuhause": "Der Papageitaucher braucht beides: Land zum Brüten und Meer zum Fischen. An der Küste gräbt er Erdhöhlen, oft auf Inseln. Im Winter bleibt er draußen auf dem offenen Meer."
+  }
+ },
+ "legacyFood": {
+  "animal-lion": [
+   "Fleisch"
+  ],
+  "animal-cheetah": [
+   "Fleisch"
+  ],
+  "animal-bengal-tiger": [
+   "Fleisch"
+  ],
+  "animal-jaguar": [
+   "Fleisch"
+  ],
+  "animal-polar-bear": [
+   "Fleisch"
+  ]
+ },
+ "pvnPlus": [
+  "animal-garden-cross-spider"
+ ],
+ "kartenText": {
+  "animal-jaguar": {
+   "Was frisst es?": "Sie fressen viele verschiedene Tiere, zum Beispiel Kaimane, Gürteltiere und Wasserschweine. Kaimane sind mit Krokodilen verwandt, Wasserschweine mit Meerschweinchen."
+  }
+ },
+ "tipp": {
+  "food": "Wie groß ist das Futter? Größer als du, so groß wie deine Hand oder wie ein Krümel? Große Tiere fressen nicht immer großes Futter. Lies jede Antwort bis zum Ende."
+ },
+ "forschung": {
+  "jaguar": {
+   "food_de": "Sie fressen viele verschiedene Tiere, zum Beispiel Kaimane, Gürteltiere und Wasserschweine. Kaimane sind mit Krokodilen verwandt, Wasserschweine mit Meerschweinchen."
+  }
+ }
+}

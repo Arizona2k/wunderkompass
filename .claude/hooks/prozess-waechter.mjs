@@ -2,7 +2,7 @@
 // Prozess-Wächter (PreToolUse, Bash). Beenden nur mit fester PID: pkill, killall und kill ohne Zahl treffen über ein
 // Namensmuster auch fremde Prozesse. Am 30.11.2026 beendete ein Spieltester mit `pkill -f server.mjs` seinen eigenen
 // Treiber und dabei den Server der laufenden Prüfkette (docs/fehler-nicht-wiederholen.md, „Tests und Abläufe“).
-// Erlaubt: kill 1234, kill -9 1234, kill -s TERM 1234, kill %1, kill $! und kill $P (eigene gemerkte PID). Angehalten: pkill,
+// Erlaubt: kill 1234, kill -9 1234, kill -s TERM 1234, kill %1, kill %%, kill $!, kill $P (eigene gemerkte PID) und kill -0 (prüft nur). Angehalten: pkill,
 // killall, fuser -k, kill-port, kill $(pgrep …), … | xargs kill, kill $P neben pgrep/pidof/lsof -t, kill 0, kill 1 und kill ohne PID,
 // auch mit Pfad (/usr/bin/pkill). Nachgeschärft nach der Schlussprüfung (N1 bis N4). Hintergrundaufgaben beendet Claude mit TaskStop.
 // Den Befehl zerlegt befehl-teile.mjs. Exit 2 hält den Aufruf an, der Grund geht an den Aufrufer.
@@ -32,12 +32,19 @@ function grund(woerter, pidSuche) {
     return '';
   }
   if (programm !== 'kill') return '';
+  // Signal 0 schickt nichts, es prüft nur, ob ein Prozess noch läuft (kill -0 $P, kill -s 0 $P).
+  if (rest[0] === '-0' || (['-s', '-n'].includes(rest[0]) && rest[1] === '0')) return '';
+  // Wie Bash: Nur das erste -SIGNAL (oder -s/-n mit Wert) ist ein Signal. Danach ist jedes Wort ein Ziel, auch -1
+  // (alle Prozesse) oder -4387 (Prozessgruppe): kill -9 -1 4387 trifft alles (Nachprüfung Tier-PR, K2).
   const ziele = [];
+  let signal = false;
   for (let i = 0; i < rest.length; i++) {
-    if (rest[i] === '-s' || rest[i] === '-n') { i++; continue; }
+    if (rest[i] === '--') { ziele.push(...rest.slice(i + 1)); break; }
     if (rest[i] === '-l' || rest[i] === '-L') return '';
-    if (/^-[A-Za-z0-9]+$/.test(rest[i])) continue;
-    ziele.push(rest[i]);
+    if (!signal && (rest[i] === '-s' || rest[i] === '-n')) { i++; signal = true; continue; }
+    if (!signal && /^-[A-Za-z0-9]+$/.test(rest[i])) { signal = true; continue; }
+    ziele.push(...rest.slice(i));
+    break;
   }
   if (ziele.length === 0) return 'kill ohne PID';
   // 0 ist die eigene Prozessgruppe (auch die Prüfkette, wenn sie von hier startete), 1 ist init.
@@ -45,7 +52,7 @@ function grund(woerter, pidSuche) {
   const variable = z => /^(\$!|\$[A-Za-z_]\w*|\$\{[A-Za-z_]\w*\})$/.test(z);
   // $! ist die gerade selbst gestartete PID; $NAME nur, wenn derselbe Befehl keine PID über Namen oder Port sucht.
   if (pidSuche && ziele.some(z => variable(z) && z !== '$!')) return 'kill mit gesuchter PID (pgrep, pidof, lsof -t)';
-  return ziele.every(z => /^(\d+|%(\d*|[+-]|[A-Za-z_][\w.-]*))$/.test(z) || variable(z)) ? '' : `kill ${ziele.join(' ')}`;
+  return ziele.every(z => /^(\d+|%(\d*|[+%-]|[A-Za-z_][\w.-]*))$/.test(z) || variable(z)) ? '' : `kill ${ziele.join(' ')}`;
 }
 
 let eingabe;
@@ -62,5 +69,5 @@ try {
   funde = ['Befehl nicht lesbar'];
 }
 if (funde.length === 0) process.exit(0);
-process.stderr.write(`Prozess-Wächter: ${[...new Set(funde)].join(', ')} kann fremde Prozesse treffen, zum Beispiel den Server einer laufenden Prüfkette. Beende nur deine eigenen Prozesse, mit ihrer gemerkten PID: kill <PID>. Hintergrundaufgaben über TaskStop. Fremde Server nie beenden.\n`);
+process.stderr.write(`Prozess-Wächter: ${[...new Set(funde)].join(', ')} kann fremde Prozesse treffen, zum Beispiel den Server einer laufenden Prüfkette. Beende nur deine eigenen Prozesse, mit ihrer gemerkten PID: kill <PID>. Claude beendet Hintergrundaufgaben mit TaskStop, ein Helfer nur seine eigenen Prozesse mit ihrer PID. Fremde Server nie beenden.\n`);
 process.exit(2);
