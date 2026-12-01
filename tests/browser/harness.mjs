@@ -53,6 +53,19 @@ export function ladeanfragen(page, {timeout} = {}) {
   return () => warteAufRuhe(page, {timeout});
 }
 
+// Feste „Entdeckung des Tages“ für Tests, die genau messen, was die Startseite lädt. Sie hängt vom Kalender ab
+// (app/discovery-selection.ts), und an manchen Tagen braucht ihr Titel Zeichen aus latin-ext („Hōryū-ji“ am 08.12.2026,
+// „Kīlauea“), dann lädt die Startseite eine vierte Schrift (Code-Prüfung 01.12.2026, B2). Gesetzt wird der Tageswert, den
+// die App selbst speichert, auf eine Karte nur mit latin-Zeichen. Startmotiv und Pfad wählt die App zufällig, sie
+// brauchen heute alle nur latin (92 Motive, 19 Pfade, geprüft am 01.12.2026).
+export function festeTagesentdeckung(context, id = 'world:animal-african-savanna-elephant') {
+  return context.addInitScript(id => {
+    const d = new Date();
+    const tag = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    try { localStorage.setItem('wunderkompass-discovery-day', JSON.stringify({day: tag, id})); } catch {}
+  }, id);
+}
+
 // Klickt erst, wenn die Seite fertig geladen hat. Für Ziele, die nachgeladene Teile darüber noch verschieben
 // können, vor allem den Fuß der Startseite. Playwright prüft nur beim Drücken, was unter dem Zeiger liegt.
 // Rutscht das Ziel bis zum Loslassen weg, trifft das Loslassen etwas anderes, der Klick verpufft, und

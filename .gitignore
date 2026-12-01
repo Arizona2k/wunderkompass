@@ -46,3 +46,7 @@ yarn-error.log*
 .qa-*.log
 
 /pnpm-store/
+
+# Python-Werkzeug für die Schriften (scripts/schriften/), venv nur lokal
+.venv/
+__pycache__/

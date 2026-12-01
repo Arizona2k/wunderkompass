@@ -11,6 +11,7 @@ export const NEUSTART = '2026-11-21';
 const OBEN_HOECHSTENS = 6;
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
+  {id: 'lese-schrift', datum: '2026-12-01', symbol: 'kompass', titel: 'Eine Schrift zum Lesenlernen', text: 'Die Texte haben jetzt eine Schrift für alle, die lesen lernen. Schau mal: Das kleine „a“ sieht fast aus wie von Hand geschrieben.'},
   {id: 'raubtier-beute', datum: '2026-11-30', symbol: 'lupe', titel: 'Raubtiere und ihre Beute', text: 'In „Wer frisst was?“ suchst du jetzt bei fünf Raubtieren ihre Beute. Der Eisbär wartet an Löchern im Eis, wo Robben Luft holen.'},
   {id: 'tier-aufloesung', datum: '2026-11-30', symbol: 'lupe', titel: 'Tierspiele: Darum stimmt es', text: 'In drei Tierspielen erfährst du jetzt, warum deine Antwort stimmt. Zum Beispiel: Schleim schützt den Clownfisch vor den brennenden Fangarmen seiner Seeanemone.'},
   {id: 'neue-farben', datum: '2026-11-25', symbol: 'kompass', titel: 'Ruhige Farben, gleiche Knöpfe', text: 'Die Seite hat ruhigere Farben und fast überall gleiche Knöpfe. Eine richtige Antwort wird grün, eine falsche bekommt ein Kreuz.'},

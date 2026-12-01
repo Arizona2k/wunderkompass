@@ -1,0 +1,22 @@
+Entdecker-Aufgaben mit Bambus/Eukalyptus 56.0 % | mit „Als erwachsenes …“ 14.1 % | Listen mit „Als erwachsenes …“ 13
+R5-Wörter auf Entdecker (Falle): -
+mehr als ein Pflanzen-Oberbegriff: entdecker animal-hedgehog: 2; entdecker animal-barn-owl: 2; entdecker animal-fire-salamander: 2
+Profi, Wort nur in der richtigen Antwort (über 25 % der Runden):
+ lion: zebras 100%, gnus 100%
+ cheetah: kleine 100%, antilopen 100%
+ bengal-tiger: hirsche 100%, wildschweine 100%
+ polar-bear: robben 100%
+ blue-whale: krill 100%
+ jaguar: kaimane 100%, gürteltiere 100%
+ whale-shark: tiere 100%, plankton 100%
+ white-tailed-eagle: fische 100%, vögel 100%, tote 100%
+ platypus: wassertiere 100%
+ short-beaked-echidna: ameisen 100%, termiten 100%
+ walrus: muscheln 100%, meeresboden 100%
+ barn-owl: säugetiere 100%
+ kingfisher: kleine 100%, fische 100%
+ atlantic-puffin: fische 100%
+ common-chameleon: insekten 100%
+ fire-salamander: wirbellose 100%
+ european-lobster: verschiedene 100%, wirbellose 100%, meerestiere 100%
+Entdecker, richtige Antwort einzige Aufzählung über 33 %: common-bottlenose-dolphin 100%, short-beaked-echidna 50%, ring-tailed-lemur 50%, north-american-beaver 50%, red-fox 50%, raccoon 50%, eastern-clown-anemonefish 100%

@@ -1,0 +1,28 @@
+import {webkit, devices} from 'playwright';
+import {ganz, go, shot, messen, log} from './lib.mjs';
+const browser = await webkit.launch();
+const ctx = await browser.newContext({...devices['iPhone 13']});
+const page = await ctx.newPage();
+page.on('pageerror', e => log('FEHLER', e.message));
+log('== WebKit Teil 2: Tierwelt, Karte');
+await go(page, '#world');
+// Tierwelt öffnen: Entdecken der ersten Weltkachel
+const tierwelt = page.locator('.world-choice.world-animals');
+log('Weltkachel:', await tierwelt.innerText().catch(() => '?'));
+await tierwelt.tap();
+await page.waitForTimeout(1500);
+log('URL', page.url());
+await ganz(page, 'w06-tierwelt-ganz');
+await messen(page, 'Tierwelt');
+const tile = page.locator('.world-topic-tile').first();
+log('Themenkacheln:', await page.locator('.world-topic-tile').count());
+await tile.scrollIntoViewIfNeeded();
+await tile.tap();
+await page.waitForTimeout(1500);
+log('URL', page.url());
+await shot(page, 'w07-karte-oben');
+await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+await page.waitForTimeout(500);
+await ganz(page, 'w08-karte-aufgeklappt');
+await messen(page, 'Karte aufgeklappt');
+await browser.close();

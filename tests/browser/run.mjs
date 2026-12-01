@@ -140,6 +140,9 @@ async function runSuite(suite, {engine, browser, browserType, launchOptions}) {
     error = caught;
   }
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
+  // Der Bericht der Suite (Messwerte wie report.performance, Prüfpunkte) liegt danach neben den Bildern. So lassen sich
+  // Werte vor und nach einer Änderung vergleichen (Umbau-Schritt 2: Springen beim Laden und LCP mit neuen Schriften).
+  await fs.writeFile(path.join(shots, 'bericht.json'), JSON.stringify(report, null, 1) + '\n').catch(() => {});
   console.log(`${error ? 'FAIL' : 'PASS'} ${suite.name} ${seconds} s [${engine}]`);
   times.push({name: suite.name, browser: engine, sekunden: Number(seconds), bestanden: !error});
   if (error) console.error(String(error.stack ?? error).replace(/^/gm, '    '));

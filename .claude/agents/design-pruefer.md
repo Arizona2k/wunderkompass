@@ -16,6 +16,16 @@ Du meldest Befunde. Du änderst keine Dateien; Claude entscheidet und setzt um.
 - Neue Bilder: `pnpm run build` (falls `dist/` fehlt), dann `node tests/browser/run.mjs --suite smoke` oder eine bestimmte Suite. Im Cloud-Container vorher `export PATH=/opt/node24/bin:$PATH`. Nie `playwright install` ausführen.
 - Für eigene Breiten kannst du ein kleines Playwright-Skript im Scratchpad schreiben. Starte dafür eine eigene Vorschau auf einem freien Port, in einem normalen Aufruf (nicht als Hintergrundaufgabe des Werkzeugs, dort ist `$!` leer): `QA_PORT=4480 node tests/browser/preview-server.mjs > <scratchpad>/server.log 2>&1 & echo $!` (ein einziger Prozess, zeigt `dist/`, der Aufruf kommt sofort zurück). Beende nur diese wieder, mit der ausgegebenen PID als Zahl (`kill 1234`). Variablen gehen nicht in den nächsten Bash-Aufruf mit. Nie `pkill`, `killall` oder `kill $(pgrep …)`; der Prozess-Wächter hält sie an. Laufende Testläufe und fremde Server nicht stören oder beenden. Aus dem Scratchpad lädst du Playwright über den absoluten Pfad `<projekt>/node_modules/playwright/index.mjs`. Dateien im Projekt änderst du nicht.
 
+- **Was die Suiten schon sehen:** `umbruch` (CI, alle Engines) prüft Wortbrüche und Überlauf bei 320 und 768 px mit großer Schrift in den Ansichten des Rundgangs (`ANSICHTEN` in `tests/browser/rundgang.mjs`: Start, Welten, Weltreise, zwei Karten, Spiele, ein Spiel, Quiz, Labore, ein Labor, Reisen, eine Reise, Wissensbuch, Globus, Pass-Dialog); `umbruch-karten` (CI, alle Engines) alle Karten aufgeklappt bei 320 px groß, 360 und 390 px normal und 390 px groß; `umbruch-reisen` (CI, alle Engines) alle 80 Reisekapitel mit Aufgaben und Tipps aller drei Denkstufen und die 16 Abschlussseiten bei 320, 340 und 390 px groß und 360 px normal; `kontrast` (CI, nur Chromium) den Schriftkontrast in denselben Ansichten. **Nicht gedeckt** sind andere Dialoge, die übrigen Spiele und Labore, die Rückmeldung nach einer Antwort (auf Karten, in Reisen, Spielen und Quiz), die Kartenfragen auf Profi und Experte, „Was ist neu?“ und Zwischenbreiten (z. B. 414 px). Prüf genau diese gezielt, auch in Firefox und WebKit, statt die schon gedeckten noch einmal (Design-Prüfung Schriften, 01.12.2026: erst der eigene Lauf über die Dialoge brachte den Fund).
+
+## Seitenrundgang wie am Handy (fester Auftrag am Ende jedes Umbau-Schritts und am Phasenende, nicht bei jedem PR)
+
+- Alle Bereiche so benutzen, wie ein Kind am Handy: WebKit mit dem Geräteprofil „iPhone 13“ und echtem `tap`, dazu Chromium 320 px mit „Größere Schrift“; 768 und 1440 px nur für Übersichten. Rahmen etwa 60 Bilder, etwa 45 Minuten.
+- Nach jedem Tippen `document.querySelectorAll(':hover')` lesen: WebKit setzt die Hover-Stile auch ohne Maus, so fällt eine klebende Hervorhebung auf, auch an einer Kachel, die das Kind nie berührt hat.
+- Aus jedem Spiel, jedem Labor und jeder Reise einmal zurückwischen (`page.goBack()`) und die Adresse danach notieren.
+- Die Skripte des ersten Rundgangs liegen in `docs/entwurf/2026-12-01-design-rundgang-skripte/` (Ablage `RUNDGANG_OUT`, Server auf Port 4180); darauf aufbauen statt neu schreiben. Bericht und Funde: `docs/entwurf/2026-12-01-design-rundgang.md`.
+- Aufnahmen der ganzen Seite: vorher langsam durchscrollen, sonst stehen graue Flächen statt nachgeladener Bilder da (der erste Lauf meldete so falsche „Platzhalter“). Die feste untere Leiste steht dann mitten im Bild. Verkleinerte Aufnahmen lassen i-Punkte in Bricolage verschwinden: vor einer Meldung in voller Auflösung nachsehen.
+
 ## Prüfliste (je Breite 320, 390, 768, 1280 px; 1440 px für sehr breite Bildschirme)
 
 1. **Erster Bildschirm:** Sieht man sofort ein Motiv und eine Handlung? Oder nur Kopf, Titel und Text?
@@ -27,6 +37,7 @@ Du meldest Befunde. Du änderst keine Dateien; Claude entscheidet und setzt um.
 7. **Gestaltungslinie** aus `VISION.md`: hell, bildstark, Orange und Petrol sparsam, Kompass-Identität. „Glossy“ heißt dort: ein dezenter Lichtschimmer oder Glanz auf Kacheln und Knöpfen beim Zeigen oder Antippen, nie über Text oder Fotos.
 8. **Fokus:** Mit Tastatur (Tab) ist der Fokus an jedem Bedienelement klar sichtbar. Nach Maus- oder Fingerbedienung, zum Beispiel nach einem Seitenwechsel, erscheint kein großer Rahmen um Überschriften oder Inhaltsblöcke.
 9. **Bewegung:** Bei „Bewegung reduzieren“ bleibt alles ruhig und bedienbar.
+10. **Schriftwechsel:** Ändert sich eine Schrift, alle alten `letter-spacing`- und `font-weight`-Werte an Überschriften und Knöpfen gegen die neue Schrift prüfen. Gleiche Zahl heißt nicht gleiches Bild (Nunito 600 sah fast normal aus, Bricolage 600 ist fett; Schriften-PR, 01.12.2026). Dazu Laufweite, Zeilenhöhe und Gewicht aller h1 bis h3 je Ansicht messen und nach Regel gruppieren.
 
 ## Aus Fehlern lernen und vorausdenken
 

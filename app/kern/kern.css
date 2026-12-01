@@ -1,22 +1,116 @@
 /* Neuer Kern: Schrift, Farben, Fokus. Wird als letzte Datei in globals.css eingebunden. */
 
-/* Nunito (OFL-1.1, Lizenz in public/licenses/nunito-OFL.txt): lateinischer Zeichensatz und, nur bei Bedarf geladen,
-   der erweiterte für Namen wie „Hōryū-ji“ oder „Białowieża“. Zeichenbereiche wie im Paket. */
+/* Schriften (Umbau-Schritt 2, docs/entwurf/2026-11-30-umbau-schritt-2-bauplan.md).
+   Text: „WunderKompass Text“, ein umbenannter Zuschnitt aus Andika 7.000 (© SIL Global, OFL-1.1, Lizenz in
+   public/licenses/wunderkompass-text-OFL.txt), erzeugt mit scripts/schriften/zuschnitt.py; Stärken 500 und 700.
+   Überschriften und große Knöpfe: Bricolage Grotesque (OFL-1.1, public/licenses/bricolage-grotesque-OFL.txt), Fassung opsz.
+   Je Schrift steht latin-ext vor latin: Bei überschneidenden Bereichen gewinnt die zuletzt geschriebene Regel, so lädt
+   ein „œ“ die Startdatei. latin-ext lädt der Browser nur, wenn ein Zeichen daraus auf der Seite steht („Białowieża“).
+   Die unicode-range der Textschrift steht gleich in app/kern/schriften/schriften.json (Test tests/schriften.test.mjs). */
 @font-face {
-  font-family: 'Nunito Variable';
+  font-family: 'WunderKompass Text';
   font-style: normal;
   font-display: swap;
-  font-weight: 200 1000;
-  src: url('@/node_modules/@fontsource-variable/nunito/files/nunito-latin-ext-wght-normal.woff2') format('woff2-variations');
+  font-weight: 500;
+  src: url('@/app/kern/schriften/wk-text-latin-ext-500.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+1E00-1EFF, U+2020, U+2070-209F, U+2113;
+}
+
+@font-face {
+  font-family: 'WunderKompass Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@/app/kern/schriften/wk-text-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+221A, U+2248, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'WunderKompass Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@/app/kern/schriften/wk-text-latin-ext-700.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+1E00-1EFF, U+2020, U+2070-209F, U+2113;
+}
+
+@font-face {
+  font-family: 'WunderKompass Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@/app/kern/schriften/wk-text-latin-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+221A, U+2248, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('@/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-ext-opsz-normal.woff2') format('woff2-variations');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
-  font-family: 'Nunito Variable';
+  font-family: 'Bricolage Grotesque Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 200 1000;
-  src: url('@/node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  src: url('@/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Ersatzschriften mit den Maßen der echten Schrift, damit der Text beim Laden nicht springt (Bauplan E5). local() sucht
+   in Chromium und Firefox den vollen Namen einer einzelnen Schriftdatei: Für fett braucht es die Namen der fetten Datei,
+   sonst nimmt der Browser die normale (Codeprüfung M1). WebKit unter Linux sucht dagegen nur den Familiennamen und nimmt
+   die Stärke aus der Regel; ohne „Arial“ oder „Liberation Sans“ am Ende fiel es bei fett auf die normale Ersatzschrift mit
+   künstlich verbreiterter Schrift zurück (Überschriften rund 14 % breiter). In Chromium und Firefox passt vorher schon ein
+   voller Name. Liberation Sans und Arimo haben die Breiten von Arial. Werte für die Textschrift gibt
+   scripts/schriften/zuschnitt.py aus. Bricolage Ersatz ist auf die häufigen Größen abgestimmt: Knöpfe, h3 und h2 am
+   Handy mit 17 bis 24 px (gemessen am 01.12.2026 an 220 Überschriften und Knöpfen in sieben Ansichten). Dort zeichnet
+   Bricolage mit kleiner optischer Größe breiter, darum size-adjust 102,3 % statt 100,3 % (Messung bei opsz 32); große
+   Überschriften ab 25 px werden damit gut 1 % zu breit. size-adjust vergrößert auch ascent- und descent-override, darum
+   sind beide um 100,31/102,3 kleiner als gemessen (92,71 und 26,92 %), sonst wäre die Zeile 1 bis 2 px höher. Gemessen
+   ohne Hinting (Firefox, Chromium mit --font-render-hinting=none): Chromium unter Linux rundet mit Hinting die Breiten
+   der Ersatzschrift ab, Knöpfe wirken dort 4 % schmaler; iPhone, Android und Mac runden nicht. Für die Textschrift
+   genauso: Andika hat hhea 2500/−800 bei 2048 Einheiten, also 122,07 und 39,06 %; geteilt durch size-adjust ergibt das
+   115,95/37,10 % (normal, 105,28 %) und 120,02/38,41 % (fett, 101,71 %). Bricolage Ersatz nur für latin, damit Ṭ und ạ
+   beim Laden aus der Textschrift kommen. Firefox lädt eine Ersatzschrift aus local() nicht von selbst, solange die echte Schrift noch
+   lädt: Das stößt app/kern/ersatz-schriften.ts an. */
+@font-face {
+  font-family: 'WunderKompass Text Ersatz';
+  font-style: normal;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo");
+  size-adjust: 105.28%;
+  ascent-override: 115.95%;
+  descent-override: 37.10%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'WunderKompass Text Ersatz';
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold"),
+    local("Arial"), local("Liberation Sans"), local("Arimo");
+  size-adjust: 101.71%;
+  ascent-override: 120.02%;
+  descent-override: 38.41%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Bricolage Ersatz';
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold"),
+    local("Arial"), local("Liberation Sans"), local("Arimo");
+  size-adjust: 102.3%;
+  ascent-override: 90.91%;
+  descent-override: 26.40%;
+  line-gap-override: 0%;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -26,6 +120,11 @@
    Orange (#D9650A, 3,2:1) nur als Grafik, nie als Schrift. Richtig- und Falsch-Farben nur als Rand und Fläche,
    die Schrift darauf bleibt Tinte (11:1). */
 :root {
+  --kern-schrift-text: "WunderKompass Text", "WunderKompass Text Ersatz", system-ui, sans-serif;
+  /* Bricolage hat kein Ṭ und lässt Vietnamesisch aus („ạ“ in Hạ Long): Diese Zeichen kommen aus der Textschrift. */
+  --kern-schrift-kopf: "Bricolage Grotesque Variable", "Bricolage Ersatz", "WunderKompass Text", "WunderKompass Text Ersatz", system-ui, sans-serif;
+  /* 740 statt 800: Großes I und kleines l bleiben in Überschriften unterscheidbar (Bauplan E4). */
+  --kern-kopf-gewicht: 740;
   --kern-grund: #EDF1EA;
   --kern-flaeche: #FFFFFF;
   --kern-text: #15314A;
@@ -146,6 +245,13 @@
   text-align: left;
 }
 .quiz-answer > svg { margin-left: auto; }
+/* Lange Wörter wie „Eisenbahnstationen“ passen bei 320 px mit großer Schrift nicht in eine Zeile: lieber mit Strich
+   trennen (erst ab 10 Buchstaben, wie bei „Was ist neu?“) als irgendwo im Wort (Suite umbruch, seit 01.12.2026). Nur
+   dort: Silbentrennung trennt ein Wort am Zeilenende auch, wenn es ganz in die nächste Zeile passt („Termiten-hügel“
+   bei 390 px), und Leseanfänger stolpern über getrennte Wörter (Code-Prüfung 01.12.2026, S1). */
+@media (max-width: 379px) {
+  .large-reading .quiz-answer > span:not(.answer-letter) { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+}
 @media (hover: hover) {
   .quiz-answer:not(:disabled):not(.is-correct):not(.is-incorrect):hover { background: var(--kern-petrol-zart); border-color: var(--kern-petrol); }
 }
@@ -256,6 +362,14 @@
   font-weight: 700;
   cursor: pointer;
 }
+/* Große Knöpfe in der Überschriftenschrift wie „.knopf“ in der Stilprobe C (Bauplan E4). Antwort- und Wahlknöpfe
+   bleiben in der Textschrift, weil dort gelesen wird. Steht nach „font: inherit“, damit die Schrift nicht verloren geht. */
+.primary-button, .secondary-button, .kern-knopf { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; font-weight: 680; }
+h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
+/* Wahlknöpfe (gedrückt oder nicht, z. B. Stufen mit Beschreibung, „Eis · fest“) tragen oft „.secondary-button“, sind aber
+   Lesetext: Textschrift wie die Antwortknöpfe (Bauplan E4; Design-Prüfung 01.12.2026, Befund 4). Spielfragen stehen
+   aus demselben Grund in der Textschrift (in playground.css und globals.css, Befund 5). */
+.secondary-button[aria-pressed], .visual-choice button { font-family: var(--kern-schrift-text); }
 .kern-knopf:disabled { color: var(--kern-text-leise); cursor: progress; }
 .kern-pass span { display: none; }
 
@@ -394,7 +508,8 @@
 .kern-fuss-satz { margin: 0; font-size: 16px; }
 
 /* ---------- „Was ist neu?“ ---------- */
-/* Nunito ist höher als ihr Zeilenabstand von 1,18: Überschriften brauchen 1,36, sonst ragt die Schrift aus dem Kasten. */
+/* Überschriften brauchen 1,36 statt 1,18: Ober- und Unterlänge der Schrift sind zusammen höher als 1,18 (früher Nunito,
+   jetzt Bricolage mit rund 1,2), sonst ragt die Schrift aus dem Kasten. */
 .kern-neuigkeiten {
   width: min(100%, 720px);
   margin: 0 auto;

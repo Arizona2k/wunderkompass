@@ -158,3 +158,129 @@ Claude, 01.12.2026, nach dem „Go“ des Nutzers.
 | Frage 2 | `animals` laufen lassen | Nicht nötig: Die Suite prüft die Steckbrief-Zeile nicht; die Karte ist von Hand angesehen. |
 | Ideen 1, 2 | Beleg-Prüfer, Alias-Fall je Spiel | Idee 1 ergänzt die vorhandene Idee „Beleg-Befehl“ im Arbeitssystem-Paket; Idee 2 steht bei Paket 2. |
 | Für meine Anleitung | Fünf Fälle für Haken; „alle“ gegen die ganze Menge, `commitAmEnde` am Ende | Beide übernommen (`.claude/agents/schluss-pruefer.md`, Punkte 9 und 10). |
+
+## Nachprüfung der Korrekturen (01.12.2026)
+
+Helfer `schluss-pruefer`, Modell fable, Stufe high. Auftrag: Korrekturen `a7c2a0d5..3a6056a8` nachprüfen. Bericht im Wortlaut.
+
+### 1. Ergebnis
+
+Bereit mit kleinen Punkten: Der neue Haken fängt alle gemeldeten Durchlässe, und die berichtigten Zahlen stimmen. Ein Testfall prüft aber nicht, was er sagt, und zwei Sätze sind ungenau.
+
+Geprüft: `git diff a7c2a0d5..3a6056a8`, Kopf am Anfang und am Ende `3a6056a8` (gleich `origin`, Arbeitsordner sauber). `/home/user/wk-schriften` am Anfang und am Ende `d428b28b`.
+
+### 2. Befunde
+
+**Blockiert den Merge:** keine.
+
+**Vor dem Merge beheben (alle klein)**
+
+**N1. Der Symlink-Fall ist auch mit dem alten Haken grün.** `tests/haken.test.mjs:235-236`
+- Die Test-Einstellung kennt nur `no-unused-vars`. Der Linkinhalt `ziel.mjs` ist als Code ein gültiger Ausdruck ohne Befund.
+- Probe im Wegwerf-Repository, alter Haken (`a7c2a0d5`) gegen neuen:
+
+| Einstellung | Linkziel | alt | neu |
+|---|---|---|---|
+| wie im Test | `ziel.mjs` | 0 | 0 |
+| wie im Test | `./ziel.mjs` | 2 (Parsing error) | 0 |
+| echte `eslint.config.mjs` | `ziel.mjs` | 2 | 0 |
+
+- Der Haken selbst ist richtig. Nimmt aber jemand die `ls-tree`-Zeile heraus, bleibt der Test grün.
+- Vorschlag: `symlinkSync('./ziel.mjs', …)`.
+- Die anderen fünf neuen Fälle unterscheiden wirklich: alt 0, neu 2.
+
+**N2. CHANGELOG: „bleiben je Tier unter den Grenzen“ stimmt nicht ganz.** `CHANGELOG.md:10`
+- Von den 19 geänderten, gespielten Listen liegen 12 genau auf der Grenze (33,3 % oder 25,0 %), keine darüber.
+- Der PR-Text sagt richtig „halten die Grenzen“. Vorschlag für den CHANGELOG: „halten … ein“.
+
+**N3. PR-Text: „Sieben Punkte im BACKLOG“ passt nicht zur Entscheidungstabelle.** `docs/entwurf/2026-11-30-fleisch-paket-pr-entwurf.md:68`
+- Im BACKLOG stehen fünf: B1, B2, B4, der Rest von B5 und B6.
+- B3 ist erledigt (Karte angesehen), B7 ist ein berichtigter Satz.
+- Vorschlag: „Sieben weitere Punkte: fünf im BACKLOG, Jaguar-Karte angesehen, ein veralteter Satz berichtigt“.
+
+Dazu die Messwerte: Zählst du die Funde dieser Nachprüfung mit wie beim Tier-PR, stimmen „`schluss-pruefer` 6“ und „alle 6“ nicht mehr.
+
+**BACKLOG (oder gleich mit N1, weil der Test ohnehin angefasst wird)**
+
+**N4. `.trim()` lässt Namen mit Leerraum am Rand durch.** `.claude/hooks/push-waechter.mjs:113`
+- ` fuehrend.cjs` mit Warnung: alt 2, neu **0**. Dasselbe bei `ordner/\nx.cjs`.
+- Die Rohausgabe von `-z --format=` enthält nur NUL-Trenner, auch bei mehreren Commits und Merges. Das `trim` ist also unnötig.
+- Es kam aus meinem eigenen Vorschlag in V1. Vorschlag: `.map(p => p.trim())` streichen.
+
+**N5. `-m` liest bei einem Merge von `test-live` die ganze Gegenseite.** Gleiche Zeile. Gemessen mit echten Ständen (Objekte geliehen, kein Push):
+
+| Merge | Lint-Dateien | alt | neu |
+|---|---|---|---|
+| Schriften-Branch holt dieses Paket | 20 | 0,07 s | 2,3 s |
+| 10 PRs zurück | 80 | 0,07 s | 5,3 s |
+| 25 PRs zurück | 243 | 0,07 s | 15,5 s |
+| 50 PRs zurück | 476 | 0,07 s | 25 s |
+
+- Alle vier gingen mit Exit 0 durch, also heute kein Fehlalarm.
+- Der Haken hält aber auch an, wenn die schon gepushte Gegenseite etwas mitbringt: In der Probe hielt eine Kennung-JSON außerhalb von `tests/fixtures/` an (Exit 2). Für eine Lint-Warnung der Gegenseite gilt nach dem Code dasselbe; einzeln geprobt habe ich das nicht.
+- Im Repository gibt es heute keine solche JSON.
+- Vorschlag: `-c` statt `-m`. Es listet nur Dateien, die von allen Eltern abweichen. `nur-im-merge.cjs` und eine Konfliktlösung mit Warnung werden gelistet. Ein sauberer Merge liefert 0 Namen statt 795. Den Haken selbst habe ich mit `-c` nicht laufen lassen, nur die Abfrage.
+- Das passt zum BACKLOG-Eintrag, der für die Schritte 3 und 4 schon `dense-combined` vorschlägt.
+
+**N6. Die Ausnahmen-Liste nennt nur die 100-%-Fälle.** PR-Text und BACKLOG.
+- Die genannten stimmen: Blauwal Profi, Panda und Blauwal Entdecker (kürzeste), Meeresschildkröte und Sepia (längste).
+- Dazu kommen neun Entdecker-Listen über 33 %, alle unverändert: Papageitaucher (längste 60 %), Krake (kürzeste 50 %), Axolotl, Schnabeltier, Erdmännchen, Katta, Rotfuchs, Waschbär, Aal (längste 50 %).
+- Der Satz ist nicht falsch, liest sich aber vollständig. Für Paket 2 gehört die ganze Liste ins BACKLOG.
+- Korrektur zu meinem ersten Bericht: Es sind acht Listen bei 50 %, nicht sieben.
+
+**N7. Satz in `/sichern` sagt nicht, für welchen Ordner er gilt.** `.claude/skills/sichern/SKILL.md:14`
+- „Erst nach dem Lauf committen“ betrifft nur den Ordner des Laufs. Ein Nebenordner hat seinen eigenen Kopf.
+- Bei einem Limit-Stand widerspricht der Satz „sofort sichern“.
+- Vorschlag als Halbsatz: „gilt für den Ordner des Laufs; droht das Limit, geht Sichern vor und der Lauf wird wiederholt“.
+
+### 3. Fragen
+
+- **Datum:** Die CHANGELOG-Überschrift und die Neuigkeit (`app/kern/neuigkeiten.ts:14`) tragen den 30.11.2026, gemergt wird am 01.12. Ist das Absicht (Tag der Arbeit) oder soll es der Merge-Tag sein?
+- **Frist des Hakens:** `.claude/settings.json` setzt keine. Ob ein Abbruch den Push durchlässt, ist weiter offen (steht im BACKLOG). Mit N5 läge auch ein sehr alter Branch bei 25 s.
+
+### 4. Geprüft und in Ordnung
+
+- **Haken, sechs Testfälle nachgestellt:** `git mv` mit Änderung meldet Git wirklich als `R078`. „Neu, dann umbenannt“ ist `A` plus `R100`. Der Merge-Fall ist ein echter Merge mit zwei Eltern, nur der Merge-Commit ist ungepusht. Pass-Datei mit Umlaut: alt 0, neu 2.
+- **Zusatzfälle, neu richtig:** Angehalten: Leerzeichen, Anführungszeichen, Zeilenumbruch mitten im Namen, Umlaut im Ordner, Konfliktlösung im Merge mit Warnung, Warnung im dritten von mehreren Commits; Testpass, der rein aus `tests/fixtures/` heraus umbenannt wird (alt ließ ihn durch). Kein Fehlalarm: Symlink mit Umlaut.
+- **Prüfungen auf dem Kopf:** `pnpm test` 583 von 583, `pnpm run lint` ohne Befund, `git diff --check` sauber. Autor und Committer sind Claude, kein Modellname in Betreffzeile, PR-Text oder neuem CHANGELOG-Eintrag.
+- **Zahlen gegen `origin/test-live` gezählt:** Fallen aus der Beute der anderen: Bengaltiger 4 von 4, Jaguar 3, Gepard 2, Eisbär 2, Löwe 1. „Fleisch“ stand in 12 Listen: 10 mit neuer Falle, Honigbiene Profi und Monarchfalter Entdecker ersatzlos. Im Kopf ist es nirgends mehr Falle. Profi spielt 17 Tiere. Die Ausnahmen über alle 48 sind alle unverändert, also alter Stand.
+- **Beleg-Läufe** (`.qa-output/browser/zeiten-verlauf.jsonl`): CI Chromium: `commit` `9b366b0`, 23 Suiten, gebaut 19:14:16, fertig 19:20:19 deutscher Zeit. CI WebKit: `backup` und `offline-cold`, `commitAmEnde` `41e0be9`. Full: `core`, `playground`, `offline-cold-full`, `commit` `41e0be9`, fertig 19:45:09, kein `commitAmEnde` (`a7c2a0d5` kam 22 s später). `41e0be9` ändert nur `STATUS.md` und zwei Dateien in `docs/entwurf/`. Übertrag: `git diff --name-only 9b366b0..3a6056a8` zeigt nur `docs/`, `.claude/`, `tests/haken.test.mjs` und Markdown im obersten Ordner. Die Sätze im PR-Text stimmen.
+- **Unterlagen:** Entscheidungstabelle, neue Zeile in `docs/fehler-nicht-wiederholen.md`, Punkte 9 und 10 meiner Anleitung, STATUS (03:21 Uhr passt zur Commit-Zeit) und die BACKLOG-Einträge B1, B2, B4 bis B7 und „Tiergruppe“ sind da und stimmen mit dem Bericht überein.
+- **Jaguar-Karte:** über die zwei Bilder angesehen. Nichts ist abgeschnitten, „Tiergrupp / e“ ist bestätigt.
+- **Zusammenführen:** mit `claude/schriften-schritt-2` (`d428b28b`) ohne Konflikt; `test-live` (`ba60b176`) ist Vorfahr.
+
+### 5. Nicht geprüft
+
+- Kein Browser, keine CI (der PR ist noch nicht angelegt), keine Vorschau.
+- Die Platzhalter VORSCHAU und NACHPRUEFUNG.
+- Die Jaguar-Karte nur über Bilder. Die große Schrift ist dort per Klasse gesetzt, nicht über den Schalter der App.
+- Entwurfsdateien nur im Wortvergleich gelesen.
+- Den Smoke-Lauf auf `3a6056a8` gegen die Vorschau-Adresse (03:23 Uhr) nicht bewertet.
+
+### Ideen
+
+1. **Neue Haken-Fälle einmal gegen den alten Haken laufen lassen.** Anlass ist N1. Dazu den Haken-Ordner im Test per Umgebungsvariable umstellbar machen und jeden neuen Fall in einen eigenen `test()`-Block legen. Dann zeigt ein Lauf gegen `git show origin/test-live:.claude/hooks/…`, welche Fälle wirklich rot wären. Heute hält ein Block beim ersten Fehler an.
+
+### Für meine Anleitung
+
+1. **Punkt 10:** Neue Testfälle eines Hakens gegen den alten Haken proben (alter Stand ins Scratchpad), mit der Test-Einstellung und mit der echten `eslint.config.mjs`. Ein Fall, der mit dem alten Haken grün ist, schützt nichts.
+2. **Eigene Code-Vorschläge im Bericht** vorher an der Rohausgabe proben. Mein `.trim()` aus V1 war unnötig und öffnete N4.
+
+### Entscheidung zur Nachprüfung (01.12.2026)
+
+| Punkt | Entscheidung |
+|---|---|
+| N1 Symlink-Fall | Übernommen: `symlinkSync('./ziel.mjs', …)`. Gegenprobe: Ohne die `ls-tree`-Zeile im Haken wird der Fall rot. |
+| N2 CHANGELOG „unter den Grenzen“ | Übernommen: „halten … ein (12 von 19 liegen genau darauf)“. |
+| N3 „Sieben Punkte im BACKLOG“ | Übernommen, im PR-Text und im PR-Entwurf. |
+| N4 `.trim()` | Gleich behoben: gestrichen. Neuer Fall „Leerzeichen am Anfang des Namens“; mit dem Haken von `3a6056a8` rot. |
+| N5 `-m` liest die Gegenseite | Gleich behoben: `-c` statt `-m`, weil die Lücke in diesem PR entstand. Zwei neue Fälle (sauberer Merge einer gepushten Gegenseite mit Kennung-JSON und mit Lint-Warnung); beide mit dem Haken von `3a6056a8` rot, mit `-c` grün. `nur-im-merge.cjs` bleibt gefangen. |
+| N6 Ausnahmen-Liste | Ganze Liste ins BACKLOG (Paket 2), Satz im PR-Text ergänzt. |
+| N7 `/sichern` | Übernommen als zwei kurze Sätze. |
+| Frage Datum | 30.11.2026 bleibt (Tag der Arbeit). So steht es auch bei Design Schritt 1 (gearbeitet 25.11., gemergt 30.11.). Eine Änderung in `app/kern/neuigkeiten.ts` hätte die Browser-Belege ungültig gemacht, für einen Tag Unterschied. |
+| Frage Frist des Hakens | Bleibt im BACKLOG. Mit `-c` entfällt der lange Fall (sauberer Merge: 0 Dateien). |
+| Idee 1 (Haken-Fälle gegen alten Haken) | Diesmal von Hand mit einer Kopie im Scratchpad; die Umgebungsvariable und eigene `test()`-Blöcke ins BACKLOG (Arbeitssystem). |
+| Für meine Anleitung 1 und 2 | Übernommen in Punkt 10 der Anleitung; Lehre auch in `docs/fehler-nicht-wiederholen.md`. |
+| Messwerte | Nachprüfung mitgezählt wie beim Tier-PR: `schluss-pruefer` 13, nur die Schlussprüfung fand alle 13. |
+| PR-Entwurf | Nach dem Merge gelöscht (`/nach-merge`); der Text steht in [PR #125](https://github.com/Arizona2k/wunderkompass/pull/125). Die Zeilenangaben oben beziehen sich auf die gelöschte Datei. |
+| Noch einmal nachprüfen? | Nein: Nichts war blockierend (Regel „Schlussprüfung mit Fable“). Belegt durch die Haken-Tests (8 von 8) und die Gegenprobe. |

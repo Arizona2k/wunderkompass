@@ -10,6 +10,7 @@
 //    Familie photos (seit 24.11.2026): Foto-IDs werden nie wiederverwendet; scripts/foto-einbau.mjs trägt neue ein.
 // 5. Jedes Foto steht auf einer Karte oder einem Naturort, oder es ist ersetzt (fixtures/ersetzte-fotos.json:
 //    Nachweis bleibt, gezeigt wird es nicht mehr). Der Browser-Test world-photos liest dieselbe Liste.
+// 6. Sichtbare Inhaltstexte haben nach einem Satzende und vor Jahreszahlen ein Leerzeichen (siehe unten).
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -182,4 +183,41 @@ test('Mutationsprobe: ein Foto ohne Platz und ein wieder gezeigtes ersetztes Fot
   const topics = [{id: 't1', image: 'a'}, {id: 't2', image: 'c'}];
   assert.deepEqual(fotosOhnePlatz(fotos, topics, {}, [], ['c']), ['b: steht auf keiner Karte und keinem Naturort', 'c: ersetzt, steht aber wieder auf einer Karte']);
   assert.deepEqual(fotosOhnePlatz(fotos, topics, {b: {}}, [{id: 'b'}], []), []);
+});
+
+// Fehlt nach einem Punkt oder vor einer Jahreszahl das Leerzeichen („Sensoren.1839 bezeichnet“, „Popular Astronomy30/4,
+// April1922“), wird daraus ein langes Wort, das auf schmalen Handys ohne Strich mitten durch bricht (umbruch-karten,
+// Schlussprüfung Schriften 01.12.2026: sechs Stellen in Quellen und Bildnachweisen). Geprüft werden alle Zeichenketten
+// außer IDs, Aliasen und Dateipfaden; Adressen im Text werden vorher entfernt.
+const LEERZEICHEN_MUSTER = [/[a-zäöüß]{2}\.\d/, /[a-zäöüß]{3}[.!?][A-ZÄÖÜ][a-zäöüß]/, /[a-zäöüß]{3}\d{4}(?!\d)/];
+const OHNE_TEXT = new Set(['id', 'aliases', 'src', 'image']);
+const LEERZEICHEN_AUSNAHMEN = new Set(['Dannymoore1973']); // Benutzername eines Fotografen auf Wikimedia Commons
+function fehlendeLeerzeichen(wert, ort = '') {
+  if (typeof wert === 'string') {
+    if (LEERZEICHEN_AUSNAHMEN.has(wert) || /^(https?:|\/)/.test(wert)) return [];
+    const text = wert.replace(/https?:\/\/\S+|www\.\S+|\S+\.(?:de|com|org|net|gov|edu|uk|nl)\b\S*/g, ' ');
+    return LEERZEICHEN_MUSTER.flatMap(muster => {
+      const treffer = text.match(muster);
+      return treffer ? [`${ort}: „${text.slice(Math.max(0, treffer.index - 20), treffer.index + 20)}“`] : [];
+    });
+  }
+  if (Array.isArray(wert)) return wert.flatMap((teil, i) => fehlendeLeerzeichen(teil, `${ort}[${i}]`));
+  if (wert && typeof wert === 'object') {
+    return Object.entries(wert).flatMap(([schluessel, teil]) => OHNE_TEXT.has(schluessel) ? [] : fehlendeLeerzeichen(teil, ort ? `${ort}.${schluessel}` : schluessel));
+  }
+  return [];
+}
+
+test('Inhaltstexte haben nach Satzende und vor Jahreszahlen ein Leerzeichen', () => {
+  for (const datei of ['app/world-catalog.json', 'app/world-photos.json', 'app/journey-photos.json', 'app/animal-inquiries.json']) {
+    assert.deepEqual(fehlendeLeerzeichen(readJson(path.join(ROOT, datei))), [], datei);
+  }
+});
+
+test('Mutationsprobe: fehlende Leerzeichen fallen auf, Adressen und Benutzernamen nicht', () => {
+  assert.equal(fehlendeLeerzeichen({sourceNote: 'digitale Sensoren.1839 bezeichnet'}).length, 1);
+  assert.equal(fehlendeLeerzeichen({author: 'Popular Astronomy30/4, April1922'}).length, 1);
+  assert.equal(fehlendeLeerzeichen({label: 'Wright et al.2022'}).length, 1);
+  assert.equal(fehlendeLeerzeichen({text: 'Ende.Neuer Satz'}).length, 1);
+  assert.deepEqual(fehlendeLeerzeichen({id: 'history-voyages1492', author: 'Dannymoore1973', url: 'https://example.org/a.b1234', note: 'Siehe www.nasa.gov/Mond2024 und Gutenberg.de'}), []);
 });

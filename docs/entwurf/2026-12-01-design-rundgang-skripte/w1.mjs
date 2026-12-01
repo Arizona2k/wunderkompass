@@ -1,0 +1,27 @@
+import {webkit, devices} from 'playwright';
+import {ganz, go, shot, messen, hoverStand, log} from './lib.mjs';
+const browser = await webkit.launch();
+const ctx = await browser.newContext({...devices['iPhone 13']});
+const page = await ctx.newPage();
+page.on('pageerror', e => log('FEHLER', e.message));
+log('== WebKit iPhone 13', JSON.stringify(devices['iPhone 13'].viewport), devices['iPhone 13'].deviceScaleFactor);
+await go(page, '');
+await shot(page, 'w01-start-oben');
+await ganz(page, 'w02-start-ganz');
+await messen(page, 'Start');
+// Leiste: Welten antippen
+await page.getByRole('navigation', {name: 'Bereiche', exact: true}).getByRole('link', {name: 'Welten', exact: true}).tap();
+await page.waitForTimeout(1500);
+await hoverStand(page, 'nach Tipp auf Welten in Leiste');
+await shot(page, 'w03-welten-oben');
+await ganz(page, 'w04-welten-ganz');
+await messen(page, 'Welten');
+const trip = page.locator('.world-trip').first();
+await trip.scrollIntoViewIfNeeded();
+await trip.tap();
+await page.waitForTimeout(1500);
+await hoverStand(page, 'nach Tipp auf erste Weltreise');
+await ganz(page, 'w05-welt-ganz');
+log('URL', page.url());
+await messen(page, 'Welt');
+await browser.close();
