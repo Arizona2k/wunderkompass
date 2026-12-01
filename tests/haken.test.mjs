@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -268,16 +268,32 @@ test('Zeit- und Limit-Haken: deutsche Zeit immer, Hinweis auf /sichern bei hoher
   assert.match(kontext('Ich bin bei 92 %. Der Helfer schrieb: [Subagent hand-back] fertig'), /\/sichern/);
 });
 
-test('Einstellungen: gültig, alle Haken eingetragen, Zusammenfassen erst bei 300000 (Nutzer, 01.12.2026)', () => {
-  // Kaputtes JSON in .claude/settings.json schaltet alle Haken still ab, darum hier zuerst lesen.
+test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 (Nutzer, 01.12.2026)', () => {
+  // Kaputtes JSON in .claude/settings.json lädt die ganze Datei nicht, alle Haken wären aus.
   const einstellungen = JSON.parse(readFileSync(new URL('../.claude/settings.json', import.meta.url), 'utf8'));
-  assert.equal(einstellungen.autoCompactWindow, 300000, 'Schwelle für das automatische Zusammenfassen (CLAUDE.md, „Neuer Chat“)');
-  const eingetragen = Object.values(einstellungen.hooks).flat().flatMap(eintrag => eintrag.hooks)
-    .map(h => h.command.match(/\.claude\/hooks\/([\w.-]+)/)?.[1]);
-  for (const name of ['session-start.sh', 'zeit-und-limit.mjs', 'push-waechter.mjs', 'lange-pruefung.mjs', 'prozess-waechter.mjs', 'sicherung.mjs']) {
-    assert.ok(eingetragen.includes(name), `${name} fehlt in .claude/settings.json`);
+  assert.equal(einstellungen.autoCompactWindow, 300000, 'Fenster für das automatische Zusammenfassen (CLAUDE.md, „Neuer Chat“)');
+  assert.equal(einstellungen.modelSettings, undefined, 'ein Wert je Modell ginge der allgemeinen Schwelle vor');
+  // Name allein reicht nicht (Schlussprüfung PR #129): falsches Ereignis, falscher Matcher oder Tippfehler im Typ
+  // lassen einen eingetragenen Haken wirkungslos.
+  const SOLL = {
+    'session-start.sh': 'SessionStart', 'zeit-und-limit.mjs': 'UserPromptSubmit',
+    'push-waechter.mjs': 'PreToolUse:Bash', 'lange-pruefung.mjs': 'PreToolUse:Bash', 'prozess-waechter.mjs': 'PreToolUse:Bash',
+    'sicherung.mjs': 'Stop',
+  };
+  const ist = {};
+  for (const [ereignis, gruppen] of Object.entries(einstellungen.hooks ?? {})) {
+    for (const gruppe of gruppen) {
+      for (const h of gruppe.hooks) {
+        assert.equal(h.type, 'command', `${ereignis}: nur Befehls-Haken`);
+        const name = h.command?.match(/^(?:node )?"\$CLAUDE_PROJECT_DIR"\/\.claude\/hooks\/([\w.-]+)$/)?.[1];
+        assert.ok(name, `${ereignis}: Haken liegt nicht in .claude/hooks/ (${h.command})`);
+        ist[name] = gruppe.matcher ? `${ereignis}:${gruppe.matcher}` : ereignis;
+      }
+    }
   }
-  for (const name of eingetragen) assert.ok(name && existsSync(path.join(HAKEN, name)), `eingetragener Haken ${name} fehlt`);
+  assert.deepEqual(ist, SOLL);
+  assert.deepEqual(readdirSync(HAKEN).filter(n => n !== 'befehl-teile.mjs').sort(), Object.keys(SOLL).sort(),
+    'Dateien in .claude/hooks/ und Einträge in .claude/settings.json decken sich');
 });
 
 test.after(() => rmSync(LEER, { recursive: true, force: true }));

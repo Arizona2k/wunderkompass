@@ -5,11 +5,17 @@ Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG
 
 ## 01.12.2026 – Später zusammenfassen (Arbeitsweise)
 
-Chats fassen ihren Verlauf erst bei 300000 Token von selbst zusammen, in jedem neuen Chat, ohne dass jemand `/autocompact 300000` eingeben muss (Wunsch des Nutzers).
+Chats fassen ihren Verlauf erst kurz vor 300000 Token von selbst zusammen, in jedem neuen Chat, ohne dass jemand `/autocompact 300000` eingeben muss (Wunsch des Nutzers).
 
-- **Einstellung:** `"autoCompactWindow": 300000` in `.claude/settings.json`. Gilt für jedes Modell, auch nach einem Modellwechsel, und geht einer Eingabe von `/autocompact` im Chat vor (die landet in den Einstellungen des Containers, die Projektdatei wird danach gelesen und gewinnt). Regel in `CLAUDE.md` unter „Neuer Chat“.
-- **Test:** `tests/haken.test.mjs` prüft, dass `.claude/settings.json` gültiges JSON ist (sonst wären alle Haken still aus), dass alle sechs Haken eingetragen sind und es sie gibt und dass die Schwelle 300000 ist.
-- **Messwerte:** *Funde vor dem PR:* folgt nach der Schlussprüfung. *Späte Funde:* folgt. *Dauer:* folgt.
+- **Einstellung:** `"autoCompactWindow": 300000` in `.claude/settings.json`, das Fenster für das Zusammenfassen. Ausgelöst wird kurz davor, im Cloud-Container bei rund 276000 (dort sind 92 % vorgegeben), wie nach `/autocompact 300000`. Gilt für jedes Modell, auch nach einem Modellwechsel, und auch für die Helfer; bei einem Modell mit kleinerem Fenster gilt dessen Grenze. Die Projektdatei geht einer Eingabe von `/autocompact` im Chat vor: Die landet in den Einstellungen des Containers, und die gelten weniger (am installierten Programm erprobt). Regel in `CLAUDE.md` unter „Neuer Chat“.
+- **Test:** `tests/haken.test.mjs` prüft `.claude/settings.json`:
+  - gültiges JSON, sonst lädt die ganze Datei nicht, und alle Haken sind aus;
+  - jeder der sechs Haken am richtigen Ereignis mit richtigem Matcher und als Befehl;
+  - Dateien in `.claude/hooks/` und Einträge decken sich;
+  - Fenster 300000, kein Wert je Modell, der vorginge.
+  Gegengeprobt mit acht kaputten Fassungen, alle rot.
+- **Arbeitsweise:** Lehre „Test prüft den Namen, nicht die Wirkung“ in `docs/fehler-nicht-wiederholen.md`, Probe am installierten Programm in der Anleitung des `schluss-pruefer` ([Schlussprüfung](docs/entwurf/2026-12-01-autocompact-schlusspruefung.md)).
+- **Messwerte:** *Funde vor dem PR:* 8, alle nur `schluss-pruefer`. Davon 2 wichtig: Der erste Test prüfte nur Dateinamen, und dass die Schwelle auch für Helfer gilt, stand nirgends. Dazu 6 kleine: „erst bei 300000“ ungenau, Grenze kleinerer Modelle fehlte, „still“ unbelegt, irreführende Testmeldungen, Beleg aus der Anzeige-Funktion, Folge für den Nutzer fehlte. *Späte Funde:* folgt. *Dauer:* folgt.
 
 ## 01.12.2026 – Eine Schrift zum Lesenlernen (Design-Umbau Schritt 2)
 
