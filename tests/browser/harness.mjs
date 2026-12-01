@@ -173,9 +173,10 @@ export async function fokusZurueck(ziel, nachricht, timeout = 5000) {
 
 // Schließt einen Begleiter-Dialog (Hilfe, Pass, Für Eltern) mit Escape und wartet, bis der Fokus wieder auf
 // `oeffner` liegt. Diese Dialoge rollen ihren Öffner dabei in die Mitte, wenn er nicht im Bild ist
-// (`returnGuideFocus` in `app/earth-explorer.tsx`). Wer gleich nach dem Verschwinden rollt oder Lagen misst,
-// misst eine Seite, die einen Takt später springt (Engine-Schnellprüfung WebKit, PR #131: nach dem Rollen ans
-// Seitenende holte die Hilfe „So geht’s“ zurück ins Bild). Die Suche merkt sich keinen Öffner, dort gilt das nicht.
+// (`returnGuideFocus` in `app/earth-explorer.tsx`). Wer gleich nach dem Verschwinden rollt, Lagen misst oder klickt,
+// trifft eine Seite, die einen Takt später springt (Engine-Schnellprüfung WebKit, PR #131: nach dem Rollen ans
+// Seitenende holte die Hilfe „So geht’s“ zurück ins Bild). Die Suche gibt den Fokus ohne Rollen zurück
+// und merkt sich nur das aktive Element (in WebKit nach einem Klick keins), dort gilt das nicht.
 export async function dialogSchliessen(page, dialog, oeffner, nachricht) {
   await page.keyboard.press('Escape');
   await dialog.waitFor({state: 'hidden'});
