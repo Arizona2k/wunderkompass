@@ -6,7 +6,7 @@ import catalog from '../../app/world-catalog.json' with {type:'json'};
 import {bereich} from './harness.mjs';
 import {antwortKnopf,falscheAntworten,hauptfrage,rateMal,richtigeAntwort,zeigtFrage} from './karte-hilfen.mjs';
 const formerlyRevealed=['lion','cheetah','bengal-tiger','giraffe','blue-whale','orca','red-kangaroo','koala','jaguar','whale-shark','white-tailed-eagle','walrus','common-cuttlefish','eastern-clown-anemonefish','common-chameleon'].map(id=>'animal-'+id);
-const cohorts=[...Array.from({length:3},(_,i)=>({game:'animal-detective',ids:formerlyRevealed.slice(i*5,i*5+5)})),{game:'food',ids:['raccoon','monarch-butterfly','green-sea-turtle','eastern-clown-anemonefish','western-lowland-gorilla'].map(id=>'animal-'+id)},...['records','people','technology','then-now'].map(game=>({game,ids:[worldGameBank(game)[0].id]}))];
+const cohorts=[...Array.from({length:3},(_,i)=>({game:'animal-detective',ids:formerlyRevealed.slice(i*5,i*5+5)})),{game:'food',ids:['raccoon','monarch-butterfly','green-sea-turtle','eastern-clown-anemonefish','western-lowland-gorilla'].map(id=>'animal-'+id)},{game:'food',ids:['animal-lion']},...['records','people','technology','then-now'].map(game=>({game,ids:[worldGameBank(game)[0].id]}))];
 export async function worldGameLearningCopy(browser,base,ready,monitor,report,shots){
  report.worldGameLearningCopy??=[];
  for(const width of [320,1440]){
@@ -36,7 +36,7 @@ export async function worldGameLearningCopy(browser,base,ready,monitor,report,sh
    await mini.scrollIntoViewIfNeeded();await p.screenshot({path:shots+'/bee-selected-feedback-'+width+'.png',animations:'disabled'});report.miniSelectionFeedback??=[];report.miniSelectionFeedback.push({width,large:width===320,topic:bee.id,actualWrongThenCorrectPollen:true,observedSelectionClaim:true,explanationRetained:true,unrelatedSavedStatesPreserved:true});
   }catch(error){await p.screenshot({path:shots+'/world-copy-failure-'+width+'.png',fullPage:true}).catch(()=>{});throw error;}finally{await context.close();}
  }
- assert.equal(report.worldGameLearningCopy.length,48);
+ assert.equal(report.worldGameLearningCopy.length,50);
  assert.equal(report.miniSelectionFeedback.length,2);report.checks.push('Actual bee Pollen selection at320large/1440: wrong answer before correct choice, observable selection feedback with explanation retained, no claim of an unobserved explanation and all unrelated saved rounds/notes/favorites retained');
- report.checks.push('World-round learning copy at320large/1440: all12 former full-name leaks plus3 alias/body comparisons,5 diet cases and4 other families; voluntary hints, separate wrong/final feedback and exact selected-voice/rate text handoff; no audible claim');
+ report.checks.push('World-round learning copy at320large/1440: all12 former full-name leaks plus3 alias/body comparisons,6 diet cases (one predator, B2) and4 other families; voluntary hints, separate wrong/final feedback and exact selected-voice/rate text handoff; no audible claim');
 }

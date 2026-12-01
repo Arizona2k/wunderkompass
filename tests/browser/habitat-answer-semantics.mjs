@@ -12,8 +12,8 @@ import {bereich} from './harness.mjs';
 const game='world:habitats',pool=worldGameBank('habitats');
 const ids=['animal-walrus','animal-orca','animal-blue-whale','animal-koala','animal-lion'];
 const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).progress,SAVE_KEY);
-async function open(p){await bereich(p,'games').click();await p.locator('[data-game-key="'+game+'"]').click();await p.locator('.world-game-room').waitFor();}
-async function importPass(p,file){await p.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await p.locator('input[type=file]').setInputFiles(file);await p.getByRole('button',{name:'Pass wiederherstellen',exact:true}).click();await p.locator('.passport-dialog').waitFor({state:'hidden'});await open(p);}
+async function open(p,key=game){await bereich(p,'games').click();await p.locator('[data-game-key="'+key+'"]').click();await p.locator('.world-game-room').waitFor();}
+async function importPass(p,file,key=game){await p.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await p.locator('input[type=file]').setInputFiles(file);await p.getByRole('button',{name:'Pass wiederherstellen',exact:true}).click();await p.locator('.passport-dialog').waitFor({state:'hidden'});await open(p,key);}
 function unchanged(progress,pass){
  for(const key of ['notes','favorites'])assert.deepEqual(progress[key],pass.progress[key]);
  for(const id of ['memory','journey:water','world:technology'])assert.deepEqual(progress.gameSessions[id],pass.progress.gameSessions[id]);
@@ -45,5 +45,36 @@ export async function habitatAnswerSemantics(browser,base,ready,monitor,report,s
    report.habitatAnswerSemantics.push({width,large:width===320,realImportReloadDownloadAndFreshImport:true,oldArcticAcceptedForWalrus:true,noAutomaticReviewOrStamp:true,fiveTaskRoundCompleted:true,acceptedOldReviewBefore:pass.progress.review['world-game:habitats:animal-walrus'].seen,acceptedOldReviewAfterCompletion:3,eachCurrentWrongCorrectAdvanceCountsOnce:true,blueWhaleArcticNotAccepted:true,previousEarnedStampAndOtherStatesRetained:true});
   }finally{await context.close();}
  }
+ await foodOldAnswer(browser,base,ready,monitor,report,shots);
  report.checks.push('Semantic habitat regression: real old Walrus Arctic import/reload/download/fresh import and five-task completion at320large/1440; blue-whale Arctic stays incorrect; earned progress and unrelated states retained');
+}
+
+// Futter-Fall (B1 aus der Schlussprüfung zu Fleisch-Paket 1, eingebaut mit Paket 2): Eine gespeicherte Runde mit der alten
+// Löwen-Antwort „Fleisch“ bleibt nach Import und Neuladen richtig, „Nächste Aufgabe“ geht weiter, der Stempel kommt erst nach
+// allen fünf Aufgaben. Dazu die alte Giraffen-Antwort „Pflanzen“ (seit Paket 2 „Akazienblätter“). Nur 320 px mit großer Schrift:
+// Der Weg ist derselbe wie beim Lebensraum, die Breiten prüft der Fall oben.
+async function foodOldAnswer(browser,base,ready,monitor,report,shots){
+ const food='world:food',foodPool=worldGameBank('food'),foodIds=['animal-lion','animal-giraffe','animal-koala','animal-polar-bear','animal-cheetah'],width=320;
+ const pass=createSave();pass.progress.settings.largeText=true;pass.progress.games=['memory'];pass.progress.notes=[{id:'old-food-note',text:'Vorhandene synthetische Notiz.',at:'2026-11-29T00:00:00.000Z'}];pass.progress.gameSessions.memory={open:[0],matched:[]};pass.progress.gameSessions[food]={items:foodIds,index:0,roundAnswer:'Fleisch',roundDone:false,orders:{}};
+ const file=shots+'/synthetic-old-food-lion-'+width+'.json';await fs.writeFile(file,JSON.stringify(pass,null,2)+'\n');
+ const context=await browser.newContext({viewport:{width,height:950},hasTouch:true,reducedMotion:'reduce'}),p=await context.newPage();monitor(p);p.setDefaultTimeout(20000);
+ const richtig=id=>{const q=foodPool.find(q=>q.id===id);return q.answers[q.correct];};
+ try{
+  await p.goto(base);await ready(p);await importPass(p,file,food);const room=p.locator('.world-game-room');
+  await room.getByText('Richtig!',{exact:true}).waitFor();await room.getByText(/Deine frühere Antwort „Fleisch“ passt fachlich/).waitFor();
+  assert.equal(await room.locator('.quiz-answer.is-correct>span:nth-of-type(2)').innerText(),richtig('animal-lion'));assert.equal(richtig('animal-lion'),'Zebras und Gnus');assert.equal(await room.locator('.quiz-answer').filter({has:p.getByText('Fleisch',{exact:true})}).count(),0);
+  let progress=await state(p);assert.equal(progress.gameSessions[food].roundAnswer,'Fleisch');assert.deepEqual(progress.games,['memory'],'Import vergibt keinen Stempel');assert.deepEqual(progress.notes,pass.progress.notes);
+  await p.reload();await ready(p);await p.getByRole('button',{name:'Fortsetzen',exact:true}).click();await room.getByText('Richtig!',{exact:true}).waitFor();assert.equal((await state(p)).gameSessions[food].roundAnswer,'Fleisch');
+  for(let index=0;index<foodIds.length;index++){
+   const q=foodPool.find(q=>q.id===foodIds[index]);await room.getByRole('heading',{name:q.prompt,exact:true}).waitFor();assert.equal((await state(p)).games.includes(food),false,'kein Stempel vor der fünften Aufgabe');
+   if(index){await room.locator('.quiz-answer').filter({has:p.getByText(richtig(q.id),{exact:true})}).click();await room.getByText('Richtig!',{exact:true}).waitFor();}
+   await room.getByRole('button',{name:index===4?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}).click();
+  }
+  await room.getByRole('heading',{name:'Eine ganze Runde gelöst!',exact:true}).waitFor();progress=await state(p);assert(progress.games.includes(food));assert(progress.games.includes('memory'));assert.deepEqual(progress.notes,pass.progress.notes);assert.deepEqual(progress.gameSessions.memory,pass.progress.gameSessions.memory);
+  const giraffe=structuredClone(pass);giraffe.progress.gameSessions[food].index=1;giraffe.progress.gameSessions[food].roundAnswer='Pflanzen';const giraffeFile=shots+'/synthetic-old-food-giraffe-'+width+'.json';await fs.writeFile(giraffeFile,JSON.stringify(giraffe,null,2)+'\n');
+  await importPass(p,giraffeFile,food);await room.getByRole('heading',{name:foodPool.find(q=>q.id==='animal-giraffe').prompt,exact:true}).waitFor();await room.getByText('Richtig!',{exact:true}).waitFor();await room.getByText(/Deine frühere Antwort „Pflanzen“ passt fachlich/).waitFor();
+  assert.equal(await room.locator('.quiz-answer.is-correct>span:nth-of-type(2)').innerText(),'Akazienblätter');assert.equal((await state(p)).gameSessions[food].roundAnswer,'Pflanzen');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+2),false);
+  await room.screenshot({path:shots+'/food-accepted-old-giraffe-'+width+'.png'});
+  report.habitatAnswerSemantics.push({width,large:true,food:true,oldLionMeatAcceptedAfterImportAndReload:true,noStampBeforeFifthTask:true,fiveTaskRoundCompleted:true,oldGiraffePlantsAccepted:true});
+ }finally{await context.close();}
 }
