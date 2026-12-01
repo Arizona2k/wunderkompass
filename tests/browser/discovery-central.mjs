@@ -247,7 +247,14 @@ export async function homeTextGeometry(page){
    const node=walker.currentNode;if(!node.textContent.trim())continue;
    if(!node.parentElement.getClientRects().length||node.parentElement.closest('details:not([open])')&&!node.parentElement.closest('summary'))continue;
    const range=document.createRange();range.selectNodeContents(node);
-   for(const r of range.getClientRects())if(r.width&&r.height&&(r.left<box.left-1||r.right>box.right+1||r.top<box.top-1||r.bottom>box.bottom+1))errors.push(node.textContent.trim());
+   // Senkrecht zählt die Zeile, nicht der Platz, den die Schrift über und unter ihr für gestapelte Akzente reserviert:
+   // Die Textschrift reserviert 1,61-mal die Schriftgröße, Zeilen sind 1,3- bis 1,5-mal so hoch. Die Buchstaben bleiben
+   // in der Zeile, der reservierte Platz ragte 1 bis 7 px über jeden Rahmen (alle drei Engines, Schriften-PR 01.12.2026).
+   const lh=parseFloat(getComputedStyle(node.parentElement).lineHeight);
+   for(const r of range.getClientRects()){
+    const rand=Number.isFinite(lh)&&lh<r.height?(r.height-lh)/2:0,top=r.top+rand,bottom=r.bottom-rand;
+    if(r.width&&r.height&&(r.left<box.left-1||r.right>box.right+1||top<box.top-1||bottom>box.bottom+1))errors.push(node.textContent.trim());
+   }
   }
   return errors;
  }));assert.deepEqual(bad,[],'homepage/history text remains inside its controls and sections');
