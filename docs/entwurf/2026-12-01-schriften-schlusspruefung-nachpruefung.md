@@ -160,3 +160,12 @@ Keine.
 
 1. **Bei jeder Nachprüfung zuerst das Protokoll auf rote Zeilen lesen.** `zeiten-verlauf.jsonl` seit dem zuletzt geprüften Kopf durchsehen und rote Zeilen gegen die Liste im Auftrag halten; dazu die `*.log`-Dateien im Scratchpad des Auftraggebers. Diesmal fehlte ein roter Firefox-Lauf in der Liste.
 2. **Bei „alle X“-Suiten Seiten und Zustände in der App zählen, nicht in der JSON-Liste.** Die Routentabelle zeigte hier `last+1` Seiten je Reise, die Zustände je Seite sind Stufen, Reiter und Rückmeldungen. „Alle 80 Kapitel“ verdeckte 16 Abschlussseiten und zwei von drei Stufen.
+
+## Einordnung (Claude)
+
+- **W1 angenommen, ganz umgesetzt:** `umbruch-reisen` klickt je Kapitel alle drei Denkstufen durch, misst die 16 Abschlussseiten (`journeys/<id>/6`, wartet auf `.journey-question`) und wartet auf Kapiteltext und Aufgaben des richtigen Kapitels (`[data-chapter-inquiry="<id>:<index>"]`, damit auch K3). Ergebnis in Chromium, Firefox und WebKit: auf allen 96 Seiten kein Wortbruch und kein Überlauf, auch nicht bei „Niederschlagsbedingungen“ (Frage 2 damit beantwortet: nein). Getrennt stehende Wörter (320 groß / 340 groß / 360 normal / 390 groß): Chromium 86/73/0/0, Firefox 138/112/0/0, WebKit 2/1/0/0. Die Grenze bei 340 px groß stieg darum von 60 auf 150, mit Grund im Kommentar (unter 380 px trennen Antwortknöpfe mit großer Schrift gewollt, `kern.css`); bei 360 und 390 px bleibt sie bei 60. Nicht gemessen und so im Kommentar: die Rückmeldung nach einer Antwort (720 Zustände je Fall, breite Kästen statt Knöpfe). Die falsche Begründung „80 statt 96“ im Technik-Bericht bleibt dort stehen; richtig ist: Es fehlten die 16 Abschlussseiten.
+- **W2:** siehe Nachtrag unten.
+- **W3 angenommen:** PR-Text berichtigt (`history-learning` → `core` über `article-atlas.mjs` und `offline-resilience` über `historySourceView`; Liste der Voll-Suiten mit `journeys`, `engine-journeys` und `offline-resilience`, ohne `home-visits`; der Lauf auf `dist-b3` heißt Probelauf, Beleg erst auf dem Kopf).
+- **K1, K2, K4, K5 angenommen.** K6 steht im BACKLOG (Technik und Prüfung).
+- **Idee 1 angenommen:** Satz in `CLAUDE.md` (Kartenregel): nach Änderungen an CSS oder Texten die drei Umbruch-Suiten zusätzlich lokal in Firefox. Später kann der Beleg-Haken das prüfen.
+- **Für meine Anleitung 1 und 2 übernommen** in `.claude/agents/schluss-pruefer.md`; Vorschlag 2 auch beim `code-pruefer` und als Lehre in `docs/fehler-nicht-wiederholen.md` („Alle X“ aus der Datenliste gezählt).
