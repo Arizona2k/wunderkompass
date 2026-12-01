@@ -717,10 +717,9 @@
   "nahrung": {
     "animal-african-savanna-elephant": {
       "entdecker": [
-        "Fleisch",
+        "Zebras und Gnus",
         "Insekten",
-        "Vor allem kleine Fische",
-        "Vor allem kleine Säugetiere"
+        "Vor allem Robben"
       ],
       "profi": [
         "Eukalyptusblätter",
@@ -736,44 +735,43 @@
         "Bambus"
       ],
       "profi": [
-        "Ameisen und Termiten",
+        "Kaimane und Gürteltiere",
+        "Muscheln vom Meeresboden",
         "Vor allem kleine Fische",
-        "Krill",
-        "Früchte, Nüsse und Krebse"
+        "Insekten"
       ]
     },
     "animal-cheetah": {
       "entdecker": [
         "Eukalyptusblätter",
-        "Vorwiegend Pflanzen",
+        "Als erwachsenes Tier vor allem Pflanzen",
         "Bambus"
       ],
       "profi": [
-        "Insekten",
-        "Vor allem kleine Fische",
-        "Kleine Tiere im Plankton",
-        "Bambus"
+        "Kaimane und Gürteltiere",
+        "Vor allem Robben",
+        "Vor allem Insekten",
+        "Verschiedene wirbellose Meerestiere"
       ]
     },
     "animal-bengal-tiger": {
       "entdecker": [
-        "Eukalyptusblätter",
+        "Blätter und andere Pflanzenteile",
         "Bambus",
-        "Vorwiegend Pflanzen"
+        "Nektar und Pollen"
       ],
       "profi": [
-        "Vor allem Insekten",
-        "Vor allem kleine Fische",
-        "Kleine Tiere im Plankton",
-        "Bambus"
+        "Zebras und Gnus",
+        "Kaimane und Gürteltiere",
+        "Vor allem Robben",
+        "Vor allem kleine Antilopen"
       ]
     },
     "animal-giraffe": {
       "entdecker": [
         "Krebse, Fische und andere kleine Meerestiere",
-        "Vor allem kleine Säugetiere",
         "Insekten",
-        "Fleisch"
+        "Zebras und Gnus"
       ],
       "profi": [
         "Eukalyptusblätter",
@@ -804,7 +802,7 @@
       "profi": [
         "Algen und Zooplankton",
         "Eukalyptusblätter",
-        "Fleisch",
+        "Vor allem Robben",
         "Fisch und Meerestiere"
       ]
     },
@@ -825,13 +823,13 @@
       "entdecker": [
         "Nektar und Pollen",
         "Bambus",
-        "Eukalyptusblätter"
+        "Als erwachsenes Tier vor allem Pflanzen"
       ],
       "profi": [
-        "Ameisen und Termiten",
-        "Vor allem kleine Fische",
+        "Zebras und Gnus",
+        "Vor allem kleine Antilopen",
         "Krill",
-        "Nektar und Pollen"
+        "Vor allem kleine Fische"
       ]
     },
     "animal-emperor-penguin": {
@@ -916,9 +914,8 @@
     },
     "animal-red-kangaroo": {
       "entdecker": [
-        "Fleisch",
+        "Hirsche und Wildschweine",
         "Insekten",
-        "Vor allem kleine Säugetiere",
         "Fische, Vögel und auch tote Tiere"
       ],
       "profi": [
@@ -930,7 +927,7 @@
     },
     "animal-koala": {
       "entdecker": [
-        "Fleisch",
+        "Hirsche und Wildschweine",
         "Kleine Tiere",
         "Fische, Vögel und auch tote Tiere"
       ],
@@ -938,26 +935,26 @@
         "Bambus",
         "Algen und Zooplankton",
         "Ameisen und Termiten",
-        "Fleisch"
+        "Hirsche und Wildschweine"
       ]
     },
     "animal-jaguar": {
       "entdecker": [
-        "Pflanzliches Material",
-        "Bambus",
-        "Eukalyptusblätter"
+        "Gräser und andere Pflanzen",
+        "Eukalyptusblätter",
+        "Nektar und Pollen"
       ],
       "profi": [
-        "Ameisen und Termiten",
-        "Kleine wirbellose Tiere",
-        "Krill",
-        "Bambus"
+        "Zebras und Gnus",
+        "Vor allem kleine Antilopen",
+        "Vor allem Robben",
+        "Kleine wirbellose Tiere"
       ]
     },
     "animal-honey-bee": {
       "entdecker": [
-        "Fleisch",
-        "Insekten",
+        "Vor allem Robben",
+        "Zebras und Gnus",
         "Fische, Vögel und auch tote Tiere",
         "Je nach Gruppe verschiedene Beutetiere"
       ],
@@ -965,8 +962,7 @@
         "Eukalyptusblätter",
         "Bambus",
         "Algen und Zooplankton",
-        "Früchte, Blätter und auch Insekten",
-        "Fleisch"
+        "Früchte, Blätter und auch Insekten"
       ]
     },
     "animal-axolotl": {
@@ -1011,9 +1007,9 @@
     },
     "animal-dromedary": {
       "entdecker": [
-        "Fleisch",
-        "Vor allem Insekten",
-        "Vor allem kleine Säugetiere",
+        "Zebras und Gnus",
+        "Ameisen und Termiten",
+        "Vor allem kleine Antilopen",
         "Je nach Gruppe verschiedene Beutetiere"
       ],
       "profi": [
@@ -1067,7 +1063,7 @@
     },
     "animal-okapi": {
       "entdecker": [
-        "Fleisch",
+        "Kaimane und Gürteltiere",
         "Vor allem kleine Tiere",
         "Krebse, Fische und andere kleine Meerestiere",
         "Je nach Gruppe verschiedene Beutetiere"
@@ -1076,7 +1072,7 @@
         "Eukalyptusblätter",
         "Bambus",
         "Algen und Zooplankton",
-        "Fleisch"
+        "Hirsche und Wildschweine"
       ]
     },
     "animal-meerkat": {
@@ -1189,8 +1185,8 @@
       ],
       "profi": [
         "Vor allem Insekten",
+        "Hirsche und Wildschweine",
         "Vor allem kleine Fische",
-        "Muscheln vom Meeresboden",
         "Als erwachsenes Tier vor allem Pflanzen"
       ]
     },
@@ -1233,7 +1229,7 @@
         "Ameisen und Termiten",
         "Muscheln vom Meeresboden",
         "Vor allem kleine Säugetiere",
-        "Pflanzen und Rinde"
+        "Vor allem Robben"
       ]
     },
     "animal-common-chameleon": {
@@ -1308,7 +1304,6 @@
     "animal-monarch-butterfly": {
       "entdecker": [
         "Ameisen und Termiten",
-        "Fleisch",
         "Kleine Wassertiere",
         "Krebse, Fische und andere kleine Meerestiere",
         "Je nach Gruppe verschiedene Beutetiere"
@@ -1389,6 +1384,7 @@
       "animal-eastern-clown-anemonefish",
       "animal-emperor-penguin",
       "animal-european-eel",
+      "animal-garden-cross-spider",
       "animal-garden-snail",
       "animal-giant-panda",
       "animal-giraffe",

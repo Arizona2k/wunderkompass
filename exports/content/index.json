@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T14:14:36.486Z",
+  "generatedAt": "2026-11-30T17:53:44.529Z",
   "personalProgressIncluded": false,
   "topics": 204,
   "categories": {
@@ -534,8 +534,8 @@
         "app/world-catalog.json"
       ],
       "entries": 204,
-      "bytes": 911911,
-      "sha256": "6a48af648ec334ebe69a95bcd6da8a4963b9a4142de0374bfa1283ca24ba73eb"
+      "bytes": 912063,
+      "sha256": "17b7e87d50924c4e1d5c23f7261ed8cd137d1dab68a5c0cda5fec16803c32001"
     },
     {
       "file": "world-index.json",

@@ -10,17 +10,17 @@
     "animal-lion": {
       "detektiv": "Der Löwe hat meist eine große Mähne, die Löwin nicht. Mit Brüllen sagen Löwen anderen Löwen: Das ist unser Gebiet. Am Brüllen erkennen sie sich auch.",
       "zuhause": "Der Löwe findet im offenen Grasland viele große Tiere zum Jagen. Danach ruht er fast den ganzen Tag, bis zu 21 Stunden.",
-      "futter": "Der Löwe frisst Fleisch. Meist jagen die Weibchen, oft nachts oder in der Dämmerung. Manchmal nehmen Löwen anderen Jägern auch ihre Beute weg."
+      "futter": "Bei Löwen jagen meist die Löwinnen, oft gemeinsam. Sie kommen von mehreren Seiten auf die Beute zu. So fangen sie sogar große Tiere wie Zebras."
     },
     "animal-cheetah": {
       "detektiv": "Der Gepard lenkt beim Rennen mit seinem langen Schwanz. Seine Krallen greifen in den Boden wie Stollen am Fußballschuh. Mit Zirpen finden sich Mutter und Junge wieder.",
       "zuhause": "Der Gepard braucht offenes Land, damit er frei rennen kann. Gern schaut er von einem Hügel aus über das Gras. Er jagt am Tag, meist morgens und am späten Nachmittag.",
-      "futter": "Der Gepard schleicht sich zuerst nah an seine Beute heran. Dann rennt er los und packt sie. Er frisst schnell, bevor andere Tiere ihm die Beute stehlen."
+      "futter": "Kleine Antilopen sind flink, aber der Gepard ist noch schneller. Er schleicht sich erst nah heran. Dann rennt er los, doch nur etwa 20 Sekunden lang. Zähl mal mit!"
     },
     "animal-bengal-tiger": {
       "detektiv": "Der Bengaltiger ist mit seinen Streifen im hohen Gras schwer zu sehen. Jeder Tiger hat ein eigenes Muster, wie ein Fingerabdruck. Zum Abkühlen geht er oft ins Wasser.",
       "zuhause": "Der Bengaltiger findet im Wald Verstecke, Wasser und Beutetiere. Manche Tiger leben sogar in Wäldern am Meer. Wenn das Meer steigt, stehen die Bäume dort im salzigen Wasser.",
-      "futter": "Der Bengaltiger packt seine Beute mit einem Biss in Nacken oder Kehle. Danach schleppt er sie an einen sicheren Ort. Dort frisst er mehrere Tage lang davon."
+      "futter": "Der Bengaltiger lebt in Asien und jagt am liebsten große Tiere. Er bleibt gut versteckt, bis er ganz nah an der Beute ist. Dann packt er sie mit einem Biss in den Hals."
     },
     "animal-giraffe": {
       "detektiv": "Die Giraffe hat riesige Halsknochen. Einer kann fast so lang sein wie ein großes Lineal. Forscher vermuten: Ihre dunkle Zunge schützt vor Sonnenbrand.",
@@ -45,7 +45,7 @@
     "animal-polar-bear": {
       "detektiv": "Der Eisbär hat an den Sohlen kleine Noppen, wie bei Stoppersocken. Dazu wächst dort steifes Fell. Beides hilft ihm, auf dem glatten Eis nicht auszurutschen.",
       "zuhause": "Der Eisbär lebt im hohen Norden, oft draußen auf dem Meereis. Wenn das Eis im Sommer ganz schmilzt, muss er an Land. Dort findet er oft wochenlang kaum Futter.",
-      "futter": "Der Eisbär frisst meistens Robben. Seine feine Nase riecht eine Robbe sogar unter dem Schnee. Robben haben viel Fett, das gibt ihm viel Kraft."
+      "futter": "Auf dem Meereis wartet der Eisbär an Löchern, wo Robben Luft holen. Robben haben viel Fett, das gibt ihm viel Kraft. Fische fängt er nur selten."
     },
     "animal-emperor-penguin": {
       "detektiv": "Der Kaiserpinguin-Vater deckt das Ei mit einer Hautfalte am Bauch zu. Wochenlang frisst er dabei nichts. In der dichten Gruppe darf jeder mal in die warme Mitte.",
@@ -90,7 +90,7 @@
     "animal-jaguar": {
       "detektiv": "Der Jaguar hat Flecken, die wie Ringe aussehen. Oft sitzt in einem Ring noch ein Punkt. Manche Jaguare im dunklen Regenwald sind ganz schwarz.",
       "zuhause": "Der Jaguar lebt meist nah am Wasser, zum Beispiel an Flüssen im Regenwald. Viele seiner Beutetiere leben auch am Wasser.",
-      "futter": "Der Jaguar lauert oft nachts im Versteck und springt seine Beute plötzlich an. Seine Kiefer sind so kräftig, dass er sogar Tiere mit harter Schale frisst."
+      "futter": "Der Jaguar hat einen sehr kräftigen Biss. Damit beißt er sogar durch die harte Haut von Kaimanen. Er jagt in Amerika, oft nachts aus dem Versteck."
     },
     "animal-honey-bee": {
       "detektiv": "Die Westliche Honigbiene kühlt ihr Nest im Sommer selbst. Arbeiterinnen verteilen Wassertropfen und fächeln mit den Flügeln. Das wirkt wie eine Klimaanlage.",
@@ -189,13 +189,13 @@
     },
     "animal-atlantic-puffin": {
       "detektiv": "Der Papageitaucher fliegt unter Wasser fast wie in der Luft. Er rudert mit den Flügeln. Mit den Füßen lenkt er dabei. So fängt er seine Fische.",
-      "zuhause": "Der Papageitaucher kehrt zum Brüten oft in dieselbe Erdhöhle zurück. Nur zur Brutzeit ist sein Schnabel so bunt. Im Winter sieht er viel grauer aus.",
+      "zuhause": "Der Papageitaucher braucht beides: Land zum Brüten und Meer zum Fischen. An der Küste gräbt er Erdhöhlen, oft auf Inseln. Im Winter bleibt er draußen auf dem offenen Meer.",
       "futter": "Der Papageitaucher taucht nach kleinen, schlanken Fischen. Viele davon kann er auf einmal im Schnabel tragen, schön nebeneinander. So bringt er seinem Küken eine ganze Mahlzeit."
     },
     "animal-common-chameleon": {
       "detektiv": "Das Europäische Chamäleon hat eine sehr lange Zunge. Sie ist ungefähr so lang wie sein ganzer Körper. So fängt es auch Beute, die ein Stück entfernt sitzt.",
       "zuhause": "Das Chamäleon sitzt meist in Büschen und Bäumen. Für die Nacht klettert es ins dichte Laub, dort weht weniger Wind. Das Weibchen legt seine Eier in ein tiefes Erdloch.",
-      "futter": "Das Chamäleon frisst vor allem Insekten. Es bewegt sich dabei kaum vom Fleck. Wenn ein Insekt nah genug ist, schießt seine Zunge heraus."
+      "futter": "Das Chamäleon fängt Insekten mit seiner klebrigen Zunge. Es wartet ruhig, bis ein Insekt still sitzt. Dann schießt die Zunge weit heraus."
     },
     "animal-fire-salamander": {
       "detektiv": "Der Feuersalamander braucht kühle Bäche für seine Jungen, die Larven. Wenn dort jagende Fische leben, fressen sie die Larven. Die Larven haben gelbe Flecken oben an den Beinen.",
