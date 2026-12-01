@@ -15,9 +15,16 @@ const vorerstNicht = new Set(TIER_FALLEN.profiVorerstNicht.nahrung);
 const gespieltAufProfi = tiere.filter(t => !vorerstNicht.has(t.id));
 
 // Sperrklinke (Technik-Prüfung, Vorausdenken Fleisch 2, B2): „Profi vorerst nicht“ darf nur schrumpfen, damit kein Tier
-// still von Profi zurückfällt. Kommt ein Tier zurück auf Profi, die Grenze senken. Muss ein Tier neu pausieren, steht es mit
-// Grund in PAUSE_MIT_GRUND und zählt nicht mit.
+// still von Profi zurückfällt. Kommt ein Tier zurück auf Profi, die Grenze senken und es in SPIELT_PROFI eintragen. Muss ein
+// Tier neu pausieren, steht es mit Grund in PAUSE_MIT_GRUND und zählt nicht mit. SPIELT_PROFI fängt auch einen Tausch
+// (eins zurück, eins neu), den die Zahl allein nicht sieht (Schlussprüfung Fleisch 2, V-C).
 const VORERST_NICHT_GRENZE = 26;
+const SPIELT_PROFI = [
+  'animal-lion', 'animal-cheetah', 'animal-bengal-tiger', 'animal-giraffe', 'animal-giant-panda', 'animal-polar-bear',
+  'animal-blue-whale', 'animal-koala', 'animal-jaguar', 'animal-honey-bee', 'animal-whale-shark', 'animal-white-tailed-eagle',
+  'animal-short-beaked-echidna', 'animal-north-american-beaver', 'animal-walrus', 'animal-barn-owl', 'animal-kingfisher',
+  'animal-atlantic-puffin', 'animal-common-chameleon', 'animal-fire-salamander', 'animal-european-lobster'
+];
 const PAUSE_MIT_GRUND = { 'animal-platypus': 'Fleisch-Paket 2, Entscheidungen 3 (Weg 1): pausiert, bis es eine genauere Antwort gibt' };
 
 test('E7: Sperrklinke für „Profi vorerst nicht“', () => {
@@ -25,6 +32,8 @@ test('E7: Sperrklinke für „Profi vorerst nicht“', () => {
   const ohneGrund = [...vorerstNicht].filter(id => !PAUSE_MIT_GRUND[id]).length;
   assert.ok(ohneGrund <= VORERST_NICHT_GRENZE, 'neu pausierende Tiere nur mit Grund in PAUSE_MIT_GRUND');
   assert.ok(ohneGrund >= VORERST_NICHT_GRENZE, 'Tier zurück auf Profi: VORERST_NICHT_GRENZE auf ' + ohneGrund + ' senken');
+  assert.deepEqual(SPIELT_PROFI.filter(id => vorerstNicht.has(id) && !PAUSE_MIT_GRUND[id]), [], 'fällt still von Profi zurück');
+  assert.deepEqual(gespieltAufProfi.map(t => t.id).filter(id => !SPIELT_PROFI.includes(id)), [], 'neu auf Profi: in SPIELT_PROFI eintragen');
 });
 
 test('E7: genug Tiere auf Profi, mindestens zwei Futterarten mit je vier Tieren', () => {
@@ -109,7 +118,10 @@ const PAARE = {
   'animal-north-american-beaver|Akazienblätter': ['ausnahme', 'Akazien wachsen in Nordamerika nur im Süden (GBIF, USDA); der Biber frisst laut Kartenquellen vor allem Pappel, Espe, Weide, Birke und Ahorn. Die Robinie („Akazie“) ist im Osten heimisch.', 'GBIF, USDA PLANTS; kein Fraßbeleg gefunden', 'Nr. 32']
 };
 const GRUENDE = new Set(['erdteil', 'lebensraum', 'pflanzenteil', 'ausnahme']);
-const pflanzenTexte = new Set(tiere.filter(t => futterart.get(t.id) === 'plant').map(t => t.animal.diet));
+// Pflanzentexte sind auch die Antworten der Mischfresser und der Tiere mit Futterwechsel, denn auch sie nennen Pflanzen
+// (Schlussprüfung Fleisch 2, V-E; Werte von `comparison` in app/world-game-food-data.json).
+const MIT_PFLANZEN = new Set(['plant', 'mixed', 'stages']);
+const pflanzenTexte = new Set(tiere.filter(t => MIT_PFLANZEN.has(futterart.get(t.id))).map(t => t.animal.diet));
 const profiPaare = () => gespieltAufProfi.filter(t => futterart.get(t.id) === 'plant')
   .flatMap(t => nahrung[t.id].profi.filter(f => pflanzenTexte.has(f)).map(f => t.id + '|' + f));
 
@@ -151,6 +163,10 @@ test('G9: keine Falle enthält ein Wort aus „Nie als Falle“', () => {
       assert.equal(new Set(eintraege.map(e => e.wort)).size, eintraege.length, spiel + ' ' + id + ': kein Wort doppelt');
     }
   }
+  // „Die Liste wächst nur“ (_zweck): Fällt ein Eintrag mit Quelle weg, die Grenze hier senken und den Bericht nennen
+  // (Schlussprüfung Fleisch 2, V-D).
+  const tiereMitListe = Object.keys(NIE_ALS_FALLE.food).length, eintraege = Object.values(NIE_ALS_FALLE.food).flat().length;
+  assert.ok(tiereMitListe >= 15 && eintraege >= 94, `die Liste wächst nur: ${tiereMitListe} Tiere, ${eintraege} Einträge`);
   assert.deepEqual(nieFunde(TIER_FALLEN), []);
   // Gegenprobe: „Fast nur Krill“ beim Papageitaucher (Entwurf 3) macht den Test rot, „Vor allem kleine Fische“ beim Eisbär nicht.
   const probe = structuredClone(TIER_FALLEN);
