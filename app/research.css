@@ -71,6 +71,7 @@
 .research-figure-legend li{padding:0;border:0;border-radius:0;background:transparent;font-size:16px;line-height:1.55;max-width:100%;overflow-wrap:anywhere}
 .research-figure-legend li::before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;vertical-align:middle;background:currentColor;border-radius:50%}
 .large-reading .research-figure-legend li{font-size:20px}
-@media(max-width:560px){.research-world>.reader-toolbar{display:grid;grid-template-columns:1fr 1fr;margin:16px 0 22px}.research-world>.reader-toolbar button{width:100%;min-width:0;min-height:48px;white-space:normal;line-height:1.5;padding:10px}.research-workbench .research-model-stage{margin-top:12px}.research-world .research-workbench{padding:0}.research-workbench>h1{margin-bottom:12px}}
+/* Schmale Schirme: Die Knöpfe der Leiste nehmen ihre Textbreite und rücken in eine eigene Zeile, wenn sie nicht nebeneinander passen. Vorher teilten sich zwei Knöpfe die Zeile fest, und mit großer Schrift ragten „Experimente“ und „zurücksetzen“ aus dem Knopf (Suite umbruch, seit 01.12.2026). */
+@media(max-width:560px){.research-world>.reader-toolbar{margin:16px 0 22px}.research-world>.reader-toolbar button{flex:1 1 auto;min-width:0;min-height:48px;white-space:normal;line-height:1.5;padding:10px}.research-workbench .research-model-stage{margin-top:12px}.research-world .research-workbench{padding:0}.research-workbench>h1{margin-bottom:12px}}
 
 .research-world .research-workbench .model-content{gap:12px}.research-world .model-content>:is(h3,p){margin:0}

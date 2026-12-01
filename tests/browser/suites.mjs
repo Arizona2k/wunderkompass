@@ -34,6 +34,7 @@ import {wissenskarte} from './wissenskarte.mjs';
 import {reiseKapitel} from './reise-kapitel.mjs';
 import {passSpielstaende, stufeImPass} from './pass-spielstaende.mjs';
 import {kontrast} from './kontrast.mjs';
+import {umbruch} from './umbruch.mjs';
 
 // Ältere Abläufe erwarten (browser, base, ready, monitor, report, shots).
 const flow = fn => ({browser, base, ready, monitor, report, shots}) => fn(browser, base, ready, monitor, report, shots);
@@ -85,6 +86,8 @@ export const SUITES = [
   {name: 'performance', set: 'ci', solo: true, chromiumOnly: true, run: ({browser, base, ready, monitor, report}) => performanceFlow(browser, base, ready, monitor, report)},
   // Schriftkontrast auf ganzen Seiten in den Hauptansichten, damit eine Farbänderung schon im PR auffällt (seit 25.11.2026).
   {name: 'kontrast', set: 'ci', chromiumOnly: true, run: kontrast},
+  // Wortbrüche und Überlauf bei 320 px mit großer Schrift, in allen Engines, weil jede Schrift anders misst (seit 01.12.2026).
+  {name: 'umbruch', set: 'ci', run: umbruch},
 
   // FULL: alles, was die alten Läufe portable-smoke und journey-engines erreichten.
   {name: 'components', set: 'full', chromiumOnly: true, run: flow(componentFlow)},

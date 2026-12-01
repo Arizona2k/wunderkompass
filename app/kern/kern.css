@@ -67,8 +67,15 @@
    die Stärke aus der Regel; ohne „Arial“ oder „Liberation Sans“ am Ende fiel es bei fett auf die normale Ersatzschrift mit
    künstlich verbreiterter Schrift zurück (Überschriften rund 14 % breiter). In Chromium und Firefox passt vorher schon ein
    voller Name. Liberation Sans und Arimo haben die Breiten von Arial. Werte für die Textschrift gibt
-   scripts/schriften/zuschnitt.py aus; Bricolage gemessen bei opsz 32 und Stärke 740. Bricolage Ersatz nur für latin,
-   damit Ṭ und ạ beim Laden aus der Textschrift kommen. */
+   scripts/schriften/zuschnitt.py aus. Bricolage Ersatz ist auf die häufigen Größen abgestimmt: Knöpfe, h3 und h2 am
+   Handy mit 17 bis 24 px (gemessen am 01.12.2026 an 220 Überschriften und Knöpfen in sieben Ansichten). Dort zeichnet
+   Bricolage mit kleiner optischer Größe breiter, darum size-adjust 102,3 % statt 100,3 % (Messung bei opsz 32); große
+   Überschriften ab 25 px werden damit gut 1 % zu breit. size-adjust vergrößert auch ascent- und descent-override, darum
+   sind beide um 100,31/102,3 kleiner als gemessen (92,71 und 26,92 %), sonst wäre die Zeile 1 bis 2 px höher. Gemessen
+   ohne Hinting (Firefox, Chromium mit --font-render-hinting=none): Chromium unter Linux rundet mit Hinting die Breiten
+   der Ersatzschrift ab, Knöpfe wirken dort 4 % schmaler; iPhone, Android und Mac runden nicht. Bricolage Ersatz nur für latin, damit Ṭ und ạ beim Laden aus
+   der Textschrift kommen. Firefox lädt eine Ersatzschrift aus local() nicht von selbst, solange die echte Schrift noch
+   lädt: Das stößt app/kern/ersatz-schriften.ts an. */
 @font-face {
   font-family: 'WunderKompass Text Ersatz';
   font-style: normal;
@@ -98,9 +105,9 @@
   font-weight: 700;
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold"),
     local("Arial"), local("Liberation Sans"), local("Arimo");
-  size-adjust: 100.31%;
-  ascent-override: 92.71%;
-  descent-override: 26.92%;
+  size-adjust: 102.3%;
+  ascent-override: 90.91%;
+  descent-override: 26.40%;
   line-gap-override: 0%;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -236,6 +243,9 @@
   text-align: left;
 }
 .quiz-answer > svg { margin-left: auto; }
+/* Lange Wörter wie „Eisenbahnstationen“ passen bei 320 px mit großer Schrift nicht in eine Zeile: lieber mit Strich
+   trennen (erst ab 10 Buchstaben, wie bei „Was ist neu?“) als irgendwo im Wort (Suite umbruch, seit 01.12.2026). */
+.quiz-answer > span:not(.answer-letter) { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 @media (hover: hover) {
   .quiz-answer:not(:disabled):not(.is-correct):not(.is-incorrect):hover { background: var(--kern-petrol-zart); border-color: var(--kern-petrol); }
 }

@@ -299,10 +299,11 @@
   .dazu-passt-kachel:is(.dazu-passt-globus, .dazu-passt-link, .dazu-passt-spiel) .dazu-passt-symbol svg { width: 48px; height: 48px; }
   .dazu-passt-kachel:is(.dazu-passt-globus, .dazu-passt-link, .dazu-passt-spiel) > .dazu-passt-titel { padding: 14px 14px 0; font-size: 18px; }
   .dazu-passt-kachel:is(.dazu-passt-globus, .dazu-passt-link, .dazu-passt-spiel) > .dazu-passt-text { padding: 4px 14px 14px; }
-  /* Steckbrief als ein Kasten: Frage links, Antwort rechts. */
+  /* Steckbrief als ein Kasten, Frage über der Antwort: Nebeneinander blieben für die Frage bei 320 px mit großer
+     Schrift nur 88 px, und „Tiergruppe“ oder „Lebensraum“ brachen mitten im Wort (Suite umbruch, seit 01.12.2026). */
   .wissenskarte .world-facts { grid-template-columns: 1fr; gap: 0; padding: 4px 16px; border-radius: 16px; background: #f0f6f8; }
   .wissenskarte .world-facts > div {
-    display: grid; grid-template-columns: minmax(88px, 32%) minmax(0, 1fr); gap: 12px; align-items: baseline;
+    display: grid; gap: 2px;
     padding: 12px 0; border-radius: 0; background: none;
   }
   .wissenskarte .world-facts > div + div { border-top: 1px solid #d3e2e6; }
