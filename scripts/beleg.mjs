@@ -12,9 +12,12 @@
 // Belegt ist ein Commit auf zwei Wegen:
 //   1. Lokal: Es gibt einen Beleg für ihn oder für einen Vorgänger, nach dem nur Übertrags-Pfade geändert wurden
 //      (uebertragbar unten; dieselbe Regel wie „Beleg-Lauf auf einem älteren Commit“ in docs/fehler-nicht-wiederholen.md).
-//   2. Auf GitHub: Der Pflicht-Check „Required quality checks“ lief für genau diesen Commit fertig und grün. Er führt
+//   2. Auf GitHub: Der neueste Pflicht-Check „Required quality checks“ für diesen Commit ist fertig und grün. Er führt
 //      dieselben Schritte aus wie `pnpm run check` (tests/browser-suites.test.mjs prüft das). So muss ein neuer Chat
-//      nichts neu laufen lassen, wenn die CI den Stand schon geprüft hat.
+//      nichts neu laufen lassen, wenn die CI den Stand schon geprüft hat. Genau genommen prüft die CI bei einem PR den
+//      Commit zusammengeführt mit dem damaligen Stand der Basis (Code-Prüfung, k10). Der Unterschied zählt kaum: Die
+//      Vollprüfung startet nur auf Arbeits-Branches, und deren Basis ist test-live, das sich nur durch geprüfte Merges
+//      ändert.
 //
 // Ein Sichern während der Prüfkette (Laufend sichern, Helferberichte) kostet den Beleg nicht, solange es nur
 // Übertrags-Pfade berührt. Belegt wird immer der Commit vom Start, denn genau den haben die Prüfungen gesehen.
@@ -42,10 +45,10 @@ function ablagen(git) {
   return { verlauf: path.join(gemeinsam, ORDNERNAME, 'pruefkette-verlauf.jsonl'), start: path.join(eigen, ORDNERNAME, 'pruefkette-start.json') };
 }
 
-// Geänderte, von Git verfolgte Dateien außerhalb der Übertrags-Pfade (neue, unbekannte Dateien zählen nicht, wie in
-// gitStand() in tests/browser/run.mjs).
+// Geänderte und neue, nicht ignorierte Dateien außerhalb der Übertrags-Pfade. Neue zählen mit: Eine angelegte, aber
+// nicht eingetragene Datei sieht der Build, der Commit nicht („git add vergessen“, Code-Prüfung, W2).
 function ungesichert(git) {
-  return zeilen(git('status', '--porcelain=v1', '-z', '--untracked-files=no', '--no-renames')).map(eintrag => eintrag.slice(3)).filter(datei => !uebertragbar(datei));
+  return zeilen(git('status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames')).map(eintrag => eintrag.slice(3)).filter(datei => !uebertragbar(datei));
 }
 
 function geaendertSeit(git, von, bis) {
@@ -69,10 +72,29 @@ function repoAusOrigin(git) {
   }
 }
 
-// Fertige Check-Runs eines Commits auf GitHub (neuester Lauf je Name). Wirft, wenn GitHub nicht antwortet.
+// Je Name nur der neueste Lauf (höchste ID). filter=latest wählt nur je Check-Suite, und ein Handstart der
+// Vollprüfung legt auf derselben SHA eine zweite Suite mit eigenem Pflicht-Check an (Code-Prüfung, W1: SHA 81a1f9d
+// hatte ihn einmal abgebrochen, einmal grün). Dieselbe Regel gilt im Beleg-Wächter.
+export function neuesteJeName(liste) {
+  const je = new Map();
+  for (const lauf of liste) {
+    const alt = je.get(lauf.name);
+    if (!alt || (lauf.id ?? 0) >= (alt.id ?? 0)) je.set(lauf.name, lauf);
+  }
+  return [...je.values()];
+}
+
+// Check-Runs eines Commits auf GitHub, je Name der neueste. Wirft, wenn GitHub nicht antwortet (je Anfrage 15 s,
+// höchstens zwei Seiten: Der Beleg-Wächter hat insgesamt 120 s).
 export function checkRuns(repo, sha) {
-  const text = execFileSync('gh', ['api', `repos/${repo}/commits/${sha}/check-runs?filter=latest&per_page=100`], { encoding: 'utf8', timeout: 20_000, stdio: ['ignore', 'pipe', 'pipe'] });
-  return JSON.parse(text).check_runs ?? [];
+  const alle = [];
+  for (let seite = 1; seite <= 2; seite++) {
+    const text = execFileSync('gh', ['api', `repos/${repo}/commits/${sha}/check-runs?filter=latest&per_page=100&page=${seite}`], { encoding: 'utf8', timeout: 15_000, stdio: ['ignore', 'pipe', 'pipe'] });
+    const antwort = JSON.parse(text);
+    alle.push(...(antwort.check_runs ?? []));
+    if (alle.length >= (antwort.total_count ?? 0) || (antwort.check_runs ?? []).length < 100) break;
+  }
+  return neuesteJeName(alle);
 }
 
 // Liefert { belegt, grund } für einen Commit (SHA, Kurz-SHA oder Name).
@@ -107,11 +129,14 @@ export function belegFuer(ziel, { ordner = process.cwd(), repo } = {}) {
   return { belegt: false, grund: `Für ${kurz} ist keine grüne Prüfkette belegt (lokal kein Beleg; ${aufGithub}). Erst \`pnpm run check\` auf genau diesem Stand, im Hintergrund mit timeout: 7200000.` };
 }
 
+// Die Startdatei merkt sich auch die Shell, in der `pnpm run check` die Kette ausführt (process.ppid): Zwei Prüfketten
+// nacheinander gestartet, belegte sonst die erste den Stand der zweiten (Code-Prüfung, k6). --merken gehört zum selben
+// Lauf, wenn es dieselbe Shell als Eltern hat oder (führt die Shell den letzten Schritt mit exec aus) selbst diese ist.
 function start(git) {
   const { start: datei } = ablagen(git);
   const offen = ungesichert(git);
   mkdirSync(path.dirname(datei), { recursive: true });
-  writeFileSync(datei, JSON.stringify({ head: git('rev-parse', 'HEAD').trim(), offen, zeit: new Date().toISOString() }) + '\n');
+  writeFileSync(datei, JSON.stringify({ head: git('rev-parse', 'HEAD').trim(), offen, kette: process.ppid, zeit: new Date().toISOString() }) + '\n');
   if (offen.length) console.log(`Beleg: ungesicherte Änderungen (${offen.slice(0, 3).join(', ')}${offen.length > 3 ? ' …' : ''}). Die Prüfkette läuft zum Ausprobieren, einen Beleg gibt es dafür nicht.`);
 }
 
@@ -119,11 +144,14 @@ function merken(git) {
   const { start: datei, verlauf } = ablagen(git);
   let anfang = null;
   try { anfang = JSON.parse(readFileSync(datei, 'utf8')); } catch { anfang = null; }
-  rmSync(datei, { force: true });
   if (!anfang) return console.log('Beleg: kein Startpunkt (Prüfkette nicht über `pnpm run check` gestartet?), kein Beleg geschrieben.');
+  if (anfang.kette !== process.ppid && anfang.kette !== process.pid) {
+    return console.log('Beleg: Der Startpunkt gehört zu einer anderen Prüfkette (später gestartet), kein Beleg. Ihr Startpunkt bleibt liegen.');
+  }
+  rmSync(datei, { force: true });
   if (process.env.QA_DIST) return console.log(`Beleg: Die Browser prüften einen anderen Build (QA_DIST=${process.env.QA_DIST}), kein Beleg.`);
   if (anfang.offen?.length) return console.log('Beleg: Die Prüfkette begann auf einem ungesicherten Stand, kein Beleg.');
-  const danach = geaendertSeit(git, anfang.head).filter(datei => !uebertragbar(datei));
+  const danach = [...new Set([...geaendertSeit(git, anfang.head), ...ungesichert(git)])].filter(datei => !uebertragbar(datei));
   if (danach.length) return console.log(`Beleg: Während der Prüfkette änderte sich mehr als Unterlagen (${danach.slice(0, 3).join(', ')}${danach.length > 3 ? ' …' : ''}), kein Beleg.`);
   mkdirSync(path.dirname(verlauf), { recursive: true });
   appendFileSync(verlauf, JSON.stringify({ commit: anfang.head, start: anfang.zeit, fertig: new Date().toISOString() }) + '\n');

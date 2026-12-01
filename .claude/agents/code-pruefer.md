@@ -19,7 +19,9 @@ Du meldest Befunde. Du änderst keine Dateien und machst keine Commits; Claude e
    Entwürfe (Skripte, Haken, Test-Zusätze) packst du ins Scratchpad aus und lässt sie dort laufen, statt sie nur zu lesen. Vergleiche `git status` vor und nach `pnpm test`: Claude arbeitet gleichzeitig im Hauptordner, ein Ergebnis auf geändertem Stand heißt „auf gemischtem Stand“ (Beleg-Haken, 01.12.2026).
    - Immer den ganzen Unit-Satz, nicht nur „betroffene“ Dateien (rund 16 s; Fund K1 im Tier-PR, 30.11.2026, lag in einer Datei, die nicht als betroffen galt).
    - In einer eigenen Kopie lehnt `pnpm test` ein verlinktes `node_modules` ab. Direkt geht es mit `node --import ./scripts/test-runtime.mjs --test "tests/*.test.mjs"`. Die Kopie braucht dazu `public` (verlinkt), `exports/`, `.github/` und `performance-budgets.json`, sonst gibt es falsche Fehlschläge.
+   - Proben mit `pnpm run check` im Scratchpad gleich im Hintergrund starten (der Haken `lange-pruefung` hält sie sonst an). Notiere die Kopf-SHA am Anfang und am Ende deiner Prüfung; lief der Branch weiter, nenne beide (Beleg-Wächter, 01.12.2026).
 4. **Haken, die GitHub-Aufrufe sperren** (Merge, Auto-Merge, Handstart): Lies zuerst, was GitHub schon erzwingt (`gh api repos/Arizona2k/wunderkompass/rules/branches/<branch>`). Was die Branch-Regel schon verlangt, darf ein Haken nicht noch einmal teurer verlangen (Beleg-Haken, 01.12.2026, K1: lokale Prüfkette vor dem Merge hätte jeden neuen Chat 10 bis 25 Minuten aufgehalten).
+   - Erkennt ein Haken Aufrufe eines Werkzeugs (`gh`, `git`), frag das echte Werkzeug, wie es eine Schreibweise liest, statt sie anzunehmen: `GH_DEBUG=api gh … <harmloser Pfad, der 404 gibt>` zeigt Methode und Pfad, ohne etwas zu ändern. Probiere mindestens gebündelte Kurzschalter (`-iXPUT`), Schalter vor dem Unterbefehl (`gh -R o/r pr merge`), `--` und %-Kodierung im Pfad (Beleg-Wächter, 01.12.2026, W3: neun Schreibweisen gingen am Wächter vorbei).
 
 ## Prüfliste
 

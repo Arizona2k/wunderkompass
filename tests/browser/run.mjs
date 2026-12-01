@@ -181,10 +181,12 @@ async function buildZeit() {
   }
 }
 
+// Commit des Laufs, mit „+geändert“, wenn etwas nicht committet ist. Neue, nicht ignorierte Dateien zählen mit: Der
+// Build sieht sie, der Commit nicht (Code-Prüfung Beleg-Wächter, W2; dieselbe Regel in scripts/beleg.mjs).
 function gitStand() {
   try {
     const head = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: PROJECT, encoding: 'utf8'}).trim();
-    const offen = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], {cwd: PROJECT, encoding: 'utf8'}).trim();
+    const offen = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], {cwd: PROJECT, encoding: 'utf8'}).trim();
     return offen ? `${head}+geändert` : head;
   } catch {
     return 'unbekannt';

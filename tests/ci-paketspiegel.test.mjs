@@ -159,11 +159,15 @@ test('ci-browser.sh: erst Spiegelwahl, dann Installation mit Systempaketen, Daue
   assert.match(ruhig.aufrufe, /^curl [^\n]*\ncurl [^\n]*\npnpm exec playwright install --with-deps chromium webkit\n$/);
   assert.match(ruhig.text, /Spiegelliste für apt/);
   assert.match(ruhig.zusammenfassung, /- Installation von chromium webkit mit Systempaketen: 0:0\d min/);
-  assert.doesNotMatch(ruhig.text, /::warning/);
+  assert.doesNotMatch(ruhig.text, /::warning|abgebrochen/);
 
   const langsam = lauf(GITHUB, { skript: BROWSER, args: ['firefox'], umgebung: { WK_WARNUNG_AB_S: '0' } });
   assert.match(langsam.text, /::warning title=Paketspiegel::Installation von firefox mit Systempaketen: 0:0\d min, gewöhnlich unter 2 min/);
 
-  assert.equal(lauf(GITHUB, { skript: BROWSER, args: ['webkit'], umgebung: { WK_TEST_PNPM_EXIT: '1' } }).exit, 1, 'Fehler der Installation schlägt durch');
+  // Scheitert die Installation, schlägt der Fehler durch, und Dauer und Warnung kommen trotzdem (Code-Prüfung, k7).
+  const kaputt = lauf(GITHUB, { skript: BROWSER, args: ['webkit'], umgebung: { WK_TEST_PNPM_EXIT: '3' } });
+  assert.equal(kaputt.exit, 3, 'Fehler der Installation schlägt durch');
+  assert.match(kaputt.zusammenfassung, /- Installation von webkit mit Systempaketen: 0:0\d min, abgebrochen \(Exit 3\)/);
+  assert.match(kaputt.text, /::warning title=Paketspiegel::Installation von webkit .*abgebrochen \(Exit 3\)\. Langsamer oder stummer Spiegel\?/);
   assert.equal(lauf(GITHUB, { skript: BROWSER, args: [] }).exit, 2, 'ohne Browser kein Aufruf');
 });
