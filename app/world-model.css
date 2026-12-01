@@ -20,3 +20,7 @@
 @media(max-width:419px){.large-reading .model-gps .model-buttons{grid-template-columns:1fr}}
 /* Handy: Modell-Zeichnungen reichen wie die Personen-Zeichnungen bis an den Rahmen von „Ausprobieren“ (dessen Rand ist 12 px), damit ihre Beschriftung auf 320 px mindestens 16 px (große Schrift 20 px) groß bleibt. */
 @media(max-width:560px){.wissenskarte-ausprobieren .world-model>svg,.wissenskarte-ausprobieren .cycle-model>svg{width:calc(100% + 24px);max-width:none;margin-inline:-12px}}
+/* Kräftebild: Oben und unten stehen allein in ihrer Zeile und nutzen die ganze Breite, die Mitte ist nur so breit wie das Flugzeug. So hat „Widerstand: 3“ links Platz (vorher feste 95 px; mit großer Schrift brach „Widerstand“ bei 390 px mitten durch, Schlussprüfung 01.12.2026). Alle Zeilen 110 px hoch: Auch zweizeilige Beschriftungen und der längste Schub-Pfeil ragen nicht in die Nachbarzeile. */
+.world-model .forces-board{grid-template-columns:1fr auto 1fr;grid-template-rows:110px 110px 110px;column-gap:8px}
+.world-model .forces-board .force{max-width:none}
+.world-model .forces-board :is(.force.up,.force.down){grid-column:1/-1}

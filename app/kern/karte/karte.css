@@ -78,8 +78,9 @@
 .wissenskarte {
   display: grid; gap: 22px; max-width: 760px; margin: 0 auto; padding: 4px 0 32px;
   color: var(--kern-text, #15303a); font-size: 18px; line-height: 1.6;
-  /* Nur überlange Wörter (z. B. „Programmierübersetzung/Compiler“) brechen um, statt die Karte auf 320 px zu sprengen.
-     Keine automatische Silbentrennung: Leseanfänger lesen ganze Wörter leichter. */
+  /* Nur überlange Wörter (z. B. „Konzentrationsausgleich“) brechen um, statt die Karte auf 320 px zu sprengen.
+     Automatische Silbentrennung nur, wo sonst Wörter mitten durch brechen (Regeln unten bei 380 und 340 px):
+     Leseanfänger lesen ganze Wörter leichter. */
   overflow-wrap: anywhere;
 }
 .wissenskarte > * { min-width: 0; }
@@ -283,12 +284,23 @@
 /* Sehr schmal: „Stimmt nicht“ passt nicht mehr neben „Stimmt“, darum untereinander (statt zweizeilig, 84 px hoch). */
 @media (max-width: 379px) {
   .wissenskarte .stimmt-das-knoepfe { grid-template-columns: 1fr; }
-  /* Unter 380 px passen lange Zusammensetzungen nicht in eine Zeile („Konzentrationsausgleich“, „Navigationsgeschichte“
-     auf 12 Karten bei 320 px, alle 204 Karten gemessen am 01.12.2026) und brachen ohne Strich mitten im Wort. Darum hier
-     Silbentrennung für die ganze Karte, erst ab 10 Buchstaben. Ab 380 px nicht: Dort trennt sie auch Wörter, die ganz in
-     die nächste Zeile passen („Termiten-hügel“ bei 390 px, Code-Prüfung 01.12.2026, S1). */
+  /* Silbentrennung nur, wo sonst lange Wörter ohne Strich mitten durch brechen, und erst ab 10 Buchstaben:
+     unter 380 px mit großer Schrift („Konzentrationsausgleich“, „Navigationsgeschichte“ auf 12 Karten bei 320 px)
+     und unter 340 px auch mit normaler Schrift (Regel darunter). Für die ganze Karte unter 380 px trennte sie bei 360
+     und 375 px mit normaler Schrift rund 2000 Wörter, die ganz in die nächste Zeile passten („unter-sucht“; alle 204 Karten
+     gemessen, Schlussprüfung 01.12.2026, S1). Mit diesen Grenzen: in Chromium und Firefox 0 Brüche bei 340 bis 412 px,
+     getrennt stehen dort noch rund 20 (Chromium) und 60 Wörter (Firefox) auf allen Karten zusammen. */
+  .large-reading .wissenskarte { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+}
+@media (max-width: 339px) {
   .wissenskarte { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 }
+/* Knöpfe in Modellen und Spielen sind schmal: Lange Wörter wie „Vierteldrehung“, „Sonnenabstände“ oder „zurücksetzen“
+   brachen dort bei 390 und 412 px ohne Strich (Schlussprüfung 01.12.2026, S2), darum trennen Knöpfe immer, erst ab
+   10 Buchstaben. „break-word“ statt „anywhere“ (von .wissenskarte geerbt): Mit „anywhere“ zählt der Browser das längste
+   Wort nicht zur Mindestbreite, ein Knopf in einer Reihe wurde schmaler als sein Wort und brach es mitten durch. */
+.wissenskarte :is(.primary-button, .secondary-button) { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+.wissenskarte :is(button, .primary-button, .secondary-button) { overflow-wrap: break-word; }
 
 @media (max-width: 560px) {
   .wissenskarte-aufklapper { padding: 0 16px; }
