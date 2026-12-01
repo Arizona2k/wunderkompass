@@ -78,7 +78,7 @@ Keine eigenen Messungen in Firefox und WebKit (Vorschlag zu N2 nur in Chromium g
 
 - **N1 angenommen.** Der Abschnitt „Prüfungen“ im PR-Text ist neu geschrieben: Probeläufe heißen Probeläufe, mit Stand. Die Liste der großen Suiten stimmt mit dem Befehl in `STATUS.md` überein (`offline-resilience` statt `home-visits`). Eigene Zeilen gibt es für den Firefox-Lauf der drei Umbruch-Suiten und für `engine-journeys` in Firefox.
 - **N2 angenommen und behoben.** `alleSeiten` klappt nach jedem `zustand.tun` die `details` unter `zustand.auswahl` wieder auf. Der Tipp liegt in `.journey-task` (`app/journey-inquiry.tsx`), wird also mitgemessen. Kommentar der Suite, CHANGELOG und PR-Text sagen jetzt „mit aufgeklapptem Tipp“. Neu gemessen in Chromium, Firefox und WebKit, Ergebnis unten.
-- **N3 angenommen.** PR-Text und CHANGELOG-Kommentar sagen offen, dass die Grenze bei 340 px zweimal nach einem roten Lauf stieg: 60, dann 90, dann 150.
+- **N3 angenommen.** PR-Text und (nach der dritten Nachprüfung, A) CHANGELOG sagen offen, dass die Grenze bei 340 px zweimal nach einem roten Lauf stieg: 60, dann 90, dann 150.
 - **Frage 1:** Ja, beide roten Läufe scheiterten nur an der Grenze. Chromium um 12:33 UTC zählte 73 bei höchstens 60, Firefox um 12:36 UTC 112 bei höchstens 90. Wortbrüche oder Überlauf gab es nicht; das sah Claude damals in der Ausgabe.
 - **Frage 2 (W2):** `engine-journeys` in Firefox war grün: 1161,5 s, fertig 12:57:52 UTC, Probelauf auf `3ba7817+geändert`. Der rote erste Lauf (513 s) ließ sich nicht wiederholen. Seine Ursache bleibt unbekannt, weil das `finally` sie verdeckt (K6 im BACKLOG, Nachtrag dort). Der Beleg ist die Vollprüfung auf GitHub.
 - **K1 bis K4 angenommen.**
