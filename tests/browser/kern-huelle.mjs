@@ -2,7 +2,7 @@
 // Die Grundlage läuft schmal mit Touch (320 × 568) und breit (1440 × 900),
 // die Hülle bei 320 und 390 px mit Touch sowie bei 768 und 1440 px.
 import assert from 'node:assert/strict';
-import {withPage, ready, ladeanfragen, klickNachRuhe, bereich, festeTagesentdeckung} from './harness.mjs';
+import {withPage, ready, ladeanfragen, klickNachRuhe, bereich, festeTagesentdeckung, dialogSchliessen} from './harness.mjs';
 import {homeContrast} from './discovery-central.mjs';
 import {BEREICHE} from '../../app/kern/bereiche.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
@@ -491,8 +491,7 @@ async function fuss(page, width) {
   await klickNachRuhe(eltern);
   const dialog = page.locator('.parent-guide');
   await dialog.waitFor();
-  await page.keyboard.press('Escape');
-  await dialog.waitFor({state: 'hidden'});
+  await dialogSchliessen(page, dialog, eltern, `fuss ${width}: Fokus kommt nicht zu „Für Eltern“ zurück`);
 }
 
 // Auf dem Handy liegt die Leiste fest unten. Sie darf das Seitenende und den
@@ -519,15 +518,11 @@ async function leisteVerdecktNichts(page, width) {
   await page.keyboard.press('Enter');
   const dialog = page.locator('.parent-guide');
   await dialog.waitFor();
-  await page.keyboard.press('Escape');
-  await dialog.waitFor({state: 'hidden'});
-  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Für Eltern', null, WARTEN).catch(() => {});
+  await dialogSchliessen(page, dialog, eltern, `leisteVerdecktNichts ${width}: „Für Eltern“ hat nach dem Schließen keinen Fokus`);
   const lage = await eltern.evaluate((el, auswahl) => ({
-    fokus: el === document.activeElement,
     unten: el.getBoundingClientRect().bottom,
     leisteOben: document.querySelector(auswahl).getBoundingClientRect().top,
   }), LEISTE);
-  assert.ok(lage.fokus, `leisteVerdecktNichts ${width}: „Für Eltern“ hat nach dem Schließen keinen Fokus`);
   assert.ok(lage.unten <= lage.leisteOben + 0.5, `leisteVerdecktNichts ${width}: „Für Eltern“ (${lage.unten}) liegt unter der Leiste (${lage.leisteOben})`);
 }
 
@@ -549,8 +544,12 @@ async function dialogUeberLeiste(page) {
       return el.closest(leisteAuswahl) ? 'leiste' : 'darüber';
     }, LEISTE);
     assert.equal(treffer, 'darüber', `dialogUeberLeiste: ${name} liegt nicht über der Leiste (${treffer})`);
-    await page.keyboard.press('Escape');
-    await dialog.waitFor({state: 'hidden'});
+    if (name === 'Suche') {
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({state: 'hidden'});
+    } else {
+      await dialogSchliessen(page, dialog, knopf, `dialogUeberLeiste: Fokus kommt nach ${name} nicht zum Öffner zurück`);
+    }
   }
 }
 
@@ -791,8 +790,9 @@ async function hilfeAufStart(page, width) {
   assert.ok(box.height >= 44, `hilfeAufStart ${width}: „So geht’s“ ist nur ${box.height} px hoch`);
   await hilfe.click();
   await page.locator('.help-start').waitFor();
-  await page.keyboard.press('Escape');
-  await page.locator('.help-dialog').waitFor({state: 'hidden'});
+  // Danach rollt `leisteVerdecktNichts` ans Seitenende; die Hilfe holt „So geht’s“ erst einen Takt nach dem
+  // Schließen zurück ins Bild und darf das nicht mehr mitten in der Messung tun.
+  await dialogSchliessen(page, page.locator('.help-dialog'), hilfe, `hilfeAufStart ${width}: Fokus kommt nicht zu „So geht’s“ zurück`);
 }
 
 // Der Fokusrahmen des Suchfelds im Suchdialog liegt ganz frei, nichts schneidet ihn ab.

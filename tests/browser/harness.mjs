@@ -171,6 +171,17 @@ export async function fokusZurueck(ziel, nachricht, timeout = 5000) {
   assert.equal(await hatFokus(), true, nachricht);
 }
 
+// Schließt einen Begleiter-Dialog (Hilfe, Pass, Für Eltern) mit Escape und wartet, bis der Fokus wieder auf
+// `oeffner` liegt. Diese Dialoge rollen ihren Öffner dabei in die Mitte, wenn er nicht im Bild ist
+// (`returnGuideFocus` in `app/earth-explorer.tsx`). Wer gleich nach dem Verschwinden rollt oder Lagen misst,
+// misst eine Seite, die einen Takt später springt (Engine-Schnellprüfung WebKit, PR #131: nach dem Rollen ans
+// Seitenende holte die Hilfe „So geht’s“ zurück ins Bild). Die Suche merkt sich keinen Öffner, dort gilt das nicht.
+export async function dialogSchliessen(page, dialog, oeffner, nachricht) {
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({state: 'hidden'});
+  await fokusZurueck(oeffner, nachricht);
+}
+
 // Öffnet die Startseite in einem frischen Kontext, wartet auf Bereitschaft und ruft `fn(page)` auf.
 // `isMobile` kennt nur Chromium; andere Engines bekommen bei Touch nur `hasTouch`.
 // Scheitert `fn`, liegt ein Bild der Seite als `fehler-<breite>.png` bei den Bildern der Suite; die CI lädt es mit hoch.
