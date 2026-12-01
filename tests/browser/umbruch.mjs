@@ -164,26 +164,56 @@ export async function umbruchKarten(ctx) {
   });
 }
 
-// Alle 80 Kapitel der Lernreisen, gleich gebaut: „Landschaftsformer“ war in der Überschriftenschrift bei 320 px mit
-// großer Schrift breiter als die Karte und schob die Seite seitlich. Das sah nur die Vollprüfung (journeys, 35 min,
-// bricht beim ersten Fund ab), im CI-Satz prüften Reisen nur ein Kapitel (01.12.2026, Technik-Prüfung, B2). Dazu 340 px
-// mit großer Schrift: Ab dort trennen Kapiteltitel nicht mehr, „Landschaftsformer“ hat nur wenige Pixel Luft (K2).
+// Alle 80 Kapitel der Lernreisen mit allen drei Denkstufen und die 16 Abschlussseiten („Jetzt bist du der Forscher“),
+// gleich gebaut: „Landschaftsformer“ war in der Überschriftenschrift bei 320 px mit großer Schrift breiter als die Karte
+// und schob die Seite seitlich. Das sah nur die Vollprüfung (journeys, 35 min, bricht beim ersten Fund ab), im CI-Satz
+// prüften Reisen nur ein Kapitel (01.12.2026, Technik-Prüfung, B2). Dazu 340 px mit großer Schrift: Ab dort trennen
+// Kapiteltitel nicht mehr, „Landschaftsformer“ hat nur wenige Pixel Luft (K2). Stufe 2 und 3 und die Abschlussseiten kamen
+// mit der Nachprüfung (Schlussprüfung W1): Dort stehen die längsten Antwortwörter („Niederschlagsbedingungen“), und
+// Antwortknöpfe brechen mit overflow-wrap:anywhere ohne Strich. Nicht gemessen: die Rückmeldungen nach einer Antwort
+// (720 Zustände je Fall, zu langsam für den CI-Satz; sie stehen in breiten Kästen, nicht in Knöpfen).
+// Grenze bei 340 px: Unter 380 px trennen Antwortknöpfe mit großer Schrift gewollt (kern.css). Mit Stufe 2 und 3 und den
+// Abschlussseiten zählten Chromium 73, Firefox 112 und WebKit 1 Trennungen (01.12.2026, vorher nur Stufe 1 mit Grenze 60).
+// Die Grenze fängt eine Silbentrennung, die auf Fließtext übergreift; dann wären es Hunderte.
 const REISE_FAELLE = [
   {breite: 320, gross: true, grenze: Infinity},
-  {breite: 340, gross: true, grenze: 60},
+  {breite: 340, gross: true, grenze: 150},
   {breite: 360, gross: false, grenze: 60},
   {breite: 390, gross: true, grenze: 60},
 ];
 export async function umbruchReisen(ctx) {
   const {journeys} = JSON.parse(await fs.readFile(new URL('../../app/journey-content.json', import.meta.url), 'utf8'));
   await alleSeiten(ctx, {
-    name: 'Reisekapitel',
+    name: 'Reiseseiten',
     faelle: REISE_FAELLE,
-    seiten: journeys.flatMap(reise => reise.steps.map((kapitel, index) => ({
-      id: `${reise.id}/${index + 1}`,
-      hash: `journeys/${reise.id}/${index + 1}`,
-      oeffnen: page => page.locator('#journey-title').filter({hasText: kapitel.title}).waitFor(),
-    }))),
+    seiten: journeys.flatMap(reise => [
+      ...reise.steps.map((kapitel, index) => ({
+        id: `${reise.id}/${index + 1}`,
+        hash: `journeys/${reise.id}/${index + 1}`,
+        oeffnen: async page => {
+          await page.locator('#journey-title').filter({hasText: kapitel.title}).waitFor();
+          // Kapiteltext und Aufgaben laden getrennt nach; die Aufgabe belegt zugleich das richtige Kapitel (K3).
+          await page.locator(`[data-chapter-inquiry="${reise.id}:${index}"] .journey-task[data-task-level="0"]`).waitFor();
+          await page.waitForFunction(() => !document.querySelector('.journey-reader')?.textContent.includes('Die Erklärung kommt gleich'));
+        },
+        weitere: [1, 2].map(stufe => ({
+          name: `Stufe ${stufe + 1}`,
+          auswahl: '.journey-task',
+          tun: async page => {
+            await page.locator('.journey-levels button').nth(stufe).click();
+            await page.locator(`.journey-task[data-task-level="${stufe}"]`).waitFor();
+          },
+        })),
+      })),
+      {
+        id: `${reise.id}/${reise.steps.length + 1}`,
+        hash: `journeys/${reise.id}/${reise.steps.length + 1}`,
+        oeffnen: async page => {
+          await page.locator('#journey-title').filter({hasText: 'Jetzt bist du der Forscher'}).waitFor();
+          await page.locator('.journey-question').waitFor();
+        },
+      },
+    ]),
     auswahl: '.journey-reader',
   });
 }
@@ -223,6 +253,14 @@ async function alleSeiten(ctx, {name, faelle, seiten, auswahl}) {
         const zahlen = await umbruchZahlen(page, auswahl);
         getrennt += zahlen.getrennt;
         alle.push(...[...zahlen.funde, ...await ueberlauf(page)].map(fund => `${seite.id} (${fall}): ${fund}`));
+        // Weitere Zustände derselben Seite (z. B. die Denkstufen eines Reisekapitels): nur den Teil messen, der wechselt.
+        for (const zustand of seite.weitere ?? []) {
+          await zustand.tun(page);
+          await page.evaluate(() => document.fonts.ready);
+          const teil = await umbruchZahlen(page, zustand.auswahl);
+          getrennt += teil.getrennt;
+          alle.push(...[...teil.funde, ...await ueberlauf(page)].map(fund => `${seite.id}, ${zustand.name} (${fall}): ${fund}`));
+        }
       }
     } finally {
       await context.close();

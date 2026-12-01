@@ -88,6 +88,10 @@ export const SUITES = [
   {name: 'kontrast', set: 'ci', chromiumOnly: true, run: kontrast},
   // Wortbrüche und Überlauf bei 320 px mit großer Schrift, in allen Engines, weil jede Schrift anders misst (seit 01.12.2026).
   {name: 'umbruch', set: 'ci', run: umbruch},
+  // Wortbrüche und Überlauf auf allen Karten und allen Reiseseiten (Kapitel mit drei Stufen, Abschlussseiten), in allen Engines (seit 01.12.2026; umbruch sieht nur
+  // den Rundgang). Im CI-Satz, weil die Vollprüfung diese Klasse auf dem Schriften-Branch dreimal spät fand (B1, B2).
+  {name: 'umbruch-karten', set: 'ci', run: umbruchKarten},
+  {name: 'umbruch-reisen', set: 'ci', run: umbruchReisen},
 
   // FULL: alles, was die alten Läufe portable-smoke und journey-engines erreichten.
   {name: 'components', set: 'full', chromiumOnly: true, run: flow(componentFlow)},
@@ -98,10 +102,6 @@ export const SUITES = [
   {name: 'journeys', set: 'full', chromiumOnly: true, run: ({browser, base, ready, monitor, report, shots, browserType, launchOptions}) =>
     journeysFlow(browser, base, ready, monitor, report, shots, {chromium: browserType, options: launchOptions})},
   {name: 'home', set: 'full', chromiumOnly: true, run: flow(homepageOverview)},
-  // Wortbrüche und Überlauf auf allen Karten und allen Reisekapiteln, in allen Engines (seit 01.12.2026; umbruch sieht nur
-  // den Rundgang). Im CI-Satz, weil die Vollprüfung diese Klasse auf dem Schriften-Branch dreimal spät fand (B1, B2).
-  {name: 'umbruch-karten', set: 'ci', run: umbruchKarten},
-  {name: 'umbruch-reisen', set: 'ci', run: umbruchReisen},
   {name: 'home-visits', set: 'full', chromiumOnly: true, run: flow(discoveryVisitCases)},
   {name: 'core', set: 'full', chromiumOnly: true, run: core},
   // Das Modell lädt erst mit „Ausprobieren“ (exerciseSolar öffnet es). Vorher darauf zu warten, lief in Firefox

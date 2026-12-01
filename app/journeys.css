@@ -49,7 +49,7 @@
 .journey-reader .chapter-text{max-width:70ch}
 .journey-reader .journey-inquiry{max-width:76ch}
 .large-reading .journey-reader .chapter-card>h1{font-size:clamp(34px,4vw,50px)}
-/* „Landschaftsformer“ ist mit großer Schrift in der Überschriftenschrift breiter als die Karte bei 320 px und schob die Seite seitlich (Vollprüfung 01.12.2026, journeys und journey-transfer; alle 96 Reiseseiten gemessen, nur dieser Titel). Darum trennen Kapiteltitel dort ab 10 Buchstaben, erst unter 340 px: Darüber passt das Wort in die nächste Zeile, und Firefox trennte sonst auch, wo es nicht nötig ist. */
+/* „Landschaftsformer“ ist mit großer Schrift in der Überschriftenschrift breiter als die Karte bei 320 px und schob die Seite seitlich (Vollprüfung 01.12.2026, journeys und journey-transfer; alle 96 Reiseseiten gemessen, 80 Kapitel und 16 Abschlussseiten, nur dieser Titel). Darum trennen Kapiteltitel dort ab 10 Buchstaben, erst unter 340 px: Darüber passt das Wort in die nächste Zeile, und Firefox trennte sonst auch, wo es nicht nötig ist. */
 @media (max-width:339px){.large-reading .journey-reader .chapter-card>h1{hyphens:auto;hyphenate-limit-chars:10 4 4;overflow-wrap:break-word}}
 
 .journey-reader .reader-toolbar{padding-bottom:0}.journey-reader .journey-progress{margin-bottom:10px}.journey-reader .journey-mobile-outline{margin:0 0 20px}
