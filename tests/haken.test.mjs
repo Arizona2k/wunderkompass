@@ -165,6 +165,12 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
     commit('g.txt', `Bild icon@2x.webp, ${['beispiel', 'example.com'].join('@')}\nCo-Authored-By: Claude <noreply@anthropic.com>\n`);
   });
   assert.equal(push('git push origin claude/harmlos', arbeit).exit, 0, 'Testpass, Bildname, Beispieladresse');
+  // Ein sauberer Merge zählt nur mit dem, was er selbst ändert; die schon gepushte Gegenseite prüft der Wächter
+  // nicht noch einmal (Nachprüfung Fleisch-Paket 1, N5: mit -m hielt sie an).
+  zweig('claude/seite-pass', () => commit('daten/alt-pass.json', '{"app":"earth-explorer"}\n'));
+  git('push', '-q', 'origin', 'claude/seite-pass');
+  zweig('claude/merge-sauber', () => execFileSync('git', ['-c', 'commit.gpgsign=false', 'merge', '-q', '--no-ff', '--no-edit', 'claude/seite-pass'], { cwd: arbeit, env: { ...process.env, ...als('Claude', 'noreply@anthropic.com') } }));
+  assert.equal(push('git push origin claude/merge-sauber', arbeit).exit, 0, 'sauberer Merge einer gepushten Gegenseite');
 
   git('checkout', '-q', '--detach', 'claude/fremd');
   assert.equal(push('git push origin HEAD:refs/heads/claude/neu', arbeit).exit, 2, 'losgelöster HEAD mit fremdem Commit');
@@ -232,8 +238,15 @@ test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal 
   git('merge', '-q', '--no-commit', 'claude/lint-seite');
   commit('nur-im-merge.cjs', 'const unbenutzt = 1;\n');
   assert.match(push('git push origin claude/lint-merge', arbeit).text, /nur-im-merge\.cjs:1 Warnung/, 'nur im Merge-Commit geändert');
-  zweig('claude/lint-symlink', () => { commit('ziel.mjs', 'export const genutzt = 1;\n'); symlinkSync('ziel.mjs', path.join(arbeit, 'link.mjs')); git('add', 'link.mjs'); git('commit', '-qm', 'Symlink'); });
+  // „./ziel.mjs“ ist als Code ein Parse-Fehler: Ohne die Symlink-Zeile im Wächter wäre der Fall rot (Nachprüfung, N1).
+  zweig('claude/lint-symlink', () => { commit('ziel.mjs', 'export const genutzt = 1;\n'); symlinkSync('./ziel.mjs', path.join(arbeit, 'link.mjs')); git('add', 'link.mjs'); git('commit', '-qm', 'Symlink'); });
   assert.equal(push('git push origin claude/lint-symlink', arbeit).exit, 0, 'Symlink: kein Fehlalarm');
+  zweig('claude/lint-rand', () => commit(' rand.cjs', 'const unbenutzt = 1;\n'));
+  assert.match(push('git push origin claude/lint-rand', arbeit).text, / rand\.cjs:1 Warnung/, 'Leerzeichen am Anfang des Namens (Nachprüfung, N4)');
+  zweig('claude/lint-seite-warnung', () => commit('seite-warnung.cjs', 'const unbenutzt = 1;\n'));
+  git('push', '-q', 'origin', 'claude/lint-seite-warnung');
+  zweig('claude/lint-merge-sauber', () => git('merge', '-q', '--no-ff', '--no-edit', 'claude/lint-seite-warnung'));
+  assert.equal(push('git push origin claude/lint-merge-sauber', arbeit).exit, 0, 'sauberer Merge: gepushte Gegenseite zählt nicht (Nachprüfung, N5)');
 });
 
 test('Zeit- und Limit-Haken: deutsche Zeit immer, Hinweis auf /sichern bei hoher Prozentzahl', () => {

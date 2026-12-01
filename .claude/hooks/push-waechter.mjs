@@ -108,9 +108,11 @@ function gitPruefen(ordner, { optionen, quellen }) {
       continue; // Quelle gibt es nicht: git push scheitert selbst, es geht nichts hinaus
     }
     const bereich = [quelle, '--not', '--remotes'];
-    // Dateinamen der ungepushten Commits: -z ohne Anführungszeichen (Umlaute), -m auch Merge-Commits,
-    // --no-renames zeigt Umbenanntes als neu (Schlussprüfung Fleisch-Paket 1, 30.11.2026).
-    const dateien = filter => [...new Set(git('log', '-z', '-m', '--no-renames', `--diff-filter=${filter}`, '--name-only', '--format=', ...bereich).split('\0').map(p => p.trim()).filter(Boolean))];
+    // Dateinamen der ungepushten Commits: -z ohne Anführungszeichen (Umlaute) und ohne trim (Leerraum am Rand
+    // gehört zum Namen), --no-renames zeigt Umbenanntes als neu (Schlussprüfung Fleisch-Paket 1, 30.11.2026).
+    // -c nimmt bei Merge-Commits nur, was der Merge selbst ändert (von allen Eltern abweicht); -m läse bei einem
+    // Merge von test-live die ganze, schon gepushte Gegenseite (bis 25 s, Nachprüfung N5, 01.12.2026).
+    const dateien = filter => [...new Set(git('log', '-z', '-c', '--no-renames', `--diff-filter=${filter}`, '--name-only', '--format=', ...bereich).split('\0').filter(Boolean))];
     const commits = git('log', '--format=%h%x09%an%x09%ae%x09%cn%x09%ce%x09%s', ...bereich).split('\n').filter(Boolean).map(z => z.split('\t'));
     if (commits.length === 0) continue;
 

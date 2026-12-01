@@ -265,3 +265,21 @@ Dazu die Messwerte: Zählst du die Funde dieser Nachprüfung mit wie beim Tier-P
 
 1. **Punkt 10:** Neue Testfälle eines Hakens gegen den alten Haken proben (alter Stand ins Scratchpad), mit der Test-Einstellung und mit der echten `eslint.config.mjs`. Ein Fall, der mit dem alten Haken grün ist, schützt nichts.
 2. **Eigene Code-Vorschläge im Bericht** vorher an der Rohausgabe proben. Mein `.trim()` aus V1 war unnötig und öffnete N4.
+
+### Entscheidung zur Nachprüfung (01.12.2026)
+
+| Punkt | Entscheidung |
+|---|---|
+| N1 Symlink-Fall | Übernommen: `symlinkSync('./ziel.mjs', …)`. Gegenprobe: Ohne die `ls-tree`-Zeile im Haken wird der Fall rot. |
+| N2 CHANGELOG „unter den Grenzen“ | Übernommen: „halten … ein (12 von 19 liegen genau darauf)“. |
+| N3 „Sieben Punkte im BACKLOG“ | Übernommen, im PR-Text und im PR-Entwurf. |
+| N4 `.trim()` | Gleich behoben: gestrichen. Neuer Fall „Leerzeichen am Anfang des Namens“; mit dem Haken von `3a6056a8` rot. |
+| N5 `-m` liest die Gegenseite | Gleich behoben: `-c` statt `-m`, weil die Lücke in diesem PR entstand. Zwei neue Fälle (sauberer Merge einer gepushten Gegenseite mit Kennung-JSON und mit Lint-Warnung); beide mit dem Haken von `3a6056a8` rot, mit `-c` grün. `nur-im-merge.cjs` bleibt gefangen. |
+| N6 Ausnahmen-Liste | Ganze Liste ins BACKLOG (Paket 2), Satz im PR-Text ergänzt. |
+| N7 `/sichern` | Übernommen als zwei kurze Sätze. |
+| Frage Datum | 30.11.2026 bleibt (Tag der Arbeit). So steht es auch bei Design Schritt 1 (gearbeitet 25.11., gemergt 30.11.). Eine Änderung in `app/kern/neuigkeiten.ts` hätte die Browser-Belege ungültig gemacht, für einen Tag Unterschied. |
+| Frage Frist des Hakens | Bleibt im BACKLOG. Mit `-c` entfällt der lange Fall (sauberer Merge: 0 Dateien). |
+| Idee 1 (Haken-Fälle gegen alten Haken) | Diesmal von Hand mit einer Kopie im Scratchpad; die Umgebungsvariable und eigene `test()`-Blöcke ins BACKLOG (Arbeitssystem). |
+| Für meine Anleitung 1 und 2 | Übernommen in Punkt 10 der Anleitung; Lehre auch in `docs/fehler-nicht-wiederholen.md`. |
+| Messwerte | Nachprüfung mitgezählt wie beim Tier-PR: `schluss-pruefer` 13, nur die Schlussprüfung fand alle 13. |
+| Noch einmal nachprüfen? | Nein: Nichts war blockierend (Regel „Schlussprüfung mit Fable“). Belegt durch die Haken-Tests (8 von 8) und die Gegenprobe. |
