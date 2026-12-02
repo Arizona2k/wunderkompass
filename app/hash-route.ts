@@ -101,7 +101,8 @@ export const NACHLADEN_HOECHSTENS_MS=3000;
 // hineinkommt, und der Fokus fiele auf den Lernbereich statt auf „Wissen vertiefen“ (Code-Prüfung „Zurück im Spiel“, W2).
 // Kommt der Knopf nicht, tut sie nichts: Nach „Nächste Aufgabe“ gibt es ihn nicht mehr, und die gemerkte Rollstelle gehörte zur
 // alten Aufgabe. Früher rollte die Seite nach 2 s doch noch dorthin, der Spieltitel lag dann über dem Bildrand (Schlussprüfung, B1).
-// Rollstelle und Ersatz-Fokus stellt bei Zurück und Vor schon useHashRoute sofort her; beim ersten Laden bleibt der Fokus mit Absicht.
+// Rollstelle und Ersatz-Fokus stellt bei Zurück und Vor schon useHashRoute sofort her, nach dem Neuladen ebenso, wenn der Eintrag aus
+// der App stammt (`wunderRoute`); nur ein Eintrag ohne diese Marke behält beim ersten Laden den Fokus mit Absicht.
 // Jede Eingabe in der Wartezeit gewinnt, auch Mausrad und Wischen: Sie lösen weder keydown noch pointerdown aus (Schlussprüfung, B1).
 export function scheduleRouteRestoreNachLaden(path:string){
  const bis=performance.now()+NACHLADEN_HOECHSTENS_MS;
@@ -121,10 +122,12 @@ export function scheduleRouteRestoreNachLaden(path:string){
 }
 // Ein frisch geöffnetes Spiel (`games/...` ohne gemerkte Rollstelle) rollt nicht nach oben: Der Spielraum rollt seinen Titel selbst
 // ins Bild (game-shell.tsx). Kommt man mit „Zurück“ in ein Spiel, hat der Eintrag eine Rollstelle und wird wie jede Seite hergestellt.
-// Ist der Knopf, der das Spiel geöffnet hat, danach verschwunden (Karte, Suche, Kachel), geht der Fokus wie vor der eigenen
-// Adresse auf den Lernbereich statt auf <body> (Code-Prüfung Spiel-Adresse, H2). Eine Eingabe in der Zwischenzeit gewinnt.
+// Ist der Knopf, der das Spiel geöffnet hat, danach verschwunden (Karte, Kachel), geht der Fokus wie vor der eigenen Adresse auf
+// den Lernbereich statt auf <body> (Code-Prüfung Spiel-Adresse, H2). Kam das Spiel aus einem Dialog (Suche, Pass), steht der
+// Fokus in diesem Takt noch auf dem Knopf im schließenden Dialog und fiele danach ins Leere (Nachprüfung „Zurück im Spiel“, F1).
+// Eine Eingabe in der Zwischenzeit gewinnt.
 function fokusImFrischenSpiel(path:string){
- const frame=requestAnimationFrame(()=>{const aktiv=document.activeElement as HTMLElement|null;if(read()===path&&(!aktiv||aktiv===document.body||!aktiv.getClientRects().length))focusLearningMain();});
+ const frame=requestAnimationFrame(()=>{const aktiv=document.activeElement as HTMLElement|null;if(read()===path&&(!aktiv||aktiv===document.body||!aktiv.getClientRects().length||aktiv.closest('[role="dialog"],[role="alertdialog"]')))focusLearningMain();});
  return()=>cancelAnimationFrame(frame);
 }
 export function useHashRoute(restore=true){const first=useRef(true);const path=useSyncExternalStore(subscribe,read,()=> 'home');useEffect(()=>{if(/^news(?:\/|$)/.test(path)){replaceHash('home');return;}const initial=first.current;first.current=false;if(!restore||path==='home'||path==='globe'||path==='updates')return;if(path.startsWith('games/')&&typeof history.state?.wunderScroll!=='number')return initial?undefined:fokusImFrischenSpiel(path);return scheduleRouteRestore(path,!initial||!!history.state?.wunderRoute);},[path,restore]);return path;}
