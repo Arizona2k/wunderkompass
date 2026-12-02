@@ -68,6 +68,9 @@ Gleich nach `/weiter` starten diese Helfer im Hintergrund (Regel „Helfer start
 
 ## Offene Fragen an den Nutzer
 
+- **Zwei Fragen vom 02.12.2026** (Antwort steht aus; betrifft erst den PR nach „Zurück im Spiel“). Anlass: Frage des Nutzers, ob Claude mit System, Reihenfolge und Design zufrieden ist.
+  1. **Werkzeug-PR kürzen?** Empfehlung: höchstens ein Tag, nur „Prüfwahl nach Diff“ und der Wächter für Suiten- und Modellnamen, dann gleich Umbau-Schritt 3 „Hülle“. Sonst wie geplant mit allen fünf Teilen (BACKLOG, „Werkbank und Prüfwahl“).
+  2. **Regel-Diät für `CLAUDE.md`?** Empfehlung: auf etwa die Hälfte kürzen, ohne eine Regel zu verlieren (Abläufe stehen in den Kurzbefehlen), neue Gegenmittel nur noch als Test oder Haken statt als Satz. Im Werkzeug-PR, vorher dem Nutzer gezeigt.
 - **`spieltester`** ist Pilot (seit 24.11.2026); nach einigen Einsätzen gemeinsam entscheiden, ob er bleibt.
 - **`main` schützen** macht der Nutzer selbst; Claude prüft es nur vor einer Veröffentlichung nach `main`. **Engine-Schnellprüfung als Pflicht-Check?** Erst nach einigen ruhigen Wochen (BACKLOG).
 
