@@ -6,6 +6,19 @@ const read=()=>window.location.hash.slice(1)||'home';
 // Pin a legacy resume alias to its actual chapter without adding a history entry.
 // `state`: Ersetzt eine Spiel-Adresse durch `games`, merkt sich der Eintrag die Kachel des Spiels als Fokus (earth-explorer.tsx).
 export function replaceHash(path:string,state:unknown=history.state){if(read()===path)return;history.replaceState(state,'','#'+path);window.dispatchEvent(new Event(EVENT));}
+// Ein Schritt zurück kommt erst 1 bis 10 ms später an (popstate, je nach Engine). Legt in der Zeit jemand einen neuen Eintrag an,
+// verwerfen Chromium und WebKit ihn; ein zweites `back()` geht in Chromium und Firefox zwei Schritte (Code-Prüfung Spiel-Adresse, S1).
+// Darum: Solange ein Schritt aussteht, geht niemand ein zweites Mal zurück, und `nachZurueck` wartet mit dem nächsten Schritt.
+let zurueckWartet:(()=>void)[]|null=null;
+export function zurueckEinmal(){
+ if(zurueckWartet)return;
+ const warten:(()=>void)[]=[];zurueckWartet=warten;
+ const fertig=()=>{if(zurueckWartet!==warten)return;zurueckWartet=null;window.removeEventListener('popstate',fertig);clearTimeout(notfall);for(const schritt of warten)schritt();};
+ const notfall=setTimeout(fertig,1000);
+ window.addEventListener('popstate',fertig);history.back();
+}
+export const zurueckLaeuft=()=>zurueckWartet!==null;
+export function nachZurueck(schritt:()=>void){if(zurueckWartet)zurueckWartet.push(schritt);else schritt();}
 function subscribe(fn:()=>void){window.addEventListener('hashchange',fn);window.addEventListener('popstate',fn);window.addEventListener(EVENT,fn);return()=>{window.removeEventListener('hashchange',fn);window.removeEventListener('popstate',fn);window.removeEventListener(EVENT,fn);};}
 // Browser-entry UI state only; learning progress stays in the central pass.
 // spielZurueck: Das Spiel kam von genau `#games`; „Alle Spiele“ geht dann einen Schritt zurück statt einen Eintrag anzulegen (spiel-adresse.ts).
@@ -79,4 +92,10 @@ export function scheduleRouteRestore(path:string,focus=true){
 }
 // Ein frisch geöffnetes Spiel (`games/...` ohne gemerkte Rollstelle) rollt nicht nach oben: Der Spielraum rollt seinen Titel selbst
 // ins Bild (game-shell.tsx). Kommt man mit „Zurück“ in ein Spiel, hat der Eintrag eine Rollstelle und wird wie jede Seite hergestellt.
-export function useHashRoute(restore=true){const first=useRef(true);const path=useSyncExternalStore(subscribe,read,()=> 'home');useEffect(()=>{if(/^news(?:\/|$)/.test(path)){replaceHash('home');return;}const initial=first.current;first.current=false;if(!restore||path==='home'||path==='globe'||path==='updates'||path.startsWith('games/')&&typeof history.state?.wunderScroll!=='number')return;return scheduleRouteRestore(path,!initial||!!history.state?.wunderRoute);},[path,restore]);return path;}
+// Ist der Knopf, der das Spiel geöffnet hat, danach verschwunden (Karte, Suche, Kachel), geht der Fokus wie vor der eigenen
+// Adresse auf den Lernbereich statt auf <body> (Code-Prüfung Spiel-Adresse, H2). Eine Eingabe in der Zwischenzeit gewinnt.
+function fokusImFrischenSpiel(path:string){
+ const frame=requestAnimationFrame(()=>{const aktiv=document.activeElement as HTMLElement|null;if(read()===path&&(!aktiv||aktiv===document.body||!aktiv.getClientRects().length))focusLearningMain();});
+ return()=>cancelAnimationFrame(frame);
+}
+export function useHashRoute(restore=true){const first=useRef(true);const path=useSyncExternalStore(subscribe,read,()=> 'home');useEffect(()=>{if(/^news(?:\/|$)/.test(path)){replaceHash('home');return;}const initial=first.current;first.current=false;if(!restore||path==='home'||path==='globe'||path==='updates')return;if(path.startsWith('games/')&&typeof history.state?.wunderScroll!=='number')return initial?undefined:fokusImFrischenSpiel(path);return scheduleRouteRestore(path,!initial||!!history.state?.wunderRoute);},[path,restore]);return path;}

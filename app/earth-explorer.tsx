@@ -1,10 +1,10 @@
 "use client";
 import {activityIsOpen} from './activity-view.mjs';
 
-import {useHashRoute,navigateHash,replaceHash,focusLearningMain,scheduleRouteRestore} from "./hash-route";
+import {useHashRoute,navigateHash,replaceHash,focusLearningMain,scheduleRouteRestore,zurueckEinmal,nachZurueck,zurueckLaeuft} from "./hash-route";
 import { localId } from "./local-id";
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {DeferredContent,LearningStatus,useActivated} from "./learning-components";
 import { ArrowRight, Globe2, Layers3, Sun, Moon, Sparkles, Trophy, Lightbulb, ZoomIn, ZoomOut, RotateCcw, Volume2, Compass, Check, Hand, MapPin, Play, Pause, BookOpen, X, Flag, Waves, Star, Gamepad2, Shuffle, Bookmark } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -86,11 +86,11 @@ const MISSIONS = [
 const MISSION_EXTRA_HINTS=["Deutschland hat unter anderem Frankreich und Polen als Nachbarn.","Die Linie hat den Breitengrad 0°.","Suche südöstlich von Asien. Das Land ist zugleich ein Kontinent.","Suche die riesige Wasserfläche westlich von Amerika.","Das Land reicht von den Alpen weit nach Süden ins Mittelmeer.","Suche beim südlichen Ende der Erdachse. Hier liegt Land unter dem Eis.","Auch zwischen Afrika und Südamerika liegt dieser Ozean.","Suche die Inselkette östlich des asiatischen Festlands.","Dieser Kontinent liegt östlich von Europa und nördlich des Indischen Ozeans.","Suche auf der Ostseite Südamerikas. Dort spricht man Portugiesisch.","Suche unter dem Meereis am Nordpol. Hier liegt kein Kontinent.","Dieses Land liegt westlich von Deutschland und nördlich von Spanien."];
 // „Alle Spiele“ und die Leiste „Spielen“ im Spiel (W2): Die Adresse geht zurück auf den Spielplatz. Kam das Spiel von dort
 // (Merker aus navigateHash), ist das ein Schritt zurück im Verlauf, damit „Zurück“ danach nicht wieder ins Spiel führt. Sonst
-// (Spiel von einer Karte, der Suche, dem Pass, nach Neuladen) wird die Adresse durch `games` ersetzt; der Eintrag merkt sich die
+// (Spiel von einer Karte, der Suche, dem Pass; der Merker übersteht ein Neuladen) wird die Adresse durch `games` ersetzt; der Eintrag merkt sich die
 // Kachel des Spiels, damit der Fokus dorthin geht. Auf jeder anderen Adresse tut die Funktion nichts.
 function spielAdresseVerlassen(){
   const spiel=leseSpielAdresse(location.hash.slice(1));if(!spiel)return;
-  if(history.state?.wunderSpielZurueck)history.back();
+  if(history.state?.wunderSpielZurueck)zurueckEinmal();
   else replaceHash('games',{...history.state,wunderFocus:'game-'+spiel.key,wunderScroll:undefined});
 }
 
@@ -210,17 +210,28 @@ export default function EarthExplorer(){
   const schliesseSpiel=useCallback(()=>{offenesSpiel.current=null;const a=gameActivation.current;if(a.classic||a.world||a.extra)setSpieleUebersicht(n=>n+1);else{setGamePanel(null);setResumeGame(undefined);zurSpielkarte();}},[zurSpielkarte]);
   const zeigeSpiel=useCallback((g:PlaygroundGame)=>{gameOpener.current=g.key;offenesSpiel.current=g.key;setGamePanel(g.family);setResumeGame(p=>({id:gameSaveId(g),family:g.family,nonce:(p?.nonce??0)+1}));},[]);
   // Alle Wege ins Spiel (Kachel, Fortsetzen, Suche, Karte, Pass, Startseite) legen einen Eintrag `games/<familie>/<id>` an.
-  const oeffneSpiel=useCallback((g:PlaygroundGame)=>{zeigeSpiel(g);goMode('games',spielAdresse(g),{spielZurueck:location.hash==='#games'});},[zeigeSpiel,goMode]);
+  // Steht noch ein Schritt zurück aus (gerade „Alle Spiele“ getippt), öffnet das Spiel erst danach: Sonst verwerfen Chromium und
+  // WebKit den neuen Eintrag, und das Spiel ginge gleich wieder zu (Code-Prüfung Spiel-Adresse, S1).
+  const oeffneSpiel=useCallback((g:PlaygroundGame)=>nachZurueck(()=>{zeigeSpiel(g);goMode('games',spielAdresse(g),{spielZurueck:location.hash==='#games'});}),[zeigeSpiel,goMode]);
   const spielZu=useCallback(()=>{offenesSpiel.current=null;zurSpielkarte();spielAdresseVerlassen();},[zurSpielkarte]);
   // Leiste „Spielen“ im Spiel: nur die Adresse zurück auf den Spielplatz; das Spiel schließt dann der Effekt unten, so geht der
   // Verlauf nie zwei Schritte zurück.
-  const spielenOderBereich=useCallback((ziel:string)=>{if(ziel==='games'&&leseSpielAdresse(location.hash.slice(1))){spielAdresseVerlassen();return;}if(ziel==='games'&&gamePanel!==null)schliesseSpiel();goMode(ziel);},[gamePanel,goMode,schliesseSpiel]);
+  const spielenOderBereich=useCallback((ziel:string)=>{if(ziel==='games'&&leseSpielAdresse(location.hash.slice(1))){spielAdresseVerlassen();return;}nachZurueck(()=>{if(ziel==='games'&&gamePanel!==null)schliesseSpiel();goMode(ziel);});},[gamePanel,goMode,schliesseSpiel]);
   // Adresse → Spiel: Zurück, Vor und Neuladen öffnen das Spiel der Adresse oder schließen es auf `#games`. Unbekannte Spiel-Adressen
   // (alte, kaputte oder Quiz und Jagd) zeigen den Spielplatz. Erst nach dem Laden des Passes, damit das Spiel seinen Stand findet.
-  useEffect(()=>{if(!local.ready||!hydrated)return;
-    if(routePath.startsWith('games/')){const spiel=leseSpielAdresse(routePath);if(!spiel){replaceHash('games');return;}if(offenesSpiel.current!==spiel.key)zeigeSpiel(spiel);}
-    else if(routePath==='games'&&offenesSpiel.current)schliesseSpiel();
-  },[routePath,local.ready,hydrated,zeigeSpiel,schliesseSpiel]);
+  // `offenesSpiel` verhindert, dass ein Spiel doppelt öffnet. Nach „Alle Spiele“ ist es leer, die Adresse aber noch die des Spiels,
+  // bis der Schritt zurück ankommt: Darum öffnet der Effekt nichts, solange ein Schritt aussteht (Code-Prüfung, M1).
+  // Öffnen vor dem Malen (Layout-Effekt): Nach dem Neuladen blitzt der Spielplatz nicht auf, und „Zurück“ von einer Karte findet
+  // den Knopf im Spiel, auf den der Fokus zurückgehört (Code-Prüfung, H1 und H4).
+  useLayoutEffect(()=>{if(!local.ready||!hydrated||!routePath.startsWith('games/'))return;
+    const spiel=leseSpielAdresse(routePath);if(!spiel){replaceHash('games');return;}if(offenesSpiel.current!==spiel.key&&!zurueckLaeuft())zeigeSpiel(spiel);
+  },[routePath,local.ready,hydrated,zeigeSpiel]);
+  // Schließen erst nach den Effekten der Spiele (normaler Effekt, Kinder vor Eltern): Chromium zeigt `#games` schon vor dem
+  // Zurück-Ereignis. Lädt das Spiel nach dem Neuladen gerade fertig, startet es im selben Durchgang aus `resume`. Schlösse der
+  // Layout-Effekt vorher, ginge sein Signal ins Leere, und das Spiel bliebe auf `#games` offen (später Fund in animal-game-saves
+  // und habitat-answer-semantics: „Spielen“ in der Leiste gleich nach dem Neuladen). So meldet das Spiel sich erst offen, und
+  // „Zur Übersicht“ schließt es.
+  useEffect(()=>{if(local.ready&&hydrated&&routePath==='games'&&offenesSpiel.current)schliesseSpiel();},[routePath,local.ready,hydrated,schliesseSpiel]);
   const voiceAction=useCallback((text:string,localOnly=false)=>actions.current.readAloud(text,localOnly),[]);
   const atlasAction=useCallback((p:Place)=>{actions.current.goMode("globe");if(p.kind==="nature")setMapLayer((p as Place&{category?:MapLayer}).category??NATURE.find(n=>n.id===p.id)?.category??(p.id.startsWith("world-")?"plain":"capitals"));else setMapLayer("plain");setKind(p.kind==="country"?"countries":p.kind==="ocean"?"oceans":"continents");actions.current.pick(p,false);},[]);
   const quizAction=useCallback(()=>{actions.current.startQuiz();actions.current.goMode("quiz");},[]);
