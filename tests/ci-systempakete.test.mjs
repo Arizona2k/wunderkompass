@@ -108,7 +108,7 @@ konf=""
 printf 'playwright %s%s\\n' "$*" "$konf" >> "$WK_TEST_LOG"
 if [ -n "\${WK_TEST_PW_KAPUTT:-}" ]; then echo 'Error: unbekannte Ausgabe'; exit 1; fi
 if [ -f "$WK_TEST_DIR/installiert" ] && [ -z "\${WK_TEST_PW_BLEIBT:-}" ]; then echo 'All system dependencies are installed.'; exit 0; fi
-printf 'Missing system dependencies (2):\\n  libbar2\\n  libfoo1\\n'
+printf 'Missing system dependencies (%s):\\n  libbar2\\n  libfoo1\\n' "\${WK_TEST_PW_ZAHL:-2}"
 exit 1
 `);
 chmodSync(ERSATZ_PLAYWRIGHT, 0o755);
@@ -183,8 +183,9 @@ test('Tempo-Wächter: ein schneller Schritt wartet keinen ganzen Takt (echte Pro
   const r = lauf(['webkit'], { umgebung: { WK_TAKT_S: '5' } });
   const dauer = Date.now() - beginn;
   assert.equal(r.exit, 0, r.text);
-  assert.match(r.text, /Paketlisten: fertig in 0:00 min/);
-  assert.match(r.text, /Herunterladen: fertig in 0:00 min/);
+  // SECONDS zählt ganze Sekunden: Ein kurzer Schritt über eine Sekundengrenze zeigt 0:01. Vorher stand hier 0:05.
+  assert.match(r.text, /Paketlisten: fertig in 0:0[01] min/);
+  assert.match(r.text, /Herunterladen: fertig in 0:0[01] min/);
   assert.ok(dauer < 4000, `zwei schnelle Schritte brauchten ${dauer} ms, vorher mindestens 2 × 5 s`);
 });
 
@@ -288,6 +289,12 @@ test('Ausgabe von Playwright nicht verstanden: Exit 3, nichts installiert', () =
   assert.equal(r.exit, 3);
   assert.match(r.text, /Ausgabe von „playwright install-deps --dry-run webkit“ \(Exit 1\) nicht verstanden:\nError: unbekannte Ausgabe/);
   assert.ok(!r.aufrufe.some(zeile => zeile.includes('install -y')));
+  // Kopfzeile und Paketzeilen passen nicht zusammen (z. B. eine Zeile in neuem Format): lieber der alte Weg als eine
+  // halbe Liste (Gegenprobe ohne den Zahlenvergleich war grün).
+  const zahl = lauf(['webkit'], { umgebung: { WK_TEST_PW_ZAHL: '3' } });
+  assert.equal(zahl.exit, 3, zahl.text);
+  assert.match(zahl.text, /Missing system dependencies \(3\):\n {2}libbar2\n {2}libfoo1/);
+  assert.ok(!zahl.aufrufe.some(zeile => zeile.includes('install -y')));
 });
 
 test('echtes Playwright: seine Ausgabe von --dry-run wird richtig gelesen (Paketliste aus apt-get install -s)', () => {
