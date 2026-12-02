@@ -45,10 +45,29 @@ jobs:
         run: pnpm test
       - name: Production build
         run: pnpm run build
+      # Paketcache der Systempakete (legt paketcache.yml auf test-live an; Schlüssel aus Runner-Image,
+      # Playwright-Version und Prüfsumme von scripts/ci-systempakete.sh). Ohne Treffer geht es über das Netz.
+      - name: Schlüssel des Paketcaches
+        id: paketcache
+        run: bash scripts/ci-systempakete.sh --schluessel >> "$GITHUB_OUTPUT"
+      - name: Paketcache holen
+        id: paketcache-holen
+        # Steht ein Teilstück 2 Minuten, gibt actions/cache mit Warnung auf, und es geht über das Netz weiter;
+        # die Grenze des Schritts ist nur die Notbremse.
+        timeout-minutes: 5
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
+        with:
+          path: ~/.cache/wk-apt
+          key: ${{ steps.paketcache.outputs.schluessel }}
       - name: Install Chromium and WebKit
-        # Schnelleren Ubuntu-Spiegel wählen, installieren, Dauer melden (Skript). Eigene Grenze, damit ein Hänger
-        # hier als Fehler dieses Schritts endet, nicht als abgebrochener Job.
+        # Systempakete aus dem Paketcache oder über das Netz mit Spiegelwahl und Tempo-Wächter, dann die Browser,
+        # Dauer melden (Skript). Eigene Grenze, damit ein Hänger hier als Fehler dieses Schritts endet, nicht als
+        # abgebrochener Job.
         timeout-minutes: 15
+        env:
+          WK_PAKETCACHE_TREFFER: ${{ steps.paketcache-holen.outputs.cache-hit }}
         run: bash scripts/ci-browser.sh chromium webkit
       - name: Browser tests
         run: pnpm run test:browser
@@ -104,10 +123,28 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Production build
         run: pnpm run build
+      # Paketcache der Systempakete (legt paketcache.yml auf test-live an; Schlüssel aus Runner-Image,
+      # Playwright-Version und Prüfsumme von scripts/ci-systempakete.sh). Ohne Treffer geht es über das Netz.
+      - name: Schlüssel des Paketcaches
+        id: paketcache
+        run: bash scripts/ci-systempakete.sh --schluessel >> "$GITHUB_OUTPUT"
+      - name: Paketcache holen
+        id: paketcache-holen
+        # Steht ein Teilstück 2 Minuten, gibt actions/cache mit Warnung auf, und es geht über das Netz weiter;
+        # die Grenze des Schritts ist nur die Notbremse.
+        timeout-minutes: 5
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
+        with:
+          path: ~/.cache/wk-apt
+          key: ${{ steps.paketcache.outputs.schluessel }}
       - name: Install ${{ matrix.browser }}
         # Sonst gewöhnlich 1 bis 7 Minuten. Lauf 257 hing hier über eine Stunde (Chromium); so fällt ein
         # Hänger früh auf und der Lauf kann neu starten.
         timeout-minutes: 20
+        env:
+          WK_PAKETCACHE_TREFFER: ${{ steps.paketcache-holen.outputs.cache-hit }}
         run: bash scripts/ci-browser.sh ${{ matrix.browser }}
       - name: Full browser tests
         run: pnpm run test:full -- --browser ${{ matrix.browser }} --shard ${{ matrix.shard }}
@@ -160,8 +197,26 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Production build
         run: pnpm run build
+      # Paketcache der Systempakete (legt paketcache.yml auf test-live an; Schlüssel aus Runner-Image,
+      # Playwright-Version und Prüfsumme von scripts/ci-systempakete.sh). Ohne Treffer geht es über das Netz.
+      - name: Schlüssel des Paketcaches
+        id: paketcache
+        run: bash scripts/ci-systempakete.sh --schluessel >> "$GITHUB_OUTPUT"
+      - name: Paketcache holen
+        id: paketcache-holen
+        # Steht ein Teilstück 2 Minuten, gibt actions/cache mit Warnung auf, und es geht über das Netz weiter;
+        # die Grenze des Schritts ist nur die Notbremse.
+        timeout-minutes: 5
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'
+        with:
+          path: ~/.cache/wk-apt
+          key: ${{ steps.paketcache.outputs.schluessel }}
       - name: Install ${{ matrix.browser }}
         timeout-minutes: 20
+        env:
+          WK_PAKETCACHE_TREFFER: ${{ steps.paketcache-holen.outputs.cache-hit }}
         run: bash scripts/ci-browser.sh ${{ matrix.browser }}
       - name: CI-Satz in ${{ matrix.browser }}
         run: pnpm run test:browser -- --browser ${{ matrix.browser }}

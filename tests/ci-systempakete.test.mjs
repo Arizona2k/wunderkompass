@@ -1,0 +1,405 @@
+// scripts/ci-systempakete.sh und scripts/ci-browser.sh (CI, Installation der Browser): Paketcache, Weg über das Netz
+// mit Tempo-Wächter und Spiegeltausch, Probe, alter Weg als Rückfall. Ausfälle: BACKLOG, „Paketspiegel: hängende
+// Einzelpakete“ (01.12. und 02.12.2026). Ohne Netz: Ersatz-Programme im PATH schreiben jeden Aufruf mit. apt-get
+// „lädt“, indem es die empfangenen Bytes in einer Ersatz-Datei für /proc/net/dev erhöht, schnell (10 MB auf einmal),
+// langsam (1 kB je 50 ms) oder lahm (0,5 kB je 50 ms), oder endet mit Fehler; je Aufruf aus einer Liste.
+// Der Wächter misst in den Tests alle 50 ms über 3 Takte, so dauert ein Abbruch Zehntelsekunden statt einer Minute.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO = fileURLToPath(new URL('..', import.meta.url));
+const SYSTEMPAKETE = path.join(REPO, 'scripts/ci-systempakete.sh');
+const BROWSER = path.join(REPO, 'scripts/ci-browser.sh');
+const ECHTES_PLAYWRIGHT = path.join(REPO, 'node_modules/.bin/playwright');
+const ORDNER = mkdtempSync(path.join(tmpdir(), 'wk-systempakete-'));
+const BIN = path.join(ORDNER, 'bin');
+mkdirSync(BIN);
+
+function programm(name, text) {
+  writeFileSync(path.join(BIN, name), text);
+  chmodSync(path.join(BIN, name), 0o755);
+}
+// Wählt aus einer Liste wie „langsam schnell“ den Eintrag für den n-ten Aufruf (danach den letzten).
+const NAECHSTES = `naechstes() {
+  zaehler="$WK_TEST_DIR/zaehler-$1"
+  n=$(( $(cat "$zaehler" 2>/dev/null || echo 0) + 1 ))
+  echo "$n" > "$zaehler"
+  standard="$3"
+  set -- $2
+  [ "$#" -gt 0 ] || { echo "$standard"; return; }
+  if [ "$n" -gt "$#" ]; then n=$#; fi
+  eval "echo \\\${$n}"
+}
+`;
+programm('sudo', '#!/bin/sh\n[ "$1" = -E ] && shift\nexec "$@"\n');
+programm('apt-config', `#!/bin/sh
+printf 'APT "";\\nAcquire::Retries "3";\\nAcquire::http::Pipeline-Depth "0";\\nDir "/";\\n'
+`);
+programm('pnpm', `#!/bin/sh
+printf 'pnpm %s\\n' "$*" >> "$WK_TEST_LOG"
+exit "\${WK_TEST_PNPM_EXIT:-0}"
+`);
+programm('curl', `#!/bin/sh
+printf 'curl %s\\n' "$*" >> "$WK_TEST_LOG"
+for wort in "$@"; do adresse="$wort"; done
+case "$adresse" in
+  https://archive.ubuntu.com/*) printf '2000000' ;;
+  *) printf '500000' ;;
+esac
+`);
+// lo wächst bei jedem Abruf um 10 MB: Zählte der Wächter lo mit, wäre nie etwas langsam.
+programm('apt-get', `#!/bin/sh
+${NAECHSTES}
+netz() {
+  alt=$(awk '/eth0:/ { sub(/.*eth0:[ ]*/, ""); split($0, f, " "); print f[1] }' "$WK_NETZ_DATEI")
+  lo=$(awk '/lo:/ { sub(/.*lo:[ ]*/, ""); split($0, f, " "); print f[1] }' "$WK_NETZ_DATEI")
+  printf 'Inter-|   Receive\\n face |bytes    packets\\n    lo: %s 0 0 0\\n  eth0:%s 0 0 0\\n' $((lo + 10000000)) $((alt + $1)) > "$WK_NETZ_DATEI.neu"
+  mv "$WK_NETZ_DATEI.neu" "$WK_NETZ_DATEI"
+}
+konf=""
+[ -n "\${APT_CONFIG:-}" ] && konf=" [APT_CONFIG: $(tr '\\n' ' ' < "$APT_CONFIG")]"
+printf 'apt-get %s%s\\n' "$*" "$konf" >> "$WK_TEST_LOG"
+art=""
+for wort in "$@"; do
+  case "$wort" in
+    update) art=update ;;
+    --download-only) art=laden ;;
+    --no-download) art=installieren ;;
+    -s) art=simulieren ;;
+  esac
+done
+case "$art" in
+  simulieren)
+    [ -f "$WK_TEST_DIR/installiert" ] && exit 0
+    echo 'NOTE: This is only a simulation!'
+    echo 'Inst libfoo1 (1.0 Ubuntu:24.04/noble [amd64])'
+    echo 'Inst libbar2 (2.0-1 Ubuntu:24.04/noble [amd64]) []'
+    echo 'Conf libfoo1 (1.0 Ubuntu:24.04/noble [amd64])'
+    exit 0 ;;
+  installieren)
+    status=$(naechstes installieren "\${WK_TEST_INSTALL:-}" 0)
+    [ "$status" = 0 ] && touch "$WK_TEST_DIR/installiert"
+    exit "$status" ;;
+  update|laden)
+    if [ "$art" = update ]; then verlauf="\${WK_TEST_UPDATE:-}"; else verlauf="\${WK_TEST_LADEN:-}"; fi
+    case "$(naechstes "$art" "$verlauf" schnell)" in
+      schnell) netz 10000000; exit 0 ;;
+      fehler) exit 100 ;;
+      langsam) schritt=1000 ;;
+      lahm) schritt=500 ;;
+    esac
+    i=0
+    while [ "$i" -lt "\${WK_TEST_TAKTE:-40}" ]; do netz "$schritt"; sleep 0.05; i=$((i + 1)); done
+    exit 0 ;;
+esac
+exit 0
+`);
+// Ersatz für Playwright: so, wie „install-deps --dry-run“ antwortet (siehe auch der Test mit dem echten Playwright).
+const ERSATZ_PLAYWRIGHT = path.join(ORDNER, 'playwright');
+writeFileSync(ERSATZ_PLAYWRIGHT, `#!/bin/sh
+konf=""
+[ -n "\${APT_CONFIG:-}" ] && konf=" [APT_CONFIG]"
+printf 'playwright %s%s\\n' "$*" "$konf" >> "$WK_TEST_LOG"
+if [ -n "\${WK_TEST_PW_KAPUTT:-}" ]; then echo 'Error: unbekannte Ausgabe'; exit 1; fi
+if [ -f "$WK_TEST_DIR/installiert" ] && [ -z "\${WK_TEST_PW_BLEIBT:-}" ]; then echo 'All system dependencies are installed.'; exit 0; fi
+printf 'Missing system dependencies (2):\\n  libbar2\\n  libfoo1\\n'
+exit 1
+`);
+chmodSync(ERSATZ_PLAYWRIGHT, 0o755);
+
+const LISTE = [
+  'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1',
+  'https://archive.ubuntu.com/ubuntu/\tpriority:2',
+  'https://security.ubuntu.com/ubuntu/\tpriority:3',
+  '',
+].join('\n');
+// Nach dem Rennen (archive.ubuntu.com ist im Ersatz-curl schneller) und nach einem Tausch:
+const NACH_RENNEN = 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://security.ubuntu.com/ubuntu/\tpriority:13\n';
+const GETAUSCHT = 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:13\n';
+
+let nummer = 0;
+function lauf(args, { umgebung = {}, cache = false, skript = SYSTEMPAKETE } = {}) {
+  nummer += 1;
+  const dir = path.join(ORDNER, `lauf-${nummer}`);
+  mkdirSync(dir);
+  const datei = (name, inhalt) => {
+    const ziel = path.join(dir, name);
+    if (inhalt !== undefined) writeFileSync(ziel, inhalt);
+    return ziel;
+  };
+  const cacheOrdner = path.join(dir, 'wk-apt');
+  if (cache) mkdirSync(path.join(cacheOrdner, 'pakete'), { recursive: true });
+  const env = {
+    ...process.env,
+    PATH: `${BIN}:${process.env.PATH}`,
+    GITHUB_STEP_SUMMARY: datei('zusammenfassung.md', ''),
+    WK_TEST_LOG: datei('aufrufe.txt', ''),
+    WK_TEST_DIR: dir,
+    WK_SPIEGELLISTE: datei('liste.txt', LISTE),
+    WK_NETZ_DATEI: datei('netdev', 'Inter-|   Receive\n face |bytes    packets\n    lo: 0 0 0 0\n  eth0: 0 0 0 0\n'),
+    WK_PLAYWRIGHT: ERSATZ_PLAYWRIGHT,
+    WK_PAKETCACHE: cacheOrdner,
+    WK_TAKT_S: '0.05',
+    WK_FENSTER_TAKTE: '3',
+    ...umgebung,
+  };
+  for (const name of ['WK_PAKETCACHE_TREFFER', 'APT_CONFIG', 'ImageOS', 'ImageVersion', 'RUNNER_ARCH']) {
+    if (!(name in umgebung)) delete env[name];
+  }
+  const ergebnis = spawnSync('bash', [skript, ...args], { encoding: 'utf8', env, cwd: REPO });
+  return {
+    exit: ergebnis.status,
+    text: `${ergebnis.stdout}${ergebnis.stderr}`,
+    aufrufe: readFileSync(env.WK_TEST_LOG, 'utf8').trim().split('\n').filter(Boolean),
+    liste: readFileSync(env.WK_SPIEGELLISTE, 'utf8'),
+    zusammenfassung: readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'),
+    cacheOrdner,
+  };
+}
+// Aufrufe ohne Spiegel-Rennen und ohne Inhalt der APT_CONFIG, nur Programm und Unterbefehl.
+const kurz = aufrufe => aufrufe.filter(zeile => !zeile.startsWith('curl ')).map(zeile => zeile
+  .replace(/ -o Acquire::https?::Timeout=10/g, '')
+  .replace(/ \[APT_CONFIG[^\]]*\]/, ' [cache]'));
+
+test('Schlüssel des Paketcaches: Runner-Image, Architektur, Playwright-Version aus package.json, Prüfsumme des Skripts', () => {
+  const version = JSON.parse(readFileSync(path.join(REPO, 'package.json'), 'utf8')).devDependencies.playwright;
+  assert.match(version, /^\d+\.\d+\.\d+$/, 'Playwright ist exakt gepinnt');
+  const summe = createHash('sha256').update(readFileSync(SYSTEMPAKETE)).digest('hex').slice(0, 8);
+  const mit = lauf(['--schluessel'], { umgebung: { ImageOS: 'ubuntu24', ImageVersion: '20261130.1.0', RUNNER_ARCH: 'X64' } });
+  assert.equal(mit.exit, 0, mit.text);
+  assert.equal(mit.text, `schluessel=wk-apt-ubuntu24-20261130.1.0-X64-pw${version}-s${summe}\n`);
+  assert.equal(lauf(['--schluessel']).text, `schluessel=wk-apt-ohne-image-pw${version}-s${summe}\n`, 'ohne Image ein Schlüssel, den niemand anlegt');
+  assert.deepEqual(mit.aufrufe, [], 'der Schlüssel braucht weder apt noch Netz');
+});
+
+test('Tempo-Wächter: ein schneller Schritt wartet keinen ganzen Takt (echte Probe: jeder Schritt dauerte 10 s)', () => {
+  const beginn = Date.now();
+  const r = lauf(['webkit'], { umgebung: { WK_TAKT_S: '5' } });
+  const dauer = Date.now() - beginn;
+  assert.equal(r.exit, 0, r.text);
+  assert.match(r.text, /Paketlisten: fertig in 0:00 min/);
+  assert.match(r.text, /Herunterladen: fertig in 0:00 min/);
+  assert.ok(dauer < 4000, `zwei schnelle Schritte brauchten ${dauer} ms, vorher mindestens 2 × 5 s`);
+});
+
+test('Paketcache geholt: Installation ohne Netz aus dem Cache-Ordner, dann die Probe', () => {
+  const r = lauf(['chromium', 'webkit'], { cache: true, umgebung: { WK_PAKETCACHE_TREFFER: 'true' } });
+  assert.equal(r.exit, 0, r.text);
+  assert.deepEqual(kurz(r.aufrufe), [
+    'playwright install-deps --dry-run chromium webkit [cache]',
+    'apt-get install -y --no-install-recommends --no-download libbar2 libfoo1 [cache]',
+    'playwright install-deps --dry-run chromium webkit [cache]',
+  ]);
+  const konf = r.aufrufe.find(zeile => zeile.includes('--no-download'));
+  assert.ok(konf.includes(`Dir::State::Lists "${r.cacheOrdner}/listen/"; Dir::Cache::Archives "${r.cacheOrdner}/pakete/";`), konf);
+  assert.ok(existsSync(path.join(r.cacheOrdner, 'pakete/partial')) && existsSync(path.join(r.cacheOrdner, 'listen/partial')), 'apt braucht partial/');
+  assert.equal(r.liste, LISTE, 'kein Rennen, die Spiegelliste bleibt');
+  assert.match(r.zusammenfassung, /- Systempakete für chromium webkit aus dem Paketcache: 2 Pakete, ohne Netz\./);
+  assert.doesNotMatch(r.text, /::warning/);
+});
+
+test('Paketcache geholt, aber unvollständig: Warnung, dann der Weg über das Netz ohne den Cache-Ordner', () => {
+  const r = lauf(['firefox'], { cache: true, umgebung: { WK_PAKETCACHE_TREFFER: 'true', WK_TEST_INSTALL: '100 0' } });
+  assert.equal(r.exit, 0, r.text);
+  assert.match(r.text, /::warning title=Paketspiegel::Paketcache half nicht \(Exit 100\), weiter über das Netz\./);
+  assert.deepEqual(kurz(r.aufrufe), [
+    'playwright install-deps --dry-run firefox [cache]',
+    'apt-get install -y --no-install-recommends --no-download libbar2 libfoo1 [cache]',
+    'apt-get update',
+    'playwright install-deps --dry-run firefox',
+    'apt-get install -y --no-install-recommends --download-only libbar2 libfoo1',
+    'apt-get install -y --no-install-recommends --no-download libbar2 libfoo1',
+    'playwright install-deps --dry-run firefox',
+  ]);
+});
+
+test('ohne Paketcache: Rennen, Listen holen und Herunterladen mit kurzer Grenze für stehende Abrufe, dann ohne Netz installieren', () => {
+  for (const umgebung of [{}, { WK_PAKETCACHE_TREFFER: 'false' }]) {
+    const r = lauf(['webkit'], { cache: true, umgebung });
+    assert.equal(r.exit, 0, r.text);
+    assert.equal(r.aufrufe.filter(zeile => zeile.startsWith('curl ')).length, 2, 'Rennen der beiden Spiegel');
+    assert.equal(r.liste, NACH_RENNEN);
+    assert.deepEqual(kurz(r.aufrufe), [
+      'apt-get update',
+      'playwright install-deps --dry-run webkit',
+      'apt-get install -y --no-install-recommends --download-only libbar2 libfoo1',
+      'apt-get install -y --no-install-recommends --no-download libbar2 libfoo1',
+      'playwright install-deps --dry-run webkit',
+    ]);
+    for (const zeile of r.aufrufe.filter(z => z.includes(' update') || z.includes('--download-only'))) {
+      assert.match(zeile, /-o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10/, zeile);
+    }
+    assert.match(r.text, /Kein Paketcache für dieses Runner-Image geholt/);
+    assert.match(r.text, /Einstellungen von apt: Acquire::Retries "3"; Acquire::http::Pipeline-Depth "0"; \n/);
+    assert.match(r.zusammenfassung, /- Systempakete für webkit über das Netz: 2 Pakete in 0:0\d min\./);
+    assert.doesNotMatch(r.text, /::warning/);
+  }
+});
+
+test('Spiegel wird beim Herunterladen langsam: Abbruch nach dem Fenster, Tausch, zweiter Versuch über den anderen', () => {
+  const r = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'langsam schnell' } });
+  assert.equal(r.exit, 0, r.text);
+  assert.equal(r.aufrufe.filter(zeile => zeile.includes('--download-only')).length, 2);
+  assert.equal(r.liste, GETAUSCHT);
+  assert.match(r.text, /::warning title=Paketspiegel::Herunterladen über archive\.ubuntu\.com: nur \d+ kB\/s in den letzten 0\.15 s\. Versuch 2 von 3 über azure\.archive\.ubuntu\.com\./);
+  assert.match(r.zusammenfassung, /Warnung: Herunterladen über archive\.ubuntu\.com: nur/);
+  assert.match(r.text, /Herunterladen: fertig in .* \(zuerst über azure\.archive\.ubuntu\.com\)\./);
+});
+
+test('Paketlisten langsam oder mit Fehler: ebenso Tausch und neuer Versuch', () => {
+  const langsam = lauf(['chromium'], { umgebung: { WK_TEST_UPDATE: 'langsam schnell' } });
+  assert.equal(langsam.exit, 0, langsam.text);
+  assert.match(langsam.text, /::warning title=Paketspiegel::Paketlisten über archive\.ubuntu\.com: nur \d+ kB\/s/);
+  assert.equal(langsam.liste, GETAUSCHT);
+  const fehler = lauf(['chromium'], { umgebung: { WK_TEST_UPDATE: 'fehler schnell' } });
+  assert.equal(fehler.exit, 0, fehler.text);
+  assert.match(fehler.text, /::warning title=Paketspiegel::Paketlisten über archive\.ubuntu\.com: endete mit Exit 100\. Versuch 2 von 3 über azure/);
+});
+
+test('beide Spiegel langsam: der dritte Versuch läuft ohne Abbruch über den schnelleren der beiden', () => {
+  const r = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'langsam lahm langsam', WK_TEST_TAKTE: '12' } });
+  assert.equal(r.exit, 0, r.text);
+  assert.equal(r.aufrufe.filter(zeile => zeile.includes('--download-only')).length, 3);
+  assert.match(r.text, /Versuch 2 von 3 über azure\.archive\.ubuntu\.com\./);
+  assert.match(r.text, /Versuch 3 von 3 über archive\.ubuntu\.com\./, 'zurück zum schnelleren (langsam vor lahm)');
+  assert.equal(r.liste, NACH_RENNEN);
+  const gleich = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'lahm langsam langsam', WK_TEST_TAKTE: '12' } });
+  assert.match(gleich.text, /Versuch 3 von 3 über azure\.archive\.ubuntu\.com\./, 'der zweite war schneller: bleibt');
+});
+
+test('dreimal Fehler: Abbruch mit dem Fehler von apt; Probe rot, wenn danach noch etwas fehlt', () => {
+  const kaputt = lauf(['webkit'], { umgebung: { WK_TEST_UPDATE: 'fehler fehler fehler' } });
+  assert.equal(kaputt.exit, 100);
+  assert.match(kaputt.text, /::warning title=Paketspiegel::Paketlisten scheiterte auch im dritten Versuch \(Exit 100\)\./);
+  assert.ok(!kaputt.aufrufe.some(zeile => zeile.includes('install -y')), 'ohne Listen keine Installation');
+  const probe = lauf(['webkit'], { umgebung: { WK_TEST_PW_BLEIBT: '1' } });
+  assert.equal(probe.exit, 1);
+  assert.match(probe.text, /Nach der Installation fehlen noch: libbar2 libfoo1/);
+});
+
+test('Ausgabe von Playwright nicht verstanden: Exit 3, nichts installiert', () => {
+  const r = lauf(['webkit'], { umgebung: { WK_TEST_PW_KAPUTT: '1' } });
+  assert.equal(r.exit, 3);
+  assert.match(r.text, /Ausgabe von „playwright install-deps --dry-run webkit“ \(Exit 1\) nicht verstanden:\nError: unbekannte Ausgabe/);
+  assert.ok(!r.aufrufe.some(zeile => zeile.includes('install -y')));
+});
+
+test('echtes Playwright: seine Ausgabe von --dry-run wird richtig gelesen (Paketliste aus apt-get install -s)', () => {
+  assert.ok(existsSync(ECHTES_PLAYWRIGHT), 'node_modules/.bin/playwright fehlt');
+  // Feste Plattform: Auf macOS oder Windows meldet Playwright sonst gar nichts (Code-Prüfung des Bauplans, V3).
+  const r = lauf(['--nur-cache', 'chromium'], { cache: true, umgebung: { WK_PLAYWRIGHT: ECHTES_PLAYWRIGHT, PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: 'ubuntu24.04-x64' } });
+  assert.equal(r.exit, 0, r.text);
+  const aufrufe = kurz(r.aufrufe);
+  assert.match(aufrufe[0], /^apt-get install -s --no-install-recommends (\S+ )+\S+ \[cache\]$/, 'Playwright simuliert mit apt-get');
+  assert.match(aufrufe[0], / libnss3 /, 'Paketliste für Chromium');
+  assert.equal(aufrufe[1], 'apt-get install -y --no-install-recommends --no-download libbar2 libfoo1 [cache]');
+  assert.match(aufrufe[2], /^apt-get install -s /);
+  assert.match(r.text, /Probe: playwright install-deps --dry-run chromium meldet alles installiert\./);
+});
+
+test('nur aus dem Cache (Probe in paketcache.yml): ohne Cache-Ordner Fehler, nie das Netz', () => {
+  const ohne = lauf(['--nur-cache', 'webkit']);
+  assert.equal(ohne.exit, 1);
+  assert.match(ohne.text, /Kein Paketcache in /);
+  assert.deepEqual(ohne.aufrufe, []);
+  const rot = lauf(['--nur-cache', 'webkit'], { cache: true, umgebung: { WK_TEST_INSTALL: '100' } });
+  assert.equal(rot.exit, 100);
+  assert.ok(!rot.aufrufe.some(zeile => zeile.startsWith('curl ') || zeile.includes(' update')), rot.aufrufe.join('\n'));
+});
+
+test('Paketcache anlegen: erst alle Sätze herunterladen, dann jeden ohne Netz aus dem Cache installieren, Sperren weg', () => {
+  const r = lauf(['--anlegen', 'chromium webkit', 'firefox'], { umgebung: { ImageOS: 'ubuntu24', ImageVersion: '20261130.1.0' } });
+  assert.equal(r.exit, 0, r.text);
+  assert.deepEqual(kurz(r.aufrufe), [
+    'apt-get update [cache]',
+    'playwright install-deps --dry-run chromium webkit [cache]',
+    'apt-get install -y --no-install-recommends --download-only libbar2 libfoo1 [cache]',
+    'playwright install-deps --dry-run firefox [cache]',
+    'apt-get install -y --no-install-recommends --download-only libbar2 libfoo1 [cache]',
+    // Gegenprobe: Nach dem ersten Satz ist im Ersatz alles installiert, der zweite braucht nichts mehr.
+    'playwright install-deps --dry-run chromium webkit [cache]',
+    'apt-get install -y --no-install-recommends --no-download libbar2 libfoo1 [cache]',
+    'playwright install-deps --dry-run chromium webkit [cache]',
+    'playwright install-deps --dry-run firefox [cache]',
+    'playwright install-deps --dry-run firefox [cache]',
+  ]);
+  assert.deepEqual(readdirSync(r.cacheOrdner).sort(), ['listen', 'pakete']);
+  assert.deepEqual(readdirSync(path.join(r.cacheOrdner, 'pakete')), [], 'partial/ und lock sind weg');
+  assert.match(r.zusammenfassung, /- Paketcache angelegt: 0 Pakete, \d+ MB\./);
+  const gegenprobe = lauf(['--anlegen', 'webkit'], { umgebung: { ImageVersion: '20261130.1.0', WK_TEST_INSTALL: '100' } });
+  assert.equal(gegenprobe.exit, 100, 'scheitert die Gegenprobe, endet das Skript mit Fehler und paketcache.yml speichert nicht');
+  assert.doesNotMatch(gegenprobe.zusammenfassung, /Paketcache angelegt/);
+  const ohneImage = lauf(['--anlegen', 'webkit']);
+  assert.equal(ohneImage.exit, 1);
+  assert.match(ohneImage.text, /::warning title=Paketspiegel::Runner-Image unbekannt \(ImageVersion fehlt\): kein Paketcache\./);
+  assert.deepEqual(ohneImage.aufrufe, []);
+});
+
+test('ci-browser.sh: Systempakete, dann nur die Browser; Dauer in die Zusammenfassung, ab der Grenze eine Warnung', () => {
+  const ruhig = lauf(['chromium', 'webkit'], { skript: BROWSER });
+  assert.equal(ruhig.exit, 0, ruhig.text);
+  assert.equal(ruhig.aufrufe.at(-1), 'pnpm exec playwright install chromium webkit');
+  assert.ok(ruhig.aufrufe.some(zeile => zeile.includes('--no-download')), 'Systempakete vorher');
+  assert.match(ruhig.zusammenfassung, /- Installation von chromium webkit mit Systempaketen: 0:0\d min/);
+  assert.doesNotMatch(ruhig.text, /::warning|abgebrochen/);
+
+  const langsam = lauf(['firefox'], { skript: BROWSER, umgebung: { WK_WARNUNG_AB_S: '0' } });
+  assert.match(langsam.text, /::warning title=Paketspiegel::Installation von firefox mit Systempaketen: 0:0\d min, gewöhnlich unter 2 min/);
+
+  // Scheitert die Installation der Browser, schlägt der Fehler durch, und Dauer und Warnung kommen trotzdem (k7).
+  const kaputt = lauf(['webkit'], { skript: BROWSER, umgebung: { WK_TEST_PNPM_EXIT: '3' } });
+  assert.equal(kaputt.exit, 3, 'Fehler der Installation schlägt durch');
+  assert.match(kaputt.zusammenfassung, /- Installation von webkit mit Systempaketen: 0:0\d min, abgebrochen \(Exit 3\)/);
+  assert.match(kaputt.text, /::warning title=Paketspiegel::Installation von webkit .*abgebrochen \(Exit 3\)\. Langsamer oder stummer Spiegel\?/);
+  assert.equal(lauf([], { skript: BROWSER }).exit, 2, 'ohne Browser kein Aufruf');
+});
+
+test('ci-browser.sh: scheitert der eigene Weg, installiert Playwright die Systempakete wie früher selbst', () => {
+  const r = lauf(['webkit'], { skript: BROWSER, umgebung: { WK_TEST_PW_KAPUTT: '1' } });
+  assert.equal(r.exit, 0, r.text);
+  assert.equal(r.aufrufe.at(-1), 'pnpm exec playwright install --with-deps webkit');
+  assert.match(r.text, /::warning title=Paketspiegel::Eigener Weg für die Systempakete scheiterte \(Exit 3\), jetzt wie früher mit playwright install --with-deps\./);
+  assert.match(r.zusammenfassung, /- Warnung: Eigener Weg/);
+});
+
+// Jeder Browser-Satz, den quality.yml installiert, liegt im Paketcache und wird in paketcache.yml geprüft; beide
+// Workflows holen denselben Ordner mit derselben Fassung von actions/cache.
+test('Workflows: Paketcache passt zu den Browser-Jobs', () => {
+  const quality = readFileSync(path.join(REPO, '.github/workflows/quality.yml'), 'utf8');
+  const cache = readFileSync(path.join(REPO, '.github/workflows/paketcache.yml'), 'utf8');
+  const saetze = new Set();
+  for (const [, args] of quality.matchAll(/run: bash scripts\/ci-browser\.sh (.+)$/gm)) {
+    if (!args.includes('${{')) saetze.add(args.trim());
+  }
+  for (const [, liste] of quality.matchAll(/^ {8}browser: \[(.+)\]$/gm)) {
+    for (const browser of liste.split(',')) saetze.add(browser.trim());
+  }
+  for (const [, browser] of quality.matchAll(/\{browser: (\w+),/g)) saetze.add(browser);
+  assert.deepEqual([...saetze].sort(), ['chromium', 'chromium webkit', 'firefox', 'webkit'], 'Browser-Sätze in quality.yml');
+  const lesen = text => [...text.matchAll(/'([^']+)'|"([^"]+)"|([^\s,'"]+)/g)].map(t => t[1] ?? t[2] ?? t[3]);
+  const anlegen = cache.match(/scripts\/ci-systempakete\.sh --anlegen (.+)$/m)?.[1];
+  assert.ok(anlegen, 'paketcache.yml: Aufruf mit --anlegen fehlt');
+  const probe = cache.match(/^ {8}satz: \[(.+)\]$/m)?.[1];
+  assert.ok(probe, 'paketcache.yml: Matrix „satz“ der Probe fehlt');
+  assert.deepEqual(lesen(anlegen).sort(), [...saetze].sort(), 'jeder Satz aus quality.yml wird angelegt');
+  assert.deepEqual(lesen(probe).sort(), [...saetze].sort(), 'jeder Satz aus quality.yml wird geprüft');
+
+  const holen = [...quality.matchAll(/uses: (actions\/cache\/restore@\S+)[^\n]*\n((?: {8}.*\n)+)/g)];
+  assert.equal(holen.length, (quality.match(/run: bash scripts\/ci-browser\.sh /g) ?? []).length, 'jeder Browser-Job holt den Paketcache');
+  const fassung = cache.match(/uses: (actions\/cache\/save@[0-9a-f]{40})/)?.[1];
+  assert.ok(fassung, 'paketcache.yml speichert mit gepinnter Fassung');
+  for (const [, aktion, rest] of holen) {
+    assert.equal(aktion.replace('/restore@', '/save@'), fassung, 'gleiche Fassung von actions/cache');
+    assert.match(rest, /path: ~\/\.cache\/wk-apt$/m);
+    assert.match(rest, /key: \$\{\{ steps\.paketcache\.outputs\.schluessel \}\}$/m);
+  }
+  assert.match(cache, /path: ~\/\.cache\/wk-apt$/m);
+  const treffer = quality.match(/^ {10}WK_PAKETCACHE_TREFFER: \$\{\{ steps\.paketcache-holen\.outputs\.cache-hit \}\}$/gm) ?? [];
+  assert.equal(treffer.length, holen.length, 'jede Installation erfährt, ob der Paketcache geholt wurde');
+});
