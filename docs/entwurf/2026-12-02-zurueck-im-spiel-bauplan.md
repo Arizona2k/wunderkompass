@@ -21,12 +21,12 @@ Kleine Korrektur ohne neuen Entwurf (CLAUDE.md, Arbeitsablauf): Der Weg ist im B
 | „Fortsetzen“ im Spielplatz (eine Runde oder Liste) | wie Kachel | wie Kachel |
 | „Fortsetzen“ auf der Startseite und im Pass | `#games`, Spiel öffnet | neuer Eintrag `#games/f/id`, Spiel öffnet |
 | Suche → Spiel | `#games`, Spiel öffnet | neuer Eintrag `#games/f/id` |
-| Karte „Dazu passt“, Pass „Welt-Fortschritt“, Startseite „Kreuz und quer“ | `#games`, Welt-Spiel öffnet | neuer Eintrag `#games/world/id` |
+| Karte „Dazu passt“, Pass „Welt-Fortschritt“, Welten-Übersicht „Mission beginnen“ (`world-view.tsx:42`), Startseite „Kreuz und quer“ | `#games`, Welt-Spiel öffnet | neuer Eintrag `#games/world/id`; der Link „Kreuz und quer“ zeigt die Adresse auch im `href` (Mittelklick, neuer Tab) |
 | Quiz, Weltkugel-Jagd | eigene Wege | unverändert |
 | „Alle Spiele“ im Spiel | Spiel zu, Fokus auf die Kachel | Spiel zu, Fokus auf die Kachel. Kam das Spiel vom Spielplatz: ein Schritt zurück im Verlauf (keine doppelten Einträge). Sonst wird die Adresse durch `#games` ersetzt |
 | Leiste „Spielen“ im Spiel | Spiel zu, neuer Eintrag `#games` | wie „Alle Spiele“ (Adresse zurück auf `#games`, dann schließt das Spiel) |
 | Leiste anderer Bereich im Spiel | neuer Eintrag, Spiel bleibt im Hintergrund offen | unverändert. „Zurück“ führt ins offene Spiel zurück |
-| Zurück-Geste im Spiel | verlässt den Spielplatz | Spielplatz, Fokus auf der Kachel des Spiels |
+| Zurück-Geste im Spiel | verlässt den Spielplatz | kam das Spiel vom Spielplatz: Spielplatz, Fokus auf der Kachel. Kam es von Karte, Suche, Start oder Pass: zurück dorthin, das Spiel bleibt im Hintergrund offen (wie heute beim Bereichswechsel) |
 | Vor-Geste danach | – | öffnet das Spiel wieder mit dem gespeicherten Stand |
 | Neuladen im Spiel | Spielplatz | dasselbe Spiel mit gespeichertem Stand |
 | „Wissen vertiefen“ / „Zu einer passenden Entdeckerkarte“ und zurück | Karte, „Zurück“ → `#games` mit offenem Spiel, Fokus auf dem Knopf | Karte, „Zurück“ → `#games/f/id` mit offenem Spiel, Fokus auf dem Knopf (Effekt in `earth-explorer.tsx` gilt auch für Spiel-Adressen) |
@@ -34,11 +34,17 @@ Kleine Korrektur ohne neuen Entwurf (CLAUDE.md, Arbeitsablauf): Der Weg ist im B
 | Pass laden oder zurücksetzen im Spiel | Spiel zu | Spiel zu, Adresse wird durch `#games` ersetzt (wie bei Reisen) |
 | Unbekannte oder kaputte Spiel-Adresse (`#games/world/gibtsnicht`, `#games/classic/quiz`) | – | wird durch `#games` ersetzt |
 | Alte Links `#games` | Spielplatz | unverändert |
+| Quiz „Alle Spiele“, Werkzeug `navigate_earth_learning_view`, Adresse von Hand auf `#games` | ein offenes Spiel blieb offen | schließt ein offenes Spiel (über den Effekt „Adresse → Spiel“); gewollt |
+| Kette: Spiel A vom Spielplatz, dann Suche, dann Spiel B, dort „Alle Spiele“ | – | B hat keinen Merker, `#games` ersetzt den Eintrag von B. Zurück führt zur Suche, noch einmal Zurück öffnet A wieder. Nicht falsch, nur überraschend |
+| „Alle Spiele“ oder Leiste zweimal schnell | – | nur ein Schritt zurück; ein Spiel, das in der Zeit geöffnet wird, wartet, bis der Schritt angekommen ist (`zurueckEinmal`, `nachZurueck` in `hash-route.ts`; Code-Prüfung S1) |
+| Leiste „Spielen“ gleich nach dem Neuladen, während das Spiel noch lädt | – | Spielplatz; das Spiel geht nicht nachträglich auf (Fund beim Bauen, unten) |
 
 ### Bau
 
-- `earth-explorer.tsx`: ein gemeinsames `oeffneSpiel(familie, id)` für alle Wege oben (setzt Merker für die Kachel, Spielraum und Fortsetzen, dann die Adresse); ein Effekt „Adresse → Spiel“ (nur nach dem Laden des Passes): Spiel-Adresse und das Spiel ist nicht offen → öffnen; Adresse `#games` und ein Spiel ist offen → schließen wie die Leiste „Spielen“.
-- Welches Spiel offen ist, merkt ein Ref, das nur beim Öffnen und Schließen geändert wird. So öffnet der Effekt nichts doppelt, und der kurze Moment zwischen „Alle Spiele“ und dem Schritt zurück öffnet das Spiel nicht wieder.
+- `earth-explorer.tsx`: ein gemeinsames `oeffneSpiel(familie, id)` für alle Wege oben (setzt Merker für die Kachel, Spielraum und Fortsetzen, dann die Adresse); Effekte „Adresse → Spiel“ (nur nach dem Laden des Passes): Spiel-Adresse und das Spiel ist nicht offen → öffnen (Layout-Effekt, damit nach dem Neuladen nichts aufblitzt und „Zurück“ von der Karte den Knopf im Spiel findet; Code-Prüfung H1, H4); Adresse `#games` und ein Spiel ist offen → schließen wie die Leiste „Spielen“ (normaler Effekt, siehe Fund unten).
+- Welches Spiel offen ist, merkt ein Ref, das nur beim Öffnen und Schließen geändert wird. So öffnet der Effekt nichts doppelt. Zwischen „Alle Spiele“ und der Ankunft des Schritts zurück steht noch die Spiel-Adresse; in dieser Zeit öffnet der Effekt nichts (`zurueckLaeuft`, Code-Prüfung M1: Die erste Fassung dieses Satzes stimmte so nicht, das Ref allein hätte das Spiel wieder geöffnet).
+- **Fund beim Bauen (Reihenfolge der Effekte):** Chromium zeigt `#games` schon, bevor das Zurück-Ereignis ankommt. Tippt ein Kind gleich nach dem Neuladen auf „Spielen“, lädt das Spiel in genau diesem Moment fertig und startet im selben Durchgang aus dem gemerkten Stand. Schloss der Layout-Effekt vorher, ging sein Signal ins Leere, und das Spiel blieb auf `#games` offen (`animal-game-saves`, `habitat-answer-semantics`). Darum schließt ein normaler Effekt, der nach den Effekten der Spiele läuft (Kinder vor Eltern).
+- Hinweise ohne Änderung (Code-Prüfung): „Alle Spiele“ ohne Merker rollt erst nach oben und dann zur Kachel (H3); ein Spiel einer anderen Familie im Hintergrund meldet sich weiter offen, bis der nächste Zähler `spieleUebersicht` kommt (H5); nach einer Re-Hydrierung bleibt der Merker „kam vom Spielplatz“ im Zustand von `#games`, gelesen wird er nur auf Spiel-Adressen (H6). Alle drei harmlos.
 - `hash-route.ts`: Ein frischer Spiel-Eintrag (ohne gemerkte Rollstelle) bekommt kein allgemeines Zurückrollen, sonst kämpft es mit dem Spielraum, der seinen Titel selbst nach oben rollt. `navigateHash` bekommt den Merker „kam vom Spielplatz“, `replaceHash` darf einen Zustand mitgeben (Fokus auf die Kachel beim Ersetzen).
 
 ## 2. Stufenwechsel nach fertiger Runde (W1)
@@ -66,8 +72,10 @@ Schutz: Unit-Test auf das gebaute CSS (`dist/assets/*.css`) nach dem Rundgang-Sk
 ## 5. Tests
 
 - Neuer Browser-Fall in `spiel-auswahl` (CI-Satz): Spiel aus dem Spielplatz öffnen → Adresse `#games/world/food` → Neuladen zeigt dasselbe Spiel mit Stand → Zurück → Spielplatz, Fokus auf der Kachel → Vor → Spiel wieder offen → „Alle Spiele“ → Adresse `#games`, kein zusätzlicher Verlaufseintrag; dazu ein Weg von außen (Karte „Dazu passt“ oder Suche) mit „Alle Spiele“ → `#games` ersetzt. Läuft in Chromium, Firefox und WebKit.
-- Fall für W1 in derselben Suite: fertige Runde, Stufe wechseln → neue Runde, nicht die Endseite.
-- Vorhandene Tests, die nach dem Öffnen eines Spiels neu laden oder zurückgehen (`people-learning`, `backup`, `playground`, `discovery-central`, `connected-discoveries`, `challenge-hints`, `learning-tasks`, `animal-game-saves`, `habitat-answer-semantics`, `portable-flows`, `retained-answer-wording`, `core`, `foundation`, `kern-huelle`): suchen und in einem Durchgang anpassen, dann die betroffenen großen Suiten gleich laufen lassen.
+- Fall für W1 in derselben Suite: fertige Runde, Stufe wechseln → neue Runde, nicht die Endseite. Der Browser-Fall läuft in „Tier & Lebensraum“ (Welt-Spiel, `spiel-auswahl`); `classic-reason` und `knowledge-challenge` haben dieselbe Bedingung und werden im Spieltest von Hand mitgeprüft (Code-Prüfung zu W1).
+- Vorhandene Tests, die nach dem Öffnen eines Spiels neu laden oder zurückgehen: suchen und in einem Durchgang anpassen, dann die betroffenen Suiten gleich laufen lassen. Als Suitennamen (Schlüssel in `tests/browser/suites.mjs`; die erste Fassung nannte Dateinamen, Code-Prüfung S3):
+  - CI-Satz: `spiel-auswahl`, `spiel-fokus`, `people-learning`, `portable-flows`, `retained-answer-wording`, `animal-game-saves`, `habitat-answer-semantics`, `backup`, `kern-huelle`, `offline-cold`, `performance`
+  - Vollprüfung: `playground`, `core` (darin `connected-discoveries`, `discovery-central`), `challenge` (`challenge-hints`), `journeys` (darin `learning-tasks` über `learning-corrections`), `home`, `home-visits`, `components`
 
 ## 6. Prüfen und Zeigen
 

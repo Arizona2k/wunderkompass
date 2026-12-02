@@ -33,8 +33,9 @@ function langerAufruf(woerter) {
     return LANGE_SKRIPTE.has(skript) ? `pnpm run ${skript}` : '';
   }
   if (programm !== 'node') return '';
-  // node --check / -c prüft nur die Schreibweise und führt nichts aus (Fehlalarm, Tier-PR 30.11.2026).
-  if (woerter.includes('--check') || woerter.includes('-c')) return '';
+  // node --check / -c prüft nur die Schreibweise und führt nichts aus (Fehlalarm, Tier-PR 30.11.2026);
+  // run.mjs --liste prüft nur Suitennamen (02.12.2026).
+  if (woerter.includes('--check') || woerter.includes('-c') || woerter.includes('--liste')) return '';
   let i = 1;
   while (woerter[i]?.startsWith('-')) i++;
   if (!/(^|\/)tests\/browser\/run\.mjs$/.test(woerter[i] ?? '')) return '';

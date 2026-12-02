@@ -275,9 +275,13 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
     await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
     assert.equal(await adresse(), '#games/world/food', 'Vor öffnet das Spiel wieder mit seinem Stand');
 
-    await ladeanfragen(page)();
+    // „Spielen“ gleich nach dem Neuladen, mit Absicht ohne Warten: Das Spiel lädt dann oft gerade fertig und startet aus seinem
+    // Stand, während der Schritt zurück unterwegs ist. Früher blieb es so auf `#games` offen (Fund beim Bauen, Bauplan
+    // 2026-12-02, Teil 1; Ursache: Reihenfolge der Effekte in earth-explorer.tsx).
+    await page.reload();
+    await ready(page);
     await bereich(page, 'games').click();
-    await amSpielplatz('„Spielen“ in der Leiste');
+    await amSpielplatz('„Spielen“ in der Leiste gleich nach dem Neuladen');
     assert.equal(await verlauf(), start + 1, '„Spielen“ geht einen Schritt zurück, statt einen Eintrag anzulegen');
 
     await kachel.click();

@@ -1,9 +1,11 @@
 // Startet die Browser-Suiten gegen einen gebauten Stand.
-// Aufruf: node tests/browser/run.mjs --suite smoke|ci|full [--browser chromium|firefox|webkit|all] [--jobs N] [--base URL] [--shard NAME] [name …]
+// Aufruf: node tests/browser/run.mjs --suite smoke|ci|full [--browser chromium|firefox|webkit|all] [--jobs N] [--base URL] [--shard NAME] [--liste] [name …]
 //   --suite   smoke = nur Rauchtest; ci = smoke + ci; full = smoke + ci + full
 //   --jobs    so viele Suiten laufen gleichzeitig im selben Browser; solo-Suiten danach allein
 //   --base    nur mit --suite smoke: eine schon laufende Adresse prüfen, kein eigener Server
 //   --shard   nur mit --suite full und einem Browser: eine Gruppe aus shards.mjs (CI-Job „Vollprüfung“)
+//   --liste   startet nichts: prüft die Namen und zeigt, welche Suiten liefen (Exit 2 bei einem unbekannten Namen).
+//             Für Testlisten in Plänen und PR-Texten (Fehlerliste: „Plan stützt sich auf eine Prüfung, die es nicht gibt“).
 //   name …    nur diese Suiten
 // Am Ende steht eine Zeiten-Datei in .qa-output/browser/zeiten-<suite>-<browser>[-<gruppe>].json
 // (mit Commit und Uhrzeit), dazu eine Zeile in .qa-output/browser/zeiten-verlauf.jsonl.
@@ -37,6 +39,10 @@ const suites = selectSuites(options);
 const engines = options.browser === 'all' ? ENGINES : [options.browser];
 if (!engines.some(engine => suites.some(suite => engine === 'chromium' || !suite.chromiumOnly))) {
   stop(`Keine der gewählten Suiten läuft in ${engines.join(', ')} (nur Chromium).`);
+}
+if (options.liste) {
+  for (const suite of suites) console.log(`${suite.name} (${suite.set}${suite.chromiumOnly ? ', nur Chromium' : ''})`);
+  process.exit(0);
 }
 
 if (!options.base) {
@@ -230,7 +236,7 @@ function describeBrowserErrors(report) {
 }
 
 function parseArguments(args) {
-  const parsed = {suite: null, browser: 'chromium', jobs: 1, base: null, shard: null, names: []};
+  const parsed = {suite: null, browser: 'chromium', jobs: 1, base: null, shard: null, liste: false, names: []};
   const values = args.filter(arg => arg !== '--');
   for (let index = 0; index < values.length; index++) {
     const arg = values[index];
@@ -239,6 +245,7 @@ function parseArguments(args) {
     else if (arg === '--jobs') parsed.jobs = Number(values[++index]);
     else if (arg === '--base') parsed.base = values[++index];
     else if (arg === '--shard') parsed.shard = values[++index];
+    else if (arg === '--liste') parsed.liste = true;
     else if (arg.startsWith('-')) stop(`Unbekannte Option ${arg}`);
     else parsed.names.push(arg);
   }

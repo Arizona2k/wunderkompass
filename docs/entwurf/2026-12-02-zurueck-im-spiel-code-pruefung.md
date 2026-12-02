@@ -120,3 +120,25 @@ Sinnvoll, und schon umgesetzt: Prüfung am Ende von `pnpm run build` auf `dist/a
 
 1. Plan-Prüfung: Auch wenn der Auftrag „noch nichts gebaut“ sagt, regelmäßig `git log` ansehen. Die Umsetzung entsteht oft parallel, und der Bericht muss sagen, welcher Stand gelesen wurde.
 2. Bei Logik mit `history.back()` eine Engine-Probe machen: `back()` gefolgt von `pushState` und doppeltes `back()` in Chromium, Firefox und WebKit. Die Engines verhalten sich verschieden; Chromium und WebKit verwerfen den Push, WebKit geht nur einen Schritt.
+## Was daraus wurde (Claude, 02.12.2026)
+
+| Befund | Umsetzung |
+|---|---|
+| M1 | Der Kommentar ist richtiggestellt. Der Effekt öffnet nicht, solange ein Schritt zurück aussteht (`zurueckLaeuft()`), und hängt so nicht mehr davon ab, wann er läuft. |
+| S1 | `zurueckEinmal`, `nachZurueck` und `zurueckLaeuft` in `app/hash-route.ts`: höchstens ein `history.back()` zugleich, ein neuer Eintrag wartet auf das Zurück-Ereignis (Notfall nach 1 s). Genutzt von „Alle Spiele“, Kachel und Leiste. `rueckweg.tsx` und `research-labs.tsx` stehen als Idee im BACKLOG. |
+| S2 | Die Tabelle im Bauplan ist ergänzt: Missionen in der Welten-Übersicht, Zurück-Geste von außen, Quiz und manuelles `#games`, die Kette A → Suche → B, doppeltes Antippen und die Leiste gleich nach dem Neuladen. |
+| S3 | Die Testliste im Bauplan nennt jetzt Suitennamen. Fehlerliste: Eintrag „Plan stützt sich auf eine Prüfung, die es nicht gibt“ nennt das dritte Vorkommen und bekommt ein Gegenmittel im Auftrag. |
+| S4 | Dritter Unit-Test in `tests/spiel-adresse.test.mjs`: Jede Spiel-Adresse öffnet ein Spiel, das seine Familie kennt, und umgekehrt (IDs aus dem Quelltext der drei Familien). |
+| H1, H4 | Das Spiel öffnet in einem Layout-Effekt, also vor dem Malen. Neuladen auf einer Spiel-Adresse blitzt nicht mehr, und der Fokus nach Zurück ins Spiel stimmt. |
+| H2 | `fokusImFrischenSpiel` in `app/hash-route.ts`: Ist der öffnende Knopf weg, geht der Fokus auf den Lernbereich statt auf `body`. |
+| H3, H5, H6 | Im Bauplan festgehalten, bewusst so gelassen. |
+| Link ohne Adresse | `app/discovery-central.tsx:47` zeigt auf `#games/world/knowledge-challenge`. |
+| W1 | Browser-Fall in `spiel-auswahl` („Tier & Lebensraum“). „Warum?“ und „Wissens-Challenge“ prüft der Spieltest von Hand. |
+| F6 | Beide Hinweise stehen im PR-Text. Der Spielplatz-Test (`playground`) prüft jetzt, dass dort keine zweite „Fortsetzen“-Karte steht. |
+| Hover | Gegenprobe gemacht: Eine ungeschützte Regel, auch in einer anderen Medienabfrage, macht `scripts/hover-pruefung.mjs` rot. Die vermutete Lücke bei `vendor/` gibt es nicht: `app/globals.css` bindet die Datei ein, die Build-Prüfung sieht sie also, und sie hat keine `:hover`-Regel. |
+
+**Fund beim Bauen, nach der Prüfung:** „Spielen“ in der Leiste gleich nach dem Neuladen ließ das Spiel manchmal auf `#games` offen. Zwei Ursachen kamen zusammen:
+- Chromium zeigt die neue Adresse schon, bevor das Zurück-Ereignis kommt.
+- Ein Layout-Effekt der Eltern läuft vor dem normalen Effekt eines Kindes aus demselben Durchgang. Der Schließ-Effekt lief darum vor dem Start des gerade fertig geladenen Spiels, und dieses meldete sich danach wieder als offen.
+
+Abhilfe: Öffnen bleibt ein Layout-Effekt, Schließen ist ein normaler Effekt und läuft damit nach den Effekten der Spiele. Gegenmittel: der Schritt „„Spielen“ in der Leiste gleich nach dem Neuladen“ in `spiel-auswahl`. Mit einem Build, der den alten Fehler enthält, wird er rot (Gegenprobe, Zeile 284), mit dem richtigen Stand grün.
