@@ -198,8 +198,14 @@ export async function passSchliessen(page, nachricht = 'nach dem Schließen lieg
 // (später Fund PR #135, Engine-Schnellprüfung WebKit). Der Stresslauf allein findet das nicht, er schiebt das Bild hinter den
 // Tastendruck. Nachstellen lässt es sich mit `QA_FRAME_DELAY_MS=150` und einer Pause zwischen `focus()` und Enter.
 // Nach einer falschen Antwort bleibt der Fokus auf der gewählten Antwort, dort gilt das nicht.
+// Schlägt das Warten fehl, nennt die Meldung, wo der Fokus stattdessen liegt (Fehlerliste: „Hilfe verspricht eine klare Meldung“).
 export async function fokusNachAntwort(page) {
-  await page.waitForFunction(() => !!document.activeElement?.closest('.lab-feedback, .game-feedback'), null, {timeout: 5000});
+  try {
+    await page.waitForFunction(() => !!document.activeElement?.closest('.lab-feedback, .game-feedback'), null, {timeout: 5000});
+  } catch (fehler) {
+    const fokus = await page.evaluate(() => document.activeElement === document.body ? 'BODY' : document.activeElement?.outerHTML.slice(0, 90)).catch(() => 'unbekannt (Seite weg)');
+    throw new Error(`fokusNachAntwort: Der Fokus kam nach 5 s nicht in den Rückmeldekasten, er liegt auf ${fokus}`, {cause: fehler});
+  }
 }
 
 // Öffnet die Startseite in einem frischen Kontext, wartet auf Bereitschaft und ruft `fn(page)` auf.
