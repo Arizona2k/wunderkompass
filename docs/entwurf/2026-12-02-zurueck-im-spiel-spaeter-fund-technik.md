@@ -18,6 +18,8 @@ Auftrag: Nach dem späten Fund in der Engine-Schnellprüfung WebKit (Testschritt
 
 Zur Dauer von `journeys` (Punkt 2): Der Bericht nennt rund 16 Minuten; das waren die beiden roten Läufe am 02.12. (958 s und 923 s). Der grüne Lauf im ganzen Vollprüfungssatz brauchte 2627 s (44 Minuten). Im BACKLOG steht darum die längere Zahl.
 
+Korrekturen aus der [Nachprüfung 4](2026-12-02-zurueck-im-spiel-nachpruefung-4.md) zum wörtlichen Bericht unten: Der Kommentar zum ersten Fall steht in `tests/browser/spiel-fokus.mjs:157-158`, nicht 153-154 (S3). Das Suchrezept `grep -n requestAnimationFrame app | grep focus` findet nur einzeilige Stellen; in Fehlerliste und Anleitungen steht darum die Fassung mit `-A3` (V1). „Install webkit“ meldete das Skript mit 16:47 Minuten; am 01.12. waren es vier Installationen in der Grenze, nicht zwei (S3).
+
 ## Bericht (wörtlich)
 
 ## Ergebnis
