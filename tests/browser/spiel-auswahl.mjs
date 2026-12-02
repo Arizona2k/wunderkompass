@@ -214,7 +214,15 @@ async function oeffnetObenTrotzWeiterKarte({browser, base, ready, monitor, repor
     assert.equal(await page.locator('.continue-card').count(), 0, 'im offenen Spiel keine Karte „Weiter entdecken“');
     const oben = await page.evaluate(() => Math.round(document.querySelector('.game-room h1').getBoundingClientRect().top));
     assert.ok(oben >= 0 && oben <= 40, `der Spieltitel steht oben im Bild (${oben} px)`);
-    report.checks.push('Spiel öffnet oben auch mit weichem Scrollen und Karte „Weiter entdecken“ (zu einer Wissenskarte) darüber; die Karte ist im offenen Spiel weg');
+    // Schon das Öffnen legt eine Runde an, das Spiel ist damit die letzte Aktivität. Nach „Alle Spiele“ bietet es darum der
+    // Spielplatz selbst an, und die Karte „Weiter entdecken“ kommt nicht zurück (F6; Code-Prüfung „Zurück im Spiel“, Klein).
+    await page.locator('.game-room').getByRole('button', {name: 'Alle Spiele', exact: true}).click();
+    await page.waitForFunction(() => location.hash === '#games');
+    await kachel.waitFor();
+    const letzte = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress.lastActivity, SAVE_KEY);
+    assert.deepEqual([letzte?.type, letzte?.id], ['game', 'detective'], 'das geöffnete Spiel ist die letzte Aktivität');
+    assert.equal(await page.locator('.continue-card').count(), 0, 'nach „Alle Spiele“ keine Karte „Weiter entdecken“ über dem Spielplatz');
+    report.checks.push('Spiel öffnet oben auch mit weichem Scrollen und Karte „Weiter entdecken“ (zu einer Wissenskarte) darüber; die Karte ist im offenen Spiel weg und kommt nach „Alle Spiele“ nicht zurück, weil der Spielplatz das Spiel selbst anbietet');
   } finally {
     await context.close();
   }
@@ -231,6 +239,7 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
   const page = await context.newPage();
   monitor(page);
   const raum = page.locator('.world-game-room');
+  const jederRaum = page.locator('.game-room');
   const kachel = page.locator(`[data-game-key="${ESSEN}"]`);
   const adresse = () => page.evaluate(() => location.hash);
   const verlauf = () => page.evaluate(() => history.length);
@@ -238,7 +247,7 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
   const amSpielplatz = async nachricht => {
     await page.waitForFunction(() => location.hash === '#games');
     await kachel.waitFor();
-    assert.equal(await raum.count(), 0, nachricht + ': das Spiel ist zu');
+    assert.equal(await jederRaum.count(), 0, nachricht + ': kein Spiel ist offen, auch keins aus einer anderen Gruppe');
     await fokusZurueck(kachel, nachricht + ': der Fokus steht auf der Kachel des Spiels');
   };
   try {
@@ -314,7 +323,36 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
       await kachel.waitFor();
       assert.equal(await raum.count(), 0, kaputt);
     }
-    report.checks.push('Zurück im Spiel: eigene Adresse #games/world/food, Neuladen zeigt dasselbe Spiel mit Stand, Zurück führt zum Spielplatz mit Fokus auf der Kachel, Vor öffnet das Spiel wieder, „Spielen“ und „Alle Spiele“ ohne zusätzlichen Verlaufseintrag, von außen ersetzt, kaputte Adressen landen auf #games');
+
+    // Zwei Spielgruppen nacheinander (Code-Prüfung „Zurück im Spiel“, W1): Ein Welt-Spiel ist offen, man geht zu „Welten“ und
+    // öffnet von dort ein Extra-Spiel (Adresse wie aus Suche oder „Dazu passt“). Das Welt-Spiel wird dabei zugemacht, ohne die
+    // neue Adresse zu verlassen, und „Alle Spiele“ zeigt danach den Spielplatz ohne ein offenes Spiel darunter.
+    const flaggen = page.locator('.game-room', {has: page.getByRole('heading', {name: 'Flaggen-Forscher', exact: true})});
+    await kachel.click();
+    await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
+    await ladeanfragen(page)();
+    await bereich(page, 'world').click();
+    await page.waitForFunction(() => location.hash.startsWith('#world'));
+    await ladeanfragen(page)();
+    await page.evaluate(() => { location.hash = '#games/extra/flags'; });
+    await flaggen.waitFor();
+    await page.evaluate(() => new Promise(fertig => requestAnimationFrame(() => requestAnimationFrame(fertig))));
+    assert.equal(await adresse(), '#games/extra/flags', 'das Zumachen des Welt-Spiels verlässt die neue Adresse nicht');
+    assert.equal(await raum.count(), 0, 'das Welt-Spiel ist zu');
+    await flaggen.getByRole('button', {name: 'Alle Spiele', exact: true}).click();
+    await page.waitForFunction(() => location.hash === '#games');
+    await kachel.waitFor();
+    assert.equal(await jederRaum.count(), 0, '„Alle Spiele“ nach zwei Spielgruppen: kein Spiel unter dem Spielplatz');
+    // Zweimal zurück öffnet das Welt-Spiel wieder mit seinem Stand, ohne das Extra-Spiel.
+    await ladeanfragen(page)();
+    await page.goBack();
+    await page.waitForFunction(() => location.hash.startsWith('#world'));
+    await ladeanfragen(page)();
+    await page.goBack();
+    await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
+    assert.equal(await adresse(), '#games/world/food');
+    assert.equal(await flaggen.count(), 0, 'das Extra-Spiel ist nicht mehr offen');
+    report.checks.push('Zurück im Spiel: eigene Adresse #games/world/food, Neuladen zeigt dasselbe Spiel mit Stand, Zurück führt zum Spielplatz mit Fokus auf der Kachel, Vor öffnet das Spiel wieder, „Spielen“ und „Alle Spiele“ ohne zusätzlichen Verlaufseintrag, von außen ersetzt, kaputte Adressen landen auf #games, nach zwei Spielgruppen bleibt kein Spiel unter dem Spielplatz offen');
   } finally {
     await context.close();
   }

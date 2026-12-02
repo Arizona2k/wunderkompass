@@ -118,6 +118,9 @@ export async function playgroundFlow(browser,base,ready,monitor,report,shots){
     // Nach der richtigen Antwort liegt der Fokus auf dem Weiter-Knopf, nicht auf der Seite (Spieltest PR 2, Befunde 2 und 3).
     await p.waitForFunction(name=>document.activeElement?.tagName==='BUTTON'&&document.activeElement.textContent===name,i===3?'Runde abschließen':'Nächste Aufgabe');
     if(i===0){await room.getByRole('button',{name:/Wissen vertiefen:/}).focus();await p.keyboard.press('Enter');await p.locator('.wissenskarte').waitFor();await p.goBack();await room.getByRole('heading',{name:q.prompt,exact:true}).waitFor();await p.waitForFunction(()=>document.activeElement?.dataset.routeFocus?.startsWith('game-knowledge-'));}
+    // Dasselbe mit Neuladen auf der Karte (Code-Prüfung „Zurück im Spiel“, W2): Das Spiel lädt nach Zurück erst nach,
+    // der Fokus muss trotzdem auf „Wissen vertiefen“ zurückkommen, nicht auf den Seiteninhalt fallen.
+    if(i===0&&game==='habitats'&&stufe==='entdecker'){await room.getByRole('button',{name:/Wissen vertiefen:/}).focus();await p.keyboard.press('Enter');await p.locator('.wissenskarte').waitFor();await p.reload();await ready(p);await p.locator('.wissenskarte').waitFor();await p.goBack();await room.getByRole('heading',{name:q.prompt,exact:true}).waitFor();await p.waitForFunction(()=>document.activeElement?.dataset.routeFocus?.startsWith('game-knowledge-'),null,{timeout:5000});}
     await room.getByRole('button',{name:i===3?'Runde abschließen':'Nächste Aufgabe',exact:true}).click();snapshot=(await state(p)).gameSessions[game].learningRound;
    }
    await p.getByRole('heading',{name:'Zusammenhänge entdeckt!',exact:true}).waitFor();assert.equal(snapshot.done,true);assert.equal('firstCorrect' in snapshot,false);assert.ok((await state(p)).games.includes(game));

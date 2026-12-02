@@ -21,6 +21,7 @@ import {NATURE, PLATE_POINTS, naturAtlasZiel} from '../app/nature-data.ts';
 import {CONTINENTS, LINES, OCEANS} from '../app/earth-data.ts';
 import {BEREICHE} from '../app/kern/bereiche.ts';
 import {bookLookup} from '../app/book-location.ts';
+import {leseSpielAdresse} from '../app/spiel-adresse.ts';
 
 const json = datei => JSON.parse(fs.readFileSync(datei, 'utf8'));
 const appDateien = muster => fs.readdirSync('app').filter(name => muster.test(name)).map(name => 'app/' + name);
@@ -77,6 +78,8 @@ function adressFehler(adresse) {
     const vorhanden = {words: WOERTER, why: WARUM_FRAGEN, nature: NATURORTE}[ziel.tab];
     return vorhanden.has(ziel.term) ? null : 'Buchziel fehlt';
   }
+  // Offenes Spiel (`#games/<familie>/<id>`): dieselbe Regel wie die App, die alles andere auf den Spielplatz lenkt.
+  if (bereich === 'games') return leseSpielAdresse(adresse) ? null : 'Spiel fehlt';
   return 'unbekannte Unteradresse';
 }
 
@@ -109,10 +112,10 @@ function imQuelltext(muster, nurDatei) {
 }
 
 test('Linkwächter erkennt kaputte Adressen (Gegenprobe)', () => {
-  for (const gut of ['home', 'updates', 'news/alt', 'world/animals', 'world/animals/page/2', 'world/topic/animal-honey-bee', 'journeys/planet', 'journeys/planet/6', 'labs/moon', 'labs/experiment/lamp-ball', 'book/notes', 'book/nature', 'book/words/Vulkan', 'book/nature/daintree']) {
+  for (const gut of ['games', 'games/world/food', 'games/extra/flags', 'home', 'updates', 'news/alt', 'world/animals', 'world/animals/page/2', 'world/topic/animal-honey-bee', 'journeys/planet', 'journeys/planet/6', 'labs/moon', 'labs/experiment/lamp-ball', 'book/notes', 'book/nature', 'book/words/Vulkan', 'book/nature/daintree']) {
     assert.equal(adressFehler(gut), null, gut);
   }
-  for (const schlecht of ['welt', 'jorneys/planet', 'world/topic/gibt-es-nicht', 'world/route/x', 'journeys/planet/7', 'journeys/planet/01', 'journeys/mars', 'labs/x', 'book/words/Wolke', 'book/nature/capital-harare', 'book/why', 'book/atlas', 'globe/x', 'updates/x']) {
+  for (const schlecht of ['games/world/gibt-es-nicht', 'games/classic/quiz', 'games/world', 'games/world/food/2', 'welt', 'jorneys/planet', 'world/topic/gibt-es-nicht', 'world/route/x', 'journeys/planet/7', 'journeys/planet/01', 'journeys/mars', 'labs/x', 'book/words/Wolke', 'book/nature/capital-harare', 'book/why', 'book/atlas', 'globe/x', 'updates/x']) {
     assert.notEqual(adressFehler(schlecht), null, schlecht);
   }
 });

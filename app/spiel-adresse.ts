@@ -1,6 +1,7 @@
-// Eigene Adresse fürs offene Spiel (Umbau-Schritt 3, Spieltest Fleisch-Paket 2, W2): `#games/<familie>/<id>`,
+// Eigene Adresse fürs offene Spiel (Umbau-Schritt 3, Spieltest Fleisch-Paket 2, W2): „#games/<familie>/<id>“,
 // zum Beispiel `#games/world/food`. So führt die Zurück-Geste im Spiel zum Spielplatz statt aus dem Bereich, und
-// Neuladen zeigt dasselbe Spiel mit seinem Stand. Die Adresse ist ein Link wie `#world/...`: nie umbenennen.
+// Neuladen zeigt dasselbe Spiel mit seinem Stand. Die Adresse ist ein Link wie „#world/…“: nie umbenennen.
+// Der Linkwächter (tests/linkwaechter.test.mjs) prüft Spiel-Adressen mit leseSpielAdresse.
 // Nur Spiele im Spielraum haben eine: Das Quiz hat `#quiz`, die Weltkugel-Jagd läuft auf dem Globus.
 import {PLAYGROUND_GAMES, type GameFamily, type PlaygroundGame} from './playground-catalog';
 

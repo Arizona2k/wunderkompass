@@ -9,6 +9,8 @@ export function replaceHash(path:string,state:unknown=history.state){if(read()==
 // Ein Schritt zurück kommt erst 1 bis 10 ms später an (popstate, je nach Engine). Legt in der Zeit jemand einen neuen Eintrag an,
 // verwerfen Chromium und WebKit ihn; ein zweites `back()` geht in Chromium und Firefox zwei Schritte (Code-Prüfung Spiel-Adresse, S1).
 // Darum: Solange ein Schritt aussteht, geht niemand ein zweites Mal zurück, und `nachZurueck` wartet mit dem nächsten Schritt.
+// Kommt kein popstate an, gibt ein Notfall-Takt nach 1 s frei. Ein echter Weg ohne popstate ist nicht bekannt; ein Gerät, das
+// länger als 1 s bis zum popstate braucht, öffnete das Rennen aus S1 wieder (Code-Prüfung „Zurück im Spiel“, Klein).
 let zurueckWartet:(()=>void)[]|null=null;
 export function zurueckEinmal(){
  if(zurueckWartet)return;
@@ -89,6 +91,24 @@ export function scheduleRouteRestore(path:string,focus=true){
  });
  for(const type of events)window.addEventListener(type,interact,true);
  return cancel;
+}
+// Wie scheduleRouteRestore, wartet aber Bild für Bild, bis der gemerkte Knopf (`wunderFocus`) zu sehen ist, höchstens rund 2 s.
+// Nötig, wenn der Bereich erst nachlädt: Nach dem Neuladen auf einer Karte ist das Spiel noch nicht geladen, wenn man mit „Zurück“
+// hineinkommt, und der Fokus fiele auf den Lernbereich statt auf „Wissen vertiefen“ (Code-Prüfung „Zurück im Spiel“, W2).
+// Tippen oder eine Taste in der Wartezeit gewinnt; danach übernimmt scheduleRouteRestore mit seinen eigenen Regeln.
+export function scheduleRouteRestoreNachLaden(path:string){
+ let bilder=0,frame=0,weiter:(()=>void)|null=null;
+ const events=['keydown','pointerdown'];
+ const eingabe=(event:Event)=>{if(event.isTrusted)stop();};
+ const stop=()=>{cancelAnimationFrame(frame);for(const type of events)window.removeEventListener(type,eingabe,true);};
+ const warte=()=>{
+  const ziel=Array.from(document.querySelectorAll<HTMLElement>('[data-route-focus]')).find(el=>el.dataset.routeFocus===history.state?.wunderFocus&&el.getClientRects().length);
+  if(ziel||++bilder>=120){stop();weiter=scheduleRouteRestore(path);return;}
+  frame=requestAnimationFrame(warte);
+ };
+ for(const type of events)window.addEventListener(type,eingabe,true);
+ frame=requestAnimationFrame(warte);
+ return()=>{stop();weiter?.();};
 }
 // Ein frisch geöffnetes Spiel (`games/...` ohne gemerkte Rollstelle) rollt nicht nach oben: Der Spielraum rollt seinen Titel selbst
 // ins Bild (game-shell.tsx). Kommt man mit „Zurück“ in ein Spiel, hat der Eintrag eine Rollstelle und wird wie jede Seite hergestellt.
