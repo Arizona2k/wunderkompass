@@ -69,7 +69,7 @@ Gleich nach `/weiter` starten diese Helfer im Hintergrund (Regel „Helfer start
 ## Offene Fragen an den Nutzer
 
 - **Werkzeug-PR: entschieden (Nutzer, 02.12.2026): nicht kürzen.** „Wenn der Werkzeug-PR mehr Sachen hat, dann ist das so; ich will, dass es clean läuft.“ Alle Teile aus dem BACKLOG („Werkbank und Prüfwahl“) kommen hinein.
-- **Weniger Papier, gleiche Strenge (Vorschlag vom 02.12.2026, Antwort steht aus):** im Werkzeug-PR, Teile im BACKLOG unter „Werkbank und Prüfwahl“. Die gekürzte `CLAUDE.md` sieht der Nutzer vor dem Merge, neben der alten Fassung, mit einer Liste „alte Regel → wo sie jetzt steht“.
+- **Weniger Papier, gleiche Strenge: entschieden (Nutzer, 02.12.2026, 12:04 Uhr):** „ich finde deine Vorschläge gut, mach was du für richtig hältst, damit deine Arbeit und die darauffolgenden Arbeiten alle eine 10/10 werden.“ Umsetzung im Werkzeug-PR, Teile im BACKLOG unter „Werkbank und Prüfwahl“. Die gekürzte `CLAUDE.md` sieht der Nutzer vor dem Merge, neben der alten Fassung, mit einer Liste „alte Regel → wo sie jetzt steht“.
 - **`spieltester`** ist Pilot (seit 24.11.2026); nach einigen Einsätzen gemeinsam entscheiden, ob er bleibt.
 - **`main` schützen** macht der Nutzer selbst; Claude prüft es nur vor einer Veröffentlichung nach `main`. **Engine-Schnellprüfung als Pflicht-Check?** Erst nach einigen ruhigen Wochen (BACKLOG).
 
