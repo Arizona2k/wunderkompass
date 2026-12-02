@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import {CHALLENGE_BANK, EXPERTEN_HINWEIS, stufeDerFrage} from '../../app/knowledge-challenge.ts';
+import {CHALLENGE_BANK, EXPERTEN_HINWEIS, challengeQuestionForOrder, kreuzUndQuerRunde, stufeDerFrage} from '../../app/knowledge-challenge.ts';
+import {CLASSIC_QUESTIONS, neueKlassikRunde} from '../../app/classic-learning.ts';
+import {NACHLADEN_HOECHSTENS_MS} from '../../app/hash-route.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
 import {STUFE_SCHLUESSEL} from '../../app/kern/stufe.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
-import {bereich, ladeanfragen} from './harness.mjs';
+import {bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, ladeanfragen, passSchliessen} from './harness.mjs';
 
 // Spielrunden wählen ihre Aufgaben mit dem gemeinsamen Helfer (Teil B, Aufgabe 7, app/kern/auswahl.ts):
 // falsch und fällig zuerst, schon gesehene, nicht fällige zuletzt; „Neue Runde“ oben merkt sich die vorige Runde.
@@ -55,9 +57,10 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
     assert.deepEqual((await pass()).gameSessions[SPIEL].vorige, erste, '„Neue Runde“ merkt sich die vorige Runde im Pass');
     assert.equal(zweite.some(id => erste.includes(id)), false, 'die neue Runde wiederholt die vorige nicht');
 
+    // Neuladen im offenen Spiel zeigt dasselbe Spiel, ohne „Fortsetzen“ (eigene Adresse, Spieltest Fleisch-Paket 2, W2).
+    assert.equal(await page.evaluate(() => location.hash), '#games/world/knowledge-challenge');
     await page.reload();
     await ready(page);
-    await page.getByRole('button', {name: 'Fortsetzen', exact: true}).click();
     await page.locator('.knowledge-challenge .quiz-answer').first().waitFor();
     const nachher = await pass();
     assert.deepEqual(nachher.gameSessions[SPIEL].challenge.ids, zweite, 'Neuladen ändert die Runde nicht');
@@ -83,7 +86,6 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
     await page.evaluate(({key, eintrag}) => { const s = JSON.parse(localStorage.getItem(key)); Object.assign(s.progress.gameSessions, eintrag); localStorage.setItem(key, JSON.stringify(s)); }, {key: SAVE_KEY, eintrag: stufeImPass('entdecker')});
     await page.reload();
     await ready(page);
-    await page.getByRole('button', {name: 'Fortsetzen', exact: true}).click();
     await zeile.getByText('Diese Runde spielst du noch als Experte. Ab der nächsten Runde spielst du Entdecker.', {exact: true}).waitFor();
     assert.deepEqual((await runde()).ids, experte, 'Neuladen behält die Runde und ihre Stufe');
     report.checks.push('Spielrunden-Auswahl: Kreuz und quer startet mit der Stufe aus dem Pass, liest Wiederholungen, „Neue Runde“ und Stufenwechsel merken die vorige Runde, Experte mit drei Experten-Fragen, Neuladen behält Runde und Stufe');
@@ -92,6 +94,11 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
   }
   await weltSpielRunden({browser, base, ready, monitor, report});
   await oeffnetObenTrotzWeiterKarte({browser, base, ready, monitor, report});
+  await zurueckImSpiel({browser, base, ready, monitor, report});
+  await wissenVertiefenNachLaden({browser, base, ready, monitor, report});
+  await stufenwechselNachFertigerRunde({browser, base, ready, monitor, report});
+  await passNeuBeiOffenemSpiel({browser, base, ready, monitor, report});
+  for (const geraet of [{width: 390, height: 900, touch: true}, {width: 1280, height: 800, touch: false}]) await spielAusDialog({browser, base, ready, monitor, report}, geraet);
 }
 
 // Welt-Spiel-Runden mit der gemeinsamen Stufe (Teil B, Aufgabe 8, Schritt 8.1; Entscheidungsliste Teil B, Punkt 3).
@@ -135,7 +142,6 @@ async function weltSpielRunden({browser, base, ready, monitor, report}) {
     await page.evaluate(({key, eintrag}) => { const s = JSON.parse(localStorage.getItem(key)); Object.assign(s.progress.gameSessions, eintrag); localStorage.setItem(key, JSON.stringify(s)); }, {key: SAVE_KEY, eintrag: stufeImPass('profi')});
     await page.reload();
     await ready(page);
-    await page.getByRole('button', {name: 'Fortsetzen', exact: true}).click();
     await brett.getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
     await zeile.getByText('Diese Runde spielst du noch als Entdecker. Ab der nächsten Runde spielst du Profi.', {exact: true}).waitFor();
     assert.deepEqual((await sitzung()).items, entdecker.items, 'Neuladen behält die Runde');
@@ -164,13 +170,24 @@ async function weltSpielRunden({browser, base, ready, monitor, report}) {
     assert.equal(await zeile.getByRole('button', {name: 'Zu schwer? Zurück zu Entdecker', exact: true}).count(), 0, 'kein „Zu schwer?“ nach einer geschafften Runde (Design-Prüfung Welt-Spiele, Muss 1)');
     const heute = new Date().toISOString().slice(0, 10);
     assert.deepEqual((await sitzung()).geschafft, {profi: heute}, 'die geschaffte Stufe steht im Spielstand');
+    // Nach der fertigen Runde startet ein Stufenwechsel eine neue Runde, statt die Endseite stehen zu lassen (Spieltest
+    // Fleisch-Paket 2, W1). Experte spielt hier Profi: Die gespielte Stufe bleibt gleich, die Runde ist trotzdem neu.
+    const fertig = (await sitzung()).items;
+    await zeile.getByRole('button', {name: 'Stufe ändern', exact: true}).tap();
+    await zeile.getByRole('group', {name: 'Welche Stufe willst du spielen?', exact: true}).getByRole('button').filter({hasText: 'Experte'}).tap();
+    await brett.getByText('AUFGABE 1 VON 8', {exact: true}).waitFor();
+    await zeile.getByText('Experten-Aufgaben gibt es hier noch nicht. Du spielst Profi.', {exact: true}).waitFor();
+    const nachWechsel = await sitzung();
+    assert.equal(nachWechsel.roundDone, false, 'nach dem Wechsel ist die Endseite weg');
+    assert.deepEqual(nachWechsel.vorige, fertig, 'die fertige Runde ist gemerkt');
+    assert.deepEqual(nachWechsel.geschafft, {profi: heute}, 'ein Wechsel nach der Runde behält die geschaffte Stufe');
     await page.locator('.world-game-room').getByRole('button', {name: 'Neue Runde', exact: true}).click();
     await brett.getByText('AUFGABE 1 VON 8', {exact: true}).waitFor();
     assert.deepEqual((await sitzung()).geschafft, {profi: heute}, '„Neue Runde“ behält sie');
     await zeile.getByRole('button', {name: 'Zu schwer? Zurück zu Entdecker', exact: true}).click();
     await brett.getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
     assert.deepEqual((await sitzung()).geschafft, {profi: heute}, 'ein Stufenwechsel behält sie');
-    report.checks.push('Welt-Spiel-Runden: öffnet oben, Experte spielt Profi (8 Aufgaben), Wechsel in der Runde startet eine neue Runde mit Fokus auf „Ändern“, Wechsel an anderer Stelle lässt die Runde zu Ende laufen, „Neue Runde“ nimmt die Stufe aus dem Pass, Fokus nach richtiger Antwort und am Ende, kein „Zu schwer?“ auf dem Abschlussbild');
+    report.checks.push('Welt-Spiel-Runden: öffnet oben, Experte spielt Profi (8 Aufgaben), Wechsel in der Runde startet eine neue Runde mit Fokus auf „Ändern“, Wechsel an anderer Stelle lässt die Runde zu Ende laufen, „Neue Runde“ nimmt die Stufe aus dem Pass, Fokus nach richtiger Antwort und am Ende, kein „Zu schwer?“ auf dem Abschlussbild, nach der fertigen Runde startet ein Stufenwechsel eine neue Runde (W1)');
   } finally {
     await context.close();
   }
@@ -181,6 +198,11 @@ async function weltSpielRunden({browser, base, ready, monitor, report}) {
 // Sonst rückte alles um ihre Höhe nach oben, während die Seite noch zum Spiel rollte, und der Titel lag über dem Bildrand.
 async function oeffnetObenTrotzWeiterKarte({browser, base, ready, monitor, report}) {
   const context = await browser.newContext({viewport: {width: 390, height: 780}, reducedMotion: 'no-preference'});
+  // Zuletzt eine Wissenskarte: Dann steht „Weiter entdecken“ über den Spielen. Nach einem Spiel steht sie dort nicht mehr,
+  // weil der Spielplatz sein „Fortsetzen“ selbst zeigt (Spieltest Fleisch-Paket 2, F6).
+  const save = createSave();
+  save.progress.lastActivity = {type: 'topic', id: 'animal-koala'};
+  await context.addInitScript(({key, save}) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save)); }, {key: SAVE_KEY, save});
   const page = await context.newPage();
   monitor(page);
   try {
@@ -188,11 +210,6 @@ async function oeffnetObenTrotzWeiterKarte({browser, base, ready, monitor, repor
     await ready(page);
     await ladeanfragen(page)();
     await bereich(page, 'games').click();
-    // Erst Kreuz und quer anfangen und zurück zu allen Spielen: Dann steht „Weiter entdecken“ über den Spielen.
-    await page.locator(`[data-game-key="${SPIEL}"]`).click();
-    await page.locator('.knowledge-challenge .quiz-answer').first().waitFor();
-    await page.waitForFunction(({key, spiel}) => JSON.parse(localStorage.getItem(key) ?? 'null')?.progress?.lastActivity?.id === spiel, {key: SAVE_KEY, spiel: SPIEL});
-    await page.locator('.game-room').getByRole('button', {name: 'Alle Spiele', exact: true}).click();
     await page.locator('.continue-card').waitFor();
     const kachel = page.locator('[data-game-key="classic:detective"]');
     await kachel.scrollIntoViewIfNeeded();
@@ -203,9 +220,422 @@ async function oeffnetObenTrotzWeiterKarte({browser, base, ready, monitor, repor
     assert.equal(await page.locator('.continue-card').count(), 0, 'im offenen Spiel keine Karte „Weiter entdecken“');
     const oben = await page.evaluate(() => Math.round(document.querySelector('.game-room h1').getBoundingClientRect().top));
     assert.ok(oben >= 0 && oben <= 40, `der Spieltitel steht oben im Bild (${oben} px)`);
+    // Schon das Öffnen legt eine Runde an, das Spiel ist damit die letzte Aktivität. Nach „Alle Spiele“ bietet es darum der
+    // Spielplatz selbst an, und die Karte „Weiter entdecken“ kommt nicht zurück (F6; Code-Prüfung „Zurück im Spiel“, Klein).
     await page.locator('.game-room').getByRole('button', {name: 'Alle Spiele', exact: true}).click();
+    await page.waitForFunction(() => location.hash === '#games');
+    await kachel.waitFor();
+    const letzte = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress.lastActivity, SAVE_KEY);
+    assert.deepEqual([letzte?.type, letzte?.id], ['game', 'detective'], 'das geöffnete Spiel ist die letzte Aktivität');
+    assert.equal(await page.locator('.continue-card').count(), 0, 'nach „Alle Spiele“ keine Karte „Weiter entdecken“ über dem Spielplatz');
+    report.checks.push('Spiel öffnet oben auch mit weichem Scrollen und Karte „Weiter entdecken“ (zu einer Wissenskarte) darüber; die Karte ist im offenen Spiel weg und kommt nach „Alle Spiele“ nicht zurück, weil der Spielplatz das Spiel selbst anbietet');
+  } finally {
+    await context.close();
+  }
+}
+
+// Eigene Adresse fürs offene Spiel (Bauplan 2026-12-02, Teil 1; Spieltest Fleisch-Paket 2, W2): `#games/world/food`.
+// Die Zurück-Geste im Spiel führt zum Spielplatz mit dem Fokus auf der Kachel, Vor öffnet das Spiel wieder, Neuladen zeigt
+// dasselbe Spiel mit seinem Stand. „Alle Spiele“ und „Spielen“ in der Leiste gehen einen Schritt zurück, wenn das Spiel vom
+// Spielplatz kam, sonst ersetzen sie die Adresse durch `#games`: So entsteht nie ein zusätzlicher Eintrag im Verlauf.
+const ESSEN = 'world:food';
+async function zurueckImSpiel({browser, base, ready, monitor, report}) {
+  const context = await browser.newContext({viewport: {width: 390, height: 900}, hasTouch: true, reducedMotion: 'reduce'});
+  await context.addInitScript(({key, save}) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save)); }, {key: SAVE_KEY, save: createSave()});
+  const page = await context.newPage();
+  monitor(page);
+  const raum = page.locator('.world-game-room');
+  const jederRaum = page.locator('.game-room');
+  const kachel = page.locator(`[data-game-key="${ESSEN}"]`);
+  const adresse = () => page.evaluate(() => location.hash);
+  const verlauf = () => page.evaluate(() => history.length);
+  const sitzung = async () => (await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress, SAVE_KEY)).gameSessions[ESSEN];
+  const amSpielplatz = async nachricht => {
+    await page.waitForFunction(() => location.hash === '#games');
+    await kachel.waitFor();
+    assert.equal(await jederRaum.count(), 0, nachricht + ': kein Spiel ist offen, auch keins aus einer anderen Gruppe');
+    await fokusZurueck(kachel, nachricht + ': der Fokus steht auf der Kachel des Spiels');
+  };
+  try {
+    await page.goto(base);
+    await ready(page);
+    await ladeanfragen(page)();
+    await bereich(page, 'games').click();
+    await kachel.waitFor();
+    const start = await verlauf();
+    await kachel.click();
+    await raum.getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
+    assert.equal(await adresse(), '#games/world/food', 'das offene Spiel hat seine eigene Adresse');
+    assert.equal(await verlauf(), start + 1, 'und einen eigenen Eintrag im Verlauf');
+
+    // Eine Aufgabe lösen, damit es einen Stand gibt.
+    const runde = (await sitzung()).items;
+    const frage = worldGameBank('food').find(q => q.id === runde[0]);
+    await raum.locator('.quiz-answer').filter({has: page.getByText(frage.answers[frage.correct], {exact: true})}).click();
+    await raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}).click();
+    await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
+    await page.waitForFunction(({key, spiel}) => JSON.parse(localStorage.getItem(key)).progress.gameSessions[spiel]?.index === 1, {key: SAVE_KEY, spiel: ESSEN});
+
+    await page.reload();
+    await ready(page);
+    await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
+    assert.equal(await adresse(), '#games/world/food', 'Neuladen bleibt im Spiel');
+    assert.deepEqual((await sitzung()).items, runde, 'mit derselben Runde');
+
+    await ladeanfragen(page)();
+    await page.goBack();
+    await amSpielplatz('Zurück');
+    await ladeanfragen(page)();
+    await page.goForward();
+    await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
+    assert.equal(await adresse(), '#games/world/food', 'Vor öffnet das Spiel wieder mit seinem Stand');
+
+    // „Spielen“ gleich nach dem Neuladen, mit Absicht ohne Warten: Das Spiel lädt dann oft gerade fertig und startet aus seinem
+    // Stand, während der Schritt zurück unterwegs ist. Früher blieb es so auf `#games` offen (Fund beim Bauen, Bauplan
+    // 2026-12-02, Teil 1; Ursache: Reihenfolge der Effekte in earth-explorer.tsx).
+    await page.reload();
+    await ready(page);
+    await bereich(page, 'games').click();
+    await amSpielplatz('„Spielen“ in der Leiste gleich nach dem Neuladen');
+    assert.equal(await verlauf(), start + 1, '„Spielen“ geht einen Schritt zurück, statt einen Eintrag anzulegen');
+
+    await kachel.click();
+    await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
+    await raum.getByRole('button', {name: 'Alle Spiele', exact: true}).click();
+    await amSpielplatz('„Alle Spiele“');
+    assert.equal(await verlauf(), start + 1, '„Alle Spiele“ geht einen Schritt zurück, statt einen Eintrag anzulegen');
+
+    // Von außen (hier „Weiter entdecken“ auf der Startseite): „Alle Spiele“ ersetzt die Adresse, Zurück führt zur Startseite.
+    await ladeanfragen(page)();
+    await page.locator('.kern-marke').click();
     await page.locator('.continue-card').waitFor();
-    report.checks.push('Spiel öffnet oben auch mit weichem Scrollen und Karte „Weiter entdecken“ darüber; die Karte ist im offenen Spiel weg und in der Übersicht wieder da');
+    await page.getByRole('button', {name: 'Fortsetzen', exact: true}).click();
+    await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
+    assert.equal(await adresse(), '#games/world/food');
+    const vonAussen = await verlauf();
+    await raum.getByRole('button', {name: 'Alle Spiele', exact: true}).click();
+    await amSpielplatz('„Alle Spiele“ nach einem Weg von außen');
+    assert.equal(await verlauf(), vonAussen, 'die Adresse des Spiels wird ersetzt');
+    await ladeanfragen(page)();
+    await page.goBack();
+    await page.waitForFunction(() => location.hash === '#home');
+
+    // Unbekannte oder kaputte Spiel-Adressen werden durch `#games` ersetzt, das Quiz behält `#quiz`.
+    for (const kaputt of ['#games/world/gibtsnicht', '#games/classic/quiz']) {
+      await page.evaluate(ziel => history.replaceState(null, '', ziel), kaputt);
+      await page.reload();
+      await ready(page);
+      await page.waitForFunction(() => location.hash === '#games');
+      await kachel.waitFor();
+      assert.equal(await raum.count(), 0, kaputt);
+    }
+
+    // Zwei Spielgruppen nacheinander (Code-Prüfung „Zurück im Spiel“, W1): Ein Welt-Spiel ist offen, man geht zu „Welten“ und
+    // öffnet von dort ein Extra-Spiel (Adresse wie aus Suche oder „Dazu passt“). Das Welt-Spiel wird dabei zugemacht, ohne die
+    // neue Adresse zu verlassen, und „Alle Spiele“ zeigt danach den Spielplatz ohne ein offenes Spiel darunter.
+    const flaggen = page.locator('.game-room', {has: page.getByRole('heading', {name: 'Flaggen-Forscher', exact: true})});
+    await kachel.click();
+    await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
+    await ladeanfragen(page)();
+    await bereich(page, 'world').click();
+    await page.waitForFunction(() => location.hash.startsWith('#world'));
+    await ladeanfragen(page)();
+    await page.evaluate(() => { location.hash = '#games/extra/flags'; });
+    await flaggen.waitFor();
+    await page.evaluate(() => new Promise(fertig => requestAnimationFrame(() => requestAnimationFrame(fertig))));
+    assert.equal(await adresse(), '#games/extra/flags', 'das Zumachen des Welt-Spiels verlässt die neue Adresse nicht');
+    assert.equal(await raum.count(), 0, 'das Welt-Spiel ist zu');
+    await flaggen.getByRole('button', {name: 'Alle Spiele', exact: true}).click();
+    await page.waitForFunction(() => location.hash === '#games');
+    await kachel.waitFor();
+    assert.equal(await jederRaum.count(), 0, '„Alle Spiele“ nach zwei Spielgruppen: kein Spiel unter dem Spielplatz');
+    // Zweimal zurück öffnet das Welt-Spiel wieder mit seinem Stand, ohne das Extra-Spiel.
+    await ladeanfragen(page)();
+    await page.goBack();
+    await page.waitForFunction(() => location.hash.startsWith('#world'));
+    await ladeanfragen(page)();
+    await page.goBack();
+    await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
+    assert.equal(await adresse(), '#games/world/food');
+    assert.equal(await flaggen.count(), 0, 'das Extra-Spiel ist nicht mehr offen');
+    report.checks.push('Zurück im Spiel: eigene Adresse #games/world/food, Neuladen zeigt dasselbe Spiel mit Stand, Zurück führt zum Spielplatz mit Fokus auf der Kachel, Vor öffnet das Spiel wieder, „Spielen“ und „Alle Spiele“ ohne zusätzlichen Verlaufseintrag, von außen ersetzt, kaputte Adressen landen auf #games, nach zwei Spielgruppen bleibt kein Spiel unter dem Spielplatz offen');
+  } finally {
+    await context.close();
+  }
+}
+
+// „Wissen vertiefen“ und Neuladen in allen drei Engines (vorher nur in playground, Satz full, nur Chromium).
+// Ziel vorhanden (Code-Prüfung „Zurück im Spiel“, W2): Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel,
+// auch wenn das Spiel erst nachlädt. Ziel fehlt (Schlussprüfung „Zurück im Spiel“, B1): Nach „Nächste Aufgabe“ gibt es den Knopf
+// nicht mehr, der Eintrag merkt ihn aber noch. Nach dem Neuladen rollte die Seite rund 2 s später auf die alte Rollstelle, der
+// Spieltitel lag über dem Bildrand. Gewartet wird darum mit Absicht länger als die Grenze der Warte-Hilfe (app/hash-route.ts).
+// 1280 × 600, weil der Sprung dort in allen drei Engines zu sehen war.
+async function wissenVertiefenNachLaden({browser, base, ready, monitor, report}) {
+  const context = await browser.newContext({viewport: {width: 1280, height: 600}, reducedMotion: 'reduce'});
+  const save = createSave();
+  save.progress.gameSessions = stufeImPass('entdecker');
+  await context.addInitScript(({key, save}) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save)); }, {key: SAVE_KEY, save});
+  const page = await context.newPage();
+  monitor(page);
+  const raum = page.locator('.game-room .classic-learning');
+  const runde = async () => (await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress, SAVE_KEY)).gameSessions.habitats?.learningRound;
+  const stillstand = () => page.evaluate(() => new Promise(fertig => { let y = scrollY, ruhig = 0; const bild = () => { if (scrollY === y) { if (++ruhig >= 10) return fertig(true); } else { y = scrollY; ruhig = 0; } requestAnimationFrame(bild); }; requestAnimationFrame(bild); }));
+  try {
+    await page.goto(base);
+    await ready(page);
+    await ladeanfragen(page)();
+    await bereich(page, 'games').click();
+    await page.locator('[data-game-key="classic:habitats"]').click();
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.gameSessions.habitats?.learningRound?.ids?.length, SAVE_KEY);
+    const r = await runde(), anzahl = r.ids.length;
+    const erste = CLASSIC_QUESTIONS.find(q => q.id === r.ids[0]);
+    await raum.getByText(`AUFGABE 1 VON ${anzahl}`, {exact: true}).waitFor();
+    await raum.locator('.quiz-answer').filter({has: page.getByText(erste.correct, {exact: true})}).click();
+    await fokusNachAntwort(page);
+    await raum.getByRole('button', {name: /Wissen vertiefen:/}).focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.wissenskarte').waitFor();
+    await page.reload();
+    await ready(page);
+    await page.locator('.wissenskarte').waitFor();
+    await ladeanfragen(page)();
+    await page.goBack();
+    await raum.getByRole('heading', {name: erste.prompt, exact: true}).waitFor();
+    await page.waitForFunction(id => document.activeElement?.dataset.routeFocus === 'game-knowledge-' + id, erste.id, {timeout: 5000});
+
+    await raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}).click();
+    await raum.getByText(`AUFGABE 2 VON ${anzahl}`, {exact: true}).waitFor();
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.gameSessions.habitats?.learningRound?.index === 1, SAVE_KEY);
+    assert.equal(await page.evaluate(() => history.state?.wunderFocus), 'game-knowledge-' + erste.id, 'der Eintrag merkt noch den Knopf der ersten Aufgabe');
+    await page.reload();
+    await ready(page);
+    await raum.getByText(`AUFGABE 2 VON ${anzahl}`, {exact: true}).waitFor();
+    await stillstand();
+    const vorher = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(NACHLADEN_HOECHSTENS_MS + 700);
+    const nachher = await page.evaluate(() => ({y: scrollY, titel: document.querySelector('.game-room h1').getBoundingClientRect().top}));
+    assert.equal(nachher.y, vorher, 'nach dem Neuladen rollt die Seite nicht mehr von selbst, wenn der gemerkte Knopf fehlt');
+    assert.ok(nachher.titel >= 0, `der Spieltitel bleibt im Bild (${Math.round(nachher.titel)} px)`);
+    report.checks.push('„Wissen vertiefen“ und Neuladen: Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel (W2); fehlt der Knopf nach „Nächste Aufgabe“ und Neuladen, rollt die Seite nicht mehr von selbst (B1)');
+  } finally {
+    await context.close();
+  }
+}
+
+// Stufenwechsel nach fertiger Runde in „Wer lebt wo?“ (classic-reason-game.tsx) und „Kreuz und quer“ (knowledge-challenge-game.tsx);
+// die Welt-Spiele prüft weltSpielRunden (Spieltest Fleisch-Paket 2, W1; Schlussprüfung „Zurück im Spiel“, B2: dieselbe Bedingung
+// in drei Dateien, geprüft war nur eine). Die Runde ist als Profi fertig, im Pass steht inzwischen Entdecker. Wählt das Kind im
+// Spiel wieder Profi, bleibt die gespielte Stufe gleich; trotzdem kommt eine neue Runde statt der Endseite.
+// Eine fertige Runde braucht eine gültige letzte Antwort, sonst verwerfen die Lade-Funktionen sie.
+async function stufenwechselNachFertigerRunde({browser, base, ready, monitor, report}) {
+  const klassik = neueKlassikRunde('habitats', 'profi');
+  Object.assign(klassik, {index: klassik.ids.length - 1, answer: CLASSIC_QUESTIONS.find(q => q.id === klassik.ids.at(-1)).correct, done: true});
+  const kreuz = kreuzUndQuerRunde('profi');
+  const letzte = challengeQuestionForOrder(kreuz.ids.at(-1), kreuz.orders[kreuz.ids.at(-1)]);
+  Object.assign(kreuz, {index: kreuz.ids.length - 1, answer: letzte.answers[letzte.correct], done: true});
+  const save = createSave();
+  save.progress.gameSessions = {...stufeImPass('entdecker'), habitats: {learningRound: klassik}, [SPIEL]: {challenge: kreuz}};
+  const faelle = [
+    {name: 'Wer lebt wo?', kachel: 'classic:habitats', brett: '.game-room .classic-learning', ende: 'Zusammenhänge entdeckt!', alt: klassik.ids, neu: s => s.habitats.learningRound, vorige: s => s.habitats.vorige},
+    {name: 'Kreuz und quer', kachel: SPIEL, brett: '.game-room .knowledge-challenge', ende: 'Sechs Aufgaben gelöst!', alt: kreuz.ids, neu: s => s[SPIEL].challenge, vorige: s => s[SPIEL].vorige},
+  ];
+  // Je Fall ein eigener Pass: Der Wechsel im ersten Spiel stellt die Stufe im Pass auf Profi, dann wäre im zweiten nichts mehr zu wechseln.
+  for (const fall of faelle) {
+    const context = await browser.newContext({viewport: {width: 390, height: 900}, reducedMotion: 'reduce'});
+    await context.addInitScript(({key, save}) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save)); }, {key: SAVE_KEY, save});
+    const page = await context.newPage();
+    monitor(page);
+    try {
+      const brett = page.locator(fall.brett), zeile = brett.locator('.stufen-wahl');
+      await page.goto(base);
+      await ready(page);
+      await ladeanfragen(page)();
+      await bereich(page, 'games').click();
+      await page.locator(`[data-game-key="${fall.kachel}"]`).click();
+      await brett.getByRole('heading', {name: fall.ende, exact: true}).waitFor();
+      await zeile.getByRole('button', {name: 'Stufe ändern', exact: true}).click();
+      await zeile.getByRole('group', {name: 'Welche Stufe willst du spielen?', exact: true}).getByRole('button').filter({hasText: 'Profi'}).click();
+      await brett.getByText(`AUFGABE 1 VON ${fall.alt.length}`, {exact: true}).waitFor();
+      const s = (await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress, SAVE_KEY)).gameSessions;
+      assert.equal(fall.neu(s).done, false, fall.name + ': nach dem Wechsel ist die Endseite weg');
+      assert.equal(fall.neu(s).stufe, 'profi', fall.name + ': die neue Runde spielt Profi');
+      assert.notDeepEqual(fall.neu(s).ids, fall.alt, fall.name + ': die Runde ist neu');
+      assert.deepEqual(fall.vorige(s), fall.alt, fall.name + ': die fertige Runde ist gemerkt');
+    } finally {
+      await context.close();
+    }
+  }
+  report.checks.push('Stufenwechsel nach fertiger Runde in „Wer lebt wo?“ und „Kreuz und quer“: Profi-Runde fertig, Pass auf Entdecker, wieder Profi gewählt → neue Runde statt Endseite, die fertige Runde ist gemerkt (B2)');
+}
+
+// „Pass neu beginnen“ bei offenem Spiel (Schlussprüfung „Zurück im Spiel“, BACKLOG-Fund): Das Spiel geht zu, die Adresse zeigt den
+// Spielplatz, auf demselben Weg wie „Alle Spiele“. Kam das Spiel vom Spielplatz, führt Zurück danach dorthin, wo man vor dem
+// Spielplatz war. Früher ersetzte der Pass nur die Adresse, dann lag `#games` zweimal im Verlauf, und Zurück änderte nichts.
+// Ein geladener Pass nimmt denselben Zweig (hydratedRevision in earth-explorer.tsx).
+async function passNeuBeiOffenemSpiel({browser, base, ready, monitor, report}) {
+  const context = await browser.newContext({viewport: {width: 390, height: 900}, hasTouch: true, reducedMotion: 'reduce'});
+  await context.addInitScript(({key, save}) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save)); }, {key: SAVE_KEY, save: createSave()});
+  const page = await context.newPage();
+  monitor(page);
+  const adresse = () => page.evaluate(() => location.hash);
+  const kachel = page.locator(`[data-game-key="${ESSEN}"]`);
+  const passNeu = async () => {
+    await page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}).click();
+    await page.getByRole('button', {name: 'Pass neu beginnen', exact: true}).click();
+    await page.getByRole('button', {name: 'Pass zurücksetzen', exact: true}).click();
+    await page.getByRole('alertdialog').waitFor({state: 'hidden'});
+    await page.waitForFunction(() => location.hash === '#games');
+    // Danach wird die Kachel geklickt: erst warten, bis der Pass seinen Knopf zurück ins Bild gerollt hat (Nachprüfung 2, T1).
+    await passSchliessen(page);
+    await kachel.waitFor();
+    assert.equal(await page.locator('.game-room').count(), 0, 'nach dem neuen Pass ist kein Spiel mehr offen');
+  };
+  try {
+    await page.goto(base);
+    await ready(page);
+    const startseite = await adresse();
+    await ladeanfragen(page)();
+    await bereich(page, 'games').click();
+    await kachel.click();
+    await page.locator('.world-game-room').getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
+    await passNeu();
+    await ladeanfragen(page)();
+    await page.goBack();
+    // Kurz warten, dann vergleichen: So nennt ein Fehler die Adresse, auf der Zurück stehen blieb.
+    await page.waitForFunction(ziel => location.hash === ziel, startseite, {timeout: 5000}).catch(() => {});
+    assert.equal(await adresse(), startseite, 'Spiel vom Spielplatz: Zurück nach dem neuen Pass führt vor den Spielplatz, kein zweites #games');
+
+    // Spiel über die Adresse geöffnet (wie über die Suche oder eine Karte): Die Adresse wird ersetzt.
+    await page.evaluate(() => { location.hash = 'games/world/food'; });
+    await page.locator('.world-game-room').getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
+    await passNeu();
+
+    // Eine Pass-Datei laden nimmt denselben Weg (`hydratedRevision` in earth-explorer.tsx); bisher nur von Hand gemessen
+    // (Nachprüfung „Zurück im Spiel“). Das Spiel kommt vom Spielplatz, Zurück führt danach vor den Spielplatz.
+    await ladeanfragen(page)();
+    await kachel.click();
+    await page.locator('.world-game-room').getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
+    await page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}).click();
+    await page.locator('input[type=file]').setInputFiles({name: 'ausgedachter-pass.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(createSave()))});
+    await page.getByRole('alertdialog').waitFor();
+    await page.getByRole('button', {name: 'Pass wiederherstellen', exact: true}).click();
+    await page.locator('.passport-dialog').waitFor({state: 'hidden'});
+    await page.waitForFunction(() => location.hash === '#games');
+    await kachel.waitFor();
+    assert.equal(await page.locator('.game-room').count(), 0, 'nach dem geladenen Pass ist kein Spiel mehr offen');
+    await ladeanfragen(page)();
+    await page.goBack();
+    await page.waitForFunction(ziel => location.hash === ziel, startseite, {timeout: 5000}).catch(() => {});
+    assert.equal(await adresse(), startseite, 'Pass geladen: Zurück führt vor den Spielplatz, kein zweites #games');
+
+    // Zwei Tabs: Im zweiten ist ein Spiel offen, im ersten beginnt man einen neuen Pass. Der zweite Tab erfährt es über den
+    // gemeinsamen Speicher und schließt das Spiel wie „Alle Spiele“ (Nachprüfung „Zurück im Spiel“, Frage).
+    const zweiter = await context.newPage();
+    monitor(zweiter);
+    await zweiter.goto(base);
+    await ready(zweiter);
+    await ladeanfragen(zweiter)();
+    await bereich(zweiter, 'games').click();
+    await zweiter.locator(`[data-game-key="${ESSEN}"]`).click();
+    await zweiter.locator('.world-game-room').getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
+    await page.bringToFront();
+    await bereich(page, 'games').click();
+    await passNeu();
+    await zweiter.waitForFunction(() => location.hash === '#games');
+    await zweiter.locator(`[data-game-key="${ESSEN}"]`).waitFor();
+    assert.equal(await zweiter.locator('.game-room').count(), 0, 'zweiter Tab: nach dem neuen Pass ist das Spiel zu');
+    // Auch dort ist das ein Schritt zurück, kein zweites `#games` (mit dem alten replaceHash bliebe Zurück auf `#games` stehen;
+    // ohne diesen Schritt war der Fall auch auf altem Code grün, Nachprüfung 2).
+    await zweiter.bringToFront();
+    await ladeanfragen(zweiter)();
+    await zweiter.goBack();
+    await zweiter.waitForFunction(ziel => location.hash === ziel, startseite, {timeout: 5000}).catch(() => {});
+    assert.equal(await zweiter.evaluate(() => location.hash), startseite, 'zweiter Tab: Zurück führt vor den Spielplatz, kein zweites #games');
+    report.checks.push('„Pass neu beginnen“ und Pass-Datei laden bei offenem Spiel: Spiel zu, Adresse #games; kam das Spiel vom Spielplatz, führt Zurück vor den Spielplatz statt auf ein zweites #games; über die Adresse geöffnet wird #games ersetzt; ein zweiter Tab schließt sein Spiel ebenso, und Zurück führt dort vor den Spielplatz');
+  } finally {
+    await context.close();
+  }
+}
+
+// Ein Spiel aus einem Dialog öffnen (Suche, Pass „Mission beginnen“, Pass „Fortsetzen“): Der Dialog geht zu, das Spiel auf, und
+// der Fokus steht im Lernbereich, nicht auf <body>. Einen Takt nach dem Wechsel liegt der Fokus noch im schließenden Dialog,
+// danach fällt er ins Leere (Nachprüfung „Zurück im Spiel“, F1). Bis dahin sah das nur `journeys` (Satz `full`, nur Chromium).
+// Am Handy wird getippt, am Rechner mit der Tastatur gewählt.
+async function spielAusDialog({browser, base, ready, monitor, report}, {width, height, touch}) {
+  const context = await browser.newContext({viewport: {width, height}, hasTouch: touch, reducedMotion: 'reduce'});
+  await context.addInitScript(({key, save}) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save)); }, {key: SAVE_KEY, save: createSave()});
+  const page = await context.newPage();
+  monitor(page);
+  const waehle = async knopf => { if (touch) await knopf.tap(); else { await knopf.focus(); await page.keyboard.press('Enter'); } };
+  const pass = page.locator('.passport-dialog');
+  const passAuf = async () => {
+    await waehle(page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}));
+    await pass.waitFor();
+    await pass.evaluate(e => Promise.all(e.getAnimations().map(a => a.finished.catch(() => {}))));
+  };
+  const nachStart = async () => {
+    await waehle(page.getByRole('link', {name: 'WunderKompass – Startseite', exact: true}));
+    await page.locator('.discovery-hero').waitFor();
+    await ladeanfragen(page)();
+  };
+  const fokusImLernbereich = async (weg, adresse) => {
+    await page.locator('[role="dialog"]').waitFor({state: 'detached'});
+    await page.waitForFunction(ziel => location.hash === ziel, adresse);
+    // Erst nach einer Weile messen: Der Fokus fiel nicht sofort, sondern erst, als der Dialog fertig zu war.
+    await page.waitForTimeout(400);
+    const lage = await page.evaluate(() => ({
+      imLernbereich: !!document.getElementById('learning-main')?.contains(document.activeElement),
+      fokus: document.activeElement === document.body ? 'BODY' : document.activeElement?.outerHTML.slice(0, 90),
+    }));
+    assert.ok(lage.imLernbereich, `${weg} (${width} px): der Fokus steht im Lernbereich, nicht auf ${lage.fokus}`);
+  };
+  try {
+    await page.goto(base);
+    await ready(page);
+    await ladeanfragen(page)();
+
+    const suche = await inSucheTippen(page, 'Kreuz und quer');
+    const treffer = suche.getByRole('option').filter({has: page.getByText('Kreuz und quer', {exact: true})}).first();
+    if (touch) await treffer.tap();
+    else {
+      // In der Suche bleibt der Fokus im Eingabefeld: Die Pfeiltasten wählen den Treffer, Enter öffnet ihn. `focus()` auf einem
+      // Treffer täte nichts, Enter öffnete dann den ersten (Nachprüfung 2, Frage).
+      const lage = await treffer.evaluate(el => {
+        const alle = [...el.closest('[cmdk-list]').querySelectorAll('[cmdk-item]')];
+        return {ziel: alle.indexOf(el), gewaehlt: alle.findIndex(o => o.getAttribute('aria-selected') === 'true')};
+      });
+      for (let i = lage.gewaehlt; i < lage.ziel; i++) await page.keyboard.press('ArrowDown');
+      await page.waitForFunction(el => el.getAttribute('aria-selected') === 'true', await treffer.elementHandle(), {timeout: 5000});
+      await page.keyboard.press('Enter');
+    }
+    await page.locator('.knowledge-challenge').waitFor();
+    await fokusImLernbereich('Suche → „Kreuz und quer“', '#games/world/knowledge-challenge');
+
+    await nachStart();
+    await passAuf();
+    const missionen = pass.locator('.world-progress>details').first();
+    if (!await missionen.evaluate(e => e.open)) await waehle(missionen.locator(':scope>summary'));
+    await waehle(pass.locator('.world-missions article').nth(1).getByRole('button', {name: 'Mission beginnen', exact: true}));
+    await page.getByRole('heading', {name: 'Sortiere die Zeit', exact: true}).waitFor();
+    await fokusImLernbereich('Pass → „Mission beginnen“', '#games/world/chronology');
+
+    // „Fortsetzen“ im Pass: Eine Antwort in „Wer frisst was?“ macht das Spiel zur letzten Aktivität.
+    await nachStart();
+    await bereich(page, 'games').click();
+    await page.locator(`[data-game-key="${ESSEN}"]`).click();
+    const raum = page.locator('.world-game-room');
+    await raum.getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
+    const runde = (await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress, SAVE_KEY)).gameSessions[ESSEN].items;
+    const frage = worldGameBank('food').find(q => q.id === runde[0]);
+    await raum.locator('.quiz-answer').filter({has: page.getByText(frage.answers[frage.correct], {exact: true})}).click();
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.lastActivity?.type === 'game', SAVE_KEY);
+    await fokusNachAntwort(page);
+    await nachStart();
+    await passAuf();
+    await waehle(pass.locator('.pass-resume').getByRole('button', {name: 'Fortsetzen', exact: true}));
+    await raum.waitFor();
+    await fokusImLernbereich('Pass → „Fortsetzen“', '#games/world/food');
+    report.checks.push(`Spiel aus einem Dialog geöffnet (${width} px, ${touch ? 'Tippen' : 'Tastatur'}): Suche, Pass „Mission beginnen“ und Pass „Fortsetzen“ führen auf die Spiel-Adresse, der Fokus steht im Lernbereich`);
   } finally {
     await context.close();
   }

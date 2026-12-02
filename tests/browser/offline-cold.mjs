@@ -133,6 +133,17 @@ export async function offlineCold(ctx, {full = false} = {}) {
       report.worldGameSemantics = await worldGameOfflineSemantics(page, {shots, kind: engine});
       report.learningTaskSemantics = await learningTaskOfflineSemantics(page, {shots, kind: engine});
       report.checks.push('Saved world-game rounds and old research/journey answers work in the cold cached app');
+
+      // Eine Spiel-Adresse offline neu laden (Schlussprüfung „Zurück im Spiel“, Frage 2): Das Spiel bleibt offen, die Adresse auch.
+      // Am Ende, damit kein späterer Schritt von einem offenen Spiel abhängt.
+      await page.evaluate(() => { location.hash = 'games/world/food'; });
+      await page.locator('.world-game-room h1').waitFor();
+      await page.reload();
+      await ready(page);
+      await page.locator('.world-game-room h1').waitFor();
+      assert.equal(await page.evaluate(() => location.hash), '#games/world/food', 'offline neu geladen bleibt die Spiel-Adresse');
+      assert.equal(await page.locator('.world-game-room h1').textContent(), 'Wer frisst was?', 'offline neu geladen ist dasselbe Spiel offen');
+      report.checks.push('Spiel-Adresse #games/world/food nach Offline-Kaltstart neu geladen: dasselbe Spiel ist offen');
     } finally {
       await context.close();
     }

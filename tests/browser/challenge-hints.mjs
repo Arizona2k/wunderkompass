@@ -131,7 +131,8 @@ export async function challengeHints(browser,base,ready,monitor,report,shots){
      assert.equal(await room.getByText(q.why,{exact:true}).count(),0,q.id+' wrong explanation');
      if(index===0){
       const wrong=(await pass()).gameSessions['world:knowledge-challenge'].challenge;
-      await page.reload();await ready(page);await page.getByRole('button',{name:'Fortsetzen',exact:true}).click();
+      // Neuladen im offenen Spiel zeigt dasselbe Spiel, ohne „Fortsetzen“ (eigene Adresse fürs Spiel, W2).
+      await page.reload();await ready(page);
       await room.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();
       assert.deepEqual((await pass()).gameSessions['world:knowledge-challenge'].challenge,wrong);
       assert.equal(await hint.getAttribute('open'),null);
@@ -143,7 +144,8 @@ export async function challengeHints(browser,base,ready,monitor,report,shots){
      await room.getByRole('button',{name:index===5?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}).click();
     }
     await room.getByRole('heading',{name:'Sechs Aufgaben gelöst!',exact:true}).waitFor();
-    await page.reload();await ready(page);await page.getByRole('button',{name:'Fortsetzen',exact:true}).click();
+    // Auch eine fertige Runde bleibt nach dem Neuladen offen (W2); „Fortsetzen“ gibt es für sie nicht mehr (F6).
+    await page.reload();await ready(page);
     await room.getByRole('heading',{name:'Sechs Aufgaben gelöst!',exact:true}).waitFor();
     const retained=await pass();
     assert.ok(retained.games.includes('world:knowledge-challenge'));assert.ok(retained.games.includes('memory'));

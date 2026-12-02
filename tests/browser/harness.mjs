@@ -183,6 +183,31 @@ export async function dialogSchliessen(page, dialog, oeffner, nachricht) {
   await fokusZurueck(oeffner, nachricht);
 }
 
+// Wie `dialogSchliessen`, nur für den Entdeckerpass und mit seinem Knopf „Entdeckerpass schließen“ (Klick oder Tippen statt Escape).
+// Nach „Pass neu beginnen“ springt die Seite hinter dem Pass 5 bis 14 ms nach dem Verschwinden an den Anfang, wenn der Fokus
+// auf „Entdeckerpass öffnen“ zurückkommt (Nachprüfung 2 „Zurück im Spiel“, T1, gemessen in drei Engines).
+export async function passSchliessen(page, nachricht = 'nach dem Schließen liegt der Fokus wieder auf „Entdeckerpass öffnen“') {
+  await page.getByRole('button', {name: 'Entdeckerpass schließen', exact: true}).click();
+  await page.locator('.passport-dialog').waitFor({state: 'hidden'});
+  await fokusZurueck(page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}), nachricht);
+}
+
+// Nach einer richtigen Antwort setzt die Seite den Fokus erst im nächsten Bild in den Rückmeldekasten (`zurRueckmeldung` in
+// `app/kern/spiel-fokus.ts`). Wer danach mit der Tastatur weitermacht (`focus()` auf einen anderen Knopf, dann Enter), wartet
+// erst darauf. Kommt das Bild zwischen `focus()` und Enter, springt der Fokus auf „Nächste Aufgabe“, und Enter trifft diesen Knopf
+// (später Fund PR #135, Engine-Schnellprüfung WebKit). Der Stresslauf allein findet das nicht, er schiebt das Bild hinter den
+// Tastendruck. Nachstellen lässt es sich mit `QA_FRAME_DELAY_MS=150` und einer Pause zwischen `focus()` und Enter.
+// Nach einer falschen Antwort bleibt der Fokus auf der gewählten Antwort, dort gilt das nicht.
+// Schlägt das Warten fehl, nennt die Meldung, wo der Fokus stattdessen liegt (Fehlerliste: „Hilfe verspricht eine klare Meldung“).
+export async function fokusNachAntwort(page) {
+  try {
+    await page.waitForFunction(() => !!document.activeElement?.closest('.lab-feedback, .game-feedback'), null, {timeout: 5000});
+  } catch (fehler) {
+    const fokus = await page.evaluate(() => document.activeElement === document.body ? 'BODY' : document.activeElement?.outerHTML.slice(0, 90)).catch(() => 'unbekannt (Seite weg)');
+    throw new Error(`fokusNachAntwort: Der Fokus kam nach 5 s nicht in den Rückmeldekasten, er liegt auf ${fokus}`, {cause: fehler});
+  }
+}
+
 // Öffnet die Startseite in einem frischen Kontext, wartet auf Bereitschaft und ruft `fn(page)` auf.
 // `isMobile` kennt nur Chromium; andere Engines bekommen bei Touch nur `hasTouch`.
 // Scheitert `fn`, liegt ein Bild der Seite als `fehler-<breite>.png` bei den Bildern der Suite; die CI lädt es mit hoch.
