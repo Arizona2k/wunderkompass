@@ -135,3 +135,22 @@ Proben und Patches lagen im Scratchpad des Chats (nicht in Git).
 
 1. Bei wartenden Hilfen (Fokus, Rollen, „bis zu N Bilder“) immer den Fall „Ziel kommt nie“ messen: ohne Eingabe und mit Mausrad, `scrollY` und Fokus je Bild aufzeichnen, in allen drei Engines und in 390 und 1280 px. Ein Zeitlimit, das am Ende trotzdem handelt, ist der Verdachtsfall.
 2. Bei „dieselbe Änderung in mehreren Dateien“ je Datei eine Gegenprobe in einer Kopie (Zeile zurücknehmen, kurze Suiten laufen lassen). Den Build einer gerade fertigen Prüfkette lesend kopieren statt neu zu bauen. Fertige Runden für Proben nur mit gültiger letzter Antwort anlegen.
+
+## Was daraus wurde (Claude, 02.12.2026)
+
+| Fund | Entscheidung | Wo |
+|---|---|---|
+| B1 später Sprung, wenn das Ziel fehlt | behoben: Zeitlimit statt Bilder (`NACHLADEN_HOECHSTENS_MS`, 3 s), nach dem Limit nichts tun, Mausrad und Wischen brechen ab | `app/hash-route.ts`; Test `wissenVertiefenNachLaden` in `spiel-auswahl` (Satz `ci`, alle drei Engines), Gegenprobe rot |
+| B2 Stufenwechsel in zwei Dateien ohne Schutz | Tests ergänzt: „Wer lebt wo?“ (klassisch) und „Kreuz und quer“, je eigener Kontext | `stufenwechselNachFertigerRunde` in `spiel-auswahl`; Gegenproben je Datei rot |
+| B3 PR-Text | übernommen: Link „Kreuz und quer öffnen“ unter „HEUTE AUSPROBIEREN“, Satz zu W2 ohne Knopf, Regel, Entscheidungen, Prüfstände mit Uhrzeit | PR-Text |
+| Toter Zurück-Schritt nach „Pass neu beginnen“ | gleich behoben statt BACKLOG: Ein geladener oder zurückgesetzter Pass verlässt die Spiel-Adresse auf demselben Weg wie „Alle Spiele“ (Schritt zurück, wenn das Spiel vom Spielplatz kam) | `app/earth-explorer.tsx`; Test `passNeuBeiOffenemSpiel` in `spiel-auswahl` (zwei Fälle), Gegenprobe rot |
+| W1 nur über die Adresse | BACKLOG | Ideen-Sammlung, „Aus der Schlussprüfung „Zurück im Spiel““ |
+| Zitat uneinheitlich | vereinheitlicht, beide Stellen nennen den Wortlaut vom 02.12.2026, 12:04 Uhr | `BACKLOG.md`, `STATUS.md` |
+| „10 von 10“ nur in Punkt 6 | in die Bedingungsliste „Stehendes ok“ übernommen; `/pruefen`, `/nach-merge` und PR-Text im Werkzeug-PR | `CLAUDE.md`, BACKLOG „Weniger Papier, gleiche Strenge“ |
+| Frage „10 von 10“, Zeit | Die Regel kommt aus der Nachricht von 12:01 Uhr („du sollst am ende von deiner arbeit und von den techniker helfer und anderen helfer überzeugt sein und selbst 10/10 sein“); das Zitat von 12:04 Uhr ist das OK zu „Weniger Papier“. Beides stimmt. | – |
+| Frage Spiel-Adresse offline | Schritt ergänzt: offline auf `#games/world/food` neu laden, dasselbe Spiel bleibt offen | `offline-cold.mjs` (ci und full), grün in allen drei Engines |
+| Frage Pass-Datei laden bei offenem Spiel | gleicher Zweig wie „Pass neu beginnen“ (`hydratedRevision`), geprüft ist nur das Zurücksetzen | Test `passNeuBeiOffenemSpiel` |
+| Frage B2-Mutant in `full` | nicht nötig: `spiel-auswahl` (Satz `ci`) fängt beide Mutanten | – |
+| Ideen 1 und 2 | BACKLOG (Aufzeichnung je Bild, `brauchtNeueRunde`) | Ideen-Sammlung |
+| Für meine Anleitung 1 und 2 | übernommen | `.claude/agents/schluss-pruefer.md`, Punkte 4 und 5 |
+| Dazu (lokaler Lauf der Vollprüfung) | `journeys` war rot: `audit-ui.mjs` erwartete nach dem Öffnen eines Spiels aus dem Pass noch `#games`. Erwartung auf `#games/world/chronology` | `tests/browser/audit-ui.mjs`; Fehlerliste „Alte Adresse in einem Test der Vollprüfung übersehen“ |
