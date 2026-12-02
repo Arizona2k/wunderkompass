@@ -31,7 +31,8 @@ export default function ClassicReasonGame({game,review,stufe,onStufe,onReview,on
  const {vorschlag,merke,schliessen}=useSpielVorschlag('classic:'+game+':'+round.ids.join(','),gespielt,spielVorschlagErlaubt(stufe,gespielt,s=>klassikSpielStufe(game,s)));
  const zurFrage=()=>zurNeuenFrage(()=>document.getElementById('reason-question'));
  function neueRunde(neu:Stufe){onRead('');schliessen();setVorige(round.ids);setRound(runde(neu,round.ids));}
- function wechsel(neu:Stufe){onStufe(neu);if(klassikSpielStufe(game,neu)!==gespielt)neueRunde(neu);}
+ // W1 (Spieltest Fleisch-Paket 2): Nach einer fertigen Runde startet eine andere Stufe gleich eine neue Runde, sonst bliebe die Endseite stehen (etwa Experte, das hier Profi spielt).
+ function wechsel(neu:Stufe){onStufe(neu);if((round.done&&neu!==stufe)||klassikSpielStufe(game,neu)!==gespielt)neueRunde(neu);}
  const hinweis=klassikSpielStufe(game,stufe)!==gespielt?rundeNochSatz(gespielt,klassikSpielStufe(game,stufe)):stufe==='experte'&&gespielt==='profi'?nochNichtSatz('experte','profi'):null;
  const stufenZeile=<StufenWahl stufe={stufe} spielt={gespielt} onStufe={wechsel} hinweis={hinweis} ohneZurueck={round.done}/>;
  const q=CLASSIC_QUESTIONS.find(q=>q.id===round.ids[round.index])!,right=round.answer===q.correct,topic=INDEX.find(t=>t.id===q.topic),route=WORLD_ROUTES.find(r=>r.topics.includes(q.topic)),link=<button className="secondary-button" data-route-focus={'game-knowledge-'+q.id} onClick={()=>onTopic(q.topic)}><BookOpen size={18} aria-hidden="true"/> Wissen vertiefen: {topic?.title??'Passende Karte'}</button>;

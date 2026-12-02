@@ -35,6 +35,7 @@ Du meldest Befunde und machst Vorschläge. Du änderst nichts; Claude entscheide
 7. **Fragen und Rückmeldungen:** Falsche Antworten sind plausibel. Die Rückmeldung erklärt, warum, ohne zu beschämen. Hinweise verraten die Lösung nicht.
 8. **Sensible Themen:** Religionen neutral und respektvoll; Medizin erklärt den Körper, gibt aber keine Gesundheitsratschläge; Tod, Krieg und Gefahren altersgerecht und ohne drastische Details.
 9. **Zahlen:** in kindgerechte Vergleiche übersetzt („so schwer wie zwei Autos“), die Originalzahl bleibt für Große.
+10. **Einträge über die Bedienung** (z. B. in „Was ist neu?“): die Aussage gegen jeden Weg aus dem Auftrag lesen und gegen die sichtbaren Knöpfe der Ansicht (Beschriftung und Symbol); die Einträge unter „Früher“ nach demselben Versprechen durchsuchen, damit der neue Eintrag sagt, was wirklich neu ist (Prüfung „Zurück im Spiel“, 02.12.2026).
 
 Achte nicht auf Fakten-Richtigkeit im Detail; das macht der `fakten-pruefer`. Melde aber auffällige Zweifel.
 

@@ -42,7 +42,8 @@ export async function retainedAnimalRounds(browser,base,ready,monitor,report,sho
   let imported;
   try{
    await p.goto(base);await ready(p);await open(p);await exactRound(p,old[0],orders,{wrong:true});
-   await p.reload();await ready(p);await p.getByRole('button',{name:'Fortsetzen',exact:true}).click();await exactRound(p,old[0],orders,{wrong:true});
+   // Neuladen im offenen Spiel zeigt dasselbe Spiel, ohne „Fortsetzen“ (eigene Adresse fürs Spiel, Spieltest Fleisch-Paket 2, W2).
+   await p.reload();await ready(p);await exactRound(p,old[0],orders,{wrong:true});
    await p.screenshot({path:shots+'/animal-retained-wrong-'+round+'-'+width+'.png',fullPage:true});
    await p.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();
    const download=p.waitForEvent('download');await p.getByRole('button',{name:'Entdeckerpass sichern',exact:true}).click();

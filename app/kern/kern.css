@@ -590,7 +590,7 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
   cursor: pointer;
 }
 .kern-neuigkeiten-frueher > summary::-webkit-details-marker { display: none; }
-.kern-neuigkeiten-frueher > summary:hover { border-color: var(--kern-petrol); }
+@media (hover: hover){.kern-neuigkeiten-frueher > summary:hover { border-color: var(--kern-petrol); }}
 .kern-neuigkeiten-frueher[open] > summary { margin-bottom: 16px; }
 .kern-neuigkeiten-frueher[open] .kern-neuigkeiten-pfeil { transform: rotate(180deg); }
 /* Ältere Einträge sind etwas ruhiger als das Neueste oben. */

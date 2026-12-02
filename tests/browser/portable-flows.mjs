@@ -122,9 +122,10 @@ export async function memoryRound(page, ready, report) {
   await page.getByRole('button', { name: 'Karte 1 aufdecken', exact: true }).click();
   const first = await cards.nth(0).getAttribute('aria-label');
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('erde-entdecken:save:v3'))?.progress.gameSessions?.memory?.open?.length === 1);
+  // Neuladen im offenen Spiel zeigt dasselbe Spiel, ohne „Fortsetzen“ (eigene Adresse fürs Spiel, Spieltest Fleisch-Paket 2, W2).
+  assert.equal(await page.evaluate(() => location.hash), '#games/classic/memory');
   await page.reload();
   await ready(page);
-  await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click();
   await cards.first().waitFor();
   assert.equal(await cards.nth(0).getAttribute('aria-label'), first);
   // Learn the shuffled board through actual clicks, retaining only observed labels.

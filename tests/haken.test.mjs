@@ -88,6 +88,7 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
     'git commit -m "Betreff\n\npnpm run check grün"', 'grep "suite full" CLAUDE.md', 'echo "node tests/browser/run.mjs --suite full"',
     "gh pr create --body \"$(cat <<'EOF'\n## Prüfung\npnpm run check grün (it's ok)\nEOF\n)\"",
     'node --check tests/browser/run.mjs', 'node -c tests/browser/run.mjs && echo ok',
+    'node tests/browser/run.mjs --suite full --liste playground core', 'node tests/browser/run.mjs --liste --suite ci',
   ];
   for (const befehl of kurz) assert.equal(lang(befehl).exit, 0, befehl);
   assert.equal(lang('pnpm run check', { run_in_background: true }).exit, 2, 'Hintergrund ohne Frist');

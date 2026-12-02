@@ -109,7 +109,8 @@ export async function connectedDiscoveries(page,ready,report,width){
     await room.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();
     assert.equal(await room.getByText(q.why,{exact:true}).count(),0);
     assert.equal(await room.getByRole('button',{name:'Nächste Aufgabe',exact:true}).count(),0);
-    await page.reload();await ready(page);await page.getByRole('button',{name:'Fortsetzen',exact:true}).click();
+    // Neuladen im offenen Spiel zeigt dasselbe Spiel, ohne „Fortsetzen“ (eigene Adresse fürs Spiel, W2).
+    await page.reload();await ready(page);
     await room.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();
     assert.equal(await room.getByText(q.why,{exact:true}).count(),0);
     assert.deepEqual((await pass()).gameSessions['world:knowledge-challenge'].challenge.ids,previous);
