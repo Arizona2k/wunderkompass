@@ -67,7 +67,7 @@ Kleine Korrektur ohne neuen Entwurf (CLAUDE.md, Arbeitsablauf): Der Weg ist im B
 
 **Neu:** Alle eigenen `:hover`-Regeln stehen in `@media (hover: hover)` (Tailwinds `hover:` macht das schon von selbst). `pass-atlas.css:7` wird geteilt: `:focus-visible` bleibt außerhalb.
 Stellen: `playground.css`, `discovery.css`, `pass-atlas.css`, `globals.css`, `kern/karte/karte.css`, `kern/karte/rueckweg.css`, `kern/kern.css`, `journeys.css`, `foundation.css`.
-Schutz: Unit-Test auf das gebaute CSS (`dist/assets/*.css`) nach dem Rundgang-Skript `hover.mjs`; er läuft in `pnpm test` nach einem Build und meldet jede `:hover`-Regel ohne `hover: hover`/`any-hover`. Ohne `dist/` prüft er die Quell-CSS-Dateien unter `app/`.
+Schutz (gebaut, nach der Code-Prüfung anders als zuerst geplant): `scripts/hover-pruefung.mjs` prüft am Ende von `pnpm run build` das fertige CSS in `dist/assets` (auch CSS aus Paketen) und meldet jede `:hover`-Regel ohne `hover: hover`/`any-hover`; `tests/hover.test.mjs` prüft die Quell-CSS-Dateien unter `app/` und `components/`. Gegenprobe: Eine ungeschützte Regel macht die Prüfung rot.
 
 ## 5. Tests
 

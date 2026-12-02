@@ -452,6 +452,10 @@ Ziel: Kinder finden in Sekunden etwas Spannendes und können sofort etwas tun. Z
 
 ## Ideen-Sammlung
 
+**Ideen aus der Code-Prüfung „Zurück im Spiel“ (02.12.2026;** [Bericht](docs/entwurf/2026-12-02-zurueck-im-spiel-code-pruefung.md)**).**
+- *Ein Riegel für jedes Zurück:* `zurueckEinmal` und `nachZurueck` (`app/hash-route.ts`) auch im Karten-Rückweg (`app/kern/karte/rueckweg.tsx`) und im Labor (`app/research-labs.tsx:45`) nutzen. Dort kann ein doppeltes Antippen heute zwei Schritte zurückgehen, oder ein neuer Eintrag geht verloren, wenn er im selben Augenblick angelegt wird. Selten, aber derselbe Fehler wie beim Spiel (Befund S1).
+- *Hilfe `neuladenImSpiel(page, adresse)` in `tests/browser/harness.mjs`:* Neuladen auf einer Spiel-Adresse und warten, bis das Spiel mit seinem Stand da ist. Neun Suiten machen das heute je für sich (`playground`, `challenge`, `core`, `animal-game-saves`, `habitat-answer-semantics`, `people-learning`, `portable-flows`, `retained-answer-wording`, `spiel-auswahl`). Lohnt, sobald ein weiterer Test dazukommt.
+
 **Browserfall „Zurück mit altem Lebensraum-Filter“ (Code-Prüfung Tier-PR, 30.11.2026, W3):** Seit dem Tier-PR hat kein Tier mehr „Wiesen & Gärten“ oder „Flüsse & Seen“; die Prüfung in `tests/browser/learning-navigation.mjs` (Zeilen 154–163) gilt darum von selbst. Alte Werte kommen nur noch über einen gespeicherten Filterstand in `history.state` (Zurück-Taste); das deckt heute nur der Unit-Test `habitatFilterLabel`. Bei der nächsten Arbeit an den Filtern einen Browserfall mit altem `history.state` ergänzen oder die halbe Browserprüfung durch ihn ersetzen.
 
 **Tipp und Denkfrage je Tiergruppe (Spieltest Tier-PR, 30.11.2026):** Der Futter-Tipp („so groß wie du, wie deine Hand oder wie ein Krümel?“) und die Entdecker-Denkfrage („Frisst dieses Tier Pflanzen, andere Tiere oder beides?“) sind bei jedem Tier gleich; nach zwei falschen Antworten wirkt das automatisch, und beim Rotfuchs hilft die Größe nicht. Idee: je Tiergruppe ein Hinweis auf den Körperbau (Zähne, Maul, Schnabel, Sieb). Erst nach dem Fleisch-Paket, mit `karten-autor` und den drei Prüfern.
