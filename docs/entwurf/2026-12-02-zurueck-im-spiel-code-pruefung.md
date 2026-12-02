@@ -133,7 +133,7 @@ Sinnvoll, und schon umgesetzt: Prüfung am Ende von `pnpm run build` auf `dist/a
 | H2 | `fokusImFrischenSpiel` in `app/hash-route.ts`: Ist der öffnende Knopf weg, geht der Fokus auf den Lernbereich statt auf `body`. |
 | H3, H5, H6 | Im Bauplan festgehalten, bewusst so gelassen. |
 | Link ohne Adresse | `app/discovery-central.tsx:47` zeigt auf `#games/world/knowledge-challenge`. |
-| W1 | Browser-Fall in `spiel-auswahl` („Tier & Lebensraum“). „Warum?“ und „Wissens-Challenge“ prüft der Spieltest von Hand. |
+| W1 | Browser-Fall in `spiel-auswahl` („Tier & Lebensraum“). Die klassischen Spiele („Wer lebt wo?“, „Stimmt das wirklich?“) und „Kreuz und quer“ prüft der Spieltest von Hand. |
 | F6 | Beide Hinweise stehen im PR-Text. Der Spielplatz-Test (`playground`) prüft jetzt, dass dort keine zweite „Fortsetzen“-Karte steht. |
 | Hover | Gegenprobe gemacht: Eine ungeschützte Regel, auch in einer anderen Medienabfrage, macht `scripts/hover-pruefung.mjs` rot. Die vermutete Lücke bei `vendor/` gibt es nicht: `app/globals.css` bindet die Datei ein, die Build-Prüfung sieht sie also, und sie hat keine `:hover`-Regel. |
 
