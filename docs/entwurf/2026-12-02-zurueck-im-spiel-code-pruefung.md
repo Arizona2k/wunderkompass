@@ -129,9 +129,10 @@ Sinnvoll, und schon umgesetzt: Prüfung am Ende von `pnpm run build` auf `dist/a
 | S2 | Die Tabelle im Bauplan ist ergänzt: Missionen in der Welten-Übersicht, Zurück-Geste von außen, Quiz und manuelles `#games`, die Kette A → Suche → B, doppeltes Antippen und die Leiste gleich nach dem Neuladen. |
 | S3 | Die Testliste im Bauplan nennt jetzt Suitennamen. Fehlerliste: Eintrag „Plan stützt sich auf eine Prüfung, die es nicht gibt“ nennt das dritte Vorkommen und bekommt ein Gegenmittel im Auftrag. |
 | S4 | Dritter Unit-Test in `tests/spiel-adresse.test.mjs`: Jede Spiel-Adresse öffnet ein Spiel, das seine Familie kennt, und umgekehrt (IDs aus dem Quelltext der drei Familien). |
-| H1, H4 | Das Spiel öffnet in einem Layout-Effekt, also vor dem Malen. Neuladen auf einer Spiel-Adresse blitzt nicht mehr, und der Fokus nach Zurück ins Spiel stimmt. |
+| H1, H4 | Das Spiel öffnet in einem Layout-Effekt, also vor dem Malen. Neuladen auf einer Spiel-Adresse blitzt nicht mehr, und der Fokus nach Zurück ins Spiel stimmt ohne Neuladen. Nach Neuladen auf der Karte stimmte er erst nach der zweiten Code-Prüfung (W2, [Bericht](2026-12-02-zurueck-im-spiel-code-pruefung-2.md)). |
 | H2 | `fokusImFrischenSpiel` in `app/hash-route.ts`: Ist der öffnende Knopf weg, geht der Fokus auf den Lernbereich statt auf `body`. |
-| H3, H5, H6 | Im Bauplan festgehalten, bewusst so gelassen. |
+| H3, H6 | Im Bauplan festgehalten, bewusst so gelassen. |
+| H5 | Zuerst als harmlos gelassen, ohne Messung. Die zweite Code-Prüfung maß es: Das Spiel blieb sichtbar unter dem Spielplatz (W1). Behoben. |
 | Link ohne Adresse | `app/discovery-central.tsx:47` zeigt auf `#games/world/knowledge-challenge`. |
 | W1 | Browser-Fall in `spiel-auswahl` („Tier & Lebensraum“). Die klassischen Spiele („Wer lebt wo?“, „Stimmt das wirklich?“) und „Kreuz und quer“ prüft der Spieltest von Hand. |
 | F6 | Beide Hinweise stehen im PR-Text. Der Spielplatz-Test (`playground`) prüft jetzt, dass dort keine zweite „Fortsetzen“-Karte steht. |
