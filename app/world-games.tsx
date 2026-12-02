@@ -56,7 +56,8 @@ function Rounds({id,review,stufe,onStufe,onWin,onRead,onReview,onTopic}:{id:stri
  // Hinweis 6; Nachprüfung, Befund 1).
  const erlaubt=spielVorschlagErlaubt(stufe,gespielt,weltSpielStufe),{vorschlag,merke,schliessen}=useSpielVorschlag('world:'+id+':'+ids.join(','),gespielt,ziel=>hatStufen(id)&&erlaubt(ziel)),frage=useRef<HTMLHeadingElement>(null);
  function neueRunde(neu:Stufe){const r=neueWeltRunde({spiel:id,stufe:neu,review,vorige:ids});onRead('');schliessen();setVorige(ids);setOrders(r.orders);setItems(r.items);setGespielt(r.stufe);setIndex(0);setAnswer(null);setDone(false);}
- function wechsel(neu:Stufe){onStufe(neu);if(weltSpielStufe(neu)!==gespielt)neueRunde(neu);}
+ // W1 (Spieltest Fleisch-Paket 2): Nach einer fertigen Runde startet eine andere Stufe gleich eine neue Runde, sonst bliebe die Endseite stehen (etwa Experte, das hier Profi spielt).
+ function wechsel(neu:Stufe){onStufe(neu);if((done&&neu!==stufe)||weltSpielStufe(neu)!==gespielt)neueRunde(neu);}
  const stufenHinweis=weltSpielStufe(stufe)!==gespielt?rundeNochSatz(gespielt,weltSpielStufe(stufe)):stufe==='experte'?nochNichtSatz('experte','profi'):null;
  const stufenZeile=hatStufen(id)?<StufenWahl stufe={stufe} spielt={gespielt} onStufe={wechsel} hinweis={stufenHinweis} ohneZurueck={done}/>:null;
 const proposed=orders[current.id],choices=validWorldGameOrder(proposed,current,pool,id)?proposed:current.answers,right=worldGameAnswerCorrect(id,current,answer),legacyCorrect=right&&answer!==current.answers[current.correct],retiredAnswer=answer!==null&&!choices.includes(answer)&&!right,hint=worldGameHint(id,current,gespielt),feedback=answer===null?'':right?current.why:worldGameWrongFeedback(id,current,answer,gespielt),frageText=worldGamePrompt(id,current,gespielt,choices);

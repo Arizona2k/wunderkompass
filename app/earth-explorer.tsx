@@ -26,7 +26,8 @@ import {WORLD_INDEX,WORLD_PLACES,WORLD_ROUTES,worldEntryForPlace} from "./world-
 import {worldProgress} from "./world-progress";
 import GAME_INDEX from './game-index.json';
 import Playground from './playground';
-import {gameSaveId,type PlaygroundGame} from './playground-catalog';
+import {PLAYGROUND_GAMES,gameSaveId,gameStatus,type PlaygroundGame} from './playground-catalog';
+import {leseSpielAdresse,spielAdresse,spielImRaum} from './spiel-adresse';
 import WorldProgress from "./world-progress";
 import {WORLD_ICONS} from "./world-icons";
 import type {WorldActions} from "./world-types";
@@ -83,8 +84,18 @@ const MISSIONS = [
 ] as const;
 
 const MISSION_EXTRA_HINTS=["Deutschland hat unter anderem Frankreich und Polen als Nachbarn.","Die Linie hat den Breitengrad 0°.","Suche südöstlich von Asien. Das Land ist zugleich ein Kontinent.","Suche die riesige Wasserfläche westlich von Amerika.","Das Land reicht von den Alpen weit nach Süden ins Mittelmeer.","Suche beim südlichen Ende der Erdachse. Hier liegt Land unter dem Eis.","Auch zwischen Afrika und Südamerika liegt dieser Ozean.","Suche die Inselkette östlich des asiatischen Festlands.","Dieser Kontinent liegt östlich von Europa und nördlich des Indischen Ozeans.","Suche auf der Ostseite Südamerikas. Dort spricht man Portugiesisch.","Suche unter dem Meereis am Nordpol. Hier liegt kein Kontinent.","Dieses Land liegt westlich von Deutschland und nördlich von Spanien."];
+// „Alle Spiele“ und die Leiste „Spielen“ im Spiel (W2): Die Adresse geht zurück auf den Spielplatz. Kam das Spiel von dort
+// (Merker aus navigateHash), ist das ein Schritt zurück im Verlauf, damit „Zurück“ danach nicht wieder ins Spiel führt. Sonst
+// (Spiel von einer Karte, der Suche, dem Pass, nach Neuladen) wird die Adresse durch `games` ersetzt; der Eintrag merkt sich die
+// Kachel des Spiels, damit der Fokus dorthin geht. Auf jeder anderen Adresse tut die Funktion nichts.
+function spielAdresseVerlassen(){
+  const spiel=leseSpielAdresse(location.hash.slice(1));if(!spiel)return;
+  if(history.state?.wunderSpielZurueck)history.back();
+  else replaceHash('games',{...history.state,wunderFocus:'game-'+spiel.key,wunderScroll:undefined});
+}
+
 export default function EarthExplorer(){
-  const routePath=useHashRoute();const [touchActive,setTouchActive]=useState(false);const [fallbackMode,setMode]=useState<Mode>(()=>{const first=routePath.split("/")[0];return MODES.includes(first)?first as Mode:"home";});const [resumeGame,setResumeGame]=useState<{id:string;nonce:number;family:"classic"|"extra"|"world"}>();const [hydratedRevision,setHydratedRevision]=useState(-1);const quizId=useRef(localId());const audio=useRef<AudioContext|null>(null);const gameOpener=useRef<string|null>(null);const gameActivation=useRef({classic:false,world:false,extra:false});const [gamePanel,setGamePanel]=useState<string|null>(null);const [kind,setKind]=useState("continents");
+  const routePath=useHashRoute();const [touchActive,setTouchActive]=useState(false);const [fallbackMode,setMode]=useState<Mode>(()=>{const first=routePath.split("/")[0];return MODES.includes(first)?first as Mode:"home";});const [resumeGame,setResumeGame]=useState<{id:string;nonce:number;family:"classic"|"extra"|"world"}>();const [hydratedRevision,setHydratedRevision]=useState(-1);const quizId=useRef(localId());const audio=useRef<AudioContext|null>(null);const gameOpener=useRef<string|null>(null);const gameActivation=useRef({classic:false,world:false,extra:false});const offenesSpiel=useRef<string|null>(null);const [gamePanel,setGamePanel]=useState<string|null>(null);const [kind,setKind]=useState("continents");
   const [countries,setCountries]=useState<Country[]>([]);const [mapError,setMapError]=useState(false);const [mapAttempt,setMapAttempt]=useState(0);
   const [selected,setSelected]=useState<Place|null>(null);const [activeLayer,setActiveLayer]=useState("crust");
   const [equator,setEquator]=useState(true);const [labels,setLabels]=useState(true);const [spin,setSpin]=useState(false);
@@ -150,7 +161,8 @@ export default function EarthExplorer(){
   // eslint-disable-next-line react-hooks/set-state-in-effect -- Apply external browser navigation.
   useEffect(()=>{const value=routePath.split('/')[0];if(MODES.includes(value)){setMode(value as Mode);setVisited(p=>new Set([...p,value]));setSpin(false);setTouchActive(false);}},[routePath]);
   useEffect(()=>{if(mode==='globe'&&routePath==='globe')return scheduleRouteRestore('globe',!!history.state?.wunderRoute||!!history.state?.wunderFocus);},[mode,routePath]);
-  useEffect(()=>{if(routePath!=='games'||mode!=='games'||!/^game-knowledge-|^order-knowledge-|^game-route-/.test(history.state?.wunderFocus??''))return;return scheduleRouteRestore('games');},[routePath,mode]);
+  // Zurück von einer Karte, die ein Spiel geöffnet hat („Wissen vertiefen“): Fokus auf den Knopf, sobald das Spiel wieder sichtbar ist.
+  useEffect(()=>{if((routePath!=='games'&&!leseSpielAdresse(routePath))||mode!=='games'||!/^game-knowledge-|^order-knowledge-|^game-route-/.test(history.state?.wunderFocus??''))return;return scheduleRouteRestore(routePath);},[routePath,mode]);
   // A book return can render before its parent tab is visible. Restore the
   // originating word link once that tab is shown, using the existing input guard.
   useEffect(()=>{const focus=history.state?.wunderFocus??'';if((mode==='book'&&(routePath==='book'||routePath.startsWith('book/'))&&/^(?:book-word-|book-nature-|nature-|word-nature-)/.test(focus))||(mode==='globe'&&routePath==='globe'&&/^globe-nature-book-/.test(focus)))return scheduleRouteRestore(routePath);},[routePath,mode]);
@@ -162,10 +174,12 @@ export default function EarthExplorer(){
     // An imported/reset pass takes precedence over a reader's pre-import URL.
     // Otherwise remounting the chapter would immediately overwrite its restored resume.
     if(hydratedRevision>=0&&routePath.startsWith('journeys/')){const restored=local.progress.lastActivity;replaceHash(restored?.type==='journey'?'journeys/'+restored.id:'journeys');}
+    // Ein geladener oder zurückgesetzter Pass schließt das offene Spiel (unten); die Adresse zeigt dann den Spielplatz.
+    if(hydratedRevision>=0&&routePath.startsWith('games/'))replaceHash('games');
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Restore external pass state after database/import/reset; not a derived render calculation.
     const q=local.progress.quizSession;if(q){const items=q.ids.map(id=>QUESTIONS.find(q=>q.id===id)).filter((q):q is typeof QUESTIONS[number]=>!!q);if(items.length===q.ids.length){quizId.current=q.id;setQuiz(items);setQuestionIndex(Math.min(q.index,items.length-1));setAnswer(q.answer);setScore(q.score);setQuizFinished(q.finished);setQuizDifficulty(q.difficulty);setQuizCategory(QUIZ_CATEGORIES.includes(q.category)?q.category:"Alle Themen");}}
     else if(local.restoreRevision){setQuizDifficulty("normal");setQuiz(QUESTIONS.slice(0,8));setQuestionIndex(0);setAnswer(null);setScore(0);setQuizFinished(false);quizId.current=localId();}
-    setResumeGame(undefined);setGamePanel(null);gameActivation.current={classic:false,world:false,extra:false};const next=MISSIONS.findIndex((_,i)=>!local.progress.missions.includes(i));setMission(next<0?MISSIONS.length-1:next);setMissionDone(next<0);setHydratedRevision(local.restoreRevision);
+    setResumeGame(undefined);setGamePanel(null);gameActivation.current={classic:false,world:false,extra:false};offenesSpiel.current=null;const next=MISSIONS.findIndex((_,i)=>!local.progress.missions.includes(i));setMission(next<0?MISSIONS.length-1:next);setMissionDone(next<0);setHydratedRevision(local.restoreRevision);
   },[local.ready,local.restoreRevision,hydratedRevision,local.progress.quizSession,local.progress.missions,routePath,local.progress.lastActivity]);
   useEffect(()=>{if(local.ready&&hydrated&&mode==="quiz")saveQuiz({id:quizId.current,ids:quiz.map(q=>q.id),index:questionIndex,answer,score,finished:quizFinished,category:quizCategory,difficulty:quizDifficulty});},[local.ready,hydrated,mode,quiz,questionIndex,answer,score,quizFinished,quizCategory,quizDifficulty,saveQuiz]);
   useEffect(()=>()=>{void audio.current?.close().catch(()=>{});},[]);
@@ -179,7 +193,7 @@ export default function EarthExplorer(){
   }
   function pickLayer(id:string){setActiveLayer(id);discover("layer:"+id);}
   const discovery=useDiscoverySelection();
-  const goMode=useCallback((value:string,path=value)=>{if(!MODES.includes(value))return;setMode(value as Mode);setVisited(p=>new Set([...p,value]));setSpin(false);setTouchActive(false);navigateHash(path);},[]);
+  const goMode=useCallback((value:string,path=value,options?:Parameters<typeof navigateHash>[1])=>{if(!MODES.includes(value))return;setMode(value as Mode);setVisited(p=>new Set([...p,value]));setSpin(false);setTouchActive(false);navigateHash(path,options);},[]);
   // Nach dem Schließen eines Spiels liegt der Fokus auf seiner Karte in der Übersicht (sonst auf der Überschrift).
   // Schließt „Spielen“ in der Leiste das Spiel, ist die Übersicht im nächsten Bild oft noch versteckt; darum Bild für Bild
   // neu versuchen, bis die Karte zu sehen ist (höchstens 20 Bilder). Ein Fokus vor der Bereichs-Wiederherstellung hält diese
@@ -190,15 +204,31 @@ export default function EarthExplorer(){
   // „Zur Übersicht“ (zur-uebersicht.ts); sein Stand bleibt im Pass. Lädt das Spiel noch oder meldet kein Spiel „offen“, schließt
   // die App die Spielfläche selbst (Code-Prüfung PR 2, Hinweis 5).
   const [spieleUebersicht,setSpieleUebersicht]=useState(0);
-  const spielenOderBereich=useCallback((ziel:string)=>{if(ziel==='games'&&gamePanel!==null){const a=gameActivation.current;if(a.classic||a.world||a.extra)setSpieleUebersicht(n=>n+1);else{setGamePanel(null);setResumeGame(undefined);zurSpielkarte();}}goMode(ziel);},[gamePanel,goMode,zurSpielkarte]);
+  // Spiel öffnen und schließen (W2). `offenesSpiel` merkt das offene Spiel (Familie:ID) und ändert sich nur hier und beim Schließen
+  // im Spiel (spielZu): So öffnet der Effekt „Adresse → Spiel“ nichts doppelt, und zwischen „Alle Spiele“ und dem Schritt zurück
+  // im Verlauf öffnet er das gerade geschlossene Spiel nicht wieder.
+  const schliesseSpiel=useCallback(()=>{offenesSpiel.current=null;const a=gameActivation.current;if(a.classic||a.world||a.extra)setSpieleUebersicht(n=>n+1);else{setGamePanel(null);setResumeGame(undefined);zurSpielkarte();}},[zurSpielkarte]);
+  const zeigeSpiel=useCallback((g:PlaygroundGame)=>{gameOpener.current=g.key;offenesSpiel.current=g.key;setGamePanel(g.family);setResumeGame(p=>({id:gameSaveId(g),family:g.family,nonce:(p?.nonce??0)+1}));},[]);
+  // Alle Wege ins Spiel (Kachel, Fortsetzen, Suche, Karte, Pass, Startseite) legen einen Eintrag `games/<familie>/<id>` an.
+  const oeffneSpiel=useCallback((g:PlaygroundGame)=>{zeigeSpiel(g);goMode('games',spielAdresse(g),{spielZurueck:location.hash==='#games'});},[zeigeSpiel,goMode]);
+  const spielZu=useCallback(()=>{offenesSpiel.current=null;zurSpielkarte();spielAdresseVerlassen();},[zurSpielkarte]);
+  // Leiste „Spielen“ im Spiel: nur die Adresse zurück auf den Spielplatz; das Spiel schließt dann der Effekt unten, so geht der
+  // Verlauf nie zwei Schritte zurück.
+  const spielenOderBereich=useCallback((ziel:string)=>{if(ziel==='games'&&leseSpielAdresse(location.hash.slice(1))){spielAdresseVerlassen();return;}if(ziel==='games'&&gamePanel!==null)schliesseSpiel();goMode(ziel);},[gamePanel,goMode,schliesseSpiel]);
+  // Adresse → Spiel: Zurück, Vor und Neuladen öffnen das Spiel der Adresse oder schließen es auf `#games`. Unbekannte Spiel-Adressen
+  // (alte, kaputte oder Quiz und Jagd) zeigen den Spielplatz. Erst nach dem Laden des Passes, damit das Spiel seinen Stand findet.
+  useEffect(()=>{if(!local.ready||!hydrated)return;
+    if(routePath.startsWith('games/')){const spiel=leseSpielAdresse(routePath);if(!spiel){replaceHash('games');return;}if(offenesSpiel.current!==spiel.key)zeigeSpiel(spiel);}
+    else if(routePath==='games'&&offenesSpiel.current)schliesseSpiel();
+  },[routePath,local.ready,hydrated,zeigeSpiel,schliesseSpiel]);
   const voiceAction=useCallback((text:string,localOnly=false)=>actions.current.readAloud(text,localOnly),[]);
   const atlasAction=useCallback((p:Place)=>{actions.current.goMode("globe");if(p.kind==="nature")setMapLayer((p as Place&{category?:MapLayer}).category??NATURE.find(n=>n.id===p.id)?.category??(p.id.startsWith("world-")?"plain":"capitals"));else setMapLayer("plain");setKind(p.kind==="country"?"countries":p.kind==="ocean"?"oceans":"continents");actions.current.pick(p,false);},[]);
   const quizAction=useCallback(()=>{actions.current.startQuiz();actions.current.goMode("quiz");},[]);
   const huntAction=useCallback(()=>{actions.current.goMode("globe");setKind("countries");setShowHint(false);requestAnimationFrame(()=>document.getElementById("globe-mission")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"}));},[]);
   const completeJourney=useCallback((id:string)=>{addProgress("journeys",id);reviewAnswer("journey-"+id,true);celebrate();},[addProgress,reviewAnswer,celebrate]);
-  const classicGameActive=useCallback((active:boolean)=>{const returning=gameActivation.current.classic&&!active;gameActivation.current.classic=active;setGamePanel(p=>active?"classic":p==="classic"?null:p);if(returning)zurSpielkarte();},[zurSpielkarte]);
-  const worldGameActive=useCallback((active:boolean)=>{const returning=gameActivation.current.world&&!active;gameActivation.current.world=active;setGamePanel(p=>active?"world":p==="world"?null:p);if(returning)zurSpielkarte();},[zurSpielkarte]);
-  const extraGameActive=useCallback((active:boolean)=>{const returning=gameActivation.current.extra&&!active;gameActivation.current.extra=active;setGamePanel(p=>active?"extra":p==="extra"?null:p);if(returning)zurSpielkarte();},[zurSpielkarte]);
+  const classicGameActive=useCallback((active:boolean)=>{const returning=gameActivation.current.classic&&!active;gameActivation.current.classic=active;setGamePanel(p=>active?"classic":p==="classic"?null:p);if(returning)spielZu();},[spielZu]);
+  const worldGameActive=useCallback((active:boolean)=>{const returning=gameActivation.current.world&&!active;gameActivation.current.world=active;setGamePanel(p=>active?"world":p==="world"?null:p);if(returning)spielZu();},[spielZu]);
+  const extraGameActive=useCallback((active:boolean)=>{const returning=gameActivation.current.extra&&!active;gameActivation.current.extra=active;setGamePanel(p=>active?"extra":p==="extra"?null:p);if(returning)spielZu();},[spielZu]);
   const completeGame=useCallback((id:string)=>{addProgress("games",id);celebrate();},[addProgress,celebrate]);
   const completeLab=useCallback((id:string)=>{addProgress("labs",id);celebrate();},[addProgress,celebrate]);
   function readAloud(text:string,localOnly=false){
@@ -235,18 +265,17 @@ export default function EarthExplorer(){
   function changeMapLayer(value:string){setMapLayer(value as MapLayer);setLabels(true);setSelected(null);}
   function randomDiscovery(){const pool=[...countries.map(countryPlace),...OCEANS,...NATURE];const unseen=pool.filter(p=>!discoveries.has(p.kind+":"+p.id));const choices=unseen.length?unseen:pool.filter(p=>p.id!==selected?.id);if(choices.length)atlasAction(choices[Math.floor(Math.random()*choices.length)]);}
   function startReview(){const difficulty=quizStufe(leseStufe(local.progress));quizId.current=localId();setQuizDifficulty(difficulty);setQuiz(dueQuestions.length?dueQuestions.slice(0,8):makeQuiz("Alle Themen",difficulty));setQuestionIndex(0);setAnswer(null);setScore(0);setQuizFinished(false);goMode("quiz");}
-  function openPlaygroundGame(g:PlaygroundGame){gameOpener.current=g.key;voiceAction('');if(g.id==='quiz'&&g.family==='classic'){if(local.progress.quizSession&&!local.progress.quizSession.finished)goMode('quiz');else quizAction();return;}if(g.id==='hunt'&&g.family==='classic'){huntAction();return;}goMode('games');setGamePanel(g.family);setResumeGame(p=>({id:gameSaveId(g),family:g.family,nonce:(p?.nonce??0)+1}));}
+  function openPlaygroundGame(g:PlaygroundGame){gameOpener.current=g.key;voiceAction('');if(g.id==='quiz'&&g.family==='classic'){if(local.progress.quizSession&&!local.progress.quizSession.finished)goMode('quiz');else quizAction();return;}if(g.id==='hunt'&&g.family==='classic'){huntAction();return;}oeffneSpiel(g);}
   // Jeder Weg in ein Spiel merkt sich dessen Karte in der Übersicht, damit der Fokus beim Schließen dorthin zurückfindet,
   // auch nach „Fortsetzen“ oder aus dem Wissensbuch (später Fund im Spielplatz-Test, PR 2). Speicher-ID → Kartenschlüssel.
-  const merkeSpielkarte=(id:string,family:string)=>{gameOpener.current=id.startsWith(family+':')?id:family+':'+id;};
-  function continueActivity(){const a=local.progress.lastActivity;if(!a)return;if(a.type==="journey"){goMode("journeys","journeys/"+a.id);}else if(a.type==="topic"){searchTopic(a.id);}else if(a.type==="route"){searchRoute(a.id);}else if(a.type==="game"&&a.family){merkeSpielkarte(a.id,a.family);goMode("games");setGamePanel(a.family);setResumeGame(p=>({id:a.id,family:a.family!,nonce:(p?.nonce??0)+1}));}else if(a.type==="quiz"){goMode("quiz");}else if(a.type==="lab"){goMode("labs","labs/"+a.id);}else{const p=allPlaces.find(p=>p.id===a.id);if(p)atlasAction(p);}}
+  function continueActivity(){const a=local.progress.lastActivity;if(!a)return;if(a.type==="journey"){goMode("journeys","journeys/"+a.id);}else if(a.type==="topic"){searchTopic(a.id);}else if(a.type==="route"){searchRoute(a.id);}else if(a.type==="game"&&a.family){const g=spielImRaum(a.family,a.id);if(g)oeffneSpiel(g);else goMode("games");}else if(a.type==="quiz"){goMode("quiz");}else if(a.type==="lab"){goMode("labs","labs/"+a.id);}else{const p=allPlaces.find(p=>p.id===a.id);if(p)atlasAction(p);}}
   const searchWorld=useCallback((id?:string)=>navigateHash(id?'world/'+id:'world'),[]);
   const searchTopic=useCallback((id:string)=>{if(!WORLD_INDEX.some(t=>t.id===id))return;rememberActivity({type:'topic',id});navigateHash('world/topic/'+id);},[rememberActivity]);
   // „Noch einmal nachdenken“ im Wissensbuch: wie searchTopic, dazu ein Merker, damit die Karte die wartende Hauptfrage zeigt.
   const rethinkTopic=useCallback((id:string)=>{if(!WORLD_INDEX.some(t=>t.id===id))return;rememberActivity({type:'topic',id});navigateHash('world/topic/'+id,{nachdenken:id});},[rememberActivity]);
   const searchRoute=useCallback((id:string)=>{if(!WORLD_ROUTES.some(r=>r.id===id))return;rememberActivity({type:'route',id});navigateHash('world/route/'+id);},[rememberActivity]);
-  const openWorldGame=useCallback((id:string)=>{merkeSpielkarte(id,"world");goMode("games");setGamePanel("world");setResumeGame({id:id.startsWith("world:")?id:"world:"+id,family:"world",nonce:Date.now()});},[goMode]);
-  const searchGame=useCallback((id:string,family:"classic"|"extra"|"world")=>{if(id==='quiz'){quizAction();return;}if(id==='hunt'){huntAction();return;}merkeSpielkarte(id,family);goMode('games');setGamePanel(family);setResumeGame({id:family==='world'?'world:'+id:id,family,nonce:Date.now()});},[goMode,quizAction,huntAction]);
+  const openWorldGame=useCallback((id:string)=>{const g=spielImRaum('world',id);if(g)oeffneSpiel(g);},[oeffneSpiel]);
+  const searchGame=useCallback((id:string,family:"classic"|"extra"|"world")=>{if(id==='quiz'){quizAction();return;}if(id==='hunt'){huntAction();return;}const g=spielImRaum(family,id);if(g)oeffneSpiel(g);},[oeffneSpiel,quizAction,huntAction]);
   const worldLearn=useCallback((id:string)=>{if(!actions.current.discoveries.has("learned:"+id))celebrate();addProgress("discoveries","learned:"+id);},[addProgress,celebrate]);
   const searchJourney=useCallback((id:string,index?:number)=>{goMode("journeys","journeys/"+id+(index===undefined?"":"/"+(index+1)));},[goMode]);
   const worldNavigate=useCallback((mode:Mode,id?:string,iso?:string)=>{if(mode==="journeys"&&id){searchJourney(id);}else if(mode==="labs"&&id){goMode("labs","labs/"+id);}else if(iso){const c=actions.current.countries.find((c:Country)=>c.properties.iso===iso);if(c)atlasAction(countryPlace(c));}else goMode(mode);},[goMode,atlasAction,searchJourney]);
@@ -254,7 +283,10 @@ export default function EarthExplorer(){
   const searchKnowledge=useCallback((tab:"words"|"why",term:string)=>{goMode("book","book/"+tab+"/"+encodeURIComponent(term));},[goMode]);
   const last=local.progress.lastActivity;const lastJourney=last?.type==="journey"&&!completedJourneys.has(last.id)?JOURNEYS.find(j=>j.id===last.id):null;
   const lastWorld=last?.type==="topic"?WORLD_INDEX.find(t=>t.id===last.id):null,lastRoute=last?.type==="route"?WORLD_ROUTES.find(r=>r.id===last.id):null;
-  const lastGame=last?.type==="game"&&last.family&&local.progress.gameSessions[last.id]?GAME_INDEX.find(g=>g.family===last.family&&(g.id===last.id||'world:'+g.id===last.id)):null;
+  // F6: Ein Spiel wird nur zum Fortsetzen angeboten, solange seine Runde läuft (wie die Liste im Spielplatz); eine fertige Runde
+  // öffnete sonst nur ihre Endseite.
+  const lastGameEintrag=last?.type==="game"&&last.family?PLAYGROUND_GAMES.find(g=>g.family===last.family&&gameSaveId(g)===last.id):undefined;
+  const lastGame=lastGameEintrag&&gameStatus(lastGameEintrag,local.progress).resume?lastGameEintrag:null;
   const lastLab=last?.type==="lab"&&Object.hasOwn(local.progress.gameSessions,'lab:'+last.id);
   const lastText=lastWorld?lastWorld.title:lastRoute?lastRoute.title:lastJourney?`${lastJourney.title} · Kapitel ${Math.min((local.progress.chapters[lastJourney.id]??0)+1,lastJourney.steps.length)}`:lastGame?lastGame.name:last?.type==="quiz"&&local.progress.quizSession&&!local.progress.quizSession.finished?"Deine letzte Wissensrunde":lastLab?"Dein gespeichertes Forscherlabor":last?.type==="place"?allPlaces.find(p=>p.id===last.id)?.name:undefined;
   const layer=LAYERS.find(l=>l.id===activeLayer)!;
@@ -286,7 +318,7 @@ export default function EarthExplorer(){
       <div className="learning-tabs">
       {mode==="home"?<DiscoveryIntro heroId={discovery.heroId} onChange={discovery.changeHero} onHelp={openGuide} onSearch={openSearch} onGlobe={()=>goMode("globe")}/>:mode==="journeys"||(mode==="games"&&gamePanel!==null)||["globe","layers","day"].includes(mode)||(mode==="labs"&&routePath.startsWith("labs/")&&!routePath.startsWith("labs/experiment/"))?null:mode==="world"?null:<div className="page-heading"><div><p className="eyebrow"><Compass size={15}/> DEINE WISSENSWELT</p><h1>{PAGE_HEADINGS[mode]?.title??"Deine nächste Entdeckung"}</h1><p>{PAGE_HEADINGS[mode]?.text??"Entdecken, ausprobieren und verstehen – in deinem Tempo."}</p></div></div>}
       {!online&&<p className="offline-note" role="status">Du bist gerade offline. Geladene Inhalte kannst du weiter nutzen. Dein Entdeckerpass bleibt auf diesem Gerät.</p>}
-      {!local.ready&&<p className="storage-status" role="status">Dein Entdeckerpass wird geladen …</p>}{local.ready&&lastText&&!(mode==="games"&&gamePanel!==null)&&!activityIsOpen(last,{route:routePath,mode,gameFamily:gamePanel,gameId:resumeGame?.id,placeId:selected?.id})&&<div className="continue-card"><Compass size={25}/><div><strong>Weiter entdecken</strong><p>{lastText}</p></div><button className="primary-button" onClick={continueActivity}>{last?.type==="journey"?"Weiterlernen":"Fortsetzen"}</button></div>}
+      {!local.ready&&<p className="storage-status" role="status">Dein Entdeckerpass wird geladen …</p>}{/* F6: Im Spielplatz steht das Fortsetzen des Spiels schon dort; keine zweite Karte darüber. */}{local.ready&&lastText&&!(mode==="games"&&(gamePanel!==null||last?.type==="game"||last?.type==="quiz"))&&!activityIsOpen(last,{route:routePath,mode,gameFamily:gamePanel,gameId:resumeGame?.id,placeId:selected?.id})&&<div className="continue-card"><Compass size={25}/><div><strong>Weiter entdecken</strong><p>{lastText}</p></div><button className="primary-button" onClick={continueActivity}>{last?.type==="journey"?"Weiterlernen":"Fortsetzen"}</button></div>}
         <div className="learning-panel">
           {speechNotice&&area!=="explore"&&<p className="speech-notice" role="status">{speechNotice}</p>}
           {mode==="home"&&<DiscoveryWorlds onCategory={id=>navigateHash('world/'+id)} onAll={()=>goMode('world')}/>}

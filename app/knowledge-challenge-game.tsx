@@ -30,7 +30,8 @@ export default function KnowledgeChallenge({review,stufe,onStufe,onWin,onRead,on
  const {vorschlag,merke,schliessen}=useSpielVorschlag('challenge:'+session.ids.join(','),gespielt,spielVorschlagErlaubt(stufe,gespielt));
  const zurFrage=()=>zurNeuenFrage(()=>document.getElementById('challenge-question'));
  function neueRunde(neu:Stufe){onRead('');schliessen();setVorige(session.ids);setSession(runde(neu,session.ids));}
- function wechsel(neu:Stufe){onStufe(neu);if(neu!==gespielt)neueRunde(neu);}
+ // W1 (Spieltest Fleisch-Paket 2): Nach einer fertigen Runde startet eine andere Stufe gleich eine neue Runde, sonst bliebe die Endseite stehen (etwa Experte, das hier Profi spielt).
+ function wechsel(neu:Stufe){onStufe(neu);if((session.done&&neu!==stufe)||neu!==gespielt)neueRunde(neu);}
  const hinweis=stufe!==gespielt?rundeNochSatz(gespielt,stufe):session.stufe==='experte'?EXPERTEN_HINWEIS:null;
  const stufenZeile=<StufenWahl stufe={stufe} spielt={gespielt} onStufe={wechsel} hinweis={hinweis} ohneZurueck={session.done}/>;
  const q=challengeQuestionForOrder(session.ids[session.index],session.orders[session.ids[session.index]])!,right=session.answer===q.answers[q.correct];

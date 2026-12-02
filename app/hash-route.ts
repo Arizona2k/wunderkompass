@@ -4,10 +4,12 @@ import {bookLookup,bookLookupFocus} from './book-location';
 const EVENT='wunder-route';
 const read=()=>window.location.hash.slice(1)||'home';
 // Pin a legacy resume alias to its actual chapter without adding a history entry.
-export function replaceHash(path:string){if(read()===path)return;history.replaceState(history.state,'','#'+path);window.dispatchEvent(new Event(EVENT));}
+// `state`: Ersetzt eine Spiel-Adresse durch `games`, merkt sich der Eintrag die Kachel des Spiels als Fokus (earth-explorer.tsx).
+export function replaceHash(path:string,state:unknown=history.state){if(read()===path)return;history.replaceState(state,'','#'+path);window.dispatchEvent(new Event(EVENT));}
 function subscribe(fn:()=>void){window.addEventListener('hashchange',fn);window.addEventListener('popstate',fn);window.addEventListener(EVENT,fn);return()=>{window.removeEventListener('hashchange',fn);window.removeEventListener('popstate',fn);window.removeEventListener(EVENT,fn);};}
 // Browser-entry UI state only; learning progress stays in the central pass.
-export function navigateHash(path:string,options:{preserveControl?:boolean;replace?:boolean;returnChapter?:string;nachdenken?:string}={}){if(path==='home')window.dispatchEvent(new Event('wunder-home'));if(read()===path){window.dispatchEvent(new Event(EVENT));return;}try{
+// spielZurueck: Das Spiel kam von genau `#games`; „Alle Spiele“ geht dann einen Schritt zurück statt einen Eintrag anzulegen (spiel-adresse.ts).
+export function navigateHash(path:string,options:{preserveControl?:boolean;replace?:boolean;returnChapter?:string;nachdenken?:string;spielZurueck?:boolean}={}){if(path==='home')window.dispatchEvent(new Event('wunder-home'));if(read()===path){window.dispatchEvent(new Event(EVENT));return;}try{
  const active=document.activeElement as HTMLElement|null;
  const open=Array.from(document.querySelectorAll<HTMLDetailsElement>('details[data-history-disclosure][open]')).map(el=>el.dataset.historyDisclosure);
  const hero=document.querySelector<HTMLElement>('[data-discovery-hero]')?.dataset.discoveryHero;
@@ -18,7 +20,7 @@ export function navigateHash(path:string,options:{preserveControl?:boolean;repla
  // entry needs its reading position and actual opener saved above.
  if(bookLookup(path)&&!options.replace&&!options.preserveControl&&!options.returnChapter){location.hash=path;window.dispatchEvent(new CustomEvent(EVENT,{detail:{bookLookup:true}}));return;}
  // nachdenken: „Noch einmal nachdenken“ im Wissensbuch; die Karte liest den Merker einmal (wissenskarte.tsx, NACHDENKEN).
- const next={wunderRoute:true,...(options.nachdenken?{wunderNachdenken:options.nachdenken}:{}),...(options.returnChapter?{wunderReturnChapter:options.returnChapter}:{}),...(options.preserveControl?{wunderScroll:scrollY,wunderFocus:active?.dataset.routeFocus,wunderOpen:open}:{})};
+ const next={wunderRoute:true,...(options.spielZurueck?{wunderSpielZurueck:true}:{}),...(options.nachdenken?{wunderNachdenken:options.nachdenken}:{}),...(options.returnChapter?{wunderReturnChapter:options.returnChapter}:{}),...(options.preserveControl?{wunderScroll:scrollY,wunderFocus:active?.dataset.routeFocus,wunderOpen:open}:{})};
  if(options.replace)history.replaceState(next,'','#'+path);else history.pushState(next,'','#'+path);window.dispatchEvent(new Event(EVENT));
 }catch{location.hash=path;}}
 export function focusLearningMain(){
@@ -75,4 +77,6 @@ export function scheduleRouteRestore(path:string,focus=true){
  for(const type of events)window.addEventListener(type,interact,true);
  return cancel;
 }
-export function useHashRoute(restore=true){const first=useRef(true);const path=useSyncExternalStore(subscribe,read,()=> 'home');useEffect(()=>{if(/^news(?:\/|$)/.test(path)){replaceHash('home');return;}const initial=first.current;first.current=false;if(!restore||path==='home'||path==='globe'||path==='updates')return;return scheduleRouteRestore(path,!initial||!!history.state?.wunderRoute);},[path,restore]);return path;}
+// Ein frisch geöffnetes Spiel (`games/...` ohne gemerkte Rollstelle) rollt nicht nach oben: Der Spielraum rollt seinen Titel selbst
+// ins Bild (game-shell.tsx). Kommt man mit „Zurück“ in ein Spiel, hat der Eintrag eine Rollstelle und wird wie jede Seite hergestellt.
+export function useHashRoute(restore=true){const first=useRef(true);const path=useSyncExternalStore(subscribe,read,()=> 'home');useEffect(()=>{if(/^news(?:\/|$)/.test(path)){replaceHash('home');return;}const initial=first.current;first.current=false;if(!restore||path==='home'||path==='globe'||path==='updates'||path.startsWith('games/')&&typeof history.state?.wunderScroll!=='number')return;return scheduleRouteRestore(path,!initial||!!history.state?.wunderRoute);},[path,restore]);return path;}
