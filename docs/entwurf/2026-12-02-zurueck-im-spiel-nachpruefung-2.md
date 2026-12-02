@@ -142,7 +142,7 @@ Meine kurzen Proben liefen von etwa 12:35 bis 13:05 UTC neben `journeys`, je ein
 | Fall 4 auch auf altem Code grün | Schritt ergänzt: Zurück im zweiten Tab führt vor den Spielplatz. Gegenprobe mit einem Build, der nur den Weg aus dem anderen Tab auf die alte Fassung (`replaceHash('games')`) setzt: rot genau an diesem Schritt (Chromium, 44,3 s) | `passNeuBeiOffenemSpiel` in `spiel-auswahl` |
 | `alertdialog` ohne Weg | bleibt, schadet nicht und deckt eine künftige Rückfrage | `app/hash-route.ts` |
 | Frage großer Lauf | abgewartet; das Ergebnis steht im PR-Text | PR-Text |
-| Frage Tastatur-Suche | geklärt: Pfeiltasten bis zum gesuchten Treffer, Warten auf `aria-selected`, dann Enter; grün in drei Engines | `spielAusDialog` in `spiel-auswahl` |
+| Frage Tastatur-Suche | geklärt: Vor dem Enter wartet der Test, bis der gesuchte Treffer `aria-selected` hat; grün in drei Engines. Die Pfeiltasten-Schleife davor läuft bei „Kreuz und quer“ nie, weil der Treffer schon auf Platz 0 steht; geprobt hat sie der `schluss-pruefer` mit „Tier“ (14 Schritte, alle drei Engines, [Nachprüfung 3](2026-12-02-zurueck-im-spiel-nachpruefung-3.md), S1). Ein Fall mit mehreren Treffern kommt in den Werkzeug-PR | `spielAusDialog` in `spiel-auswahl` |
 | Idee 1 Zweck im Laufprotokoll | BACKLOG, Werkzeug-PR | „Werkbank und Prüfwahl“ |
 | Idee 2 `passSchliessen` | umgesetzt (T1); die übrigen Suiten ziehen im Werkzeug-PR nach | BACKLOG, „Werkbank und Prüfwahl“ |
 | Für meine Anleitung 1 und 2 | übernommen | `.claude/agents/schluss-pruefer.md`, Vorgehen Punkt 4 und Prüfliste Punkt 4 |
