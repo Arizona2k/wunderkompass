@@ -1,9 +1,9 @@
 name: Paketcache
 
 # Legt den Paketcache der Systempakete für die Browser an (scripts/ci-systempakete.sh): Paketlisten und Pakete für
-# jeden Browser-Satz aus quality.yml, je Runner-Image, Playwright-Version und Fassung des Skripts. Caches von
-# test-live (Standardbranch) sehen alle PRs, Caches aus einem PR-Lauf nur derselbe PR; darum legt dieser Workflow an,
-# nicht die Jobs in quality.yml. Ein vorhandener Schlüssel wird nie überschrieben (lookup-only), und gespeichert wird
+# jeden Browser-Satz aus quality.yml, je Runner-Image, Playwright-Version und Fassung von Skript und Workflow. Caches
+# von test-live (Standardbranch) sehen alle PRs, Caches aus einem PR-Lauf nur derselbe PR; darum legt dieser Workflow
+# an, nicht die Jobs in quality.yml. Ein vorhandener Schlüssel wird nie überschrieben (lookup-only), und gespeichert wird
 # nur, was die Gegenprobe ohne Netz bestanden hat.
 on:
   push:
@@ -11,13 +11,15 @@ on:
   # Neue Runner-Images kommen schrittweise; alle 6 Stunden nachsehen kostet fast nichts (Technik-Prüfung, H5).
   schedule:
     - cron: '17 */6 * * *'
-  # Ändert ein PR das Skript oder diesen Workflow, legt der Lauf einen Cache nur für diesen PR an und prüft ihn:
-  # So ist der Weg aus dem Cache vor dem Merge belegt. Ein Handstart ginge erst, wenn die Datei auf test-live liegt.
+  # Ändert ein PR eine Eingabe des Schlüssels (Skript, diesen Workflow, package.json mit der Playwright-Version), legt
+  # der Lauf einen Cache nur für diesen PR an und prüft ihn: So ist der Weg aus dem Cache vor dem Merge belegt. Ein
+  # Handstart ginge erst, wenn die Datei auf test-live liegt.
   pull_request:
     branches: [test-live]
     paths:
       - scripts/ci-systempakete.sh
       - .github/workflows/paketcache.yml
+      - package.json
   workflow_dispatch:
 
 permissions:

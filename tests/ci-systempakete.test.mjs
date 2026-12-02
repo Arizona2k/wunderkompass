@@ -167,15 +167,35 @@ const kurz = aufrufe => aufrufe.filter(zeile => !zeile.startsWith('curl ')).map(
   .replace(/ -o Acquire::https?::Timeout=10/g, '')
   .replace(/ \[APT_CONFIG[^\]]*\]/, ' [cache]'));
 
-test('Schlüssel des Paketcaches: Runner-Image, Architektur, Playwright-Version aus package.json, Prüfsumme des Skripts', () => {
+const PAKETCACHE_YML = path.join(REPO, '.github/workflows/paketcache.yml');
+test('Schlüssel des Paketcaches: Runner-Image, Architektur, Playwright-Version aus package.json, Prüfsumme über Skript und paketcache.yml', () => {
   const version = JSON.parse(readFileSync(path.join(REPO, 'package.json'), 'utf8')).devDependencies.playwright;
   assert.match(version, /^\d+\.\d+\.\d+$/, 'Playwright ist exakt gepinnt');
-  const summe = createHash('sha256').update(readFileSync(SYSTEMPAKETE)).digest('hex').slice(0, 8);
+  const summe = createHash('sha256').update(readFileSync(SYSTEMPAKETE)).update(readFileSync(PAKETCACHE_YML)).digest('hex').slice(0, 8);
   const mit = lauf(['--schluessel'], { umgebung: { ImageOS: 'ubuntu24', ImageVersion: '20261130.1.0', RUNNER_ARCH: 'X64' } });
   assert.equal(mit.exit, 0, mit.text);
   assert.equal(mit.text, `schluessel=wk-apt-ubuntu24-20261130.1.0-X64-pw${version}-s${summe}\n`);
   assert.equal(lauf(['--schluessel']).text, `schluessel=wk-apt-ohne-image-pw${version}-s${summe}\n`, 'ohne Image ein Schlüssel, den niemand anlegt');
   assert.deepEqual(mit.aufrufe, [], 'der Schlüssel braucht weder apt noch Netz');
+});
+
+// Welche Browser-Sätze in den Cache kommen, steht in paketcache.yml. Hinge der Schlüssel nur am Skript, bliebe nach
+// einer Änderung dort der alte Cache stehen, und die Jobs fänden einen Satz nicht darin (Code-Prüfung am Code, W3).
+test('Schlüssel des Paketcaches: ändert sich paketcache.yml, ändert sich der Schlüssel', () => {
+  const kopie = mkdtempSync(path.join(ORDNER, 'schluessel-'));
+  mkdirSync(path.join(kopie, 'scripts'));
+  mkdirSync(path.join(kopie, '.github/workflows'), { recursive: true });
+  const skript = path.join(kopie, 'scripts/ci-systempakete.sh');
+  writeFileSync(skript, readFileSync(SYSTEMPAKETE));
+  const yml = path.join(kopie, '.github/workflows/paketcache.yml');
+  writeFileSync(yml, readFileSync(PAKETCACHE_YML));
+  const vorher = lauf(['--schluessel'], { skript });
+  assert.equal(vorher.exit, 0, vorher.text);
+  assert.equal(vorher.text, lauf(['--schluessel']).text, 'gleiche Dateien, gleicher Schlüssel');
+  writeFileSync(yml, `${readFileSync(PAKETCACHE_YML, 'utf8')}# geändert\n`);
+  const nachher = lauf(['--schluessel'], { skript });
+  assert.equal(nachher.exit, 0, nachher.text);
+  assert.notEqual(nachher.text, vorher.text);
 });
 
 test('Tempo-Wächter: ein schneller Schritt wartet keinen ganzen Takt (echte Probe: jeder Schritt dauerte 10 s)', () => {
@@ -199,6 +219,7 @@ test('Paketcache geholt: Installation ohne Netz aus dem Cache-Ordner, dann die P
   ]);
   const konf = r.aufrufe.find(zeile => zeile.includes('--no-download'));
   assert.ok(konf.includes(`Dir::State::Lists "${r.cacheOrdner}/listen/"; Dir::Cache::Archives "${r.cacheOrdner}/pakete/";`), konf);
+  assert.ok(konf.includes('APT::Get::Always-Include-Phased-Updates "true";'), `Version unabhängig von der machine-id: ${konf}`);
   assert.ok(existsSync(path.join(r.cacheOrdner, 'pakete/partial')) && existsSync(path.join(r.cacheOrdner, 'listen/partial')), 'apt braucht partial/');
   assert.equal(r.liste, LISTE, 'kein Rennen, die Spiegelliste bleibt');
   assert.match(r.zusammenfassung, /- Systempakete für chromium webkit aus dem Paketcache: 2 Pakete, ohne Netz\./);
@@ -409,4 +430,9 @@ test('Workflows: Paketcache passt zu den Browser-Jobs', () => {
   assert.match(cache, /path: ~\/\.cache\/wk-apt$/m);
   const treffer = quality.match(/^ {10}WK_PAKETCACHE_TREFFER: \$\{\{ steps\.paketcache-holen\.outputs\.cache-hit \}\}$/gm) ?? [];
   assert.equal(treffer.length, holen.length, 'jede Installation erfährt, ob der Paketcache geholt wurde');
+  // Ein PR, der eine Eingabe des Schlüssels ändert, legt seinen Cache selbst an und prüft ihn (Code-Prüfung am Code).
+  const pfade = cache.match(/^ {2}pull_request:\n(?: {4}.*\n)*? {4}paths:\n((?: {6}- .*\n)+)/m)?.[1];
+  assert.ok(pfade, 'paketcache.yml: pull_request mit paths fehlt');
+  assert.deepEqual(pfade.trim().split('\n').map(z => z.trim().slice(2)).sort(),
+    ['.github/workflows/paketcache.yml', 'package.json', 'scripts/ci-systempakete.sh'], 'jede Eingabe des Schlüssels löst den Workflow aus');
 });

@@ -35,13 +35,14 @@ hier="$(cd "$(dirname "$0")" && pwd)"
 
 # Schlüssel des Paketcaches: Runner-Image (ImageOS, ImageVersion und RUNNER_ARCH setzt GitHub auf seinen Rechnern)
 # und Playwright-Version (exakt gepinnt in package.json; das Lockfile hält sie gleich). Gleiches Image heißt gleiche
-# installierte Pakete, also braucht jeder Lauf dieselben Pakete wie der Lauf, der den Cache anlegte. Dazu die
-# Prüfsumme dieses Skripts: Ändert es sich, wird der Cache neu angelegt. Ein vorhandener Schlüssel wird nie
-# überschrieben (paketcache.yml, lookup-only), und löschen können wir Caches von hier aus nicht (Technik-Prüfung des
-# Bauplans, V2).
+# installierte Pakete, also braucht jeder Lauf dieselben Pakete wie der Lauf, der den Cache anlegte. Dazu eine
+# Prüfsumme über dieses Skript und paketcache.yml (dort steht, welche Browser-Sätze in den Cache kommen): Ändert sich
+# eines davon, wird der Cache neu angelegt. Ein vorhandener Schlüssel wird nie überschrieben (paketcache.yml,
+# lookup-only), und löschen können wir Caches von hier aus nicht (Technik-Prüfung des Bauplans, V2; Code-Prüfung am
+# Code, W3).
 if [ "${1:-}" = --schluessel ]; then
   version="$(node -p 'require("./package.json").devDependencies.playwright')"
-  summe="$(sha256sum "$0" | cut -c1-8)"
+  summe="$(cat "$0" "$hier/../.github/workflows/paketcache.yml" | sha256sum | cut -c1-8)"
   if [ -n "${ImageOS:-}" ] && [ -n "${ImageVersion:-}" ]; then
     echo "schluessel=wk-apt-$ImageOS-$ImageVersion-${RUNNER_ARCH:-X64}-pw$version-s$summe"
   else
@@ -93,10 +94,13 @@ dauer() { local s=$((SECONDS - $1)); echo "$((s / 60)):$(printf '%02d' $((s % 60
 # auch das apt-get gilt, das Playwright für --dry-run startet. apt liest APT_CONFIG zuerst; die Ordner setzt sonst
 # keine Datei in /etc/apt/apt.conf.d/. Kopieren nach /var/lib/apt/lists ginge nicht: Dort liegen Sperre und
 # partial/ nur für root lesbar, und actions/cache packt als normaler Benutzer (Code-Prüfung des Bauplans, V1).
+# Phased Updates immer mit: Sonst hängt die gewählte Version von der machine-id des Rechners ab, und ein frischer
+# Rechner wollte womöglich eine andere Version als die im Cache (Code-Prüfung am Code, S3).
 # Jeder Schritt mit „|| return“: In Funktionen, die mit „||“ aufgerufen werden, gilt set -e nicht.
 cache_nutzen() {
   mkdir -p "$CACHE/listen/partial" "$CACHE/pakete/partial" || return $?
   printf 'Dir::State::Lists "%s/listen/";\nDir::Cache::Archives "%s/pakete/";\n' "$CACHE" "$CACHE" > "$arbeit/apt.conf" || return $?
+  printf 'APT::Get::Always-Include-Phased-Updates "true";\n' >> "$arbeit/apt.conf" || return $?
   export APT_CONFIG="$arbeit/apt.conf"
 }
 
@@ -109,7 +113,9 @@ fehlende() {
   if grep -qx 'All system dependencies are installed.' <<< "$ausgabe"; then return 0; fi
   zahl="$(sed -nE 's/^Missing system dependencies \(([0-9]+)\):$/\1/p' <<< "$ausgabe")"
   if [ -n "$zahl" ]; then
-    liste="$(awk '/^Missing system dependencies \([0-9]+\):$/ { an = 1; next } an && /^  [^ ]+$/ { print substr($0, 3); next } an { exit }' <<< "$ausgabe")"
+    liste="$(awk '/^Missing system dependencies \([0-9]+\):$/ { an = 1; next }
+      an && /^  [^ ]+$/ { print substr($0, 3); next }
+      an { exit }' <<< "$ausgabe")"
     if [ "$(grep -c . <<< "$liste")" = "$zahl" ]; then
       printf '%s\n' "$liste"
       return 0
@@ -134,12 +140,18 @@ pruefen() {
 # Empfangene Bytes aller Netzschnittstellen außer lo, aus /proc/net/dev („  eth0: <bytes> <pakete> …“). Das zählt,
 # was wirklich ankommt, auch wenn apt Dateien in partial/ ablegt, entpackt oder alte Listen ersetzt.
 empfangen() {
-  awk 'NR > 2 { sub(/^[ \t]+/, ""); n = index($0, ":"); if (n && substr($0, 1, n - 1) != "lo") { split(substr($0, n + 1), f, " "); s += f[1] } } END { printf "%.0f\n", s }' "$NETZ" 2>/dev/null || echo 0
+  awk 'NR > 2 {
+      sub(/^[ \t]+/, ""); n = index($0, ":")
+      if (n && substr($0, 1, n - 1) != "lo") { split(substr($0, n + 1), f, " "); s += f[1] }
+    }
+    END { printf "%.0f\n", s }' "$NETZ" 2>/dev/null || echo 0
 }
 
 spiegel_vorn() {
   if [ -f "$LISTE" ]; then
-    awk 'match($0, /priority:[0-9]+/) && substr($0, RSTART + 9, RLENGTH - 9) + 0 == 1 { sub(/^[a-z+]+:\/\//, "", $1); sub(/\/.*/, "", $1); print $1; exit }' "$LISTE"
+    awk 'match($0, /priority:[0-9]+/) && substr($0, RSTART + 9, RLENGTH - 9) + 0 == 1 {
+      sub(/^[a-z+]+:\/\//, "", $1); sub(/\/.*/, "", $1); print $1; exit
+    }' "$LISTE"
   fi
 }
 
@@ -151,7 +163,7 @@ tauschen() {
       r = substr($0, RSTART + 9, RLENGTH - 9) + 0
       if (r == 1 || r == 2) $0 = substr($0, 1, RSTART + 8) (3 - r) substr($0, RSTART + RLENGTH)
     }
-    { print }' "$LISTE" > "$arbeit/liste"
+    { print }' "$LISTE" > "$arbeit/liste" || return 0
   cat "$arbeit/liste" > "$LISTE"
 }
 
@@ -169,13 +181,14 @@ stoppen() {
   wait "$1" 2>/dev/null || true
 }
 
-# laden <was> <befehl…>: Befehl mit Tempo-Wächter. Alle $TAKT s zählt er, was ankam; kamen in den letzten
-# $FENSTER Takten (60 s) weniger als $MIN_KBS kB/s an, bricht er ab. Fertige Pakete bleiben liegen (halbe fängt apt
-# in der Probe der Code-Prüfung von vorn an). Endet ein Versuch zu langsam oder mit Fehler, tauscht er die beiden ersten Spiegel und versucht es neu,
-# höchstens dreimal; den dritten Versuch bricht er nicht ab und gibt ihm den schnelleren der beiden.
-# Gewöhnlich dauert jeder Schritt nur Sekunden: Was in 60 s fertig ist, misst er gar nicht und hält es nicht auf. 200 kB/s liegen
-# fast dreimal über den gedrosselten Spiegeln (57 bis 75 kB/s) und weit unter gesunden (mehrere MB/s). Ein Abbruch
-# zu viel kostet nur einen Spiegeltausch und eine Warnung.
+# laden <was> <befehl…>: Befehl mit Tempo-Wächter. Alle $TAKT s zählt er, was ankam (ob der Befehl fertig ist, sieht
+# er alle $PAUSE s nach); kamen in den letzten $FENSTER Takten (60 s) weniger als $MIN_KBS kB/s an, bricht er ab.
+# Fertige Pakete bleiben liegen (halbe fängt apt in der Probe der Code-Prüfung von vorn an). Endet ein Versuch zu
+# langsam oder mit Fehler, tauscht er die beiden ersten Spiegel und versucht es neu, höchstens dreimal; den dritten
+# Versuch bricht er nicht ab und gibt ihm den schnelleren der beiden. Gewöhnlich dauert jeder Schritt nur Sekunden:
+# Was in 60 s fertig ist, misst er gar nicht und hält es nicht auf. 200 kB/s liegen fast dreimal über den
+# gedrosselten Spiegeln (57 bis 75 kB/s) und weit unter gesunden (mehrere MB/s). Ein Abbruch zu viel kostet nur
+# einen Spiegeltausch und eine Warnung.
 laden() {
   local was="$1"
   shift
@@ -198,7 +211,8 @@ laden() {
         stand+=("$(empfangen)")
         n=${#stand[@]}
         if [ "$n" -gt "$FENSTER" ]; then
-          langsam="$(awk -v d="$((stand[n - 1] - stand[n - 1 - FENSTER]))" -v s="$FENSTER_S" -v min="$MIN_KBS" 'BEGIN { k = d / s / 1000; if (k < min) printf "%d", k }')"
+          langsam="$(awk -v d="$((stand[n - 1] - stand[n - 1 - FENSTER]))" -v s="$FENSTER_S" -v min="$MIN_KBS" \
+            'BEGIN { k = d / s / 1000; if (k < min) printf "%d", k }')"
           if [ -n "$langsam" ]; then break; fi
         fi
       done
