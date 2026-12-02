@@ -153,4 +153,4 @@ Proben und Patches lagen im Scratchpad des Chats (nicht in Git).
 | Frage B2-Mutant in `full` | nicht nötig: `spiel-auswahl` (Satz `ci`) fängt beide Mutanten | – |
 | Ideen 1 und 2 | BACKLOG (Aufzeichnung je Bild, `brauchtNeueRunde`) | Ideen-Sammlung |
 | Für meine Anleitung 1 und 2 | übernommen | `.claude/agents/schluss-pruefer.md`, Punkte 4 und 5 |
-| Dazu (lokaler Lauf der Vollprüfung) | `journeys` war rot: `audit-ui.mjs` erwartete nach dem Öffnen eines Spiels aus dem Pass noch `#games`. Erwartung auf `#games/world/chronology` | `tests/browser/audit-ui.mjs`; Fehlerliste „Alte Adresse in einem Test der Vollprüfung übersehen“ |
+| Dazu (lokaler Lauf der Vollprüfung) | `journeys` war rot: `audit-ui.mjs` erwartete nach dem Öffnen eines Spiels aus dem Pass noch `#games`. Erwartung auf `#games/world/chronology`. Danach blieb `journeys` am Fokus rot: F1 der [Nachprüfung](2026-12-02-zurueck-im-spiel-nachpruefung.md), behoben | `tests/browser/audit-ui.mjs`; Fehlerliste „Alte Adresse in einem Test der Vollprüfung übersehen“ und „Fokus-Hilfe schaut einen Takt zu früh“ |
