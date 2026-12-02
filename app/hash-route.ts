@@ -92,21 +92,30 @@ export function scheduleRouteRestore(path:string,focus=true){
  for(const type of events)window.addEventListener(type,interact,true);
  return cancel;
 }
-// Wie scheduleRouteRestore, wartet aber Bild für Bild, bis der gemerkte Knopf (`wunderFocus`) zu sehen ist, höchstens rund 2 s.
+// So lange wartet scheduleRouteRestoreNachLaden höchstens auf den gemerkten Knopf. Eine Zeit, keine Zahl von Bildern: 120 Bilder
+// wären bei 120 Hz nur 1 s (Schlussprüfung „Zurück im Spiel“, B1). tests/browser/spiel-auswahl.mjs wartet länger und prüft,
+// dass danach nichts mehr rollt.
+export const NACHLADEN_HOECHSTENS_MS=3000;
+// Wie scheduleRouteRestore, wartet aber Bild für Bild, bis der gemerkte Knopf (`wunderFocus`) zu sehen ist.
 // Nötig, wenn der Bereich erst nachlädt: Nach dem Neuladen auf einer Karte ist das Spiel noch nicht geladen, wenn man mit „Zurück“
 // hineinkommt, und der Fokus fiele auf den Lernbereich statt auf „Wissen vertiefen“ (Code-Prüfung „Zurück im Spiel“, W2).
-// Tippen oder eine Taste in der Wartezeit gewinnt; danach übernimmt scheduleRouteRestore mit seinen eigenen Regeln.
+// Kommt der Knopf nicht, tut sie nichts: Nach „Nächste Aufgabe“ gibt es ihn nicht mehr, und die gemerkte Rollstelle gehörte zur
+// alten Aufgabe. Früher rollte die Seite nach 2 s doch noch dorthin, der Spieltitel lag dann über dem Bildrand (Schlussprüfung, B1).
+// Rollstelle und Ersatz-Fokus stellt bei Zurück und Vor schon useHashRoute sofort her; beim ersten Laden bleibt der Fokus mit Absicht.
+// Jede Eingabe in der Wartezeit gewinnt, auch Mausrad und Wischen: Sie lösen weder keydown noch pointerdown aus (Schlussprüfung, B1).
 export function scheduleRouteRestoreNachLaden(path:string){
- let bilder=0,frame=0,weiter:(()=>void)|null=null;
- const events=['keydown','pointerdown'];
+ const bis=performance.now()+NACHLADEN_HOECHSTENS_MS;
+ let frame=0,weiter:(()=>void)|null=null;
+ const events=['keydown','pointerdown','wheel','touchmove'];
  const eingabe=(event:Event)=>{if(event.isTrusted)stop();};
  const stop=()=>{cancelAnimationFrame(frame);for(const type of events)window.removeEventListener(type,eingabe,true);};
  const warte=()=>{
   const ziel=Array.from(document.querySelectorAll<HTMLElement>('[data-route-focus]')).find(el=>el.dataset.routeFocus===history.state?.wunderFocus&&el.getClientRects().length);
-  if(ziel||++bilder>=120){stop();weiter=scheduleRouteRestore(path);return;}
+  if(ziel){stop();weiter=scheduleRouteRestore(path);return;}
+  if(performance.now()>=bis){stop();return;}
   frame=requestAnimationFrame(warte);
  };
- for(const type of events)window.addEventListener(type,eingabe,true);
+ for(const type of events)window.addEventListener(type,eingabe,{capture:true,passive:true});
  frame=requestAnimationFrame(warte);
  return()=>{stop();weiter?.();};
 }

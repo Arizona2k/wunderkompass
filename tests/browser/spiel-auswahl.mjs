@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import {CHALLENGE_BANK, EXPERTEN_HINWEIS, stufeDerFrage} from '../../app/knowledge-challenge.ts';
+import {CHALLENGE_BANK, EXPERTEN_HINWEIS, challengeQuestionForOrder, kreuzUndQuerRunde, stufeDerFrage} from '../../app/knowledge-challenge.ts';
+import {CLASSIC_QUESTIONS, neueKlassikRunde} from '../../app/classic-learning.ts';
+import {NACHLADEN_HOECHSTENS_MS} from '../../app/hash-route.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
 import {STUFE_SCHLUESSEL} from '../../app/kern/stufe.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
@@ -93,6 +95,8 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
   await weltSpielRunden({browser, base, ready, monitor, report});
   await oeffnetObenTrotzWeiterKarte({browser, base, ready, monitor, report});
   await zurueckImSpiel({browser, base, ready, monitor, report});
+  await wissenVertiefenNachLaden({browser, base, ready, monitor, report});
+  await stufenwechselNachFertigerRunde({browser, base, ready, monitor, report});
 }
 
 // Welt-Spiel-Runden mit der gemeinsamen Stufe (Teil B, Aufgabe 8, Schritt 8.1; Entscheidungsliste Teil B, Punkt 3).
@@ -356,4 +360,107 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
   } finally {
     await context.close();
   }
+}
+
+// „Wissen vertiefen“ und Neuladen in allen drei Engines (vorher nur in playground, Satz full, nur Chromium).
+// Ziel vorhanden (Code-Prüfung „Zurück im Spiel“, W2): Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel,
+// auch wenn das Spiel erst nachlädt. Ziel fehlt (Schlussprüfung „Zurück im Spiel“, B1): Nach „Nächste Aufgabe“ gibt es den Knopf
+// nicht mehr, der Eintrag merkt ihn aber noch. Nach dem Neuladen rollte die Seite rund 2 s später auf die alte Rollstelle, der
+// Spieltitel lag über dem Bildrand. Gewartet wird darum mit Absicht länger als die Grenze der Warte-Hilfe (app/hash-route.ts).
+// 1280 × 600, weil der Sprung dort in allen drei Engines zu sehen war.
+async function wissenVertiefenNachLaden({browser, base, ready, monitor, report}) {
+  const context = await browser.newContext({viewport: {width: 1280, height: 600}, reducedMotion: 'reduce'});
+  const save = createSave();
+  save.progress.gameSessions = stufeImPass('entdecker');
+  await context.addInitScript(({key, save}) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save)); }, {key: SAVE_KEY, save});
+  const page = await context.newPage();
+  monitor(page);
+  const raum = page.locator('.game-room .classic-learning');
+  const runde = async () => (await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress, SAVE_KEY)).gameSessions.habitats?.learningRound;
+  const stillstand = () => page.evaluate(() => new Promise(fertig => { let y = scrollY, ruhig = 0; const bild = () => { if (scrollY === y) { if (++ruhig >= 10) return fertig(true); } else { y = scrollY; ruhig = 0; } requestAnimationFrame(bild); }; requestAnimationFrame(bild); }));
+  try {
+    await page.goto(base);
+    await ready(page);
+    await ladeanfragen(page)();
+    await bereich(page, 'games').click();
+    await page.locator('[data-game-key="classic:habitats"]').click();
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.gameSessions.habitats?.learningRound?.ids?.length, SAVE_KEY);
+    const r = await runde(), anzahl = r.ids.length;
+    const erste = CLASSIC_QUESTIONS.find(q => q.id === r.ids[0]);
+    await raum.getByText(`AUFGABE 1 VON ${anzahl}`, {exact: true}).waitFor();
+    await raum.locator('.quiz-answer').filter({has: page.getByText(erste.correct, {exact: true})}).click();
+    await raum.getByRole('button', {name: /Wissen vertiefen:/}).focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.wissenskarte').waitFor();
+    await page.reload();
+    await ready(page);
+    await page.locator('.wissenskarte').waitFor();
+    await ladeanfragen(page)();
+    await page.goBack();
+    await raum.getByRole('heading', {name: erste.prompt, exact: true}).waitFor();
+    await page.waitForFunction(id => document.activeElement?.dataset.routeFocus === 'game-knowledge-' + id, erste.id, {timeout: 5000});
+
+    await raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}).click();
+    await raum.getByText(`AUFGABE 2 VON ${anzahl}`, {exact: true}).waitFor();
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.gameSessions.habitats?.learningRound?.index === 1, SAVE_KEY);
+    assert.equal(await page.evaluate(() => history.state?.wunderFocus), 'game-knowledge-' + erste.id, 'der Eintrag merkt noch den Knopf der ersten Aufgabe');
+    await page.reload();
+    await ready(page);
+    await raum.getByText(`AUFGABE 2 VON ${anzahl}`, {exact: true}).waitFor();
+    await stillstand();
+    const vorher = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(NACHLADEN_HOECHSTENS_MS + 700);
+    const nachher = await page.evaluate(() => ({y: scrollY, titel: document.querySelector('.game-room h1').getBoundingClientRect().top}));
+    assert.equal(nachher.y, vorher, 'nach dem Neuladen rollt die Seite nicht mehr von selbst, wenn der gemerkte Knopf fehlt');
+    assert.ok(nachher.titel >= 0, `der Spieltitel bleibt im Bild (${Math.round(nachher.titel)} px)`);
+    report.checks.push('„Wissen vertiefen“ und Neuladen: Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel (W2); fehlt der Knopf nach „Nächste Aufgabe“ und Neuladen, rollt die Seite nicht mehr von selbst (B1)');
+  } finally {
+    await context.close();
+  }
+}
+
+// Stufenwechsel nach fertiger Runde in „Wer lebt wo?“ (classic-reason-game.tsx) und „Kreuz und quer“ (knowledge-challenge-game.tsx);
+// die Welt-Spiele prüft weltSpielRunden (Spieltest Fleisch-Paket 2, W1; Schlussprüfung „Zurück im Spiel“, B2: dieselbe Bedingung
+// in drei Dateien, geprüft war nur eine). Die Runde ist als Profi fertig, im Pass steht inzwischen Entdecker. Wählt das Kind im
+// Spiel wieder Profi, bleibt die gespielte Stufe gleich; trotzdem kommt eine neue Runde statt der Endseite.
+// Eine fertige Runde braucht eine gültige letzte Antwort, sonst verwerfen die Lade-Funktionen sie.
+async function stufenwechselNachFertigerRunde({browser, base, ready, monitor, report}) {
+  const klassik = neueKlassikRunde('habitats', 'profi');
+  Object.assign(klassik, {index: klassik.ids.length - 1, answer: CLASSIC_QUESTIONS.find(q => q.id === klassik.ids.at(-1)).correct, done: true});
+  const kreuz = kreuzUndQuerRunde('profi');
+  const letzte = challengeQuestionForOrder(kreuz.ids.at(-1), kreuz.orders[kreuz.ids.at(-1)]);
+  Object.assign(kreuz, {index: kreuz.ids.length - 1, answer: letzte.answers[letzte.correct], done: true});
+  const save = createSave();
+  save.progress.gameSessions = {...stufeImPass('entdecker'), habitats: {learningRound: klassik}, [SPIEL]: {challenge: kreuz}};
+  const faelle = [
+    {name: 'Wer lebt wo?', kachel: 'classic:habitats', brett: '.game-room .classic-learning', ende: 'Zusammenhänge entdeckt!', alt: klassik.ids, neu: s => s.habitats.learningRound, vorige: s => s.habitats.vorige},
+    {name: 'Kreuz und quer', kachel: SPIEL, brett: '.game-room .knowledge-challenge', ende: 'Sechs Aufgaben gelöst!', alt: kreuz.ids, neu: s => s[SPIEL].challenge, vorige: s => s[SPIEL].vorige},
+  ];
+  // Je Fall ein eigener Pass: Der Wechsel im ersten Spiel stellt die Stufe im Pass auf Profi, dann wäre im zweiten nichts mehr zu wechseln.
+  for (const fall of faelle) {
+    const context = await browser.newContext({viewport: {width: 390, height: 900}, reducedMotion: 'reduce'});
+    await context.addInitScript(({key, save}) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save)); }, {key: SAVE_KEY, save});
+    const page = await context.newPage();
+    monitor(page);
+    try {
+      const brett = page.locator(fall.brett), zeile = brett.locator('.stufen-wahl');
+      await page.goto(base);
+      await ready(page);
+      await ladeanfragen(page)();
+      await bereich(page, 'games').click();
+      await page.locator(`[data-game-key="${fall.kachel}"]`).click();
+      await brett.getByRole('heading', {name: fall.ende, exact: true}).waitFor();
+      await zeile.getByRole('button', {name: 'Stufe ändern', exact: true}).click();
+      await zeile.getByRole('group', {name: 'Welche Stufe willst du spielen?', exact: true}).getByRole('button').filter({hasText: 'Profi'}).click();
+      await brett.getByText(`AUFGABE 1 VON ${fall.alt.length}`, {exact: true}).waitFor();
+      const s = (await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress, SAVE_KEY)).gameSessions;
+      assert.equal(fall.neu(s).done, false, fall.name + ': nach dem Wechsel ist die Endseite weg');
+      assert.equal(fall.neu(s).stufe, 'profi', fall.name + ': die neue Runde spielt Profi');
+      assert.notDeepEqual(fall.neu(s).ids, fall.alt, fall.name + ': die Runde ist neu');
+      assert.deepEqual(fall.vorige(s), fall.alt, fall.name + ': die fertige Runde ist gemerkt');
+    } finally {
+      await context.close();
+    }
+  }
+  report.checks.push('Stufenwechsel nach fertiger Runde in „Wer lebt wo?“ und „Kreuz und quer“: Profi-Runde fertig, Pass auf Entdecker, wieder Profi gewählt → neue Runde statt Endseite, die fertige Runde ist gemerkt (B2)');
 }
