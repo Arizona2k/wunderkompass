@@ -5,7 +5,7 @@ import {NACHLADEN_HOECHSTENS_MS} from '../../app/hash-route.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
 import {STUFE_SCHLUESSEL} from '../../app/kern/stufe.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
-import {bereich, fokusZurueck, inSucheTippen, ladeanfragen, passSchliessen} from './harness.mjs';
+import {bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, ladeanfragen, passSchliessen} from './harness.mjs';
 
 // Spielrunden wählen ihre Aufgaben mit dem gemeinsamen Helfer (Teil B, Aufgabe 7, app/kern/auswahl.ts):
 // falsch und fällig zuerst, schon gesehene, nicht fällige zuletzt; „Neue Runde“ oben merkt sich die vorige Runde.
@@ -391,6 +391,7 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
     const erste = CLASSIC_QUESTIONS.find(q => q.id === r.ids[0]);
     await raum.getByText(`AUFGABE 1 VON ${anzahl}`, {exact: true}).waitFor();
     await raum.locator('.quiz-answer').filter({has: page.getByText(erste.correct, {exact: true})}).click();
+    await fokusNachAntwort(page);
     await raum.getByRole('button', {name: /Wissen vertiefen:/}).focus();
     await page.keyboard.press('Enter');
     await page.locator('.wissenskarte').waitFor();
@@ -628,6 +629,7 @@ async function spielAusDialog({browser, base, ready, monitor, report}, {width, h
     const frage = worldGameBank('food').find(q => q.id === runde[0]);
     await raum.locator('.quiz-answer').filter({has: page.getByText(frage.answers[frage.correct], {exact: true})}).click();
     await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.lastActivity?.type === 'game', SAVE_KEY);
+    await fokusNachAntwort(page);
     await nachStart();
     await passAuf();
     await waehle(pass.locator('.pass-resume').getByRole('button', {name: 'Fortsetzen', exact: true}));
