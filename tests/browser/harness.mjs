@@ -183,6 +183,15 @@ export async function dialogSchliessen(page, dialog, oeffner, nachricht) {
   await fokusZurueck(oeffner, nachricht);
 }
 
+// Wie `dialogSchliessen`, nur für den Entdeckerpass und mit seinem Knopf „Entdeckerpass schließen“ (Klick oder Tippen statt Escape).
+// Nach „Pass neu beginnen“ springt die Seite hinter dem Pass 5 bis 14 ms nach dem Verschwinden an den Anfang, wenn der Fokus
+// auf „Entdeckerpass öffnen“ zurückkommt (Nachprüfung 2 „Zurück im Spiel“, T1, gemessen in drei Engines).
+export async function passSchliessen(page, nachricht = 'nach dem Schließen liegt der Fokus wieder auf „Entdeckerpass öffnen“') {
+  await page.getByRole('button', {name: 'Entdeckerpass schließen', exact: true}).click();
+  await page.locator('.passport-dialog').waitFor({state: 'hidden'});
+  await fokusZurueck(page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}), nachricht);
+}
+
 // Öffnet die Startseite in einem frischen Kontext, wartet auf Bereitschaft und ruft `fn(page)` auf.
 // `isMobile` kennt nur Chromium; andere Engines bekommen bei Touch nur `hasTouch`.
 // Scheitert `fn`, liegt ein Bild der Seite als `fehler-<breite>.png` bei den Bildern der Suite; die CI lädt es mit hoch.

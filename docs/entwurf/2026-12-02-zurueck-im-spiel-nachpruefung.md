@@ -148,6 +148,6 @@ Auf dem Arbeitsstand (Kopie) sind `tsc --noEmit` und `eslint --max-warnings 0` �
 | Vor → Zurück, Knopf fehlt; Ruck beim Neuladen | BACKLOG, erst gegen `test-live` messen | Ideen-Sammlung |
 | Offline-Schritt prüft nur den Raum | prüft jetzt auch den Spieltitel „Wer frisst was?“ | `offline-cold.mjs` |
 | Frage zwei Tabs | Schritt ergänzt: Spiel im zweiten Tab offen, im ersten „Pass neu beginnen“ → der zweite Tab schließt das Spiel, Adresse `#games` | `passNeuBeiOffenemSpiel` |
-| Frage große Läufe | nach dem Commit: `pnpm run check`, dann `playground core challenge home home-visits components journeys offline-cold-full` auf dem endgültigen Build | PR-Text |
+| Frage große Läufe | `playground core challenge home home-visits components journeys offline-cold-full` liefen ab 12:31 UTC auf einem Build des Arbeitsstands (`dist-f1`), also vor dem Commit `5a93f94` (12:32:51 UTC) mit gleichem Inhalt; `pnpm run check` läuft auf dem endgültigen Kopf, und `diff -rq` belegt, dass dessen Build byte-gleich mit `dist-f1` ist (Nachprüfung 2, P2) | PR-Text |
 | Ideen 1 und 2 | BACKLOG (alle Wege ins Spiel; Pass-Navigation als kurze Suite); die Spiel-Wege daraus deckt jetzt `spielAusDialog` | Ideen-Sammlung |
 | Für meine Anleitung 1 und 2 | übernommen | `.claude/agents/schluss-pruefer.md`, Punkte 4 und 5 |

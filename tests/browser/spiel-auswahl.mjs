@@ -5,7 +5,7 @@ import {NACHLADEN_HOECHSTENS_MS} from '../../app/hash-route.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
 import {STUFE_SCHLUESSEL} from '../../app/kern/stufe.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
-import {bereich, fokusZurueck, inSucheTippen, ladeanfragen} from './harness.mjs';
+import {bereich, fokusZurueck, inSucheTippen, ladeanfragen, passSchliessen} from './harness.mjs';
 
 // Spielrunden wählen ihre Aufgaben mit dem gemeinsamen Helfer (Teil B, Aufgabe 7, app/kern/auswahl.ts):
 // falsch und fällig zuerst, schon gesehene, nicht fällige zuletzt; „Neue Runde“ oben merkt sich die vorige Runde.
@@ -484,8 +484,8 @@ async function passNeuBeiOffenemSpiel({browser, base, ready, monitor, report}) {
     await page.getByRole('button', {name: 'Pass zurücksetzen', exact: true}).click();
     await page.getByRole('alertdialog').waitFor({state: 'hidden'});
     await page.waitForFunction(() => location.hash === '#games');
-    await page.getByRole('button', {name: 'Entdeckerpass schließen', exact: true}).click();
-    await page.locator('.passport-dialog').waitFor({state: 'hidden'});
+    // Danach wird die Kachel geklickt: erst warten, bis der Pass seinen Knopf zurück ins Bild gerollt hat (Nachprüfung 2, T1).
+    await passSchliessen(page);
     await kachel.waitFor();
     assert.equal(await page.locator('.game-room').count(), 0, 'nach dem neuen Pass ist kein Spiel mehr offen');
   };
@@ -543,7 +543,14 @@ async function passNeuBeiOffenemSpiel({browser, base, ready, monitor, report}) {
     await zweiter.waitForFunction(() => location.hash === '#games');
     await zweiter.locator(`[data-game-key="${ESSEN}"]`).waitFor();
     assert.equal(await zweiter.locator('.game-room').count(), 0, 'zweiter Tab: nach dem neuen Pass ist das Spiel zu');
-    report.checks.push('„Pass neu beginnen“ und Pass-Datei laden bei offenem Spiel: Spiel zu, Adresse #games; kam das Spiel vom Spielplatz, führt Zurück vor den Spielplatz statt auf ein zweites #games; über die Adresse geöffnet wird #games ersetzt; ein zweiter Tab schließt sein Spiel ebenso');
+    // Auch dort ist das ein Schritt zurück, kein zweites `#games` (mit dem alten replaceHash bliebe Zurück auf `#games` stehen;
+    // ohne diesen Schritt war der Fall auch auf altem Code grün, Nachprüfung 2).
+    await zweiter.bringToFront();
+    await ladeanfragen(zweiter)();
+    await zweiter.goBack();
+    await zweiter.waitForFunction(ziel => location.hash === ziel, startseite, {timeout: 5000}).catch(() => {});
+    assert.equal(await zweiter.evaluate(() => location.hash), startseite, 'zweiter Tab: Zurück führt vor den Spielplatz, kein zweites #games');
+    report.checks.push('„Pass neu beginnen“ und Pass-Datei laden bei offenem Spiel: Spiel zu, Adresse #games; kam das Spiel vom Spielplatz, führt Zurück vor den Spielplatz statt auf ein zweites #games; über die Adresse geöffnet wird #games ersetzt; ein zweiter Tab schließt sein Spiel ebenso, und Zurück führt dort vor den Spielplatz');
   } finally {
     await context.close();
   }
@@ -587,7 +594,19 @@ async function spielAusDialog({browser, base, ready, monitor, report}, {width, h
     await ladeanfragen(page)();
 
     const suche = await inSucheTippen(page, 'Kreuz und quer');
-    await waehle(suche.getByRole('option').filter({has: page.getByText('Kreuz und quer', {exact: true})}).first());
+    const treffer = suche.getByRole('option').filter({has: page.getByText('Kreuz und quer', {exact: true})}).first();
+    if (touch) await treffer.tap();
+    else {
+      // In der Suche bleibt der Fokus im Eingabefeld: Die Pfeiltasten wählen den Treffer, Enter öffnet ihn. `focus()` auf einem
+      // Treffer täte nichts, Enter öffnete dann den ersten (Nachprüfung 2, Frage).
+      const lage = await treffer.evaluate(el => {
+        const alle = [...el.closest('[cmdk-list]').querySelectorAll('[cmdk-item]')];
+        return {ziel: alle.indexOf(el), gewaehlt: alle.findIndex(o => o.getAttribute('aria-selected') === 'true')};
+      });
+      for (let i = lage.gewaehlt; i < lage.ziel; i++) await page.keyboard.press('ArrowDown');
+      await page.waitForFunction(el => el.getAttribute('aria-selected') === 'true', await treffer.elementHandle(), {timeout: 5000});
+      await page.keyboard.press('Enter');
+    }
     await page.locator('.knowledge-challenge').waitFor();
     await fokusImLernbereich('Suche → „Kreuz und quer“', '#games/world/knowledge-challenge');
 
