@@ -46,7 +46,8 @@ jobs:
       - name: Production build
         run: pnpm run build
       # Paketcache der Systempakete (legt paketcache.yml auf test-live an; Schlüssel aus Runner-Image,
-      # Playwright-Version und Prüfsumme von scripts/ci-systempakete.sh). Ohne Treffer geht es über das Netz.
+      # Playwright-Version und Prüfsumme über scripts/ci-systempakete.sh und paketcache.yml). Ohne Treffer geht es
+      # über das Netz.
       - name: Schlüssel des Paketcaches
         id: paketcache
         run: bash scripts/ci-systempakete.sh --schluessel >> "$GITHUB_OUTPUT"
@@ -124,7 +125,8 @@ jobs:
       - name: Production build
         run: pnpm run build
       # Paketcache der Systempakete (legt paketcache.yml auf test-live an; Schlüssel aus Runner-Image,
-      # Playwright-Version und Prüfsumme von scripts/ci-systempakete.sh). Ohne Treffer geht es über das Netz.
+      # Playwright-Version und Prüfsumme über scripts/ci-systempakete.sh und paketcache.yml). Ohne Treffer geht es
+      # über das Netz.
       - name: Schlüssel des Paketcaches
         id: paketcache
         run: bash scripts/ci-systempakete.sh --schluessel >> "$GITHUB_OUTPUT"
@@ -198,7 +200,8 @@ jobs:
       - name: Production build
         run: pnpm run build
       # Paketcache der Systempakete (legt paketcache.yml auf test-live an; Schlüssel aus Runner-Image,
-      # Playwright-Version und Prüfsumme von scripts/ci-systempakete.sh). Ohne Treffer geht es über das Netz.
+      # Playwright-Version und Prüfsumme über scripts/ci-systempakete.sh und paketcache.yml). Ohne Treffer geht es
+      # über das Netz.
       - name: Schlüssel des Paketcaches
         id: paketcache
         run: bash scripts/ci-systempakete.sh --schluessel >> "$GITHUB_OUTPUT"

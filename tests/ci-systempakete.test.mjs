@@ -92,6 +92,7 @@ case "$art" in
       schnell) netz 10000000; exit 0 ;;
       fehler) exit 100 ;;
       langsam) schritt=1000 ;;
+      gesund) schritt=200000 ;;
       lahm) schritt=500 ;;
     esac
     i=0
@@ -124,7 +125,7 @@ const NACH_RENNEN = 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:2\nhttps:
 const GETAUSCHT = 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:13\n';
 
 let nummer = 0;
-function lauf(args, { umgebung = {}, cache = false, skript = SYSTEMPAKETE } = {}) {
+function lauf(args, { umgebung = {}, cache = false, alt = [], skript = SYSTEMPAKETE } = {}) {
   nummer += 1;
   const dir = path.join(ORDNER, `lauf-${nummer}`);
   mkdirSync(dir);
@@ -135,6 +136,10 @@ function lauf(args, { umgebung = {}, cache = false, skript = SYSTEMPAKETE } = {}
   };
   const cacheOrdner = path.join(dir, 'wk-apt');
   if (cache) mkdirSync(path.join(cacheOrdner, 'pakete'), { recursive: true });
+  for (const name of alt) {
+    mkdirSync(path.dirname(path.join(cacheOrdner, name)), { recursive: true });
+    writeFileSync(path.join(cacheOrdner, name), 'alt');
+  }
   const env = {
     ...process.env,
     PATH: `${BIN}:${process.env.PATH}`,
@@ -274,6 +279,16 @@ test('Spiegel wird beim Herunterladen langsam: Abbruch nach dem Fenster, Tausch,
   assert.match(r.text, /Herunterladen: fertig in .* \(zuerst über azure\.archive\.ubuntu\.com\)\./);
 });
 
+// Die Grenze gilt für das Tempo, nicht für die Dauer (Schlussprüfung PR A1: eine falsche Einheit im Wächter fiel nur
+// zufällig über einen anderen Test auf).
+test('gesunder Download, der länger dauert als das Fenster: kein Abbruch, kein Tausch', () => {
+  const r = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'gesund', WK_TEST_TAKTE: '12' } });
+  assert.equal(r.exit, 0, r.text);
+  assert.equal(r.aufrufe.filter(zeile => zeile.includes('--download-only')).length, 1, 'kein zweiter Versuch');
+  assert.equal(r.liste, NACH_RENNEN);
+  assert.doesNotMatch(r.text, /::warning/);
+});
+
 test('Paketlisten langsam oder mit Fehler: ebenso Tausch und neuer Versuch', () => {
   const langsam = lauf(['chromium'], { umgebung: { WK_TEST_UPDATE: 'langsam schnell' } });
   assert.equal(langsam.exit, 0, langsam.text);
@@ -342,7 +357,10 @@ test('nur aus dem Cache (Probe in paketcache.yml): ohne Cache-Ordner Fehler, nie
 });
 
 test('Paketcache anlegen: erst alle Sätze herunterladen, dann jeden ohne Netz aus dem Cache installieren, Sperren weg', () => {
-  const r = lauf(['--anlegen', 'chromium webkit', 'firefox'], { umgebung: { ImageOS: 'ubuntu24', ImageVersion: '20261130.1.0' } });
+  const r = lauf(['--anlegen', 'chromium webkit', 'firefox'], {
+    alt: ['pakete/alt_1.0_amd64.deb', 'listen/alt_Packages'],
+    umgebung: { ImageOS: 'ubuntu24', ImageVersion: '20261130.1.0' },
+  });
   assert.equal(r.exit, 0, r.text);
   assert.deepEqual(kurz(r.aufrufe), [
     'apt-get update [cache]',
@@ -358,7 +376,8 @@ test('Paketcache anlegen: erst alle Sätze herunterladen, dann jeden ohne Netz a
     'playwright install-deps --dry-run firefox [cache]',
   ]);
   assert.deepEqual(readdirSync(r.cacheOrdner).sort(), ['listen', 'pakete']);
-  assert.deepEqual(readdirSync(path.join(r.cacheOrdner, 'pakete')), [], 'partial/ und lock sind weg');
+  assert.deepEqual(readdirSync(path.join(r.cacheOrdner, 'pakete')), [], 'alte Pakete, partial/ und lock sind weg');
+  assert.deepEqual(readdirSync(path.join(r.cacheOrdner, 'listen')), [], 'alte Paketlisten sind weg');
   assert.match(r.zusammenfassung, /- Paketcache angelegt: 0 Pakete, \d+ MB\./);
   const gegenprobe = lauf(['--anlegen', 'webkit'], { umgebung: { ImageVersion: '20261130.1.0', WK_TEST_INSTALL: '100' } });
   assert.equal(gegenprobe.exit, 100, 'scheitert die Gegenprobe, endet das Skript mit Fehler und paketcache.yml speichert nicht');
@@ -396,11 +415,68 @@ test('ci-browser.sh: scheitert der eigene Weg, installiert Playwright die System
   assert.match(r.zusammenfassung, /- Warnung: Eigener Weg/);
 });
 
-// Jeder Browser-Satz, den quality.yml installiert, liegt im Paketcache und wird in paketcache.yml geprüft; beide
-// Workflows holen denselben Ordner mit derselben Fassung von actions/cache.
-test('Workflows: Paketcache passt zu den Browser-Jobs', () => {
+// Liest einen Workflow in der Form, die unsere Workflows haben: Jobs mit 2, Job-Schlüssel mit 4, Schritte („- …“) und
+// Ausgaben mit 6, Schritt-Schlüssel mit 8, with/env und mehrzeiliges run mit 10 Leerzeichen. Kommentare fallen weg.
+// So prüfen die Tests unten, was die Schritte tun und wie sie zusammenhängen, nicht nur, ob Namen vorkommen
+// (Schlussprüfung PR A1, B2: 15 von 16 absichtlichen Fehlern blieben grün, solange nur Zeichenketten zählten).
+function workflowLesen(text) {
+  const wert = w => w.replace(/\s+#.*$/, '').trim().replace(/^'(.*)'$/, '$1').replace(/^"(.*)"$/, '$1');
+  const bloecke = {};
+  const jobs = {};
+  let block = null, job = null, jobSchluessel = null, schritt = null, unter = null;
+  for (const zeile of text.split('\n')) {
+    const tiefe = zeile.search(/\S/);
+    if (tiefe < 0 || zeile.trimStart().startsWith('#')) continue;
+    let m;
+    if (tiefe === 0) { block = zeile.replace(/:.*$/, ''); bloecke[block] = ''; job = schritt = unter = null; continue; }
+    bloecke[block] += `${zeile}\n`;
+    if (block !== 'jobs') continue;
+    if ((m = zeile.match(/^ {2}([\w-]+):$/))) { job = jobs[m[1]] = { text: '', werte: {}, ausgaben: {}, schritte: [] }; schritt = unter = null; continue; }
+    if (!job) continue;
+    job.text += `${zeile}\n`;
+    if ((m = zeile.match(/^ {4}([\w-]+):\s*(.*)$/))) { jobSchluessel = m[1]; job.werte[m[1]] = wert(m[2]); schritt = unter = null; continue; }
+    if (jobSchluessel === 'outputs' && (m = zeile.match(/^ {6}([\w-]+):\s*(.*)$/))) { job.ausgaben[m[1]] = wert(m[2]); continue; }
+    if ((m = zeile.match(/^ {6}- ([\w-]+):\s*(.*)$/))) { schritt = { [m[1]]: wert(m[2]), with: {}, env: {} }; job.schritte.push(schritt); unter = null; continue; }
+    if (!schritt) continue;
+    if ((m = zeile.match(/^ {8}([\w-]+):\s*(.*)$/))) {
+      const w = wert(m[2]);
+      unter = m[1] === 'with' || m[1] === 'env' ? m[1] : w === '|' ? `|${m[1]}` : null;
+      if (!['with', 'env'].includes(m[1])) schritt[m[1]] = w === '|' ? '' : w;
+      continue;
+    }
+    if (unter?.startsWith('|') && tiefe >= 10) { schritt[unter.slice(1)] += `${zeile.trim()}\n`; continue; }
+    if (unter && (m = zeile.match(/^ {10}([\w-]+):\s*(.*)$/))) schritt[unter][m[1]] = wert(m[2]);
+  }
+  return { bloecke, jobs };
+}
+const QUALITY = workflowLesen(readFileSync(path.join(REPO, '.github/workflows/quality.yml'), 'utf8'));
+const PAKETCACHE = workflowLesen(readFileSync(PAKETCACHE_YML, 'utf8'));
+const CACHE_PFAD = '~/.cache/wk-apt';
+const SCHLUESSEL_RUN = 'bash scripts/ci-systempakete.sh --schluessel >> "$GITHUB_OUTPUT"';
+// Liefert den einen Schritt eines Jobs, auf den die Bedingung passt, und seine Stelle.
+function schritt(job, name, passt) {
+  const treffer = job.schritte.filter(passt);
+  assert.equal(treffer.length, 1, `genau ein Schritt „${name}“`);
+  return { ...treffer[0], stelle: job.schritte.indexOf(treffer[0]) };
+}
+
+test('Workflows: jede Ausgabe, auf die ein Schritt sich bezieht, gibt es im selben Job oder im Job unter needs', () => {
+  for (const [datei, { jobs }] of [['quality.yml', QUALITY], ['paketcache.yml', PAKETCACHE]]) {
+    for (const [name, job] of Object.entries(jobs)) {
+      const ids = new Set(job.schritte.map(s => s.id).filter(Boolean));
+      for (const [, id] of job.text.matchAll(/steps\.([\w-]+)\.outputs/g)) {
+        assert.ok(ids.has(id), `${datei}, Job ${name}: steps.${id} gibt es nicht (eine falsche id ließe den Paketcache still ungenutzt)`);
+      }
+      for (const [, anderer, ausgabe] of job.text.matchAll(/needs\.([\w-]+)\.outputs\.([\w-]+)/g)) {
+        assert.equal(job.werte.needs, anderer, `${datei}, Job ${name}: needs.${anderer} ohne needs: ${anderer}`);
+        assert.ok(ausgabe in jobs[anderer].ausgaben, `${datei}, Job ${name}: Job ${anderer} hat keine Ausgabe ${ausgabe}`);
+      }
+    }
+  }
+});
+
+test('Workflows: Paketcache passt zu den Browser-Jobs (Sätze, Fassung von actions/cache, Ordner)', () => {
   const quality = readFileSync(path.join(REPO, '.github/workflows/quality.yml'), 'utf8');
-  const cache = readFileSync(path.join(REPO, '.github/workflows/paketcache.yml'), 'utf8');
   const saetze = new Set();
   for (const [, args] of quality.matchAll(/run: bash scripts\/ci-browser\.sh (.+)$/gm)) {
     if (!args.includes('${{')) saetze.add(args.trim());
@@ -411,28 +487,82 @@ test('Workflows: Paketcache passt zu den Browser-Jobs', () => {
   for (const [, browser] of quality.matchAll(/\{browser: (\w+),/g)) saetze.add(browser);
   assert.deepEqual([...saetze].sort(), ['chromium', 'chromium webkit', 'firefox', 'webkit'], 'Browser-Sätze in quality.yml');
   const lesen = text => [...text.matchAll(/'([^']+)'|"([^"]+)"|([^\s,'"]+)/g)].map(t => t[1] ?? t[2] ?? t[3]);
-  const anlegen = cache.match(/scripts\/ci-systempakete\.sh --anlegen (.+)$/m)?.[1];
-  assert.ok(anlegen, 'paketcache.yml: Aufruf mit --anlegen fehlt');
-  const probe = cache.match(/^ {8}satz: \[(.+)\]$/m)?.[1];
+  const anlegen = schritt(PAKETCACHE.jobs.anlegen, 'anlegen', s => s.run?.includes('--anlegen'));
+  assert.deepEqual(lesen(anlegen.run.replace('bash scripts/ci-systempakete.sh --anlegen', '')).sort(), [...saetze].sort(), 'jeder Satz aus quality.yml wird angelegt');
+  const probe = PAKETCACHE.jobs.probe.text.match(/^ {8}satz: \[(.+)\]$/m)?.[1];
   assert.ok(probe, 'paketcache.yml: Matrix „satz“ der Probe fehlt');
-  assert.deepEqual(lesen(anlegen).sort(), [...saetze].sort(), 'jeder Satz aus quality.yml wird angelegt');
   assert.deepEqual(lesen(probe).sort(), [...saetze].sort(), 'jeder Satz aus quality.yml wird geprüft');
 
-  const holen = [...quality.matchAll(/uses: (actions\/cache\/restore@\S+)[^\n]*\n((?: {8}.*\n)+)/g)];
-  assert.equal(holen.length, (quality.match(/run: bash scripts\/ci-browser\.sh /g) ?? []).length, 'jeder Browser-Job holt den Paketcache');
-  const fassung = cache.match(/uses: (actions\/cache\/save@[0-9a-f]{40})/)?.[1];
-  assert.ok(fassung, 'paketcache.yml speichert mit gepinnter Fassung');
-  for (const [, aktion, rest] of holen) {
-    assert.equal(aktion.replace('/restore@', '/save@'), fassung, 'gleiche Fassung von actions/cache');
-    assert.match(rest, /path: ~\/\.cache\/wk-apt$/m);
-    assert.match(rest, /key: \$\{\{ steps\.paketcache\.outputs\.schluessel \}\}$/m);
+  const cacheSchritte = [QUALITY, PAKETCACHE].flatMap(w => Object.values(w.jobs).flatMap(j => j.schritte)).filter(s => s.uses?.startsWith('actions/cache'));
+  assert.ok(cacheSchritte.length >= 6);
+  assert.equal(new Set(cacheSchritte.map(s => s.uses.replace(/^actions\/cache\/(restore|save)@/, ''))).size, 1, 'überall dieselbe Fassung von actions/cache');
+  assert.match(cacheSchritte[0].uses, /@[0-9a-f]{40}$/, 'actions/cache mit fester SHA');
+  for (const s of cacheSchritte) assert.equal(s.with.path, CACHE_PFAD, `${s.name}: Ordner des Paketcaches`);
+  assert.match(readFileSync(SYSTEMPAKETE, 'utf8'), /WK_PAKETCACHE="\$\{WK_PAKETCACHE:-\$HOME\/\.cache\/wk-apt\}"/, 'das Skript nimmt denselben Ordner');
+});
+
+test('Workflows: jeder Browser-Job holt den Paketcache mit Grenzen und sagt der Installation, ob er ihn bekam', () => {
+  const browserJobs = Object.entries(QUALITY.jobs).filter(([, job]) => job.schritte.some(s => s.run?.startsWith('bash scripts/ci-browser.sh ')));
+  assert.deepEqual(browserJobs.map(([name]) => name).sort(), ['checks', 'engines', 'full']);
+  for (const [name, job] of browserJobs) {
+    const schluessel = schritt(job, 'Schlüssel', s => s.run === SCHLUESSEL_RUN);
+    const holen = schritt(job, 'Paketcache holen', s => s.uses?.startsWith('actions/cache/restore@'));
+    const installieren = schritt(job, 'Installation', s => s.run?.startsWith('bash scripts/ci-browser.sh '));
+    assert.ok(schluessel.stelle < holen.stelle && holen.stelle < installieren.stelle, `${name}: Reihenfolge Schlüssel, holen, installieren`);
+    assert.equal(holen.with.key, `\${{ steps.${schluessel.id}.outputs.schluessel }}`, `${name}: Schlüssel aus dem Schlüssel-Schritt`);
+    assert.ok(!('if' in schluessel) && !('if' in holen), `${name}: holen läuft immer`);
+    assert.ok(!('fail-on-cache-miss' in holen.with) && !('lookup-only' in holen.with), `${name}: ohne Cache geht es über das Netz weiter`);
+    // W4 und Technik V3: Steht ein Teilstück, gibt actions/cache nach 2 Minuten auf; die Schrittgrenze ist die Notbremse.
+    const grenze = Number(holen['timeout-minutes']);
+    const teilstueck = Number(holen.env.SEGMENT_DOWNLOAD_TIMEOUT_MINS);
+    assert.ok(grenze > 0 && grenze <= 5, `${name}: Schrittgrenze von „Paketcache holen“ (${holen['timeout-minutes']})`);
+    assert.ok(teilstueck > 0 && teilstueck < grenze, `${name}: Teilstück-Grenze unter der Schrittgrenze (${holen.env.SEGMENT_DOWNLOAD_TIMEOUT_MINS})`);
+    assert.equal(installieren.env.WK_PAKETCACHE_TREFFER, `\${{ steps.${holen.id}.outputs.cache-hit }}`, `${name}: die Installation erfährt, ob der Paketcache geholt wurde`);
   }
-  assert.match(cache, /path: ~\/\.cache\/wk-apt$/m);
-  const treffer = quality.match(/^ {10}WK_PAKETCACHE_TREFFER: \$\{\{ steps\.paketcache-holen\.outputs\.cache-hit \}\}$/gm) ?? [];
-  assert.equal(treffer.length, holen.length, 'jede Installation erfährt, ob der Paketcache geholt wurde');
+});
+
+test('Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 Stunden an, speichert nur Neues und probt streng', () => {
+  const auf = PAKETCACHE.bloecke.on;
+  assert.match(auf, /^ {2}push:\n {4}branches: \[test-live\]$/m, 'Push nach test-live legt den Cache an, den alle PRs sehen');
+  assert.match(auf, /^ {2}schedule:\n {4}- cron: '\d+ \*\/6 \* \* \*'$/m, 'alle 6 Stunden (neue Runner-Images kommen schrittweise)');
+  assert.match(auf, /^ {2}workflow_dispatch:$/m);
   // Ein PR, der eine Eingabe des Schlüssels ändert, legt seinen Cache selbst an und prüft ihn (Code-Prüfung am Code).
-  const pfade = cache.match(/^ {2}pull_request:\n(?: {4}.*\n)*? {4}paths:\n((?: {6}- .*\n)+)/m)?.[1];
+  const pfade = auf.match(/^ {2}pull_request:\n(?: {4}.*\n)*? {4}paths:\n((?: {6}- .*\n)+)/m)?.[1];
   assert.ok(pfade, 'paketcache.yml: pull_request mit paths fehlt');
   assert.deepEqual(pfade.trim().split('\n').map(z => z.trim().slice(2)).sort(),
     ['.github/workflows/paketcache.yml', 'package.json', 'scripts/ci-systempakete.sh'], 'jede Eingabe des Schlüssels löst den Workflow aus');
+
+  const { anlegen, probe } = PAKETCACHE.jobs;
+  const schluessel = schritt(anlegen, 'Schlüssel', s => s.run === SCHLUESSEL_RUN);
+  const key = `\${{ steps.${schluessel.id}.outputs.schluessel }}`;
+  const nachsehen = schritt(anlegen, 'Schon angelegt?', s => s.uses?.startsWith('actions/cache/restore@'));
+  const holen = schritt(anlegen, 'anlegen', s => s.run?.includes('--anlegen'));
+  const speichern = schritt(anlegen, 'speichern', s => s.uses?.startsWith('actions/cache/save@'));
+  assert.ok(schluessel.stelle < nachsehen.stelle && nachsehen.stelle < holen.stelle && holen.stelle < speichern.stelle, 'Reihenfolge');
+  assert.equal(nachsehen.with['lookup-only'], 'true', 'nachsehen lädt nichts herunter');
+  assert.equal(nachsehen.with.key, key);
+  assert.equal(speichern.with.key, key, 'gespeichert wird unter dem Schlüssel dieses Rechners');
+  const nurNeu = `steps.${nachsehen.id}.outputs.cache-hit != 'true'`;
+  assert.equal(holen.if, nurNeu, 'ein vorhandener Schlüssel wird nicht neu angelegt');
+  assert.equal(speichern.if, nurNeu, 'ein vorhandener Schlüssel wird nie überschrieben');
+  assert.equal(anlegen.ausgaben.schluessel, key);
+  assert.equal(anlegen.ausgaben.neu, `\${{ ${nurNeu} }}`);
+
+  assert.equal(probe.werte.needs, 'anlegen');
+  assert.equal(probe.werte.if, "needs.anlegen.outputs.neu == 'true'", 'die Probe läuft nach jedem neu angelegten Cache');
+  const hier = schritt(probe, 'Schlüssel', s => s.run === SCHLUESSEL_RUN);
+  const gleich = schritt(probe, 'Gleiches Runner-Image?', s => s.env.ANGELEGT !== undefined);
+  assert.equal(gleich.env.ANGELEGT, '${{ needs.anlegen.outputs.schluessel }}');
+  assert.equal(gleich.env.HIER, `\${{ steps.${hier.id}.outputs.schluessel }}`);
+  assert.match(gleich.run, /^if \[ "\$ANGELEGT" = "\$HIER" \]; then\necho "gleich=true" >> "\$GITHUB_OUTPUT"\n/);
+  const nurGleich = `steps.${gleich.id}.outputs.gleich == 'true'`;
+  const probeHolen = schritt(probe, 'Paketcache holen', s => s.uses?.startsWith('actions/cache/restore@'));
+  const probeInstallieren = schritt(probe, 'Nur aus dem Paketcache installieren', s => s.run?.startsWith('bash scripts/ci-systempakete.sh ') && s.run !== SCHLUESSEL_RUN);
+  assert.ok(hier.stelle < gleich.stelle && gleich.stelle < probeHolen.stelle && probeHolen.stelle < probeInstallieren.stelle, 'Reihenfolge der Probe');
+  assert.equal(probeHolen.with.key, '${{ needs.anlegen.outputs.schluessel }}');
+  assert.equal(probeHolen.with['fail-on-cache-miss'], 'true', 'fehlt der Cache, ist die Probe rot');
+  assert.equal(probeHolen.if, nurGleich);
+  assert.equal(probeInstallieren.if, nurGleich);
+  assert.equal(probeInstallieren.run, 'bash scripts/ci-systempakete.sh --nur-cache ${{ matrix.satz }}', 'nur aus dem Cache, ohne Netzweg und ohne Rückfall');
+  assert.ok(Number(probeInstallieren['timeout-minutes']) > 0);
 });
