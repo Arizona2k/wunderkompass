@@ -1,0 +1,134 @@
+name: Paketcache
+
+# Legt den Paketcache der Systempakete für die Browser an (scripts/ci-systempakete.sh): Paketlisten und Pakete für
+# jeden Browser-Satz aus quality.yml, je Runner-Image, Playwright-Version und Fassung von Skript und Workflow. Caches
+# von test-live (Standardbranch) sehen alle PRs, Caches aus einem PR-Lauf nur derselbe PR; darum legt dieser Workflow
+# an, nicht die Jobs in quality.yml. Ein vorhandener Schlüssel wird nie überschrieben (lookup-only), und gespeichert wird
+# nur, was die Gegenprobe ohne Netz bestanden hat.
+on:
+  push:
+    branches: [test-live]
+  # Neue Runner-Images kommen schrittweise; alle 6 Stunden nachsehen kostet fast nichts (Technik-Prüfung, H5).
+  schedule:
+    - cron: '17 */6 * * *'
+  # Ändert ein PR eine Eingabe des Schlüssels (Skript, diesen Workflow, package.json mit der Playwright-Version), legt
+  # der Lauf einen Cache nur für diesen PR an und prüft ihn: So ist der Weg aus dem Cache vor dem Merge belegt. Ein
+  # Handstart ginge erst, wenn die Datei auf test-live liegt.
+  pull_request:
+    branches: [test-live]
+    paths:
+      - scripts/ci-systempakete.sh
+      - .github/workflows/paketcache.yml
+      - package.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paketcache-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  anlegen:
+    name: Paketcache anlegen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      schluessel: ${{ steps.schluessel.outputs.schluessel }}
+      neu: ${{ steps.nachsehen.outputs.cache-hit != 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1; Node 24
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0; Node 24
+        with:
+          version: 11.25.0
+          run_install: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0; Node 24
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      # Playwright nennt die fehlenden Systempakete (install-deps --dry-run).
+      - name: Install with frozen lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Schlüssel des Paketcaches
+        id: schluessel
+        run: bash scripts/ci-systempakete.sh --schluessel >> "$GITHUB_OUTPUT"
+      - name: Schon angelegt?
+        id: nachsehen
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/wk-apt
+          key: ${{ steps.schluessel.outputs.schluessel }}
+          lookup-only: true
+      - name: Paketlisten und Pakete holen, Gegenprobe ohne Netz
+        if: steps.nachsehen.outputs.cache-hit != 'true'
+        timeout-minutes: 20
+        run: bash scripts/ci-systempakete.sh --anlegen 'chromium webkit' chromium firefox webkit
+      - name: Paketcache speichern
+        if: steps.nachsehen.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/wk-apt
+          key: ${{ steps.schluessel.outputs.schluessel }}
+
+  # Wie die Jobs in quality.yml: auf einem frischen Rechner holen und nur aus dem Cache installieren (kein Netzweg,
+  # kein Rückfall). Nur für einen eben angelegten Cache; derselbe Schlüssel heißt danach derselbe Inhalt.
+  probe:
+    name: Probe aus dem Paketcache (${{ matrix.satz }})
+    needs: anlegen
+    if: needs.anlegen.outputs.neu == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        satz: ['chromium webkit', chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1; Node 24
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0; Node 24
+        with:
+          version: 11.25.0
+          run_install: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0; Node 24
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install with frozen lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Schlüssel des Paketcaches
+        id: schluessel
+        run: bash scripts/ci-systempakete.sh --schluessel >> "$GITHUB_OUTPUT"
+      # Neue Runner-Images kommen schrittweise: Hat dieser Rechner ein anderes als der, der angelegt hat, passt der
+      # Cache nicht zu ihm, und die Probe entfällt mit Hinweis.
+      - name: Gleiches Runner-Image?
+        id: gleich
+        env:
+          ANGELEGT: ${{ needs.anlegen.outputs.schluessel }}
+          HIER: ${{ steps.schluessel.outputs.schluessel }}
+        run: |
+          if [ "$ANGELEGT" = "$HIER" ]; then
+            echo "gleich=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Paketcache::Anderes Runner-Image als beim Anlegen ($HIER statt $ANGELEGT), Probe entfällt."
+          fi
+      - name: Paketcache holen
+        if: steps.gleich.outputs.gleich == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/wk-apt
+          key: ${{ needs.anlegen.outputs.schluessel }}
+          fail-on-cache-miss: true
+      - name: Nur aus dem Paketcache installieren
+        if: steps.gleich.outputs.gleich == 'true'
+        timeout-minutes: 10
+        run: bash scripts/ci-systempakete.sh --nur-cache ${{ matrix.satz }}
