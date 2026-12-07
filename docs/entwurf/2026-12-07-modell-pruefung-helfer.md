@@ -77,10 +77,10 @@ Entschieden von Claude (`CLAUDE.md`: „Modelle und Einsätze entscheidet Claude
 | `design-pruefer` nach Umbau-Schritt 7 (A5) | **Wiedervorlage** im Einsatzplan („Läuft wieder“). |
 | `design-pruefer` fehlte bei #135 | **Eintrag in der Fehlerliste.** Der `schluss-pruefer` meldet künftig, wenn bei einer sichtbaren Änderung der `design-pruefer` in der Liste der Prüfungen fehlt (seine Anleitung, Punkt 1). |
 | `general-purpose`-Hinweis | **übernommen** in `/pruefen` Schritt 5: Parameter `model` und `effort` aus der Datei des Helfers. `/weiter` startet Helfer über „Helfer beim Einstieg“ und verweist auf `CLAUDE.md`; dort steht es schon. |
-| Kein Test für die Kopfzeilen; Idee 2 | **übernommen** in den Bauplan, A3: Unit-Test der Kopfzeilen gegen die Tabelle in `CLAUDE.md`, mit Gegenprobe. „Helferaufträge nach Modell“ in den Messwerten kommt mit PR D (BACKLOG und Bauplan D). |
+| Kein Test für die Kopfzeilen; Idee 2 | **übernommen** in den Bauplan, A3: Unit-Test der Kopfzeilen gegen die Tabelle in `CLAUDE.md`, mit Gegenprobe (gebaut in `tests/unterlagen.test.mjs`, Test „Modell und Stufe in jeder Anleitung gleich der Tabelle“). *Helferaufträge nach Modell* in den Messwerten kommt mit PR D (`BACKLOG.md`: „gelten für alle PRs, weil der `technik-pruefer` daran misst“, und Bauplan D). |
 | Idee 1: Nachlauf an bekannten Funden | **zur Hälfte gemacht:** der Fall A1, sauber in einem Nebenordner auf `60e4b59`, mit der alten Anleitung, der alten Fehlerliste und dem damaligen Auftrag. Ergebnis unten unter „Messung“: `xhigh` fand den gesuchten Befund nicht, der `code-pruefer` bleibt bei `high`. Den Fall #135 lasse ich weg: Sein Auftrag stammt aus einem früheren Chat und ist nicht mehr da, der Vergleich wäre also nicht fair. |
-| Für meine Anleitung 1 (Punkt 5) | **übernommen**, mit dem Wunsch des Nutzers vom 07.12.2026. |
-| Für meine Anleitung 2 (Punkt 11) | **übernommen.** |
+| Für meine Anleitung 1 (Punkt 5) | **übernommen** in `.claude/agents/technik-pruefer.md`, Punkt 5 „Modelle und Stufen der Helfer“, mit dem Wunsch des Nutzers vom 07.12.2026. |
+| Für meine Anleitung 2 (Punkt 11) | **übernommen** in `.claude/agents/technik-pruefer.md`, Punkt 11: „git merge-base --is-ancestor“. |
 
 ## Messung: `code-pruefer` mit `xhigh` am Fall A1
 

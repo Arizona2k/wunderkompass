@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MODELLNAMEN } from '../.claude/hooks/befehl-teile.mjs';
@@ -221,4 +222,130 @@ test('BACKLOG: Erkennen der Entscheidungstabelle (feste Fälle)', () => {
   assert.equal(schiebtInsBacklog(tabelle('| Befund | Bewertung |', '| W3 | ins BACKLOG |')), false, 'keine Spalte „Entscheidung“');
   assert.equal(schiebtInsBacklog('| Befund | Entscheidung |\n| W3 | ins BACKLOG |\n'), false, 'ohne Trennzeile keine Tabelle');
   assert.equal(schiebtInsBacklog(`${tabelle('| Befund | Entscheidung |', '| W3 | behoben |')}\nDanach ins BACKLOG.\n`), false, 'BACKLOG nach der Tabelle zählt nicht');
+});
+
+// Teil 3: Vorschläge der Helfer gehen nicht verloren (Vorausdenken A1, 5: zwei Sätze für eine Anleitung kamen nie an;
+// Schlussprüfung des Nachführ-PR A1, V2: „übernommen“ stand da, der Satz fehlte). Ein Bericht in docs/entwurf/ mit
+// einem Abschnitt „Ideen“ oder „Für meine Anleitung“, der nicht „keine“ sagt, hat einen Abschnitt „Was daraus wurde“;
+// darin nennt eine Zeile jeden Vorschlag („Idee 2: …“, „Für meine Anleitung 1 und 2: …“; „offen“ geht bis zum Merge).
+// Eine Zeile mit „übernommen“ nennt die Datei (in Backticks ab dem obersten Ordner oder als Link) und Stichwörter
+// in „…“; jedes steht in einer der genannten Dateien (darum „…“ in diesen Zeilen nur für Stichwörter). Ältere Berichte stehen in tests/fixtures/unterlagen-altberichte.json; die Liste schrumpft nur.
+const VORSCHLAGS_TITEL = /^(?:\d+\.\s*)?(Ideen|Für meine Anleitung)(?:\s+(?:des|der|und)\b.*|\s*\(.*\))?$/;
+
+function abschnitte(text) {
+  const zeilen = text.split('\n');
+  const koepfe = [];
+  let imBlock = false;
+  zeilen.forEach((zeile, i) => {
+    if (/^\s*(```|~~~)/.test(zeile)) imBlock = !imBlock;
+    const kopf = !imBlock && zeile.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+    if (kopf) koepfe.push({ ebene: kopf[1].length, titel: kopf[2].replace(/\*\*/g, ''), start: i });
+  });
+  return koepfe.map((kopf, k) => {
+    const naechster = koepfe.slice(k + 1).find(spaeter => spaeter.ebene <= kopf.ebene);
+    return { ...kopf, inhalt: zeilen.slice(kopf.start + 1, naechster ? naechster.start : zeilen.length) };
+  });
+}
+
+function vorschlagsZahl(inhalt) {
+  const text = inhalt.join('\n').trim();
+  if (!text || /^(?:[-*]|\d+[.)])?\s*(?:\*\*)?(keine|nichts)\b/i.test(text)) return 0;
+  const punkte = inhalt.filter(zeile => /^(?:\d+[.)]|[-*])\s+/.test(zeile)).length;
+  return punkte || text.split(/\n\s*\n/).filter(teil => teil.trim()).length;
+}
+
+function verweise(zeile) {
+  const gefunden = { Idee: new Set(), Anleitung: new Set() };
+  for (const [, art, liste] of zeile.matchAll(/\b(Ideen?|Anleitung)\b[“”"]?\s*(\d+(?:\s*(?:,|und|bis|–|-)\s*\d+)*)/g)) {
+    const ziel = gefunden[art.startsWith('Idee') ? 'Idee' : 'Anleitung'];
+    const teile = liste.split(/\s*(,|und|bis|–|-)\s*/);
+    for (let i = 0; i < teile.length; i += 2) {
+      const zahl = Number(teile[i]);
+      const bereich = ['bis', '–', '-'].includes(teile[i - 1]);
+      if (bereich) for (let n = Number(teile[i - 2]) + 1; n <= zahl; n++) ziel.add(n);
+      ziel.add(zahl);
+    }
+  }
+  return gefunden;
+}
+
+function berichtFunde(datei, text, dateiLesen) {
+  const teile = abschnitte(text);
+  const soll = { Idee: 0, Anleitung: 0 };
+  for (const teil of teile) {
+    const art = teil.titel.match(VORSCHLAGS_TITEL)?.[1];
+    if (art) soll[art === 'Ideen' ? 'Idee' : 'Anleitung'] += vorschlagsZahl(teil.inhalt);
+  }
+  if (!soll.Idee && !soll.Anleitung) return [];
+  const wdw = teile.filter(teil => /Was daraus wurde/.test(teil.titel)).flatMap(teil => teil.inhalt);
+  if (!wdw.length) return [`${datei}: Abschnitt „Was daraus wurde“ fehlt (${soll.Idee} Ideen, ${soll.Anleitung} für die Anleitung)`];
+  const funde = [];
+  const genannt = { Idee: new Set(), Anleitung: new Set() };
+  wdw.forEach(zeile => {
+    const v = verweise(zeile);
+    for (const art of ['Idee', 'Anleitung']) for (const n of v[art]) genannt[art].add(n);
+    if (!v.Idee.size && !v.Anleitung.size) return; // Zeilen zu Befunden (B1, V2 …) prüft der Test nicht
+    if (!/übernommen/i.test(zeile) || /nicht übernommen/i.test(zeile)) return;
+    const ziele = [
+      ...[...zeile.matchAll(/`([^`\s]+)`/g)].map(([, pfad]) => pfad.replace(/:\d+(?:[-–]\d+)?$/, '')),
+      ...[...zeile.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g)].filter(([, ziel]) => !/^[a-z]+:/i.test(ziel)).map(([, ziel]) => join(dirname(datei), decodeURIComponent(ziel))),
+    ].map(pfad => pfad.replace(/^\.\//, ''));
+    const inhalte = ziele.map(dateiLesen).filter(inhalt => inhalt !== null);
+    const stichwoerter = [...zeile.matchAll(/„([^“]+)“/g)].map(([, wort]) => wort);
+    const kurz = zeile.trim().slice(0, 70);
+    if (!inhalte.length) funde.push(`${datei}: „übernommen“ ohne vorhandene Datei: ${kurz}`);
+    else if (!stichwoerter.length) funde.push(`${datei}: „übernommen“ ohne Stichwort in „…“: ${kurz}`);
+    else for (const wort of stichwoerter) if (!inhalte.some(inhalt => inhalt.includes(wort))) funde.push(`${datei}: Stichwort „${wort}“ steht in keiner genannten Datei: ${kurz}`);
+  });
+  for (const art of ['Idee', 'Anleitung']) {
+    for (let n = 1; n <= soll[art]; n++) {
+      if (!genannt[art].has(n)) funde.push(`${datei}: „Was daraus wurde“ nennt ${art === 'Idee' ? `Idee ${n}` : `„Für meine Anleitung“ ${n}`} nicht`);
+    }
+  }
+  return funde;
+}
+
+function inRepo(pfad) {
+  try { return readFileSync(new URL(`../${pfad}`, import.meta.url), 'utf8'); } catch { return null; }
+}
+
+const ALTBERICHTE = 77; // so viele stehen in tests/fixtures/unterlagen-altberichte.json; die Zahl sinkt nur
+
+test('Berichte: jeder Vorschlag aus „Ideen“ und „Für meine Anleitung“ steht in „Was daraus wurde“', () => {
+  const alt = JSON.parse(lesen('tests/fixtures/unterlagen-altberichte.json'));
+  const berichte = execFileSync('git', ['ls-files', '-z', '--', 'docs/entwurf'], { cwd: WURZEL, encoding: 'utf8' }).split('\0').filter(datei => datei.endsWith('.md'));
+  const funde = [];
+  const nochAlt = new Set();
+  for (const datei of berichte) {
+    const eigene = berichtFunde(datei, lesen(datei), inRepo);
+    if (alt.berichte.includes(datei)) { if (eigene.length) nochAlt.add(datei); continue; }
+    funde.push(...eigene);
+  }
+  assert.deepEqual(funde, [], 'Abschnitt „Was daraus wurde“ ergänzen: je Vorschlag eine Zeile, „übernommen“ mit Datei und Stichwort in „…“. Steht ein Stichwort nicht mehr in der Datei (umformuliert), die Zeile auf den heutigen Wortlaut bringen');
+  const erledigt = alt.berichte.filter(datei => !nochAlt.has(datei));
+  assert.deepEqual(erledigt, [], 'Diese Berichte sind fertig oder gelöscht: aus tests/fixtures/unterlagen-altberichte.json streichen (die Liste schrumpft nur)');
+  assert.equal(alt.berichte.length, ALTBERICHTE, 'Die Liste der Altberichte schrumpft nur: beim Streichen ALTBERICHTE in tests/unterlagen.test.mjs mitsenken, nie Berichte hinzufügen');
+  assert.equal(new Set(alt.berichte).size, alt.berichte.length, 'Doppelte Einträge in der Liste der Altberichte');
+  for (const datei of alt.berichte) assert.ok((datei.match(/(\d{4}-\d{2}-\d{2})-/)?.[1] ?? '9') <= alt.stand, `${datei} ist jünger als der Stand der Liste (${alt.stand})`);
+});
+
+test('Berichte: Erkennen von Vorschlägen und „Was daraus wurde“ (feste Fälle)', () => {
+  const dateien = { 'docs/a.md': 'Satz mit dem Stichwort Startzeit eines Laufs.\n' };
+  const lies = pfad => dateien[pfad] ?? null;
+  const bericht = wdw => `# Bericht\n\n## Ideen\n1. Erste\n   - Unterpunkt\n2. Zweite\n\n## Für meine Anleitung\n- Ein Satz\n${wdw}`;
+  const pruefe = wdw => berichtFunde('docs/entwurf/x.md', bericht(wdw), lies);
+  assert.deepEqual(pruefe('\n## Was daraus wurde\n| Vorschlag | Entscheidung |\n|---|---|\n| Ideen 1 und 2 | BACKLOG |\n| Für meine Anleitung 1 | übernommen in `docs/a.md`: „Startzeit eines Laufs“ |\n'), []);
+  assert.deepEqual(pruefe('\n## Was daraus wurde\n- Idee 1–2: offen\n- „Für meine Anleitung“ 1: offen\n'), [], 'Bereich und Anführungszeichen');
+  assert.equal(pruefe('').length, 1, 'Abschnitt fehlt');
+  assert.deepEqual(pruefe('\n## Was daraus wurde\n- Idee 1: BACKLOG\n- Anleitung 1: offen\n'), ['docs/entwurf/x.md: „Was daraus wurde“ nennt Idee 2 nicht']);
+  assert.match(pruefe('\n## Was daraus wurde\n- Ideen 1, 2: offen\n- Anleitung 1: **übernommen.**\n').join(), /ohne vorhandene Datei/);
+  assert.match(pruefe('\n## Was daraus wurde\n- Ideen 1, 2: offen\n- Anleitung 1: übernommen in `docs/a.md`\n').join(), /ohne Stichwort/);
+  assert.match(pruefe('\n## Was daraus wurde\n- Ideen 1, 2: offen\n- Anleitung 1: übernommen in [a](../a.md): „Endzeit“\n').join(), /„Endzeit“ steht in keiner/);
+  assert.match(pruefe('\n## Was daraus wurde\n- Ideen 1, 2: offen\n- Anleitung 1: übernommen in `docs/a.md`: „Startzeit“, „Endzeit“\n').join(), /„Endzeit“ steht in keiner/, 'jedes Stichwort');
+  assert.deepEqual(pruefe('\n## Was daraus wurde\n- Ideen 1, 2: offen\n- Anleitung 1: übernommen in [a](../a.md): „Startzeit eines Laufs“\n'), [], 'Link relativ zum Bericht');
+  assert.deepEqual(pruefe('\n## Was daraus wurde\n- Ideen 1, 2 und Anleitung 1: nicht übernommen, weil …\n'), []);
+  assert.deepEqual(pruefe('\n## Was daraus wurde\n| B1 Zeitgrenze | übernommen |\n| Ideen 1 bis 2, Anleitung 1 | BACKLOG |\n'), [], 'Zeilen zu Befunden und „bis“');
+  assert.deepEqual(berichtFunde('x.md', '## Ideen\nKeine.\n\n### Für meine Anleitung\n- keine\n', lies), [], '„keine“ braucht nichts');
+  assert.deepEqual(berichtFunde('x.md', '## Ideen-Scout: Richtungen\n1. A\n\n## Ideen für Länder-Spiele\n1. B\n', lies), [], 'andere Überschriften zählen nicht');
+  assert.equal(berichtFunde('x.md', '## 10. Ideen (höchstens zwei)\nErster Absatz.\n\nZweiter Absatz.\n\n## Was daraus wurde\nIdee 1: offen\n', lies).length, 1, 'Absätze ohne Liste zählen einzeln');
 });
