@@ -57,3 +57,14 @@ Ganzer Unit-Satz, `haken-vergleich` und Gegenproben nicht wiederholt; Stand `1de
 | S3 | Kein Handlungsbedarf (geprüft, kein gebrauchter Push mit `GIT_*`). |
 | S4 | Zu B4 (Schritt 3h). |
 | Anleitung 1, 2 | In `.claude/agents/code-pruefer.md` und `docs/haken-proben.md` übernehmen. |
+
+## Was daraus wurde
+
+Stand 07.12.2026, nach Schritt 3b. Umgesetzt wird im nächsten Commit; dann kommen hier Datei und Stichwort dazu.
+
+| Vorschlag | Stand |
+|---|---|
+| Idee 1 (Git nach allen Pfaden fragen) | angenommen als Weg für V1, noch nicht eingebaut |
+| Idee 2 (Achse „Umgebung des Hakens“ aus `GIT_PFAD_VARIABLEN`) | angenommen mit V2, noch nicht eingebaut |
+| Anleitung 1 (Git-Proben als Skriptdatei) | angenommen, noch nicht in der Anleitung |
+| Anleitung 2 (jede `GIT_*`-Variable einzeln proben, Mutationsprobe je Zweig) | angenommen, noch nicht in der Anleitung |

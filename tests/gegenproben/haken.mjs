@@ -66,7 +66,7 @@ export const fehler = [
     alt: '    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(metaUrl));\n', neu: '    return false;\n', erwartet: [RAUCH] },
 
   { kennung: 'e1-backticks-uebersehen', name: 'Befehle in Backticks bleiben ungeprüft', datei: BT,
-    alt: "      unterbefehl(text.slice(i + 1, bis));\n      wort = (wort ?? '') + '$(…)';\n", neu: "      wort = (wort ?? '') + '$(…)';\n", erwartet: [PROBEN_U] },
+    alt: "      unterbefehl(text.slice(i + 1, bis));\n      wort = (wort ?? '') + ersetzung(text.slice(i + 1, bis));\n", neu: "      wort = (wort ?? '') + ersetzung(text.slice(i + 1, bis));\n", erwartet: [PROBEN_U] },
   { kennung: 'e1-vorsatz-vergessen', name: 'Ein Vorsatz (nohup) fehlt in der Liste', datei: BT,
     alt: "'time', 'nohup', 'exec'", neu: "'time', 'exec'", erwartet: [PROBEN_U] },
   // e1-wurzel-*: seit Schritt 2 an der gemeinsamen Git-Hilfe (gitOrt) statt am alten -C im Push-Wächter.
