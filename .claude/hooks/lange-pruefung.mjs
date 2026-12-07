@@ -7,7 +7,9 @@
 // --suite ci mit Namen, test:browser:webkit, Unit-Tests, Build. Gleich zählen corepack pnpm …, node --run check und
 // node run.mjs nach cd tests/browser (Werkzeug-PR E, Schritt 3e), bun und bunx wie pnpm und npx.
 // Den Befehl zerlegt befehl-teile.mjs: Text in Anführungszeichen und Heredocs zählt nicht (z. B. „pnpm run check grün“
-// in einer Commit-Nachricht), env, nice, timeout, bash -c und if … then werden durchschaut.
+// in einer Commit-Nachricht), env, nice, timeout, bash -c und if … then werden durchschaut. Ausnahme: Steht ein Programm
+// erst zur Laufzeit fest ($(…), "$EDITOR"), zählt eine lange Prüfung irgendwo im Befehl, auch in Anführungszeichen
+// (Schlussprüfung E, K5; der Rest steht im BACKLOG).
 // Exit 2 hält den Aufruf an, der Grund geht an Claude. Die Prüfung steckt in `pruefen` (Tests rufen sie direkt auf).
 import { anhalten, befehlLesen, DURCH, hakenStarten, SKRIPT_HINWEIS, skriptMit, skriptStelle, suchText } from './befehl-teile.mjs';
 

@@ -73,8 +73,10 @@ const kurzLesen = kurz => {
 const programme = Object.entries(VORSATZ).map(([programm, eintrag]) => ({ programm, eintrag, pfad: EINGEBAUT.has(programm) ? '' : pfadVon(programm) }));
 const linux = process.platform === 'linux';
 
-// Maßstab ist der Container, in dem gebaut wird. Dem Runner der CI können Programme fehlen (strace steht nicht in seiner
-// Paketliste): Dort meldet der Test sie nur (Code-Prüfung E, Paket B, B2).
+// Maßstab ist der Container, in dem gebaut wird. Dem Runner der CI können Programme fehlen (belegt: parallel) oder
+// zusätzlich da sein (busybox liegt im Ubuntu-Abbild, im Container nicht): Fehlende meldet der Test dort nur, und
+// Programme aus NICHT_INSTALLIERT vergleicht er dort nicht, ihre Zeile steht nach der Quelle, nicht nach dem Paket des
+// Runners (Code-Prüfung E, Paket B, B2; Schlussprüfung E, V1).
 const inCI = Boolean(process.env.CI);
 
 test('Schaltertabelle: jeder Vorsatz ist installiert, eingebaut oder mit Quelle als fehlend vermerkt', { skip: !linux && 'nur unter Linux' }, t => {
@@ -89,6 +91,7 @@ test('Schaltertabelle: jeder Vorsatz ist installiert, eingebaut oder mit Quelle 
 test('Schaltertabelle: die getopt-Zeichenkette steht genau so in der Programmdatei', { skip: !linux && 'nur unter Linux' }, t => {
   for (const { programm, eintrag, pfad } of programme) {
     if (!pfad || eintrag.kurz === '+') continue; // `+` allein: keine Kurzschalter, nichts zu suchen
+    if (inCI && NICHT_INSTALLIERT[programm]) { t.diagnostic(`${programm} liegt auf dem Runner der CI, im Container nicht: Zeile nach der Quelle, nicht verglichen`); continue; }
     const datei = readFileSync(pfad);
     assert.ok(datei.includes(Buffer.from(`\0${eintrag.kurz}\0`)), `${programm}: ${JSON.stringify(eintrag.kurz)} steht nicht in ${pfad}`);
     t.diagnostic(`${programm}: Kurzschalter wie in ${pfad}`);
@@ -98,6 +101,7 @@ test('Schaltertabelle: die getopt-Zeichenkette steht genau so in der Programmdat
 test('Schaltertabelle: lange Schalter wie im Hilfetext', { skip: !linux && 'nur unter Linux' }, t => {
   for (const { programm, eintrag, pfad } of programme) {
     if (!pfad || LANG_UNGELESEN.has(programm)) continue;
+    if (inCI && NICHT_INSTALLIERT[programm]) { t.diagnostic(`${programm} liegt auf dem Runner der CI, im Container nicht: Zeile nach der Quelle, nicht verglichen`); continue; }
     const lauf = spawnSync(pfad, ['--help'], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C', LANGUAGE: '' }, timeout: 10_000 });
     const hilfe = hilfeLesen(`${lauf.stdout}\n${lauf.stderr}`);
     assert.ok(hilfe.size > 0, `${programm} --help zeigt keine langen Schalter`);

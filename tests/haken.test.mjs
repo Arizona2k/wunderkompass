@@ -254,6 +254,8 @@ test('Befehlszerlegung: Vorsätze nach Tabellen wie getopt, Code in su, script, 
 test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen', async () => {
   const verboten = [
     'git push origin main', '(git push origin main)', '{ git push origin main; }', 'time git push origin main',
+    // Schlussprüfung E, V2: Das Muster vor ) in case läuft nie, der Befehl dahinter schon.
+    'case x in *) git push origin main;; esac',
     'timeout 60 git push origin main', 'command git push origin main', 'sudo git push origin main',
     'bash -c "git push origin main"', 'git --no-pager push origin main', 'git --git-dir=.git push origin main',
     'git push origin HEAD:refs/heads/test-live', 'git push origin claude/x main', 'git push origin feature/x',
@@ -334,6 +336,10 @@ test('Push-Wächter lässt erlaubte Formen und bloßen Text durch', async () => 
     'git push --follow-tags --dry-run --porcelain --progress --atomic origin claude/x',
     'cd ~ && git status',
     'git rev-parse --short HEAD && git push -u origin claude/x', 'git worktree list', `git push -u origin claude/x 2>&1 | awk '{print $1}'`,
+    // Schlussprüfung E, V2 und Idee 1: Shell-Grundformen bleiben frei (case-Muster wie *) sind kein Programm).
+    'case "$(git branch --show-current)" in claude/*) echo ok;; *) echo nein;; esac', 'case "$1" in a) git status;; *) git log -1;; esac',
+    'if git diff --quiet; then echo sauber; elif true; then git status --short; fi', 'for f in a b; do git log -1 -- "$f"; done',
+    'git ls-files | while read f; do echo "$f"; done', '[[ -n "$(git status --short)" ]] && echo offen',
   ];
   for (const befehl of erlaubt) assert.equal((await push(befehl)).exit, 0, `${befehl}\n${(await push(befehl)).text}`);
 });
@@ -343,6 +349,7 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
     'pnpm run check', 'pnpm check', 'pnpm --silent run check', 'env QA_DIST=x pnpm run check', 'if true; then pnpm run check; fi',
     'bash -c "pnpm run check"', 'pnpm -C /x run check', 'pnpm run test:full -- --browser all', 'pnpm run check 2>&1 | tail -30',
     'nice node tests/browser/run.mjs --suite full core', 'pnpm exec node tests/browser/run.mjs --suite full',
+    'case x in *) pnpm run check;; esac', // Schlussprüfung E, V2
     'node tests/browser/run.mjs --suite ci 2>&1 | tail', 'QA_FRAME_DELAY_MS=150 node tests/browser/run.mjs --suite ci',
     // Werkzeug-PR E, Schritt 3c: in einer Shell-Eingabe und in Skripten anderer Sprachen.
     "bash <<'EOF'\npnpm run check\nEOF", 'echo "pnpm run test:full" | sh',
@@ -384,6 +391,7 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
     // Gegenstücke zu den Paket-Fällen oben: kurze Skripte bleiben frei, mit jedem Paketwerkzeug.
     'pnpm -w run lint', 'pnpm --reporter ndjson test', 'npm -w . run build', 'bun run build', 'bunx pnpm test', 'yarn run typecheck',
     '$(echo pnpm) run lint', '$X --version', '$(echo node) tests/browser/run.mjs --suite ci --liste umbruch',
+    'case "$1" in a) echo a;; *) echo b;; esac; git commit -m "pnpm run check grün"', // Schlussprüfung E, V2
   ];
   for (const befehl of kurz) assert.equal(lang(befehl).exit, 0, befehl);
   const imSkript = 'python3 -c "import subprocess; subprocess.run([\'pnpm\', \'run\', \'check\'])"';
@@ -430,6 +438,7 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     'taskset -c 0 pkill node', 'unbuffer pkill node', 'doas pkill node', 'strace -f pkill node', 'runuser -u root pkill node', 'nsenter -t 1 pkill node',
     'strace --quiet pkill node', 'parallel pkill ::: node', 'P=$!; printf -v P %d 5; kill $P', 'P=$!; let P=1; kill $P', 'P=$!; ((P++)); kill $P',
     'P=$!; P[0]=1; kill $P', 'P=$!; while read P; do kill $P; done < x.pid', 'P=$!; re""ad P < x.pid; kill $P',
+    'case x in *) pkill node;; esac', // Schlussprüfung E, V2
   ];
   for (const befehl of gefaehrlich) assert.equal(prozess(befehl).exit, 2, befehl);
   const erlaubt = [
@@ -438,6 +447,7 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     'kill $!', 'node s.mjs & sleep 2; kill $!', 'kill %+', 'kill %-', 'kill %treiber', 'kill -0 $P', "node s.mjs & P=$!; trap 'kill $P' EXIT; sleep 5",
     'kill -0 4387 && echo lebt', 'grep -rn kill-port .claude', 'timeout -s KILL 60 node x.mjs', 'pgrep -f preview-server; kill 4387',
     'kill %%', 'kill -9 -- 4387', 'pgrep -f server.mjs; kill -0 $P', 'P=$(pgrep -f x); kill -s 0 $P',
+    'case "$1" in a) echo a;; *) echo b;; esac; kill 1234', // Schlussprüfung E, V2
     "bash <<'EOF'\nkill 4387\nEOF", 'node -e "console.log(1)" && kill 4387', "python3 -c 'print(1)'; kill $!",
     // Werkzeug-PR E, Schritt 3f: NAME=$! oder eine feste Zahl im selben Befehl; Vorsätze ohne Befehl.
     'P=4387; kill $P', 'node a.mjs & A=$!; node b.mjs & B=$!; sleep 9; kill $A $B', 'export P=4387; kill -9 $P', 'taskset -p 1', 'chrt -p 4387',

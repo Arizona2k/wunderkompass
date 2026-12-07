@@ -58,7 +58,7 @@ Vorsätze (`sudo`, `env`, `nice`, `timeout`, `xargs`, `su`, `flock`, `watch` und
 
 ## Neue Fälle
 
-Findet ein Prüfer eine Form, die ein Haken anders entscheidet als gewollt, kommt sie als Fall in die Matrix, bevor der Haken geändert wird:
+Findet ein Prüfer eine Form, die ein Haken anders entscheidet als gewollt (eine Alltagsform, einen Fehlalarm oder eine Form aus einem echten Vorfall; ein absichtlicher Trick kommt mit Grund ins BACKLOG, `CLAUDE.md`, Haken), kommt sie als Fall in die Matrix, bevor der Haken geändert wird:
 
 - neue Schreibweise eines Befehls → `UMSCHREIBUNGEN` (`tests/haken/umschreibungen.mjs`), dann läuft sie für jeden Wächter (so fand die Zeile „env -S mit \_“ auch die Vorfilter, die im rohen Befehl mit `\b` suchten; jede solche Suche nimmt seitdem `suchText` aus `befehl-teile.mjs`);
 - neuer gesperrter oder gebrauchter Befehl → `GRUNDFAELLE` (`tests/haken/faelle.mjs`);

@@ -678,6 +678,11 @@ export const fehler = [
     alt: '    if (offen && SKRIPT_LANG.test(befehl)) lang.push(', neu: '    if (false) lang.push(', erwartet: [LANG] },
   { kennung: 'e6-bun-paket', name: 'bun run check gilt nicht als lange Prüfung', datei: LW,
     alt: 'programm === \'yarn\' || programm === \'bun\') {', neu: 'programm === \'yarn\') {', erwartet: [LANG] },
+  // Schlussprüfung E, V2: case-Muster vor ) sind kein Programm, aber nur in einem Befehl mit case.
+  { kennung: 'e6-case-muster', name: 'Muster vor ) in case gilt als Programm (Fehlalarm)', datei: BT,
+    alt: "else if (c === ')') { if (rund > 0) rund--; else if (mitCase && woerter[0] !== 'case') woerter = []; }", neu: "else if (c === ')') { if (rund > 0) rund--; }", erwartet: [PW_ERLAUBT, PROZESS, LANG] },
+  { kennung: 'e6-case-nur-mit-case', name: 'Jede ) ohne ( verwirft die Wörter davor, auch ohne case', datei: BT,
+    alt: 'const mitCase = /(?:^|[\\s;&|({])case\\s/.test(text);', neu: 'const mitCase = true;', erwartet: [PROBEN_U] },
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,
     alt: '    if (mitModell.length) {\n', neu: '    if (false) {\n', erwartet: [GIT] },

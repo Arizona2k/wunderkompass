@@ -679,6 +679,8 @@ function lesen(text, teile, tiefe, struktur = null) {
   const n = text.length;
   let i = 0;
   let kette = 0;
+  let rund = 0; // offene ( … ); ein ) ohne ( davor schließt in einem Text mit case ein Muster: case … in MUSTER) …
+  const mitCase = /(?:^|[\s;&|({])case\s/.test(text);
   let offen = false; // nach &&, ||, | wartet die Liste auf den nächsten Aufruf, auch über Zeilenumbrüche
   let woerter = [];
   let wort = null;
@@ -808,6 +810,10 @@ function lesen(text, teile, tiefe, struktur = null) {
     }
     if (c === '&' || c === '|' || c === ';' || c === '(' || c === ')') {
       wortEnde();
+      // case … in a) …;; *) …;; esac: Das Muster vor einem ) ohne offenes ( läuft nie als Befehl (außerhalb von case ist
+      // die Zeile ein Syntaxfehler, bash führt dann nichts aus ihr aus). Die erste Zeile „case X in MUSTER“ bleibt, wie sie ist.
+      if (c === '(') rund++;
+      else if (c === ')') { if (rund > 0) rund--; else if (mitCase && woerter[0] !== 'case') woerter = []; }
       const quelle = woerter;
       teilEnde();
       // | und |& geben die Ausgabe an den nächsten Aufruf weiter, || nicht.
