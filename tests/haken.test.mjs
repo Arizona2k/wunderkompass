@@ -6,20 +6,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { befehlTeile } from '../.claude/hooks/befehl-teile.mjs';
+import { FRIST_JE_SATZ_MS, SAETZE } from '../scripts/suiten-im-text.mjs';
 
 const HAKEN = fileURLToPath(new URL('../.claude/hooks/', import.meta.url));
 const LEER = mkdtempSync(path.join(tmpdir(), 'wk-haken-leer-'));
 const PRIVAT = 'erfundenername';
 const fremdeMail = ['jemand', 'firma.de'].join('@');
 
-function haken(name, eingabe, umgebung = {}) {
-  const lauf = spawnSync(process.execPath, [path.join(HAKEN, name)], {
-    input: JSON.stringify(eingabe), encoding: 'utf8', env: { ...process.env, WK_PRIVAT: PRIVAT, ...umgebung },
+// Mit Zeitgrenze: Ein hängender Haken (z. B. in einer Gegenprobe ohne eigene Frist) macht den Fall rot statt den Lauf endlos.
+function haken(name, eingabe, umgebung = {}, programm = process.execPath) {
+  const lauf = spawnSync(programm, [path.join(HAKEN, name)], {
+    input: JSON.stringify(eingabe), encoding: 'utf8', env: { ...process.env, WK_PRIVAT: PRIVAT, ...umgebung }, timeout: 60000,
   });
   return { exit: lauf.status, text: `${lauf.stdout}${lauf.stderr}` };
 }
@@ -149,6 +151,22 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
   zweig('claude/sauber', () => commit('b.txt', 'sauber\n'));
   assert.equal(push('git push -u origin claude/sauber', arbeit).exit, 0, 'ein fremder Commit auf einem anderen Branch hält nicht an');
   assert.equal(push(`git -C ${arbeit} push origin claude/fremd`).exit, 2, 'mit -C aus einem Ordner ohne Git');
+  // Relatives --git-dir und --work-tree aus einem Unterordner: Das -C zur Wurzel darf sie nicht ins Leere lenken
+  // (Nachprüfung A2, N1: sonst galt die Quelle als „gibt es nicht“, und der fremde Commit ging ungeprüft durch).
+  mkdirSync(path.join(arbeit, 'unten'), { recursive: true });
+  for (const optionen of ['--git-dir=../.git --work-tree=..', '--git-dir ../.git --work-tree ..']) {
+    const relativ = push(`git ${optionen} push origin claude/fremd`, path.join(arbeit, 'unten'));
+    assert.equal(relativ.exit, 2, `${optionen} aus einem Unterordner: ${relativ.text}`);
+    assert.match(relativ.text, /„claude\/fremd“ mit falschem Autor/);
+  }
+  // Zeigt das relative --git-dir von der Wurzel aus auf ein anderes Repository (hier eines über der Wurzel), sieht Git
+  // dort dieselbe Wurzel, aber ein anderes Repository: auch dann kein -C (Nachprüfung 2 A2, Z1: ohne
+  // --absolute-git-dir ging der fremde Commit durch).
+  execFileSync('git', ['init', '-q', basis]);
+  const anderes = push(`git --git-dir=../.git --work-tree=${arbeit} push origin claude/fremd`, path.join(arbeit, 'unten'));
+  rmSync(path.join(basis, '.git'), { recursive: true, force: true });
+  assert.equal(anderes.exit, 2, `relatives --git-dir mit absolutem --work-tree: ${anderes.text}`);
+  assert.match(anderes.text, /„claude\/fremd“ mit falschem Autor/);
 
   zweig('claude/leer', () => commit('c.txt', 'Zeile mit Leerzeichen am Ende \n'));
   assert.equal(push('git push origin claude/leer', arbeit).exit, 2);
@@ -156,6 +174,20 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
   assert.equal(push('git push origin claude/mail', arbeit).exit, 2);
   zweig('claude/nachricht', () => commit('e.txt', 'x\n', `Betreff\n\nGemeldet von ${fremdeMail}`));
   assert.equal(push('git push origin claude/nachricht', arbeit).exit, 2, 'Adresse in der Commit-Nachricht');
+  // Modellnamen in Betreffzeilen (Werkzeug-PR A3): ganze Wörter, ohne Groß- und Kleinschreibung; der Nachrichtentext
+  // mit den vorgegebenen Abschlusszeilen zählt nicht, Wörter wie „Sonett“ oder „Opusnummer“ auch nicht.
+  zweig('claude/modell', () => { commit('m.txt', 'x\n', 'Kurz vorher'); commit('m.txt', 'y\n', 'Schlussprüfung mit OPUS nachgeholt'); });
+  const modell = push('git push origin claude/modell', arbeit);
+  assert.equal(modell.exit, 2);
+  assert.match(modell.text, /Modellname in der Betreffzeile.*\n.*Schlussprüfung mit OPUS nachgeholt/);
+  assert.doesNotMatch(modell.text, /Kurz vorher/);
+  zweig('claude/modell-bindestrich', () => commit('m.txt', 'x\n', 'Prüfung haiku-artig'));
+  assert.equal(push('git push origin claude/modell-bindestrich', arbeit).exit, 2, 'Bindestrich trennt das Wort');
+  zweig('claude/modell-frei', () => {
+    commit('m.txt', 'x\n', 'Sonette und Opusnummer\n\nCo-Authored-By: Claude Sonnet <noreply@anthropic.com>');
+    commit('n.txt', 'Im Inhalt darf ein Haiku stehen.\n', 'Kurzgedicht ergänzt');
+  });
+  assert.equal(push('git push origin claude/modell-frei', arbeit).exit, 0, 'Nachrichtentext, Inhalt und ähnliche Wörter sind frei');
   zweig('claude/privat', () => commit('f.txt', `Gruß an ${PRIVAT}\n`));
   assert.equal(push('git push origin claude/privat', arbeit).exit, 2, 'Muster aus WK_PRIVAT');
   zweig('claude/pass', () => commit('wunderkompass-pass.json', '{"app":"earth-explorer"}\n'));
@@ -243,12 +275,216 @@ test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal 
   // „./ziel.mjs“ ist als Code ein Parse-Fehler: Ohne die Symlink-Zeile im Wächter wäre der Fall rot (Nachprüfung, N1).
   zweig('claude/lint-symlink', () => { commit('ziel.mjs', 'export const genutzt = 1;\n'); symlinkSync('./ziel.mjs', path.join(arbeit, 'link.mjs')); git('add', 'link.mjs'); git('commit', '-qm', 'Symlink'); });
   assert.equal(push('git push origin claude/lint-symlink', arbeit).exit, 0, 'Symlink: kein Fehlalarm');
+  mkdirSync(path.join(arbeit, 'tief'), { recursive: true });
+  const tief = push('git push origin claude/lint-symlink', path.join(arbeit, 'tief'));
+  assert.equal(tief.exit, 0, `Symlink aus einem Unterordner: kein Fehlalarm (Schlussprüfung A2, K-d): ${tief.text}`);
   zweig('claude/lint-rand', () => commit(' rand.cjs', 'const unbenutzt = 1;\n'));
   assert.match(push('git push origin claude/lint-rand', arbeit).text, / rand\.cjs:1 Warnung/, 'Leerzeichen am Anfang des Namens (Nachprüfung, N4)');
   zweig('claude/lint-seite-warnung', () => commit('seite-warnung.cjs', 'const unbenutzt = 1;\n'));
   git('push', '-q', 'origin', 'claude/lint-seite-warnung');
   zweig('claude/lint-merge-sauber', () => git('merge', '-q', '--no-ff', '--no-edit', 'claude/lint-seite-warnung'));
   assert.equal(push('git push origin claude/lint-merge-sauber', arbeit).exit, 0, 'sauberer Merge: gepushte Gegenseite zählt nicht (Nachprüfung, N5)');
+});
+
+// Unit-Tests vor dem Push (Bauplan A2, 07.12.2026). Ein ausgedachtes Testskript liest wert.txt im Stand des Commits:
+// „gut“ ist grün, „schlecht“ rot, „haengt“ startet einen Enkel mit Kennung und wartet, bis die Frist greift.
+test('Push-Wächter: Unit-Tests im Stand des Commits, Merker, Zwischenstand und eigene Frist', async t => {
+  const basis = mkdtempSync(path.join(tmpdir(), 'wk-haken-tests-'));
+  t.after(() => rmSync(basis, { recursive: true, force: true }));
+  const arbeit = path.join(basis, 'arbeit');
+  const laeufe = path.join(basis, 'laeufe.txt');
+  const kennung = `wk-enkel-${process.pid}-${Date.now()}`;
+  const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', ...args], { cwd: arbeit, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const commit = (datei, inhalt, nachricht = 'Probe') => { writeFileSync(path.join(arbeit, datei), inhalt); git('add', datei); git('commit', '-qm', nachricht); };
+  const pushMit = (command, umgebung = {}, programm = undefined, cwd = arbeit) => haken('push-waechter.mjs', { tool_input: { command }, cwd }, { WK_TESTLAUF: laeufe, ...umgebung }, programm);
+  const zahlLaeufe = () => { try { return readFileSync(laeufe, 'utf8').split('\n').filter(Boolean).length; } catch { return 0; } };
+  execFileSync('git', ['init', '-q', '--bare', path.join(basis, 'remote.git')]);
+  execFileSync('git', ['init', '-q', '-b', 'claude/basis', arbeit]);
+  git('remote', 'add', 'origin', path.join(basis, 'remote.git'));
+  commit('test.mjs', [
+    "import { appendFileSync, readFileSync } from 'node:fs';",
+    "import { spawn } from 'node:child_process';",
+    "appendFileSync(process.env.WK_TESTLAUF, `${process.version}\\n`);",
+    "const wert = readFileSync('wert.txt', 'utf8').trim();",
+    "if (wert === 'haengt') { spawn(process.execPath, ['-e', 'setTimeout(() => {}, 300000)', process.argv[2]], { stdio: 'ignore' }); setTimeout(() => {}, 300000); }",
+    "else if (wert === 'enkel') { spawn(process.execPath, ['-e', 'setTimeout(() => {}, 300000)', process.argv[2]], { stdio: 'inherit' }).unref(); console.log('✔ Enkel hält die Ausgabe offen'); }",
+    "else if (wert !== 'gut') { console.log(`✖ wert ist ${wert}`); console.log('ℹ fail 1'); process.exit(1); }",
+    "else console.log('✔ wert ist gut');",
+  ].join('\n') + '\n');
+  commit('package.json', `${JSON.stringify({ scripts: { test: `node test.mjs ${kennung}` } })}\n`);
+  commit('wert.txt', 'gut\n');
+  git('push', '-q', 'origin', 'claude/basis');
+  writeFileSync(path.join(arbeit, '.git', 'info', 'exclude'), 'node_modules\n.qa-output\n');
+  const zweig = (name, ...schritte) => { git('checkout', '-q', '-b', name, 'claude/basis'); for (const s of schritte) s(); };
+
+  // Ohne node_modules entfällt der Schritt mit Hinweis, wie beim Lint.
+  zweig('claude/ohne-module', () => commit('notiz.txt', 'eins\n'));
+  const ohne = pushMit('git push origin claude/ohne-module');
+  assert.equal(ohne.exit, 0);
+  assert.match(ohne.text, /additionalContext.*übersprungen: kein node_modules/);
+  assert.equal(zahlLaeufe(), 0);
+  mkdirSync(path.join(arbeit, 'node_modules'));
+
+  // Grün: Lauf mit Node aus /opt/node24/bin, wenn es ihn gibt (wie in der CI), auch wenn der Haken selbst mit einem
+  // anderen Node läuft (im Container liegt Node 22 daneben); Merker je Baum. Derselbe Baum läuft nicht noch einmal.
+  zweig('claude/gruen', () => commit('notiz.txt', 'zwei\n'));
+  const node24 = '/opt/node24/bin/node';
+  const anderes = existsSync(node24) && existsSync('/opt/node22/bin/node') ? '/opt/node22/bin/node' : undefined;
+  const gruen = pushMit('git push origin claude/gruen', { WK_PUSH_FRIST_S: '1000' }, anderes);
+  assert.equal(gruen.exit, 0, gruen.text);
+  assert.equal(gruen.text, '', 'grün ohne Hinweis');
+  assert.equal(zahlLaeufe(), 1);
+  const erwartet = execFileSync(existsSync(node24) ? node24 : process.execPath, ['--version'], { encoding: 'utf8' }).trim();
+  assert.equal(readFileSync(laeufe, 'utf8').trim(), erwartet, 'Node wie in der CI');
+  const baum = git('rev-parse', 'claude/gruen^{tree}').trim();
+  const merker = JSON.parse(readFileSync(path.join(arbeit, '.qa-output', 'unit-tests', `${baum}-${erwartet}.json`), 'utf8'));
+  assert.equal(merker.frist_s, 150, 'WK_PUSH_FRIST_S kann die Frist nur verkürzen');
+  git('commit', '-q', '--allow-empty', '-m', 'gleicher Baum');
+  assert.equal(pushMit('git push origin claude/gruen').exit, 0);
+  assert.equal(zahlLaeufe(), 1, 'Merker: derselbe Baum läuft nicht noch einmal');
+  // Nebenordner ohne eigenes node_modules nimmt das des Hauptordners.
+  const neben = path.join(basis, 'neben');
+  git('worktree', 'add', '-q', '-b', 'claude/neben', neben, 'claude/basis');
+  writeFileSync(path.join(neben, 'notiz.txt'), 'neben\n');
+  execFileSync('git', ['add', 'notiz.txt'], { cwd: neben });
+  execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'commit', '-qm', 'Nebenordner'], { cwd: neben });
+  const nebenPush = pushMit('git push origin claude/neben', {}, undefined, neben);
+  assert.equal(nebenPush.exit, 0, nebenPush.text);
+  assert.equal(nebenPush.text, '', 'Nebenordner: kein Hinweis „übersprungen“');
+  assert.equal(zahlLaeufe(), 2, 'Nebenordner: Tests liefen mit dem node_modules des Hauptordners');
+
+  // Rot hält an, geprüft wird der Commit, nicht die Arbeitskopie; rote Läufe merkt er sich nicht.
+  zweig('claude/rot', () => commit('wert.txt', 'schlecht\n'));
+  writeFileSync(path.join(arbeit, 'wert.txt'), 'gut\n');
+  const rot = pushMit('git push origin claude/rot');
+  assert.equal(rot.exit, 2);
+  assert.match(rot.text, /Unit-Tests rot im Stand von „claude\/rot“.*fail 1/);
+  assert.match(rot.text, /✖ wert ist schlecht/);
+  assert.equal(pushMit('git push origin claude/rot').exit, 2);
+  assert.equal(zahlLaeufe(), 4, 'rote Läufe werden nicht gemerkt');
+  git('checkout', '-q', '--', 'wert.txt');
+  zweig('claude/gruen-arbeitskopie', () => commit('notiz.txt', 'drei\n'));
+  writeFileSync(path.join(arbeit, 'wert.txt'), 'schlecht\n');
+  assert.equal(pushMit('git push origin claude/gruen-arbeitskopie').exit, 0, 'eine rote Arbeitskopie zählt nicht');
+  git('checkout', '-q', '--', 'wert.txt');
+  // Aus einem Unterordner packt `git archive` den ganzen Stand, nicht nur den Unterordner (Schlussprüfung A2, V2: vorher
+  // fehlte test.mjs im Wegwerf-Ordner, Fehlalarm „Unit-Tests rot“).
+  zweig('claude/unten', () => { mkdirSync(path.join(arbeit, 'unten'), { recursive: true }); commit('unten/notiz.txt', 'unten\n'); });
+  const vorUnten = zahlLaeufe();
+  const unten = pushMit('git push origin claude/unten', {}, undefined, path.join(arbeit, 'unten'));
+  assert.equal(unten.exit, 0, `aus einem Unterordner: ${unten.text}`);
+  assert.equal(zahlLaeufe(), vorUnten + 1, 'Tests liefen im ganzen Stand');
+
+  // Endet der Testlauf grün, aber ein Enkel hält die Ausgabe offen, wartet der Wächter nicht bis zur Frist.
+  zweig('claude/enkel', () => commit('wert.txt', 'enkel\n'));
+  const enkelPush = pushMit('git push origin claude/enkel', { WK_PUSH_FRIST_S: '10' });
+  assert.equal(enkelPush.exit, 0, `Enkel nach dem Testlauf: ${enkelPush.text}`);
+  // Geerbte GIT_*-Angaben erreichen git init, git add und die Tests im Wegwerf-Ordner nicht (sonst schriebe git add
+  // in einen fremden Index oder ins echte Repository).
+  const fremderIndex = path.join(basis, 'fremder-index');
+  zweig('claude/fremder-index', () => commit('notiz.txt', 'vier\n'));
+  const indexPush = pushMit('git push origin claude/fremder-index', { GIT_INDEX_FILE: fremderIndex });
+  assert.equal(indexPush.exit, 0, indexPush.text);
+  assert.equal(existsSync(fremderIndex), false, 'GIT_INDEX_FILE aus der Umgebung blieb unberührt');
+
+  // Ehrlicher Zwischenstand: geht mit Hinweis durch.
+  zweig('claude/zwischenstand', () => commit('wert.txt', 'kaputt\n', 'Halbe Arbeit (Zwischenstand, Tests rot)'));
+  const zwischen = pushMit('git push origin claude/zwischenstand');
+  assert.equal(zwischen.exit, 0);
+  assert.match(zwischen.text, /additionalContext.*✖ wert ist kaputt.*Zwischenstand, Tests rot/s);
+  zweig('claude/zwischenstand-mitte', () => commit('wert.txt', 'kaputt\n', '(Zwischenstand, Tests rot) steht nicht am Ende'));
+  assert.equal(pushMit('git push origin claude/zwischenstand-mitte').exit, 2, 'nur am Ende der Betreffzeile');
+
+  // Eigene Frist: hält an, statt die Frist aus .claude/settings.json reißen zu lassen; der Enkel endet mit.
+  zweig('claude/haengt', () => commit('wert.txt', 'haengt\n'));
+  const beginn = Date.now();
+  const haengt = pushMit('git push origin claude/haengt', { WK_PUSH_FRIST_S: '3' });
+  assert.equal(haengt.exit, 2);
+  assert.match(haengt.text, /Frist von 3 s überschritten \(Unit-Tests für „claude\/haengt“\)/);
+  assert.ok(Date.now() - beginn < 20000, `angehalten nach ${Date.now() - beginn} ms`);
+  let enkel = '';
+  for (let i = 0; i < 20; i++) {
+    enkel = execFileSync('ps', ['-eo', 'args'], { encoding: 'utf8' }).split('\n').filter(z => z.includes(kennung)).join('\n');
+    if (!enkel) break;
+    await new Promise(fertig => setTimeout(fertig, 100));
+  }
+  assert.equal(enkel, '', 'keine Waisen aus dem Testlauf');
+  assert.deepEqual(readdirSync(tmpdir()).filter(n => n.startsWith('wk-push-tests-')).filter(n => {
+    try { return readFileSync(path.join(tmpdir(), n, 'package.json'), 'utf8').includes(kennung); } catch { return false; }
+  }), [], 'Wegwerf-Ordner aufgeräumt');
+});
+
+// Text-Wächter (Werkzeug-PR A3): Texte an GitHub nur als Datei, ohne Modellnamen, mit Suitennamen, die der Runner
+// im Satz kennt. Die Dateien liegen in einem Wegwerf-Ordner; ins Netz geht nichts (der Wächter ruft gh nicht auf).
+test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Datei, ohne Modellnamen, mit echten Suiten', t => {
+  const ordner = mkdtempSync(path.join(tmpdir(), 'wk-text-'));
+  t.after(() => rmSync(ordner, { recursive: true, force: true }));
+  const datei = (name, inhalt) => { writeFileSync(path.join(ordner, name), inhalt); return path.join(ordner, name); };
+  const titel = datei('titel.txt', 'Wächter für Texte an GitHub');
+  const gut = datei('gut.md', 'Geprüft mit `node tests/browser/run.mjs --suite ci --browser firefox umbruch umbruch-karten`.\n\n```bash\nnode tests/browser/run.mjs --suite full core offline-cold-full\n```\nSonette und Opusnummern sind keine Modellnamen. Im Fließtext zählt --suite ci quatsch nicht.\n');
+  const modell = datei('modell.md', 'Zusammenfassung\n\nDie Schlussprüfung lief mit Fable.\n');
+  const modellTitel = datei('modell-titel.txt', 'Sonnet-Helfer angepasst');
+  const suiteFalsch = datei('suite-falsch.md', 'Lauf: `node tests/browser/run.mjs --suite full core text-geometry`\n');
+  const suiteSatz = datei('suite-satz.md', 'Lauf: `node tests/browser/run.mjs --suite ci offline-cold-full`\n');
+  // Abschlusszeile eines Squash-Merge (nach-merge, Schritt 4): nur dort und nur als eigene Zeile am Zeilenanfang erlaubt.
+  const abschluss = datei('abschluss.md', 'Zusammenfassung\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_x\n');
+  const abschlussMitten = datei('abschluss-mitten.md', 'Zusammenfassung mit Opus. Co-Authored-By: niemand\n');
+  const R = 'repos/Beispiel/projekt';
+  const text = command => haken('text-waechter.mjs', { tool_input: { command }, cwd: LEER });
+
+  for (const frei of [
+    `gh api -X POST ${R}/pulls -f head=claude/x -f base=test-live -F title=@${titel} -F body=@${gut}`,
+    `gh api ${R}/issues/5/comments -F body=@${gut}`,
+    `gh api -X PATCH ${R}/pulls/5 -F body=@${gut}`,
+    `gh api ${R}/issues/$N/comments -F body=@${gut}`,
+    `gh api "${R}/pulls?base=test-live&state=open" --jq '.[]|.body'`,
+    `gh api -X GET ${R}/pulls -f state=open -f title=egal`,
+    `gh api -X PUT ${R}/pulls/5/merge -f merge_method=merge -f sha=abc`,
+    `gh api -X PUT ${R}/pulls/5/merge -f merge_method=squash -f sha=abc -F commit_title=@${titel} -F commit_message=@${abschluss}`,
+    `gh api -X POST ${R}/releases -F body=@${modell}`,
+    `echo "body=Fable title=Opus pulls"`,
+    // Jede Stelle, die ein Unterbefehl sein kann, zählt (Code-Prüfung A2, W2); mit gutem Text geht es durch.
+    `gh -t api api -X POST ${R}/pulls -F title=@${titel} -F body=@${gut}`,
+    `curl -s https://api.github.com/${R}/releases`,
+    `curl -s https://github.com/Beispiel/projekt/pulls`,
+  ]) assert.equal(text(frei).exit, 0, frei);
+
+  const angehalten = (command, muster) => {
+    const ergebnis = text(command);
+    assert.equal(ergebnis.exit, 2, command);
+    if (muster) assert.match(ergebnis.text, muster, command);
+  };
+  angehalten(`gh api -X POST ${R}/pulls -f head=x -f base=test-live -F title=@${titel} -F body=@${modell}`, /body, Zeile 3: Modellname/);
+  angehalten(`gh api -X PATCH ${R}/pulls/5 -F title=@${modellTitel}`, /title, Zeile 1: Modellname/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=@${modell}`, /Modellname/);
+  angehalten(`gh api ${R}/pulls/5/comments/7/replies -F body=@${modell}`, /Modellname/);
+  angehalten(`gh api -X POST ${R}/pulls/5/reviews -f event=COMMENT -F 'comments[][body]=@${modell}' -f 'comments[][path]=a.txt'`, /Modellname/);
+  angehalten(`gh api -X PUT ${R}/pulls/5/merge -f merge_method=squash -f sha=abc -F commit_title=@${titel} -F commit_message=@${modell}`, /commit_message, Zeile 3/);
+  angehalten(`gh api -X PUT ${R}/pulls/5/merge -f merge_method=squash -f sha=abc -F commit_title=@${titel} -F commit_message=@${abschlussMitten}`, /commit_message, Zeile 1/);
+  angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${abschluss}`, /body, Zeile 3: Modellname/);
+  angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${suiteFalsch}`, /Unbekannte Suite für --suite full: text-geometry/);
+  angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${suiteSatz}`, /Unbekannte Suite für --suite ci: offline-cold-full/);
+  // Form: Text nur als Datei mit absolutem Pfad, die schon vor dem Aufruf fertig ist.
+  angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -f body=Hallo`, /direkt auf der Befehlszeile/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=Hallo`, /direkt auf der Befehlszeile/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=@-`, /Standardeingabe/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=@gut.md`, /nicht ausgeschrieben/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=@$D/gut.md`, /nicht ausgeschrieben/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=@${path.join(ordner, 'fehlt.md')}`, /fehlt/);
+  angehalten(`printf 'Fable' > ${path.join(ordner, 'neu.md')} && gh api ${R}/issues/5/comments -F body=@${path.join(ordner, 'neu.md')}`, /im selben Aufruf/);
+  angehalten(`gh api -X POST ${R}/pulls --input ${gut}`, /--input/);
+  angehalten(`gh api -X POST $ZIEL -F body=@${gut}`, /Endpunkt kann ich nicht lesen/);
+  angehalten(`gh api -X POST ${R}/pulls -F "$FELD=@${gut}"`, /Laufzeit/);
+  angehalten('gh pr create --title Probe --body Text', /gh pr/);
+  angehalten('gh issue comment 5 --body Text', /gh issue/);
+  angehalten(`bash -c "gh api ${R}/issues/5/comments -F body=@${modell}"`, /Modellname/);
+  // In gh -t api api … ist das erste „api“ der Wert von -t; gh sendet trotzdem (Code-Prüfung A2, W2, mit GH_DEBUG=api belegt).
+  angehalten(`gh -t api api -X POST ${R}/pulls -F title=@${titel} -F body=@${modell}`, /body, Zeile 3: Modellname/);
+  angehalten(`gh --template api api -X POST ${R}/issues/5/comments -f body=OpusDirekt`, /direkt auf der Befehlszeile/);
+  // curl und wget an PRs und Issues (Code-Prüfung A2, K1), auch mit der Adresse in einer Variable.
+  angehalten(`curl -X POST https://api.github.com/${R}/issues/5/comments -d @${gut}`, /curl an PRs oder Issues/);
+  angehalten(`wget --post-file=${gut} https://api.github.com/${R}/pulls`, /wget an PRs oder Issues/);
+  angehalten(`U=https://api.github.com/${R}/issues/5/comments; curl -X POST "$U" -d @${gut}`, /curl an PRs oder Issues/);
 });
 
 // Beleg-Wächter und scripts/beleg.mjs (Technik-Prüfung Schriften, 01.12.2026, D1; Fälle aus der Code-Prüfung
@@ -414,8 +650,12 @@ test('beleg.mjs: grüner Pflicht-Check auf GitHub belegt genau diesen Commit', t
 });
 
 test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung nur mit Beleg', t => {
-  const { git, commit, merken, check, waechter, ghAufrufe } = belegUmgebung(t);
+  const { git, commit, merken, check, waechter: waechterRoh, ghAufrufe } = belegUmgebung(t);
+  // Merge und Auto-Merge fragen den PR (Basis und Kopf für den Platzhalter, Werkzeug-PR A4); hier bringt er keinen.
+  const B = commit('app/basis.ts', 'export const basis = 1;\n');
   const S = commit('app/a.ts', 'export const a = 1;\n');
+  const pr = JSON.stringify({ head: { sha: S, ref: 'claude/x' }, base: { sha: B, ref: 'test-live' } });
+  const waechter = (befehl, extra = {}) => waechterRoh(befehl, { WK_GH_PR: pr, ...extra });
   const rot = laeufe(['Required quality checks', 'completed', 'success'], ['Engine-Schnellprüfung (webkit)', 'completed', 'failure']);
   const merge = `gh api -X PUT ${R}/pulls/7/merge -f merge_method=merge -f sha=${S}`;
 
@@ -479,7 +719,6 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
   ]) assert.match(waechter(befehl, { WK_GH_CHECKS: GRUEN }).text, /GitHub nur über gh api/, befehl);
 
   // Auto-Merge: jede Methode außer GET und DELETE; der Pflicht-Check darf noch laufen, alles andere muss grün sein.
-  const pr = JSON.stringify({ head: { sha: S } });
   const pflichtLaeuft = laeufe(['Required quality checks', 'in_progress'], ['Engine-Schnellprüfung (firefox)', 'completed', 'success'], ['Engine-Schnellprüfung (webkit)', 'completed', 'success']);
   for (const methode of ['PUT', 'POST', 'PATCH']) {
     const auto = `gh api -X ${methode} ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`;
@@ -527,6 +766,85 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
   assert.match(waechter(voll, { WK_GH_BRANCH: branch }).text, /Erst pushen/);
   assert.equal(waechter(`gh api -X POST ${R}/actions/workflows/quality.yml/dispatches -f ref=claude/anders`, { WK_GH_BRANCH: branch }).exit, 0, 'anderer Branch mit belegtem Stand');
   assert.ok(git);
+});
+
+// Werkzeug-PR A4 (BACKLOG, Platzhalter für die PR-Nummer): In CHANGELOG, STATUS und BACKLOG steht `PR #NNN`, solange es
+// den PR nicht gibt. Merge und Auto-Merge halten an, solange der PR eine neue Zeile damit bringt. Gelesen wird lokal mit
+// git diff <basis>...<kopf>, nicht aus `patch` der API (30 Dateien je Seite, bei langen Zeilen fehlt `patch` ganz).
+test('Beleg-Wächter: Platzhalter #NNN in einer neuen Zeile von CHANGELOG, STATUS oder BACKLOG hält Merge und Auto-Merge an', t => {
+  const { arbeit, git, schreiben, commit, waechter: waechterRoh } = belegUmgebung(t);
+  schreiben('CHANGELOG.md', '# CHANGELOG\n');
+  schreiben('BACKLOG.md', '# BACKLOG\n');
+  const statusAlt = '# Stand\n\nAlt: PR #NNN (schon in der Basis)\n';
+  const B = commit('STATUS.md', statusAlt);
+  const pruefe = (kopf, basis = B, befehl = `gh api -X PUT ${R}/pulls/7/merge -f merge_method=merge -f sha=${kopf}`, cwd = arbeit) => waechterRoh(befehl, {
+    WK_GH_CHECKS: GRUEN, WK_GH_PR: JSON.stringify({ head: { sha: kopf, ref: 'claude/x' }, base: { sha: basis, ref: 'test-live' } }),
+  }, cwd);
+  const frei = (kopf, grund, basis) => { const { exit, text } = pruefe(kopf, basis); assert.equal(exit, 0, `${grund}: ${text}`); };
+
+  frei(commit('app/a.ts', 'export const a = 1;\n'), 'Zeile mit #NNN stand schon in der Basis');
+  const neu = commit('STATUS.md', `${statusAlt}Neu: PR #NNN\n`);
+  const halt = pruefe(neu);
+  assert.equal(halt.exit, 2, 'neue Zeile in STATUS.md');
+  assert.match(halt.text, /Vor dem Merge von PR #7: .*STATUS\.md, Zeile 4: „Neu: PR #NNN“/);
+  assert.match(halt.text, /echte Nummer/);
+  // Aus einem Unterordner (ein `cd docs/entwurf` bleibt im Chat stehen) gilt derselbe Vergleich ab der Wurzel
+  // (Schlussprüfung A2, V1: vorher war er dort leer, Merge und Auto-Merge gingen durch).
+  mkdirSync(path.join(arbeit, 'docs', 'entwurf'), { recursive: true });
+  for (const ordner of ['docs', path.join('docs', 'entwurf')]) {
+    for (const befehl of [undefined, `gh api -X PUT ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`]) {
+      const unten = pruefe(neu, B, befehl, path.join(arbeit, ordner));
+      assert.equal(unten.exit, 2, `aus ${ordner}, ${befehl ? 'Auto-Merge' : 'Merge'}: ${unten.text}`);
+      assert.match(unten.text, /STATUS\.md, Zeile 4: „Neu: PR #NNN“/);
+    }
+  }
+  const ersetzt = commit('STATUS.md', `${statusAlt}Neu: PR #139\n`);
+  frei(ersetzt, 'Nummer ersetzt');
+  frei(commit('BACKLOG.md', '# BACKLOG\n\n- Regel: `PR #NNN` schreiben, `#NNN` vor dem Merge ersetzen\n'), 'nur in Backticks');
+  frei(commit('docs/plan.md', 'Plan für PR #NNN\n'), 'andere Datei');
+  for (const datei of ['CHANGELOG.md', 'BACKLOG.md']) {
+    const vorher = readFileSync(path.join(arbeit, datei), 'utf8');
+    const zeile = vorher.split('\n').length + 1;
+    const kopf = commit(datei, `${vorher}\n- Neu (PR #NNN)\n- \`Code\` und #NNN daneben\n`);
+    const name = datei.replace('.', '\\.');
+    assert.match(pruefe(kopf).text, new RegExp(`${name}, Zeile ${zeile}: „- Neu \\(PR #NNN\\)“; ${name}, Zeile ${zeile + 1}: „- \`Code\` und`), datei);
+    commit(datei, vorher);
+  }
+
+  // Merge von test-live in den Branch: test-live bringt eine alte Zeile mit #NNN (aus der Zeit vor dem Wächter). Die
+  // Basis des PR ist dann die Spitze von test-live, und die Zeile zählt nicht für diesen PR.
+  const kopfVorher = git('rev-parse', 'HEAD');
+  git('checkout', '-q', '-b', 'test-live', B);
+  const T = commit('CHANGELOG.md', '# CHANGELOG\n\n- Alt2: PR #NNN (vor dem Wächter)\n');
+  git('checkout', '-q', 'claude/x');
+  git('merge', '-q', '--no-edit', 'test-live');
+  const M = git('rev-parse', 'HEAD');
+  assert.notEqual(M, kopfVorher);
+  frei(M, 'Merge von test-live in den Branch, Basis ist die Spitze von test-live', T);
+  // Gegenprobe des Falls: Gegen die alte Basis steht die Zeile von test-live wirklich im Vergleich.
+  assert.match(pruefe(M, B).text, /CHANGELOG\.md, Zeile 3: „- Alt2/);
+  // test-live ist weiter und hat eine alte Zeile mit #NNN entfernt; der Branch hat das noch nicht übernommen. Die Basis
+  // ist dann kein Vorfahr des Kopfs: Nur der Vergleich ab dem gemeinsamen Vorfahren (drei Punkte) lässt das frei.
+  git('checkout', '-q', 'test-live');
+  const T2 = commit('STATUS.md', '# Stand\n\n');
+  git('checkout', '-q', '-b', 'entfernt', B);
+  const E = commit('STATUS.md', '# Stand\n\n');
+  git('checkout', '-q', 'claude/x');
+  frei(ersetzt, 'test-live hat eine Zeile mit #NNN entfernt, der Branch noch nicht', T2);
+  frei(E, 'der PR entfernt eine Zeile mit #NNN');
+
+  // Stand fehlt lokal oder GitHub nennt keine Basis: anhalten.
+  const fehlt = pruefe(ersetzt, 'f'.repeat(40));
+  assert.equal(fehlt.exit, 2);
+  assert.match(fehlt.text, /fehlt hier.*git fetch origin test-live claude\/x/);
+  const ohneBasis = waechterRoh(`gh api -X PUT ${R}/pulls/7/merge -f sha=${ersetzt}`, { WK_GH_CHECKS: GRUEN, WK_GH_PR: JSON.stringify({ head: { sha: ersetzt } }) });
+  assert.match(ohneBasis.text, /keine Basis des PR/);
+
+  // Auto-Merge: dieselbe Prüfung, mit dem Kopf aus dem PR.
+  const auto = pruefe(neu, B, `gh api -X PUT ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`);
+  assert.equal(auto.exit, 2);
+  assert.match(auto.text, /Vor dem Einschalten von Auto-Merge für PR #7: .*STATUS\.md, Zeile 4/);
+  assert.equal(pruefe(ersetzt, B, `gh api -X PUT ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`).exit, 0, 'Auto-Merge ohne Platzhalter');
 });
 
 test('Beleg-Wächter: Alltagsaufrufe bleiben frei und fragen GitHub nicht', t => {
@@ -587,7 +905,7 @@ test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 
   const SOLL = {
     'session-start.sh': 'SessionStart', 'zeit-und-limit.mjs': 'UserPromptSubmit',
     'push-waechter.mjs': 'PreToolUse:Bash', 'lange-pruefung.mjs': 'PreToolUse:Bash', 'prozess-waechter.mjs': 'PreToolUse:Bash',
-    'beleg-waechter.mjs': 'PreToolUse:Bash', 'sicherung.mjs': 'Stop',
+    'beleg-waechter.mjs': 'PreToolUse:Bash', 'text-waechter.mjs': 'PreToolUse:Bash', 'sicherung.mjs': 'Stop',
   };
   const ist = {};
   const zeitgrenzen = {};
@@ -607,7 +925,10 @@ test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 
   // Zeitgrenzen (Schlussprüfung, K2): Der Beleg-Wächter fragt GitHub bis zu dreimal je 15 s, der Start-Haken installiert
   // Pakete. Ohne Eintrag gälte die Standardgrenze von Claude Code; sie hängt von der Version ab (nicht nachgesehen,
   // Nachprüfung, Frage 2), darum steht bei beiden eine feste Zahl.
-  assert.deepEqual(zeitgrenzen, { 'session-start.sh': 600, 'beleg-waechter.mjs': 120 });
+  assert.deepEqual(zeitgrenzen, { 'session-start.sh': 600, 'push-waechter.mjs': 240, 'beleg-waechter.mjs': 120, 'text-waechter.mjs': 60 });
+  // Der Text-Wächter fragt den Runner höchstens einmal je Satz; mit Puffer für den Rest bleibt er unter seiner Grenze
+  // (Code-Prüfung A2, K2: 3 × 20 s waren genau die 60 s).
+  assert.ok(SAETZE.size * FRIST_JE_SATZ_MS / 1000 + 10 <= zeitgrenzen['text-waechter.mjs'], `Text-Wächter: ${SAETZE.size} × ${FRIST_JE_SATZ_MS} ms passen nicht in ${zeitgrenzen['text-waechter.mjs']} s`);
   assert.deepEqual(readdirSync(HAKEN).filter(n => n !== 'befehl-teile.mjs').sort(), Object.keys(SOLL).sort(),
     'Dateien in .claude/hooks/ und Einträge in .claude/settings.json decken sich');
 });

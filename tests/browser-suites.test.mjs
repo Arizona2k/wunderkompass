@@ -394,9 +394,10 @@ test('pnpm run check und der Pflicht-Check führen dieselben Schritte aus', () =
 });
 
 // Gleichlauf, ganz (Code-Prüfung Beleg-Wächter, k8, k9 und Idee 2): Jede Browser-Installation geht über
-// scripts/ci-browser.sh (Spiegelwahl, Dauer, Warnung) und hat eine eigene Grenze, damit ein Hänger als Fehler dieses
-// Schritts endet. Kein Schritt des Pflicht-Checks darf still übersprungen werden oder scheitern dürfen: Sein Grün
-// zählt für den Beleg-Wächter wie ein grünes `pnpm run check`.
+// scripts/ci-browser.sh (Systempakete aus dem Paketcache oder über das Netz, Dauer, Warnung, alter Weg als
+// Rückfall) und hat eine eigene Grenze, damit ein Hänger als Fehler dieses Schritts endet. Kein Schritt des
+// Pflicht-Checks darf still entfallen oder scheitern: Sein Grün zählt für den Beleg-Wächter wie ein grünes
+// `pnpm run check`.
 test('CI: Browser nur über ci-browser.sh mit Grenze, Pflicht-Check ohne Ausnahmen', () => {
   const ci = fs.readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8');
   const schritte = ci.split(/\n(?= {6}- )/).slice(1);

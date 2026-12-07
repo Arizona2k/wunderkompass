@@ -152,12 +152,12 @@ Geprüft habe ich im Nebenordner messung-a1. Gemessen habe ich nur in einer Kopi
 - Bei Workflow-Schritten unterscheiden: Ein Fehler der Aktion wird meist nur zur Warnung, eine Schrittgrenze (`timeout-minutes`) macht den Job rot. Dafür die Quelle der Aktion in der gepinnten Fassung lesen, nicht die Doku.
 - Bei Cache-Schlüsseln prüfen, ob alles, was den Inhalt bestimmt, im Schlüssel steckt. Kommentare wie „ändert ein PR X, dann …“ gegen `lookup-only` und den Schlüssel nachrechnen.
 
-## Zu „Ideen“ und „Für meine Anleitung“
+## Was daraus wurde: „Ideen“ und „Für meine Anleitung“
 
 | Vorschlag | Was daraus wurde |
 |---|---|
 | Idee 1: Muster wie „fertig in 0:00 min“ melden oder Zeittests mehrfach laufen lassen | **Teils schon da, teils neu:** `SECONDS` mit einer Sekunde Spiel steht seit A1 in der Fehlerliste und in der Anleitung (Punkt 4). Neu seit heute: Jeder Test, der keinen Abbruch erwartet, misst über mindestens 0,5 s, in der ganzen Datei. Ein eigener Unit-Wächter dafür lohnt nicht, es gibt nur eine Datei mit Zeittests. |
 | Idee 2: Schlüssel über alles, was den Inhalt bestimmt | **erledigt in A1** (Prüfsumme über Skript und Workflow, Test „Schlüssel ändert sich, wenn sich der Workflow ändert“). |
-| Anleitung 1: Zeittests rund 20-mal | **übernommen, abgewandelt:** „mehrmals“ steht schon da; neu ist das Mindestfenster von 0,5 s (Punkt 4). 20 Läufe je Zeittest wären bei rund 12 s je Lauf zu teuer, das Fenster schützt besser. |
-| Anleitung 2: Fehler der Aktion gegen Schrittgrenze unterscheiden, Quelle der Aktion lesen | **übernommen** (Punkt 4 der Anleitung, letzter Satz). Erst nach der Schlussprüfung des Nachführ-PR wirklich eingetragen: Die Zeile sagte „übernommen“, bevor der Satz dastand (V2). |
+| Anleitung 1: Zeittests rund 20-mal | **übernommen, abgewandelt:** „mehrmals“ steht schon da; neu ist das Mindestfenster von 0,5 s (`.claude/agents/code-pruefer.md`, Punkt 4: „misst über mindestens 0,5 s“). 20 Läufe je Zeittest wären bei rund 12 s je Lauf zu teuer, das Fenster schützt besser. |
+| Anleitung 2: Fehler der Aktion gegen Schrittgrenze unterscheiden, Quelle der Aktion lesen | **übernommen** (`.claude/agents/code-pruefer.md`, Punkt 4, letzter Satz: „Quelle der Aktion in der gepinnten Fassung lesen“). Erst nach der Schlussprüfung des Nachführ-PR wirklich eingetragen: Die Zeile sagte schon *übernommen*, bevor der Satz dastand (V2). |
 | Anleitung 3: Cache-Schlüssel gegen Kommentare nachrechnen | **schon da** („jede Datei, die bestimmt, was in den Cache kommt, gehört in den Schlüssel“, Punkt 4). |

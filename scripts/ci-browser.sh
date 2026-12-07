@@ -2,7 +2,8 @@
 # Nur für die CI (quality.yml, alle Install-Schritte): erst die Systempakete der Browser (ci-systempakete.sh: aus dem
 # Paketcache oder über das Netz mit Spiegel-Rennen und Tempo-Wächter), dann die Browser selbst, und die Dauer melden.
 # Scheitert der eigene Weg für die Systempakete, kommt eine Warnung, und Playwright installiert sie wie früher selbst
-# („install --with-deps“): Das ist nie schlechter als vor dem Paketcache.
+# („install --with-deps“): Das ist nie schlechter als vor dem Paketcache. Den Weg meldet ein Hinweis
+# („::notice title=Paketcache::…“): ci-systempakete.sh, wenn sein Weg klappt, sonst dieses Skript für den alten Weg.
 # Gewöhnlich dauert die Installation unter 2 Minuten (111 grüne Schritte vom 24.11. bis 01.12.2026: Median 47 s,
 # p90 98 s). Ab 3 Minuten kommt eine Warnung in die Zusammenfassung des Laufs: Am 01.12.2026 um 13:12 UTC war der
 # Spiegel schon langsam (Installation 6:23, der Lauf blieb grün und fiel niemandem auf), eine Stunde später fiel er
@@ -42,6 +43,7 @@ if [ "$status" -ne 0 ]; then
   meldung="Eigener Weg für die Systempakete scheiterte (Exit $status), jetzt wie früher mit playwright install --with-deps."
   echo "::warning title=Paketspiegel::$meldung"
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "- Warnung: $meldung" >> "$GITHUB_STEP_SUMMARY"; fi
+  echo "::notice title=Paketcache::${ImageVersion:-Runner-Image unbekannt}: alter Weg (playwright install --with-deps)"
   pnpm exec playwright install --with-deps "$@"
 else
   pnpm exec playwright install "$@"

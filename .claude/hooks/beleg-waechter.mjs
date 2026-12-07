@@ -5,15 +5,23 @@
 //      `pnpm run check` oder grüner Pflicht-Check auf GitHub). Anlass: zweimal Vollprüfung ohne lokale Prüfkette,
 //      beide Male späte Funde (Technik-Prüfung Schriften, 01.12.2026, D1). Ist der Branch lokal weiter: erst pushen.
 //   2. Merge (gh api -X PUT …/pulls/<n>/merge -f sha=<volle SHA>): nur, wenn alle Läufe auf GitHub für diese SHA fertig
-//      und grün sind. Den Pflicht-Check erzwingt GitHub selbst, die Engine-Schnellprüfung nicht; CLAUDE.md verlangt,
-//      dass ein roter Lauf vor dem Merge geklärt wird.
+//      und grün sind und der PR keinen Platzhalter #NNN neu bringt (unten). Den Pflicht-Check erzwingt GitHub selbst,
+//      die Engine-Schnellprüfung nicht; CLAUDE.md verlangt, dass ein roter Lauf vor dem Merge geklärt wird.
 //   3. Auto-Merge einschalten (…/pulls/<n>/ccr/auto_merge, jede Methode außer GET und DELETE): nur, wenn alle Läufe
-//      außer dem Pflicht-Check fertig und grün sind; der Pflicht-Check darf noch laufen, aber nicht rot sein (CLAUDE.md:
-//      „Auto-Merge darum erst einschalten, wenn auch die Engine-Schnellprüfung grün ist“). Grenze: Nach dem Einschalten
-//      prüft niemand einen späteren Push; GitHub wartet dann nur auf den Pflicht-Check. Darum danach nicht mehr pushen.
+//      außer dem Pflicht-Check fertig und grün sind und kein Platzhalter #NNN neu kommt; der Pflicht-Check darf noch
+//      laufen, aber nicht rot sein (CLAUDE.md: „Auto-Merge darum erst einschalten, wenn auch die Engine-Schnellprüfung
+//      grün ist“). Grenze: Nach dem Einschalten prüft niemand einen späteren Push; GitHub wartet dann nur auf den
+//      Pflicht-Check. Darum danach nicht mehr pushen.
 // Je Prüfung zählt nur ihr neuester Lauf: Ein Handstart legt auf derselben SHA eine zweite Check-Suite an. Merge und
 // Auto-Merge verlangen außerdem mindestens einen Lauf „Engine-Schnellprüfung“: Steht nur der Pflicht-Check da, hat die
 // Schnellprüfung noch nicht begonnen (Schlussprüfung, K6).
+// Platzhalter für die PR-Nummer (Werkzeug-PR A4): In CHANGELOG, STATUS und BACKLOG steht `PR #NNN`, solange es den PR
+// nicht gibt. Merge und Auto-Merge halten an, solange der PR eine neue Zeile damit bringt; in Backticks zählt er nicht
+// (so steht die Regel selbst da). Anlass: In „Zurück im Spiel“ stand eine erwartete Nummer schon an elf Stellen, bevor
+// es den PR gab. Verglichen wird lokal (git diff <Basis des PR>...<Kopf>), nicht über `patch` aus …/pulls/<n>/files:
+// GitHub gibt dort 30 Dateien je Seite und lässt `patch` bei langen Zeilen ganz weg (PR #135); fehlt ein Stand lokal,
+// hält der Wächter an. Die Basis ist die Spitze von test-live beim letzten Push; ein Merge von test-live in den Branch
+// bringt darum keine fremden Zeilen mit.
 //
 // Erkannt wird nach einer Positivliste (Code-Prüfung, 01.12.2026, Idee 1): Schreibt ein gh-api-Aufruf an einen
 // Endpunkt mit „merge“ oder „dispatch“ und passt zu keiner der drei Formen oben, hält der Wächter an. Gelesen wird wie
@@ -26,7 +34,7 @@
 // wurde oder der Befehl verdächtig aussieht; sonst lässt der Wächter alles durch. Den Befehl zerlegt befehl-teile.mjs.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { befehlTeile } from './befehl-teile.mjs';
+import { befehlTeile, ghApi, ghStellen, pfadLesen } from './befehl-teile.mjs';
 
 const PFLICHT_CHECK = 'Required quality checks';
 const SCHNELLPRUEFUNG = 'Engine-Schnellprüfung';
@@ -36,82 +44,18 @@ const LESEN = new Set(['GET', 'HEAD']);
 const RELEVANT = /merge|dispatch/i;
 const VERDAECHTIG = /merge|dispatch|%[0-9a-f]{2}/i;
 const GRAPHQL_MERGE = /mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch/i;
-// Unterbefehle von gh (gh 2.89, `gh help`). Was davor steht, sind Schalter samt Wert (gh -R o/r pr merge 5).
-const GH_BEFEHLE = new Set(['accessibility', 'agent-task', 'alias', 'api', 'attestation', 'auth', 'browse', 'cache', 'co', 'codespace',
-  'completion', 'config', 'copilot', 'extension', 'gist', 'gpg-key', 'help', 'issue', 'label', 'licenses', 'org', 'pr', 'preview',
-  'project', 'release', 'repo', 'ruleset', 'run', 'search', 'secret', 'ssh-key', 'status', 'variable', 'version', 'workflow']);
-// Schalter von gh api (`gh api --help`).
-const KURZ_MIT_WERT = new Set(['X', 'F', 'f', 'H', 'q', 'p', 't']);
-const KURZ_OHNE_WERT = new Set(['i', 'h']);
-const LANG_MIT_WERT = new Set(['--method', '--raw-field', '--field', '--header', '--jq', '--template', '--input', '--hostname', '--cache', '--preview']);
-const LANG_OHNE_WERT = new Set(['--include', '--paginate', '--silent', '--slurp', '--verbose', '--help']);
-// Höchstens drei Anfragen je Aufruf (Kopf oder Branch, zwei Seiten Läufe), zusammen unter den 120 s des Hakens in
-// .claude/settings.json. Ob Claude Code einen Haken nach Ablauf seiner Frist anhält oder durchlässt, ist nicht geprüft.
+// Höchstens drei Anfragen je Aufruf (PR oder Branch, zwei Seiten Läufe) und bei Merge und Auto-Merge drei git-Aufrufe
+// (zweimal cat-file, einmal diff), zusammen unter den 120 s des Hakens in .claude/settings.json. Überschreitet ein Haken
+// diese Frist, lässt Claude Code den Befehl still durch (geprobt mit Claude Code 2.1.337, 07.12.2026, Bauplan A2);
+// 3 × 15 s + 3 × 10 s liegen sicher darunter.
 const ZEIT_JE_ANFRAGE = 15_000;
+const ZEIT_JE_GIT = 10_000;
+const PLATZHALTER_DATEIEN = ['CHANGELOG.md', 'STATUS.md', 'BACKLOG.md'];
+const PLATZHALTER = /#NNN\b/;
 
 function stopp(grund) {
   process.stderr.write(`Beleg-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“ und Arbeitsablauf; docs/fehler-nicht-wiederholen.md.)\n`);
   process.exit(2);
-}
-
-// gh [schalter] api [schalter] <endpunkt> [schalter] → { methode, endpunkt, felder, dateiFelder, eingabe, unbekannt }
-function ghApi(woerter, apiStelle) {
-  let methode = '';
-  let endpunkt = null;
-  let eingabe = false;
-  let anzahlFelder = 0;
-  let nurNamen = false;
-  const felder = {};
-  const dateiFelder = new Set();
-  const unbekannt = [];
-  const setze = (schalter, wert) => {
-    if (schalter === 'X' || schalter === '--method') methode = wert.toUpperCase();
-    else if (schalter === '--input') eingabe = true;
-    else if (['f', 'F', '--raw-field', '--field'].includes(schalter)) {
-      anzahlFelder += 1;
-      const gleich = wert.indexOf('=');
-      const name = gleich > 0 ? wert.slice(0, gleich) : wert;
-      felder[name] = gleich > 0 ? wert.slice(gleich + 1) : '';
-      if ((schalter === 'F' || schalter === '--field') && felder[name].startsWith('@')) dateiFelder.add(name);
-    }
-  };
-  for (let i = 1; i < woerter.length; i++) {
-    if (i === apiStelle) continue;
-    const wort = woerter[i];
-    if (nurNamen || wort === '-' || !wort.startsWith('-')) {
-      if (endpunkt === null) endpunkt = wort;
-      continue;
-    }
-    if (wort === '--') { nurNamen = true; continue; }
-    if (wort.startsWith('--')) {
-      const gleich = wort.indexOf('=');
-      const name = gleich > 0 ? wort.slice(0, gleich) : wort;
-      if (LANG_MIT_WERT.has(name)) setze(name, gleich > 0 ? wort.slice(gleich + 1) : (woerter[++i] ?? ''));
-      else if (!LANG_OHNE_WERT.has(name)) unbekannt.push(name);
-      continue;
-    }
-    // Kurzschalter, auch gebündelt, wie pflag sie liest: -iXPUT, -iX PUT, -if ref=…, -X=PUT.
-    for (let j = 1; j < wort.length; j++) {
-      const zeichen = wort[j];
-      if (KURZ_OHNE_WERT.has(zeichen)) continue;
-      if (!KURZ_MIT_WERT.has(zeichen)) { unbekannt.push(`-${zeichen}`); break; }
-      const rest = wort.slice(j + 1);
-      setze(zeichen, rest ? rest.replace(/^=/, '') : (woerter[++i] ?? ''));
-      break;
-    }
-  }
-  if (!methode) methode = eingabe || anzahlFelder ? 'POST' : 'GET';
-  return { methode, endpunkt, felder, dateiFelder, eingabe, unbekannt };
-}
-
-// Endpunkt wie GitHub ihn sieht: ohne Adresse, Abfrage und Schrägstriche am Rand, %-Kodierung aufgelöst.
-function pfadLesen(endpunkt) {
-  const roh = endpunkt.replace(/^https?:\/\/api\.github\.com\//i, '').replace(/[?#].*$/s, '');
-  try {
-    return decodeURIComponent(roh).replace(/^\/+/, '').replace(/\/+$/, '');
-  } catch {
-    return null;
-  }
 }
 
 // Liefert { art, … } für einen Aufruf, der geprüft werden muss, sonst null.
@@ -129,8 +73,7 @@ function erkennen(woerter, roh) {
   if (programm !== 'gh') return null;
   // Jedes Wort, das ein Unterbefehl sein kann, einmal als Unterbefehl lesen: In gh -t api api … ist das erste „api“
   // der Wert von -t (Schlussprüfung, K1). Eine Lesart, die einen Fund liefert oder anhält, gilt.
-  for (let stelle = 1; stelle < woerter.length; stelle++) {
-    if (!GH_BEFEHLE.has(woerter[stelle])) continue;
+  for (const stelle of ghStellen(woerter)) {
     const fund = lesart(woerter, stelle);
     if (fund) return fund;
   }
@@ -222,6 +165,58 @@ function laeufe(repo, sha, was) {
   return neuesteJeName(alle);
 }
 
+function prLesen(repo, nummer, was) {
+  try {
+    return gh(`repos/${repo}/pulls/${nummer}`);
+  } catch (fehler) {
+    return stopp(`${was}: Den PR konnte ich bei GitHub nicht nachfragen (${String(fehler.message).split('\n')[0]}). Bitte noch einmal versuchen.`);
+  }
+}
+
+// Neue Zeilen mit dem Platzhalter #NNN, die der PR in CHANGELOG, STATUS oder BACKLOG bringt (Kopfkommentar, A4).
+function platzhalterPruefen(was, pr, kopf, ordner, nummer) {
+  const basis = pr?.base?.sha;
+  if (!/^[0-9a-f]{40}$/.test(basis ?? '')) stopp(`${was}: GitHub nannte keine Basis des PR. Ohne sie kann ich den Platzhalter #NNN nicht prüfen.`);
+  const git = (...args) => execFileSync('git', args, { cwd: ordner, encoding: 'utf8', timeout: ZEIT_JE_GIT, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  const fehlt = [basis, kopf].filter(sha => {
+    try { git('cat-file', '-e', `${sha}^{commit}`); return false; } catch { return true; }
+  });
+  if (fehlt.length) {
+    const refs = [pr.base?.ref, pr.head?.ref].filter(ref => /^[\w./-]+$/.test(ref ?? '')).join(' ') || '<basis> <branch>';
+    stopp(`${was}: Der Stand ${fehlt.map(sha => sha.slice(0, 7)).join(' und ')} fehlt hier (${ordner}). Ob der PR den Platzhalter #NNN neu bringt, vergleiche ich lokal. Bitte erst holen: git fetch origin ${refs}`);
+  }
+  let diff;
+  try {
+    // :(top): Pfade ab der Wurzel des Repositorys, auch wenn der Aufruf in einem Unterordner läuft (sonst ist der Vergleich
+    // leer und nichts hält an; Schlussprüfung A2, V1).
+    diff = git('-c', 'core.quotepath=off', 'diff', '--no-color', '--no-ext-diff', '--no-renames', '--unified=0', '--src-prefix=a/', '--dst-prefix=b/', `${basis}...${kopf}`, '--', ...PLATZHALTER_DATEIEN.map(datei => `:(top)${datei}`));
+  } catch (fehler) {
+    stopp(`${was}: Den Vergleich ${basis.slice(0, 7)}...${kopf.slice(0, 7)} konnte ich nicht lesen (${String(fehler.message).split('\n')[0]}). Im Zweifel halte ich an.`);
+  }
+  // Kopfzeilen (---/+++) stehen nur zwischen „diff --git“ und dem ersten @@; eine Zeile „++ …“ im Text wäre sonst
+  // nicht von „+++ b/…“ zu unterscheiden.
+  const funde = [];
+  let datei = null;
+  let imKopf = false;
+  let zeile = 0;
+  for (const text of diff.split('\n')) {
+    if (text.startsWith('diff --git ')) { imKopf = true; datei = null; continue; }
+    const abschnitt = text.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if (abschnitt) { imKopf = false; zeile = Number(abschnitt[1]); continue; }
+    if (imKopf) {
+      if (text.startsWith('+++ b/')) datei = text.slice(6);
+      continue;
+    }
+    if (!text.startsWith('+')) continue;
+    const inhalt = text.slice(1);
+    if (PLATZHALTER.test(inhalt.replace(/`[^`]*`/g, ''))) funde.push(`${datei}, Zeile ${zeile}: „${inhalt.trim().slice(0, 80)}“`);
+    zeile += 1;
+  }
+  if (funde.length) {
+    stopp(`${was}: Der PR bringt den Platzhalter #NNN für die PR-Nummer in ${funde.length === 1 ? 'eine neue Zeile' : `${funde.length} neue Zeilen`}: ${funde.slice(0, 5).join('; ')}${funde.length > 5 ? '; …' : ''}. Bitte durch die echte Nummer ersetzen (PR #${nummer}), committen, pushen und die CI abwarten. In Backticks zählt er nicht.`);
+  }
+}
+
 const namen = liste => liste.map(run => `„${run.name}“ (${run.conclusion ?? run.status})`).join(', ');
 
 function pruefeLaeufe(repo, sha, was, pflichtDarfLaufen) {
@@ -246,17 +241,17 @@ async function pruefen(fund, ordner) {
     if (!/^\d+$/.test(fund.nummer)) stopp(`${was}: Bitte die PR-Nummer ausschreiben.`);
     if (!fund.sha) stopp(`${was}: „-f sha=<volle SHA des PR-Kopfs>“ fehlt (CLAUDE.md).`);
     if (!/^[0-9a-f]{40}$/.test(fund.sha)) stopp(`${was}: „sha=${fund.sha}“ ist keine ausgeschriebene volle SHA. Bitte die 40 Zeichen einsetzen.`);
+    platzhalterPruefen(was, prLesen(fund.repo, fund.nummer, was), fund.sha, ordner, fund.nummer);
     pruefeLaeufe(fund.repo, fund.sha, was, false);
     return;
   }
   if (fund.art === 'auto-merge') {
     const was = `Vor dem Einschalten von Auto-Merge für PR #${fund.nummer}`;
     if (!/^\d+$/.test(fund.nummer)) stopp(`${was}: Bitte die PR-Nummer ausschreiben.`);
-    let sha;
-    try { sha = gh(`repos/${fund.repo}/pulls/${fund.nummer}`).head?.sha; } catch (fehler) {
-      stopp(`${was}: Den Kopf des PR konnte ich bei GitHub nicht nachfragen (${String(fehler.message).split('\n')[0]}). Bitte noch einmal versuchen.`);
-    }
+    const pr = prLesen(fund.repo, fund.nummer, was);
+    const sha = pr?.head?.sha;
     if (!/^[0-9a-f]{40}$/.test(sha ?? '')) stopp(`${was}: GitHub nannte keinen Kopf des PR.`);
+    platzhalterPruefen(was, pr, sha, ordner, fund.nummer);
     pruefeLaeufe(fund.repo, sha, was, true);
     return;
   }
