@@ -73,7 +73,7 @@ Entschieden von Claude (`CLAUDE.md`: „Modelle und Einsätze entscheidet Claude
 | `schluss-pruefer` mit `xhigh` am Phasenende (A1) | **bleibt.** Er prüft dann den ganzen Branch, und das kommt selten vor. Es zählt als Messung: Die Stufe steht im Kopf des gesicherten Berichts, und die Funde werden mit den PR-Runden verglichen. Der Aufruf mit `effort: "xhigh"` steht jetzt in `/pruefen` Schritt 7 und in seiner Anleitung, dazu der Blick ins Protokoll. Die Zeile „Stufe“ schreibt Claude selbst in den Bericht. Der Helfer kann seine Stufe nicht sehen. |
 | Ersatz für Fable am Phasenende (A2) | **`opus` / `xhigh`**, in `CLAUDE.md` („Schlussprüfung mit Fable“). |
 | `haiku` (A3) | **zurzeit kein Einsatz.** Massenprüfungen mit fester Regel werden Tests. `haiku` kommt nur nach einer Probe und nur für Urteile ohne feste Regel. Steht in `CLAUDE.md` und im Einsatzplan. |
-| `spieltester` „Pilot“ (A4) | **dem Nutzer vorgelegt** (Bericht vom 07.12.2026, Empfehlung: fest übernehmen). |
+| `spieltester` „Pilot“ (A4) | **dem Nutzer vorgelegt** (Bericht vom 07.12.2026, Empfehlung: fest übernehmen). Am 07.12.2026 entschieden: fest (Nutzer: „Ja, fest“), in `CLAUDE.md` nachgetragen. |
 | `design-pruefer` nach Umbau-Schritt 7 (A5) | **Wiedervorlage** im Einsatzplan („Läuft wieder“). |
 | `design-pruefer` fehlte bei #135 | **Eintrag in der Fehlerliste.** Der `schluss-pruefer` meldet künftig, wenn bei einer sichtbaren Änderung der `design-pruefer` in der Liste der Prüfungen fehlt (seine Anleitung, Punkt 1). |
 | `general-purpose`-Hinweis | **übernommen** in `/pruefen` Schritt 5: Parameter `model` und `effort` aus der Datei des Helfers. `/weiter` startet Helfer über „Helfer beim Einstieg“ und verweist auf `CLAUDE.md`; dort steht es schon. |
