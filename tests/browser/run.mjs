@@ -2,7 +2,7 @@
 // Aufruf: node tests/browser/run.mjs --suite smoke|ci|full [--browser chromium|firefox|webkit|all] [--jobs N] [--base URL] [--shard NAME] [--liste] [name …]
 //   --suite   smoke = nur Rauchtest; ci = smoke + ci; full = smoke + ci + full
 //   --jobs    so viele Suiten laufen gleichzeitig im selben Browser; solo-Suiten danach allein. Ab 2 startet die
-//             längste zuerst (Dauern aus zeiten-verlauf.jsonl, reihenfolge.mjs)
+//             längste zuerst (Dauern aus zeiten-verlauf.jsonl, sonst Ersatz aus CI-Lauf 262; reihenfolge.mjs)
 //   --base    nur mit --suite smoke: eine schon laufende Adresse prüfen, kein eigener Server
 //   --shard   nur mit --suite full und einem Browser: eine Gruppe aus shards.mjs (CI-Job „Vollprüfung“)
 //   --liste   startet nichts: prüft die Namen und zeigt, welche Suiten liefen (Exit 2 bei einem unbekannten Namen).
@@ -22,7 +22,7 @@ if (!process.env.LC_ALL && !process.env.LANG) process.env.LANG = 'C.UTF-8';
 await import('../../scripts/test-runtime.mjs');
 const {SUITES} = await import('./suites.mjs');
 const {shardsOf, suitesInShard} = await import('./shards.mjs');
-const {dauernAusVerlauf, laengsteZuerst} = await import('./reihenfolge.mjs');
+const {ordne, UNBEKANNT_S} = await import('./reihenfolge.mjs');
 const {PROJECT, newReport, ready, startPreview, tastenPauseMs} = await import('./harness.mjs');
 const {browserErrorsComplete, browserErrorsSettled, BROWSER_ERROR_FIELDS, meldeBildabbrueche, monitorBrowserErrors} = await import('../../scripts/browser-errors.mjs');
 const {installiereSeitenwechsel, WARTEZEITEN} = await import('../../scripts/seitenwechsel.mjs');
@@ -211,13 +211,14 @@ function gitStand() {
   }
 }
 
-// Bei --jobs > 1 die längste Suite zuerst; ohne bekannte Dauern bleibt die Reihenfolge aus suites.mjs.
+// Bei --jobs > 1 die längste Suite zuerst (tests/browser/reihenfolge.mjs); ohne bekannte Dauern bleibt die Reihenfolge aus suites.mjs.
 function reihenfolge(liste, engine) {
   if (options.jobs < 2) return liste;
-  const dauern = dauernAusVerlauf(verlauf, engine);
-  if (!liste.some(suite => dauern.has(suite.name))) return liste;
-  const sortiert = laengsteZuerst(liste, dauern);
-  console.log(`Reihenfolge [${engine}], längste zuerst: ` + sortiert.map(suite => `${suite.name} ${dauern.has(suite.name) ? Math.round(dauern.get(suite.name)) + ' s' : '(neu)'}`).join(', '));
+  const {liste: sortiert, dauern, ausVerlauf} = ordne(liste, verlauf, engine);
+  if (!dauern) return liste;
+  const dauerText = name => !dauern.has(name) ? `(ohne Dauer, ${UNBEKANNT_S} s angenommen)`
+    : `${Math.round(dauern.get(name))} s${ausVerlauf.has(name) ? '' : ' (CI-Lauf 262)'}`;
+  console.log(`Reihenfolge [${engine}], längste zuerst: ` + sortiert.map(suite => `${suite.name} ${dauerText(suite.name)}`).join(', '));
   return sortiert;
 }
 

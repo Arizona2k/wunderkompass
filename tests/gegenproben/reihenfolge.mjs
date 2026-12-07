@@ -2,16 +2,24 @@
 // Lauf: node scripts/gegenprobe.mjs reihenfolge
 const R = 'tests/browser/reihenfolge.mjs';
 const DAUERN = 'Dauern: jüngste bestandene Dauer je Suite, nur der gefragte Browser';
-const ORDNUNG = 'Reihenfolge: unbekannte zuerst in ihrer Reihenfolge, dann die längste zuerst';
+const ORDNUNG = 'Reihenfolge: längste zuerst, eine Suite ohne Dauer zählt als UNBEKANNT_S';
+const ERSATZ = 'Ersatz: der Verlauf geht vor, fehlende lange Suiten kommen aus CI-Lauf 262';
+const ORDNEN = 'Ordnen: im frischen Container startet die längste Suite der Vollprüfung zuerst, der CI-Satz bleibt';
 
 export const tests = ['tests/browser-reihenfolge.test.mjs'];
 
 // Werkzeug-PR B1: --jobs 2 mit der längsten Suite zuerst.
 export const fehler = [
   { kennung: 'b1-reihe-kuerzeste-zuerst', name: 'Kürzeste Suite zuerst', datei: R,
-    alt: 'dauern.get(b.suite.name) - dauern.get(a.suite.name)', neu: 'dauern.get(a.suite.name) - dauern.get(b.suite.name)', erwartet: [ORDNUNG] },
+    alt: 'dauer(b.suite) - dauer(a.suite)', neu: 'dauer(a.suite) - dauer(b.suite)', erwartet: [ORDNUNG, ORDNEN] },
   { kennung: 'b1-reihe-neue-zuletzt', name: 'Unbekannte Suiten zuletzt', datei: R,
-    alt: 'return [...neu, ...bekannt', neu: 'return [...bekannt', erwartet: [ORDNUNG] },
+    alt: '?? UNBEKANNT_S;', neu: '?? 0;', erwartet: [ORDNUNG] },
+  { kennung: 'b1-reihe-ohne-ersatz', name: 'Ersatzdauern fehlen', datei: R,
+    alt: '...Object.entries(ERSATZ[engine] ?? {}), ', neu: '', erwartet: [ERSATZ, ORDNEN] },
+  { kennung: 'b1-reihe-ersatz-vor-verlauf', name: 'Ersatz geht vor dem Verlauf', datei: R,
+    alt: '[...Object.entries(ERSATZ[engine] ?? {}), ...dauern]', neu: '[...dauern, ...Object.entries(ERSATZ[engine] ?? {})]', erwartet: [ERSATZ, ORDNEN] },
+  { kennung: 'b1-reihe-ordnen-ohne-ersatz', name: 'Ordnen nimmt nur den Verlauf', datei: R,
+    alt: 'const dauern = mitErsatz(ausVerlauf, engine);', neu: 'const dauern = ausVerlauf;', erwartet: [ORDNEN] },
   { kennung: 'b1-reihe-gleiche-getauscht', name: 'Gleich lange tauschen die Plätze', datei: R,
     alt: '|| a.index - b.index', neu: '|| b.index - a.index', erwartet: ['Reihenfolge: gleich lange behalten ihre Reihenfolge, die Liste bleibt unverändert'] },
   { kennung: 'b1-reihe-rote-zaehlen', name: 'Dauern roter Suiten zählen mit', datei: R,

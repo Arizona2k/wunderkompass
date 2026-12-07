@@ -62,7 +62,7 @@ Im Cloud-Container zuerst: `export PATH=/opt/node24/bin:$PATH` (dort ist sonst N
 | `pnpm run test:smoke` | Rauchtest im Browser: 360 px (Touch) und 1440 px, Bilder in `.qa-output/browser/` |
 | `pnpm run test:browser` | CI-Satz: Pass, Sicherung, Offline, alte Links, Sonnensystem-Beschriftung, Tempo, Schriftkontrast und Umbruch (Wortbrüche und Überlauf mit großer Schrift in den Hauptansichten, auf allen Karten und allen Reiseseiten) (zwei Suiten parallel); `-- --browser firefox` oder `webkit` |
 | `pnpm run test:browser:webkit` | WebKit-Kurzprüfung: `offline-cold` und `backup` in WebKit (Safari), bei jedem PR |
-| `pnpm run test:full` | Große Prüfung, am Ende einer Phase; `-- --browser firefox` oder `webkit` oder `all`. Lokal mit `-- --jobs 2`: zwei Suiten gleichzeitig, die längste startet zuerst (Dauern aus `zeiten-verlauf.jsonl`, `tests/browser/reihenfolge.mjs`); nie neben `pnpm run check` |
+| `pnpm run test:full` | Große Prüfung, am Ende einer Phase; `-- --browser firefox` oder `webkit` oder `all`. Lokal mit `-- --jobs 2`: zwei Suiten gleichzeitig, die längste startet zuerst (Dauern aus `zeiten-verlauf.jsonl`, sonst aus CI-Lauf 262; `tests/browser/reihenfolge.mjs`); nie neben `pnpm run check` |
 | `pnpm run check` | Die ganze Prüfkette: typecheck, lint, test, build, test:browser, test:browser:webkit; ist alles grün, hält `scripts/beleg.mjs` den geprüften Commit fest (nur bei gesichertem Stand; den Beleg verlangt der Beleg-Wächter vor dem Handstart der Vollprüfung) |
 | `pnpm run export:data` | Inhaltsexporte nach `exports/content` (noch in Git, weil Browser-Tests sie lesen; Ablösung im BACKLOG) |
 

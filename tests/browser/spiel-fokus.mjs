@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
-import {bereich, ladeanfragen} from './harness.mjs';
+import {bereich, ladeanfragen, tasteAuf} from './harness.mjs';
 await import('../../scripts/test-runtime.mjs');
 const {worldGameBank} = await import('../../app/world-game-bank.ts');
 const {CHALLENGE_BANK} = await import('../../app/knowledge-challenge.ts');
@@ -217,5 +217,32 @@ export async function spielFokus({browser, base, ready, monitor}) {
     } finally {
       await context.close();
     }
+  }
+  await tasteAufSelbst(browser);
+}
+
+// Die Hilfe `tasteAuf` selbst (tests/browser/harness.mjs; Code-Prüfung B1, Idee 1), in jeder Engine und im Stresslauf:
+// Ein ruhiges Ziel bekommt Enter. Schiebt die Seite den Fokus im nächsten Bild weiter, hält die Hilfe an und nennt beide
+// Ziele, statt Enter auf das falsche zu drücken. Verschwindet das Ziel im nächsten Bild, nennt sie nach 5 s die Fokuslage (S5).
+async function tasteAufSelbst(browser) {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.setContent(`<button id="ruhig">Ruhig</button><button id="wandert">Wandert</button><button id="weiter">Weiter</button>
+      <button id="weg">Weg</button><output></output>
+      <script>
+        for (const knopf of document.querySelectorAll('button')) knopf.addEventListener('click', () => { document.querySelector('output').textContent += knopf.id + ' '; });
+        document.getElementById('wandert').addEventListener('focus', () => requestAnimationFrame(() => document.getElementById('weiter').focus()));
+        document.getElementById('weg').addEventListener('focus', () => requestAnimationFrame(() => document.getElementById('weg').remove()));
+      </script>`);
+    const gedrueckt = () => page.locator('output').textContent();
+    await tasteAuf(page.locator('#ruhig'));
+    assert.equal(await gedrueckt(), 'ruhig ', 'ein ruhiges Ziel bekommt Enter');
+    await assert.rejects(tasteAuf(page.locator('#wandert')), /^Error: tasteAuf: Vor Enter sprang der Fokus von <button id="wandert">Wandert<\/button> auf <button id="weiter">Weiter<\/button>$/);
+    await assert.rejects(tasteAuf(page.locator('#weg')), /^Error: tasteAuf: Vor Enter war das Ziel nicht mehr genau einmal da, der Fokus liegt auf BODY$/);
+    assert.equal(await gedrueckt(), 'ruhig ', 'nach einem Halt drückt die Hilfe kein Enter');
+    console.log('tasteAuf: ruhiges Ziel bekommt Enter; Halt, wenn der Fokus im nächsten Bild wandert oder das Ziel verschwindet');
+  } finally {
+    await context.close();
   }
 }

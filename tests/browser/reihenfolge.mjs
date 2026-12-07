@@ -1,7 +1,20 @@
 // Reihenfolge der parallelen Suiten bei --jobs > 1: die längste zuerst, damit am Ende nicht eine lange Suite allein
 // läuft, während die andere Bahn schon frei ist (BACKLOG, „Große lokale Läufe mit --jobs 2“).
-// Die Dauern kommen aus .qa-output/browser/zeiten-verlauf.jsonl (eine Zeile je Lauf, run.mjs schreibt sie).
-// Ohne Verlauf (frischer Container, CI-Runner) bleibt die Reihenfolge aus suites.mjs.
+// Die Dauern kommen aus .qa-output/browser/zeiten-verlauf.jsonl (eine Zeile je Lauf, run.mjs schreibt sie). Fehlt dort
+// eine lange Suite (jeder neue Chat beginnt mit leerem Verlauf), gilt ihre Dauer aus ERSATZ (Code-Prüfung B1, S1).
+// Kennt keine Suite der Liste eine Dauer (z. B. der CI-Satz in einem frischen Container), bleibt die Reihenfolge aus suites.mjs.
+
+// Ersatzdauern der langen Suiten, die bei --jobs > 1 parallel laufen (solo-Suiten wie offline-resilience laufen ohnehin
+// danach allein): Sekunden nacheinander in CI-Lauf 262 (23.11.2026), dieselben Zahlen wie in shards.mjs.
+export const ERSATZ = {
+  chromium: {journeys: 2082, 'engine-journeys': 741, core: 718, animals: 462},
+  firefox: {'engine-journeys': 1177, animals: 526},
+  webkit: {'engine-journeys': 899, animals: 458},
+};
+
+// So lange gilt eine Suite ohne Dauer (neu, oder im Verlauf und in ERSATZ nicht da): nach den langen Suiten, vor den
+// kurzen. Eine neue lange Suite startet so noch früh genug; nach ihrem ersten Lauf steht ihre Dauer im Verlauf.
+export const UNBEKANNT_S = 300;
 
 // Jüngste Dauer je Suite für `engine` aus dem Text von zeiten-verlauf.jsonl. Es zählen nur bestandene Suiten aus
 // Läufen gegen den eigenen Build ohne Bremse: Ein Stresslauf (`stresslaufMs`), eine Tastenpause (`tastenPauseMs`) oder ein
@@ -24,12 +37,24 @@ export function dauernAusVerlauf(text, engine) {
   return dauern;
 }
 
-// Suiten ohne bekannte Dauer zuerst (in ihrer Reihenfolge: eine neue Suite kann lang sein), dann die bekannten
-// absteigend nach Dauer; gleich lange behalten ihre Reihenfolge.
+// Dauern aus dem Verlauf, ergänzt um ERSATZ für `engine`; der Verlauf geht vor.
+export function mitErsatz(dauern, engine) {
+  return new Map([...Object.entries(ERSATZ[engine] ?? {}), ...dauern]);
+}
+
+// Absteigend nach Dauer; eine Suite ohne Dauer zählt als UNBEKANNT_S, gleich lange behalten ihre Reihenfolge.
 export function laengsteZuerst(suites, dauern) {
-  const neu = suites.filter(suite => !dauern.has(suite.name));
-  const bekannt = suites.filter(suite => dauern.has(suite.name));
-  return [...neu, ...bekannt.map((suite, index) => ({suite, index}))
-    .sort((a, b) => dauern.get(b.suite.name) - dauern.get(a.suite.name) || a.index - b.index)
-    .map(({suite}) => suite)];
+  const dauer = suite => dauern.get(suite.name) ?? UNBEKANNT_S;
+  return suites.map((suite, index) => ({suite, index}))
+    .sort((a, b) => dauer(b.suite) - dauer(a.suite) || a.index - b.index)
+    .map(({suite}) => suite);
+}
+
+// Die Reihenfolge für run.mjs aus dem Text von zeiten-verlauf.jsonl. `dauern` ist null, wenn keine Suite der Liste eine
+// Dauer kennt; dann bleibt die Liste, wie sie ist. `ausVerlauf` sagt fürs Log, welche Dauer gemessen ist.
+export function ordne(liste, verlaufText, engine) {
+  const ausVerlauf = dauernAusVerlauf(verlaufText, engine);
+  const dauern = mitErsatz(ausVerlauf, engine);
+  if (!liste.some(suite => dauern.has(suite.name))) return {liste, dauern: null, ausVerlauf};
+  return {liste: laengsteZuerst(liste, dauern), dauern, ausVerlauf};
 }
