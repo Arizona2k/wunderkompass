@@ -5,7 +5,7 @@ Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG
 
 ## 07.12.2026 – Haken ohne Schlupflöcher, Fehlerliste gedeckelt (Werkzeug-PR E, Arbeitsweise)
 
-Die Haken, die Claude vor falschen Befehlen bewahren, erkennen jetzt auch versteckte Schreibweisen, und ein Test fährt jede bekannte Umschreibung gegen jeden Haken. Die Fehlerliste ist um gut ein Drittel kürzer und hat einen festen Deckel (PR #NNN, [Bauplan](docs/entwurf/2026-12-02-werkzeug-prs-bauplan.md), Zeile E). Für Kinder und Eltern ändert sich nichts Sichtbares.
+Die Haken, die Claude vor falschen Befehlen bewahren, erkennen jetzt auch versteckte Schreibweisen, und ein Test fährt jede bekannte Umschreibung gegen jeden Haken. Die Fehlerliste ist um gut ein Drittel kürzer und hat einen festen Deckel (PR #140, [Bauplan](docs/entwurf/2026-12-02-werkzeug-prs-bauplan.md), Zeile E). Für Kinder und Eltern ändert sich nichts Sichtbares.
 
 - **Probenmatrix für die Haken** ([Ablauf](docs/haken-proben.md)): Jeder Bash-Wächter liefert eine Prüffunktion, die Tests laufen im selben Prozess. `tests/haken-proben.test.mjs` fährt jeden Grundfall in jeder Umschreibung (Programm mit Pfad, `bash -c`, Vorsätze wie `sudo` oder `env`, `find -exec`, Heredoc …) und Push- und Beleg-Wächter in jedem Git-Umfeld (Unterordner, Nebenordner, Symlink, `-C`, relatives `--git-dir`, `GIT_*`-Variablen). `node scripts/haken-vergleich.mjs` vergleicht dieselben Fälle mit einem alten Stand und meldet jede Abschwächung.
 - **Gemeinsame Git-Hilfe:** Push- und Beleg-Wächter fragen Git selbst nach Repository und Wurzel, auch mit `-C`, relativen Pfaden und `GIT_*`-Variablen. Die drei bekannten Lücken aus A2 (Z3, N3, N4) sind zu.
