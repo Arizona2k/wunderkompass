@@ -16,10 +16,11 @@
 // Beleg-Wächter hält sie bei merge und dispatch an).
 // Exit 2 hält an, der Grund geht an Claude. Ein unerwarteter Fehler hält an, wenn ein Text-Aufruf erkannt wurde;
 // sonst lässt der Wächter durch (er soll keine fremden Befehle stören). Den Befehl zerlegt befehl-teile.mjs.
+// Die Prüfung steckt in `pruefen` (Tests rufen sie direkt auf); den Hauptteil macht `hakenStarten`.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { befehlTeile, ghApi, ghStellen, MODELLNAMEN, pfadLesen } from './befehl-teile.mjs';
+import { anhalten, befehlTeile, DURCH, ghApi, ghStellen, hakenStarten, Halt, MODELLNAMEN, pfadLesen } from './befehl-teile.mjs';
 import { suitenAufrufe, suitenPruefen } from '../../scripts/suiten-im-text.mjs';
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -30,8 +31,7 @@ const GH_TEXTBEFEHLE = new Set(['create', 'edit', 'comment', 'review']);
 const ABSCHLUSSZEILE = /^Co-Authored-By: /;
 
 function stopp(grund) {
-  process.stderr.write(`Text-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“; Regel: keine Modellkennungen in PR-Titeln, PR-Texten und Kommentaren.)\n`);
-  process.exit(2);
+  throw new Halt(`Text-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“; Regel: keine Modellkennungen in PR-Titeln, PR-Texten und Kommentaren.)`);
 }
 
 // Liefert die Textdateien eines Aufrufs ({ feld, datei }) oder hält an; null, wenn der Aufruf keine Texte schreibt.
@@ -97,25 +97,38 @@ function inhaltPruefen({ pfad, dateien }) {
   }
 }
 
-let eingabe;
-try { eingabe = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
-const befehl = eingabe?.tool_input?.command;
-if (typeof befehl !== 'string') process.exit(0);
-
-let aufrufe = [];
-try {
-  aufrufe = befehlTeile(befehl).map(woerter => textAufruf(woerter, befehl)).filter(Boolean);
-} catch (fehler) {
-  if (/\b(pulls|issues)\b/.test(befehl) && /\b(title|body|commit_title|commit_message)=/.test(befehl)) {
-    stopp(`Den Befehl konnte ich nicht zerlegen (${String(fehler?.message).split('\n')[0]}), und er schreibt wohl Text an GitHub. Im Zweifel halte ich an.`);
-  }
-  process.exit(0);
-}
-for (const aufruf of aufrufe) {
+export function pruefen(eingabe) {
   try {
-    inhaltPruefen(aufruf);
+    pruefeBefehl(eingabe?.tool_input?.command);
+    return DURCH;
   } catch (fehler) {
-    stopp(`unerwarteter Fehler (${String(fehler?.message).split('\n')[0]}). Im Zweifel halte ich an; bitte den Wächter verbessern, nicht umgehen.`);
+    if (fehler instanceof Halt) return anhalten(fehler.message);
+    throw fehler;
   }
 }
-process.exit(0);
+
+function pruefeBefehl(befehl) {
+  if (typeof befehl !== 'string') return;
+  let aufrufe = [];
+  try {
+    aufrufe = befehlTeile(befehl).map(woerter => textAufruf(woerter, befehl)).filter(Boolean);
+  } catch (fehler) {
+    if (fehler instanceof Halt) throw fehler;
+    if (/\b(pulls|issues)\b/.test(befehl) && /\b(title|body|commit_title|commit_message)=/.test(befehl)) {
+      stopp(`Den Befehl konnte ich nicht zerlegen (${String(fehler?.message).split('\n')[0]}), und er schreibt wohl Text an GitHub. Im Zweifel halte ich an.`);
+    }
+    return;
+  }
+  for (const aufruf of aufrufe) {
+    try {
+      inhaltPruefen(aufruf);
+    } catch (fehler) {
+      if (fehler instanceof Halt) throw fehler;
+      stopp(`unerwarteter Fehler (${String(fehler?.message).split('\n')[0]}). Im Zweifel halte ich an; bitte den Wächter verbessern, nicht umgehen.`);
+    }
+  }
+}
+
+// Ein Absturz außerhalb der Prüfung (etwa beim Lesen der Eingabe) lässt durch, wie vorher: Der Wächter soll fremde
+// Befehle nicht stören. Erkannte Text-Aufrufe hält `pruefeBefehl` selbst an.
+await hakenStarten(import.meta.url, 'Text-Wächter', pruefen, { beiFehler: 0 });

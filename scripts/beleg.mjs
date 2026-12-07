@@ -47,7 +47,8 @@ export function uebertragbar(datei) {
     || /^tests\/gegenproben\/[^/]+\.mjs$/.test(datei) || UEBERTRAG_FIXTURES.has(datei);
 }
 
-const gitIn = ordner => (...args) => execFileSync('git', args, { cwd: ordner, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+// `umgebung`: für den Beleg-Wächter, dessen Tests ihn im selben Prozess mit einem Ersatz-gh im PATH aufrufen.
+const gitIn = (ordner, umgebung = process.env) => (...args) => execFileSync('git', args, { cwd: ordner, env: umgebung, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const zeilen = text => text.split('\0').filter(Boolean);
 
 function ablagen(git) {
@@ -97,10 +98,10 @@ export function neuesteJeName(liste) {
 
 // Check-Runs eines Commits auf GitHub, je Name der neueste (mit alle: true jeder Lauf). Wirft, wenn GitHub nicht
 // antwortet (je Anfrage 15 s, höchstens zwei Seiten: Der Beleg-Wächter hat insgesamt 120 s).
-export function checkRuns(repo, sha, { alle: alleLaeufe = false } = {}) {
+export function checkRuns(repo, sha, { alle: alleLaeufe = false, umgebung = process.env } = {}) {
   const alle = [];
   for (let seite = 1; seite <= 2; seite++) {
-    const text = execFileSync('gh', ['api', `repos/${repo}/commits/${sha}/check-runs?filter=latest&per_page=100&page=${seite}`], { encoding: 'utf8', timeout: 15_000, stdio: ['ignore', 'pipe', 'pipe'] });
+    const text = execFileSync('gh', ['api', `repos/${repo}/commits/${sha}/check-runs?filter=latest&per_page=100&page=${seite}`], { env: umgebung, encoding: 'utf8', timeout: 15_000, stdio: ['ignore', 'pipe', 'pipe'] });
     const antwort = JSON.parse(text);
     alle.push(...(antwort.check_runs ?? []));
     if (alle.length >= (antwort.total_count ?? 0) || (antwort.check_runs ?? []).length < 100) break;
@@ -109,8 +110,8 @@ export function checkRuns(repo, sha, { alle: alleLaeufe = false } = {}) {
 }
 
 // Liefert { belegt, grund } für einen Commit (SHA, Kurz-SHA oder Name).
-export function belegFuer(ziel, { ordner = process.cwd(), repo } = {}) {
-  const git = gitIn(ordner);
+export function belegFuer(ziel, { ordner = process.cwd(), repo, umgebung = process.env } = {}) {
+  const git = gitIn(ordner, umgebung);
   let sha = null;
   try { sha = git('rev-parse', '--verify', '--quiet', `${ziel}^{commit}`).trim(); } catch { sha = null; }
   if (!sha && /^[0-9a-f]{40}$/.test(ziel)) sha = ziel;
@@ -130,7 +131,7 @@ export function belegFuer(ziel, { ordner = process.cwd(), repo } = {}) {
   let aufGithub = 'GitHub nicht gefragt (Repository unbekannt)';
   if (besitzerName) {
     try {
-      const pflicht = checkRuns(besitzerName, sha, { alle: true }).filter(run => run.name === PFLICHT_CHECK);
+      const pflicht = checkRuns(besitzerName, sha, { alle: true, umgebung }).filter(run => run.name === PFLICHT_CHECK);
       const fertig = neuesteJeName(pflicht.filter(run => run.status === 'completed' && run.conclusion !== 'cancelled'))[0];
       if (fertig?.conclusion === 'success') return { belegt: true, grund: `„${PFLICHT_CHECK}“ auf GitHub grün für ${kurz}.` };
       const lauf = neuesteJeName(pflicht)[0];

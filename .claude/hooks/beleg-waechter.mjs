@@ -32,9 +32,10 @@
 // curl oder wget an GitHub mit merge oder dispatch in der Adresse (Schlussprüfung, V1: Der Proxy meldet curl selbst an).
 // Exit 2 hält den Aufruf an, der Grund geht an Claude. Unerwartete Fehler halten an, wenn ein solcher Aufruf erkannt
 // wurde oder der Befehl verdächtig aussieht; sonst lässt der Wächter alles durch. Den Befehl zerlegt befehl-teile.mjs.
+// Die Prüfung steckt in `pruefen(eingabe, umgebung)` (Tests rufen sie direkt auf, mit einem Ersatz-gh im PATH der
+// Umgebung); den Hauptteil macht `hakenStarten`.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { befehlTeile, ghApi, ghStellen, pfadLesen } from './befehl-teile.mjs';
+import { anhalten, befehlTeile, DURCH, ghApi, ghStellen, hakenStarten, Halt, pfadLesen } from './befehl-teile.mjs';
 
 const PFLICHT_CHECK = 'Required quality checks';
 const SCHNELLPRUEFUNG = 'Engine-Schnellprüfung';
@@ -54,9 +55,12 @@ const PLATZHALTER_DATEIEN = ['CHANGELOG.md', 'STATUS.md', 'BACKLOG.md'];
 const PLATZHALTER = /#NNN\b/;
 
 function stopp(grund) {
-  process.stderr.write(`Beleg-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“ und Arbeitsablauf; docs/fehler-nicht-wiederholen.md.)\n`);
-  process.exit(2);
+  throw new Halt(`Beleg-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“ und Arbeitsablauf; docs/fehler-nicht-wiederholen.md.)`);
 }
+
+// Umgebung der gerade laufenden Prüfung, für gh und git (gesetzt in `pruefen`). Prüfungen laufen nie gleichzeitig: Der
+// Haken prüft einen Befehl je Prozess, die Tests warten jede Prüfung ab.
+let UMGEBUNG = process.env;
 
 // Liefert { art, … } für einen Aufruf, der geprüft werden muss, sonst null.
 function erkennen(woerter, roh) {
@@ -132,11 +136,11 @@ function lesart(woerter, stelle) {
 }
 
 function gh(endpunkt) {
-  return JSON.parse(execFileSync('gh', ['api', endpunkt], { encoding: 'utf8', timeout: ZEIT_JE_ANFRAGE, stdio: ['ignore', 'pipe', 'pipe'] }));
+  return JSON.parse(execFileSync('gh', ['api', endpunkt], { env: UMGEBUNG, encoding: 'utf8', timeout: ZEIT_JE_ANFRAGE, stdio: ['ignore', 'pipe', 'pipe'] }));
 }
 
 function gitIn(ordner) {
-  return (...args) => execFileSync('git', args, { cwd: ordner, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  return (...args) => execFileSync('git', args, { cwd: ordner, env: UMGEBUNG, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
 // Je Name nur der neueste Lauf (höchste ID). filter=latest wählt nur je Check-Suite, und ein Handstart der
@@ -177,7 +181,7 @@ function prLesen(repo, nummer, was) {
 function platzhalterPruefen(was, pr, kopf, ordner, nummer) {
   const basis = pr?.base?.sha;
   if (!/^[0-9a-f]{40}$/.test(basis ?? '')) stopp(`${was}: GitHub nannte keine Basis des PR. Ohne sie kann ich den Platzhalter #NNN nicht prüfen.`);
-  const git = (...args) => execFileSync('git', args, { cwd: ordner, encoding: 'utf8', timeout: ZEIT_JE_GIT, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  const git = (...args) => execFileSync('git', args, { cwd: ordner, env: UMGEBUNG, encoding: 'utf8', timeout: ZEIT_JE_GIT, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
   const fehlt = [basis, kopf].filter(sha => {
     try { git('cat-file', '-e', `${sha}^{commit}`); return false; } catch { return true; }
   });
@@ -233,7 +237,7 @@ function pruefeLaeufe(repo, sha, was, pflichtDarfLaufen) {
   if (offen.length) stopp(`${was}: Auf GitHub läuft für ${sha.slice(0, 7)} noch: ${namen(offen)}. Erst abwarten.`);
 }
 
-async function pruefen(fund, ordner) {
+async function fundPruefen(fund, ordner) {
   // Platzhalter wie {owner}/{repo} oder {branch} füllt gh aus dem Ordner, in dem es läuft; der Wächter läuft woanders.
   if (!fund.repo || /[{}]/.test(fund.repo)) stopp('Den Endpunkt bitte mit repos/<Besitzer>/<Name>/… ausschreiben (ohne Platzhalter).');
   if (fund.art === 'merge') {
@@ -285,29 +289,45 @@ async function pruefen(fund, ordner) {
   } catch (fehler) {
     stopp(`${was}: scripts/beleg.mjs lässt sich nicht laden (${String(fehler.message).split('\n')[0]}). Im Zweifel halte ich an.`);
   }
-  const { belegt, grund } = belegFuer(sha, { ordner: wurzel ?? process.env.CLAUDE_PROJECT_DIR ?? ordner, repo: fund.repo });
+  const { belegt, grund } = belegFuer(sha, { ordner: wurzel ?? UMGEBUNG.CLAUDE_PROJECT_DIR ?? ordner, repo: fund.repo, umgebung: UMGEBUNG });
   if (!belegt) stopp(`${was} auf ${ref}: ${grund}`);
 }
 
-let eingabe;
-try { eingabe = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
-const befehl = eingabe?.tool_input?.command;
-if (typeof befehl !== 'string') process.exit(0);
-
-// Kein Vorfilter auf den rohen Text: g''h und g\h sind für die Shell gh (Code-Prüfung, k1).
-let funde;
-try {
-  funde = befehlTeile(befehl).map(woerter => erkennen(woerter, befehl)).filter(Boolean);
-} catch (fehler) {
-  if (VERDAECHTIG.test(befehl)) stopp(`Den Befehl konnte ich nicht zerlegen (${String(fehler?.message).split('\n')[0]}), und er enthält merge oder dispatch. Im Zweifel halte ich an.`);
-  process.exit(0);
-}
-const ordner = eingabe.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
-for (const fund of funde) {
+export async function pruefen(eingabe, umgebung = process.env) {
+  UMGEBUNG = umgebung;
   try {
-    await pruefen(fund, ordner);
+    await pruefeBefehl(eingabe);
+    return DURCH;
   } catch (fehler) {
-    stopp(`unerwarteter Fehler (${String(fehler?.message).split('\n')[0]}). Im Zweifel halte ich an; bitte den Wächter verbessern, nicht umgehen.`);
+    if (fehler instanceof Halt) return anhalten(fehler.message);
+    throw fehler;
+  } finally {
+    UMGEBUNG = process.env;
   }
 }
-process.exit(0);
+
+async function pruefeBefehl(eingabe) {
+  const befehl = eingabe?.tool_input?.command;
+  if (typeof befehl !== 'string') return;
+  // Kein Vorfilter auf den rohen Text: g''h und g\h sind für die Shell gh (Code-Prüfung, k1).
+  let funde;
+  try {
+    funde = befehlTeile(befehl).map(woerter => erkennen(woerter, befehl)).filter(Boolean);
+  } catch (fehler) {
+    if (fehler instanceof Halt) throw fehler;
+    if (VERDAECHTIG.test(befehl)) stopp(`Den Befehl konnte ich nicht zerlegen (${String(fehler?.message).split('\n')[0]}), und er enthält merge oder dispatch. Im Zweifel halte ich an.`);
+    return;
+  }
+  const ordner = eingabe.cwd || UMGEBUNG.CLAUDE_PROJECT_DIR || process.cwd();
+  for (const fund of funde) {
+    try {
+      await fundPruefen(fund, ordner);
+    } catch (fehler) {
+      if (fehler instanceof Halt) throw fehler;
+      stopp(`unerwarteter Fehler (${String(fehler?.message).split('\n')[0]}). Im Zweifel halte ich an; bitte den Wächter verbessern, nicht umgehen.`);
+    }
+  }
+}
+
+// Ein Absturz außerhalb der Prüfung lässt durch, wie vorher; erkannte Aufrufe hält `pruefeBefehl` selbst an.
+await hakenStarten(import.meta.url, 'Beleg-Wächter', pruefen, { beiFehler: 0 });

@@ -13,6 +13,9 @@
 // Ziel ist kein vollständiger Shell-Leser, sondern dass jede Schreibweise aus dem Alltag erkannt wird.
 // Was trotzdem ungewöhnlich aussieht, behandeln die Wächter streng (anhalten statt durchlassen).
 
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 const SCHLUESSELWOERTER = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!']);
 const EINFACHE_VORSAETZE = new Set(['time', 'nohup', 'exec', 'command', 'builtin', 'sudo', 'setsid', 'busybox']);
 // Vorsätze mit Schaltern, die einen Wert nehmen (stdbuf -o 0, ionice -c 3, watch -n 1); die Kurzform -o0 ist ein Wort.
@@ -370,3 +373,48 @@ export function pfadLesen(endpunkt) {
     return null;
   }
 }
+
+// ---- Hauptteil der Wächter (Werkzeug-PR E, Idee 2: Haken-Tests im selben Prozess) ----
+// Jeder Bash-Wächter exportiert `pruefen(eingabe, umgebung)` und liefert { exit, stderr, stdout }. Die Tests rufen
+// die Funktion direkt auf (schnell, ohne neuen Prozess je Fall); als Haken liest `hakenStarten` die Eingabe von stdin,
+// ruft dieselbe Funktion und gibt das Ergebnis aus. So prüfen Test und Haken denselben Code.
+
+// Ein Wächter hält an: tief in einer Prüfung `throw new Halt(text)`, `pruefen` macht daraus Exit 2.
+export class Halt extends Error {}
+
+// Läuft die Datei als Haken (node .claude/hooks/x.mjs) oder liest ein Test sie nur ein? Verglichen über den echten
+// Pfad, damit ein Aufruf über einen Symlink-Pfad nicht still gar nichts prüft.
+export function alsHauptprogramm(metaUrl) {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(metaUrl));
+  } catch {
+    return false;
+  }
+}
+
+// stdin lesen, prüfen, ausgeben, beenden. Unlesbare Eingabe lässt jeder Wächter durch (Claude Code schickt immer
+// JSON). Ein unerwarteter Fehler in der Prüfung hält an (`beiFehler`, Standard 2): ein Haken, der abstürzt, ließe sonst
+// still durch.
+export async function hakenStarten(metaUrl, name, pruefen, { beiFehler = 2 } = {}) {
+  if (!alsHauptprogramm(metaUrl)) return;
+  let eingabe;
+  try {
+    eingabe = JSON.parse(readFileSync(0, 'utf8'));
+  } catch {
+    process.exit(0);
+  }
+  let ergebnis;
+  try {
+    ergebnis = await pruefen(eingabe, process.env);
+  } catch (fehler) {
+    ergebnis = { exit: beiFehler, stderr: beiFehler ? `${name}: interner Fehler (${fehler?.message ?? fehler}). Im Zweifel angehalten; bitte den Haken prüfen.\n` : '' };
+  }
+  if (ergebnis.stdout) process.stdout.write(ergebnis.stdout);
+  if (ergebnis.stderr) process.stderr.write(ergebnis.stderr);
+  process.exit(ergebnis.exit ?? 0);
+}
+
+// Text für Exit 2: eine Zeile mit Zeilenende.
+export const anhalten = text => ({ exit: 2, stderr: text.endsWith('\n') ? text : `${text}\n` });
+export const DURCH = Object.freeze({ exit: 0 });

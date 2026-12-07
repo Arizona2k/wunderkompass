@@ -7,9 +7,8 @@
 // --suite ci mit Namen, test:browser:webkit, Unit-Tests, Build.
 // Den Befehl zerlegt befehl-teile.mjs: Text in Anführungszeichen und Heredocs zählt nicht (z. B. „pnpm run check grün“
 // in einer Commit-Nachricht), env, nice, timeout, bash -c und if … then werden durchschaut.
-// Exit 2 hält den Aufruf an, der Grund geht an Claude.
-import { readFileSync } from 'node:fs';
-import { befehlTeile } from './befehl-teile.mjs';
+// Exit 2 hält den Aufruf an, der Grund geht an Claude. Die Prüfung steckt in `pruefen` (Tests rufen sie direkt auf).
+import { anhalten, befehlTeile, DURCH, hakenStarten } from './befehl-teile.mjs';
 
 const MINDESTFRIST = 3_600_000; // 1 Stunde
 const EMPFOHLEN = 7_200_000;
@@ -54,28 +53,27 @@ function langerAufruf(woerter) {
   return '';
 }
 
-let eingabe;
-try { eingabe = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
-const befehl = eingabe?.tool_input?.command;
-if (typeof befehl !== 'string' || !/\b(pnpm|npm|npx|yarn|node)\b/.test(befehl)) process.exit(0);
+export function pruefen(eingabe) {
+  const befehl = eingabe?.tool_input?.command;
+  if (typeof befehl !== 'string' || !/\b(pnpm|npm|npx|yarn|node)\b/.test(befehl)) return DURCH;
+  let lang;
+  try {
+    lang = befehlTeile(befehl).map(langerAufruf).filter(Boolean);
+  } catch {
+    return DURCH; // Zerlegung gescheitert: dieser Wächter schützt nur vor Abbrüchen, nicht vor Datenverlust
+  }
+  if (lang.length === 0) return DURCH;
+  const hintergrund = eingabe.tool_input.run_in_background === true;
+  const frist = Number(eingabe.tool_input.timeout) || 0;
+  const was = [...new Set(lang)].join(', ');
+  if (!hintergrund) {
+    return anhalten(`Wächter für lange Prüfungen: ${was} dauert lange. Bitte im Hintergrund starten: run_in_background: true und timeout: ${EMPFOHLEN}. Im Vordergrund bricht der Lauf nach 10 Minuten ab. Laufende Prüfungen nie abbrechen; auf die Meldung warten.`);
+  }
+  if (frist < MINDESTFRIST) {
+    return anhalten(`Wächter für lange Prüfungen: ${was} läuft im Hintergrund ohne lange Frist (${frist ? frist + ' ms' : 'Standard 30 Minuten'}). Bitte timeout: ${EMPFOHLEN} setzen, sonst endet der Lauf mittendrin.`);
+  }
+  return DURCH;
+}
 
-let lang;
-try {
-  lang = befehlTeile(befehl).map(langerAufruf).filter(Boolean);
-} catch {
-  process.exit(0); // Zerlegung gescheitert: dieser Wächter schützt nur vor Abbrüchen, nicht vor Datenverlust
-}
-if (lang.length === 0) process.exit(0);
-
-const hintergrund = eingabe.tool_input.run_in_background === true;
-const frist = Number(eingabe.tool_input.timeout) || 0;
-const was = [...new Set(lang)].join(', ');
-if (!hintergrund) {
-  process.stderr.write(`Wächter für lange Prüfungen: ${was} dauert lange. Bitte im Hintergrund starten: run_in_background: true und timeout: ${EMPFOHLEN}. Im Vordergrund bricht der Lauf nach 10 Minuten ab. Laufende Prüfungen nie abbrechen; auf die Meldung warten.\n`);
-  process.exit(2);
-}
-if (frist < MINDESTFRIST) {
-  process.stderr.write(`Wächter für lange Prüfungen: ${was} läuft im Hintergrund ohne lange Frist (${frist ? frist + ' ms' : 'Standard 30 Minuten'}). Bitte timeout: ${EMPFOHLEN} setzen, sonst endet der Lauf mittendrin.\n`);
-  process.exit(2);
-}
-process.exit(0);
+// Ein Absturz dieses Wächters hält nichts an: Er schützt nur vor Abbrüchen langer Läufe, nicht vor Datenverlust.
+await hakenStarten(import.meta.url, 'Wächter für lange Prüfungen', pruefen, { beiFehler: 0 });
