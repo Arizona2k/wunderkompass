@@ -172,6 +172,16 @@ function befehlPruefen(befehl, start) {
   // und $(which git) löst befehlTeile auf (zweite Nachprüfung Tier-PR; Werkzeug-PR E, Schritt 3).
   const offen = teile.find(w => w[0].includes('$') && w.includes('push'));
   if (offen) stopp(`In „${offen.join(' ')}“ steht das Programm erst zur Laufzeit fest, danach kommt push. Das kann der Wächter nicht prüfen. Bitte ausschreiben: git push -u origin claude/<name>.`);
+  // Streng: Der Unterbefehl steht erst zur Laufzeit fest (P=push; git $P, git $(echo push)), oder ein Git-Alias kann
+  // einen Push ausführen (git -c alias.p='!git push' p, git --config-env=alias.p=X p, git config alias.p push && git p;
+  // Werkzeug-PR E, Schritt 3f). Aliase, die frühere Befehle oder das Datei-Werkzeug in die Git-Einstellungen
+  // geschrieben haben, sieht der Wächter nicht (bewusste Grenze).
+  const laufzeit = aufrufe.find(a => a?.unterbefehl?.includes('$'));
+  if (laufzeit) stopp(`In „git ${[...laufzeit.optionen, laufzeit.unterbefehl].join(' ')} …“ steht der Git-Unterbefehl erst zur Laufzeit fest. Das kann der Wächter nicht prüfen. Bitte ausschreiben, zum Beispiel: git push -u origin claude/<name>.`);
+  const NUR_LESEN = new Set(['--get', '--get-all', '--get-regexp', '--list', '-l', 'get', 'list', '--unset', '--unset-all', 'unset']);
+  const alias = aufrufe.find(a => a && (a.optionen.some(o => /\balias\./i.test(o))
+    || (a.unterbefehl === 'config' && a.rest.some(r => /^alias\./i.test(r)) && !a.rest.some(r => NUR_LESEN.has(r)))));
+  if (alias) stopp(`„git ${[...alias.optionen, alias.unterbefehl ?? ''].join(' ')} …“ legt einen Git-Alias an. Ein Alias kann einen Push verstecken, den der Wächter nicht liest. Bitte ohne Alias arbeiten: git push -u origin claude/<name>.`);
   // Streng: git und push in einem Skript (python3 -c, node -e, Code aus einem Heredoc; Werkzeug-PR E, Schritt 3c).
   // .push( ist in JavaScript ein Array, kein Push; push-waechter ist ein Dateiname.
   const skript = skriptMit(skripte, befehl, text => /\bgit\b/i.test(text) && /(?<![\w.$-])push\b(?!-\w)/.test(text));
@@ -181,10 +191,10 @@ function befehlPruefen(befehl, start) {
   // Git in ein anderes Repository, als der Wächter prüft; befehlTeile wirft Vorsätze weg (Nachprüfung A2, Z3). Gesucht
   // wird im Text ohne Anführungszeichen und Backslashes (`export GI""T_DIR=…`, Code-Prüfung E2, S1). Bewusste Grenze:
   // Ein Name, den erst die Shell zusammensetzt (`${G}_DIR`), steht nicht im Text.
-  const angabe = befehl.replace(/["'\\]/g, '').match(/(?:^|[^\w/.-])(GIT_[A-Z0-9_]+)/);
+  const angabe = suchText(befehl).match(/(?:^|[^\w/.-])(GIT_[A-Z0-9_]+)/);
   if (angabe) stopp(`Neben dem Push steht „${angabe[1]}“. GIT_*-Angaben lenken Git in ein anderes Repository oder einen anderen Index, als ich prüfe. Bitte ohne sie pushen: git push -u origin claude/<name>.`);
   const geprueft = pushes.map(({ aufruf }) => pushPruefen(aufruf));
-  const ordner = ordnerJePush(gelesen, start, pushes.map(({ stelle }) => stelle), { cdpath: /\bCDPATH\b/.test(befehl), zitierteTilde: /["'\\]~/.test(befehl) });
+  const ordner = ordnerJePush(gelesen, start, pushes.map(({ stelle }) => stelle), { cdpath: /\bCDPATH\b/.test(suchText(befehl)), zitierteTilde: /["'\\]~/.test(befehl) });
   return geprueft.map((pruefung, k) => ({ ...pruefung, ordner: ordner.get(pushes[k].stelle) }));
 }
 
@@ -543,7 +553,10 @@ async function unitTestsPruefen() {
 
 export async function pruefen(eingabe, umgebung = process.env) {
   const befehl = eingabe?.tool_input?.command;
-  if (typeof befehl !== 'string' || !/\bpush\b/.test(suchText(befehl))) return DURCH;
+  // Vorfilter: push im Text, oder git mit $ (Unterbefehl zur Laufzeit: P=pu; git ${P}sh) oder mit alias. (ein Alias
+  // kann push heißen: git --config-env=alias.p=X p). Werkzeug-PR E, Schritt 3f.
+  const text = typeof befehl === 'string' ? suchText(befehl) : '';
+  if (!/\bpush\b/.test(text) && !(/\bgit\b/.test(text) && /\$|\balias\./i.test(text))) return DURCH;
   if (aktiv) throw new Error('pruefen läuft schon (Zustand je Aufruf: nicht gleichzeitig aufrufen)');
   aktiv = true;
   laufBeginnen(umgebung);

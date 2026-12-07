@@ -20,12 +20,16 @@
 //     Dann prüfen die Wächter die Stichwörter im ganzen Befehl.
 //   - Grenzen: Skripte aus Dateien (bash x.sh, python3 x.py, < datei, <(…)), Text, den erst ein Programm erzeugt
 //     (base64 -d | bash), und Wörter, die xargs von der Standardeingabe anhängt, liest kein Wächter.
-//   - Vorn stehende Hilfen fallen weg: NAME=wert, time, nohup, exec, command, builtin, sudo, nice, timeout, env, xargs,
-//     setsid, stdbuf, ionice, busybox, watch, dazu if, then, else, elif, do, while, until und !. Bei sudo und env
-//     zählen Schalter mit Wert wie bei getopt (sudo -u root, env -iC /tmp, --user=root, abgekürzt --us root); env -S
-//     teilt seinen Wert in Wörter (Werkzeug-PR E, Schritt 3d).
+//   - Vorn stehende Hilfen fallen weg: NAME=wert, if, then, else, elif, do, while, until und !, dazu die Vorsätze aus
+//     der Tabelle VORSATZ (sudo, env, nice, timeout, xargs, stdbuf, ionice, setsid, chrt, taskset, flock, script, su,
+//     runuser, nsenter, watch, strace, doas, unbuffer, nohup, busybox, exec, command, time, builtin, parallel). Jeder
+//     liest seine Schalter wie getopt nach der Zeichenkette des echten Programms (sudo -u root, env -iC /tmp,
+//     --user=root, abgekürzt --us root; Werkzeug-PR E, Schritte 3d und 3f); env -S teilt seinen Wert in Wörter. Code in
+//     su -c, script -c, flock -c und watch wird gelesen wie bash -c. Kennt die Tabelle einen Schalter nicht oder steht
+//     der Befehl nicht fest (parallel), beginnt der Teil mit „$(programm)“, und befehlLesen meldet ein Skript mit
+//     unbekanntem Inhalt (vorsatzLesen). trap 'CODE' SIGNAL und coproc BEFEHL werden als eigene Aufrufe gelesen.
 //   - Ordner (Werkzeug-PR E, Schritt 3d): befehlLesen nennt unter `ordnerwechsel` jeden Schalter, der den Ordner nur
-//     für einen Befehl wechselt (env -C, sudo -D, sudo -R, sudo -i), und unter `einfach`, ob der Befehl nur aus
+//     für einen Befehl wechselt (env -C, sudo -D, sudo -R, sudo -i, su -, su -l, runuser -l, nsenter), und unter `einfach`, ob der Befehl nur aus
 //     Aufrufen nacheinander besteht (&&, ;, Zeilenumbruch), von denen jeder so dasteht, wie ihn die Shell ausführt
 //     (keine Klammern, Pipes, ||, &, $( … ), if, Schleifen, Funktionen, alias, Variablen als Programm, Shell-Eingaben;
 //     cd, pushd und popd ohne Vorsatz). Nur dann sagt `ketten` (gleiche Nummer: mit && verbunden), welche Aufrufe nur
@@ -43,30 +47,129 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCHLUESSELWOERTER = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!']);
-const EINFACHE_VORSAETZE = new Set(['time', 'nohup', 'exec', 'command', 'builtin', 'setsid', 'busybox']);
-// Schalter von sudo und env wie getopt: kurz mit Wert (danach angehängt oder als nächstes Wort), kurz mit Wert nur
-// angehängt (sudo -hhost), lang mit Wert, lang ohne Wert (Wert dann nur mit =). `wechsel`: Schalter, die den Ordner
-// des Befehls wechseln (sudo -i startet eine Login-Shell im Heimatordner des Benutzers).
-const SUDO = {
-  kurz: 'aCcDgpRrTtUu', angehaengt: 'h',
-  lang: ['--auth-type', '--close-from', '--login-class', '--chdir', '--group', '--host', '--prompt', '--chroot', '--role', '--type', '--command-timeout', '--other-user', '--user'],
-  ohne: ['--askpass', '--background', '--bell', '--preserve-env', '--edit', '--set-home', '--help', '--login', '--remove-timestamp', '--reset-timestamp', '--list', '--non-interactive', '--preserve-groups', '--stdin', '--shell', '--version', '--validate'],
-  wechsel: ['-D', '--chdir', '-R', '--chroot', '-i', '--login'],
-};
-const ENV = {
-  kurz: 'aCSu', angehaengt: '',
-  lang: ['--argv0', '--chdir', '--split-string', '--unset'],
-  ohne: ['--ignore-environment', '--null', '--default-signal', '--ignore-signal', '--block-signal', '--list-signal-handling', '--debug', '--help', '--version'],
-  wechsel: ['-C', '--chdir'],
-};
 // Wörter, mit denen die Shell den Ablauf steuert: Ein Befehl mit ihnen ist nicht einfach (befehlLesen).
 const STEUERWOERTER = new Set(['if', 'then', 'else', 'elif', 'fi', 'do', 'done', 'while', 'until', 'for', 'case', 'esac', 'select', 'function', 'coproc', '!']);
 // Wechseln den Ordner der Shell für alle folgenden Aufrufe.
 export const ORDNER_BEFEHLE = new Set(['cd', 'pushd', 'popd']);
-// Vorsätze mit Schaltern, die einen Wert nehmen (stdbuf -o 0, ionice -c 3, watch -n 1); die Kurzform -o0 ist ein Wort.
-const VORSAETZE_MIT_WERT = { stdbuf: ['-i', '-o', '-e'], ionice: ['-c', '-n', '-p'], watch: ['-n', '--interval'] };
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash']);
+const PYTHON = /^python(\d+(\.\d+)*)?$/;
 const MAX_TIEFE = 6;
+
+// Vorsätze: Programme, die einen anderen Befehl ausführen (Werkzeug-PR E, Schritt 3f; vorher kannten nur sudo und env
+// ihre Schalter, Schritt 3d, und xargs --max-args 1 pkill node las „1“ als Programm: Code-Prüfung E3d, S2).
+//   kurz      die getopt-Zeichenkette des echten Programms (Ubuntu 24.04; tests/haken-schalter.test.mjs vergleicht sie
+//             mit den installierten Programmen): „x:“ Wert angehängt oder im nächsten Wort, „x::“ Wert nur angehängt.
+//             „+“ vorn: Die Schalter enden am ersten Wort ohne -. Ohne „+“ (su, runuser, script) liest getopt danach
+//             weiter und sammelt die übrigen Wörter (su root -c 'x' ist su -c 'x' root).
+//   lang      lange Schalter mit Wert (--user root, --user=root); optional: Wert nur mit =; ohne: kein Wert. Abgekürzt
+//             zählen sie, wenn die Abkürzung eindeutig ist (--us root).
+//   wechsel   Schalter, die den Ordner des Befehls wechseln (befehlLesen meldet sie unter `ordnerwechsel`).
+//   teilen    Schalter, deren Wert env in Wörter teilt; die Wörter werden an seiner Stelle weitergelesen.
+//   zahl      Wörter, die trotz Ziffer ein Schalter sind (nice -5, nice --5).
+//   nach      macht aus den übrigen Wörtern den Befehl: (rest, gelesen, funde) → Wortliste, [] (führt nichts aus)
+//             oder null (nicht feststellbar).
+// Kennt die Tabelle einen Schalter nicht, fehlt ein Wert oder liefert `nach` null, bräche das echte Programm ab oder
+// täte etwas, das der Leser nicht nachbildet. Eine Lücke in der Tabelle (oder ein neueres Programm) darf aber nichts
+// durchlassen: Dann ist der Vorsatz unklar (vorsatzLesen).
+const mit = (gelesen, ...namen) => gelesen.find(s => namen.includes(s.name));
+const SU_LANG = ['--command', '--session-command', '--group', '--supp-group', '--shell', '--whitelist-environment'];
+const SU_OHNE = ['--fast', '--login', '--preserve-environment', '--pty', '--help', '--version'];
+// su und runuser: Mit - oder -l startet eine Login-Shell im Heimatordner. runuser -u (und su -u, das abbricht) führt
+// die übrigen Wörter direkt aus; sonst ist das erste der Benutzer, und der Code von -c läuft in der Shell von -s
+// (sonst bash). Eine Shell, deren -c der Leser nicht kennt (fish, node -c prüft nur), ist unklar.
+const suNach = name => (rest, gelesen, funde) => {
+  const woerter = [...rest];
+  const login = woerter[0] === '-' ? woerter.shift() : mit(gelesen, '-l', '--login')?.name;
+  if (login) funde?.ordnerwechsel.push(`${name} ${login}`);
+  if (mit(gelesen, '-u', '--user')) return woerter;
+  woerter.shift(); // Benutzer
+  const shell = path.basename(gelesen.findLast(s => s.name === '-s' || s.name === '--shell')?.wert ?? 'bash');
+  if (!SHELLS.has(shell) && !PYTHON.test(shell)) return null;
+  const code = gelesen.findLast(s => ['-c', '--command', '--session-command'].includes(s.name));
+  return code ? [shell, '-c', code.wert, ...woerter] : [shell, ...woerter];
+};
+const VORSATZ = {
+  sudo: {
+    kurz: '+Aa:BbC:c:D:Eeg:Hh::iKklNnPp:R:r:SsT:t:U:u:Vv',
+    lang: ['--auth-type', '--close-from', '--login-class', '--chdir', '--group', '--host', '--prompt', '--chroot', '--role', '--type', '--command-timeout', '--other-user', '--user'],
+    optional: ['--preserve-env'],
+    ohne: ['--askpass', '--background', '--bell', '--edit', '--set-home', '--help', '--login', '--remove-timestamp', '--reset-timestamp', '--list', '--non-interactive', '--no-update', '--preserve-groups', '--stdin', '--shell', '--version', '--validate'],
+    // sudo -i startet eine Login-Shell im Heimatordner des Benutzers.
+    wechsel: ['-D', '--chdir', '-R', '--chroot', '-i', '--login'],
+  },
+  env: {
+    kurz: '+C:iS:u:v0 \t', lang: ['--chdir', '--split-string', '--unset'], optional: ['--default-signal', '--ignore-signal', '--block-signal'],
+    ohne: ['--ignore-environment', '--null', '--list-signal-handling', '--debug', '--help', '--version'],
+    wechsel: ['-C', '--chdir'], teilen: ['-S', '--split-string'],
+    nach: rest => (rest[0] === '-' ? rest.slice(1) : rest), // env - heißt env -i
+  },
+  nice: { kurz: '+n:', lang: ['--adjustment'], ohne: ['--help', '--version'], zahl: /^-[-+]?\d/ },
+  timeout: { kurz: '+k:s:v', lang: ['--kill-after', '--signal'], ohne: ['--foreground', '--preserve-status', '--verbose', '--help', '--version'], nach: rest => rest.slice(1) },
+  stdbuf: { kurz: '+i:o:e:', lang: ['--input', '--output', '--error'], ohne: ['--help', '--version'] },
+  xargs: {
+    kurz: '+0a:E:e::i::I:l::L:n:oprs:txP:d:', lang: ['--arg-file', '--delimiter', '--max-args', '--max-procs', '--max-chars', '--process-slot-var'],
+    optional: ['--eof', '--replace', '--max-lines'], // die Hilfe zeigt --max-lines=[MAX-LINES] und --eof[=END], beide nur mit =
+    ohne: ['--null', '--exit', '--interactive', '--no-run-if-empty', '--open-tty', '--show-limits', '--verbose', '--help', '--version'],
+  },
+  ionice: {
+    kurz: '+n:c:p:P:u:tVh', lang: ['--class', '--classdata', '--pid', '--pgid', '--uid'], ohne: ['--ignore', '--help', '--version'],
+    nach: (rest, gelesen) => (mit(gelesen, '-p', '-P', '-u', '--pid', '--pgid', '--uid') ? [] : rest), // ändert nur laufende Prozesse
+  },
+  setsid: { kurz: '+Vhcfw', ohne: ['--ctty', '--fork', '--wait', '--help', '--version'] },
+  // chrt PRIORITÄT BEFEHL; mit -p ändert oder zeigt es einen laufenden Prozess, -m zeigt nur die Grenzen.
+  chrt: {
+    kurz: '+abdD:fiphmoP:T:rRvV', lang: ['--sched-runtime', '--sched-period', '--sched-deadline'],
+    ohne: ['--all-tasks', '--batch', '--deadline', '--fifo', '--help', '--idle', '--max', '--other', '--pid', '--reset-on-fork', '--rr', '--verbose', '--version'],
+    nach: (rest, gelesen) => {
+      if (mit(gelesen, '-p', '--pid', '-m', '--max') || rest.length === 0) return [];
+      return /^\d+$/.test(rest[0]) ? rest.slice(1) : null;
+    },
+  },
+  // taskset MASKE BEFEHL (mit -c eine Liste); mit -p ändert oder zeigt es einen laufenden Prozess.
+  taskset: { kurz: '+apchV', ohne: ['--all-tasks', '--pid', '--cpu-list', '--help', '--version'], nach: (rest, gelesen) => (mit(gelesen, '-p', '--pid') ? [] : rest.slice(1)) },
+  // flock DATEI BEFEHL oder flock DATEI -c 'CODE'; flock 9 sperrt nur eine geöffnete Datei.
+  flock: {
+    kurz: '+sexnoFuw:E:hV?', lang: ['--timeout', '--conflict-exit-code'],
+    ohne: ['--shared', '--exclusive', '--unlock', '--nonblock', '--close', '--no-fork', '--verbose', '--help', '--version'],
+    nach: rest => (rest.length <= 1 ? [] : ['-c', '--command'].includes(rest[1]) ? ['sh', '-c', rest[2] ?? ''] : rest.slice(1)),
+  },
+  // script führt den Code von -c in einer Shell aus, sonst startet es eine Shell (die dann von der Eingabe liest).
+  script: {
+    kurz: 'aB:c:eE:fI:O:o:qm:T:t::Vh', lang: ['--command', '--echo', '--log-in', '--log-io', '--log-out', '--log-timing', '--logging-format', '--output-limit'],
+    optional: ['--timing'], ohne: ['--append', '--flush', '--force', '--quiet', '--return', '--help', '--version'],
+    nach: (rest, gelesen) => { const code = gelesen.findLast(s => s.name === '-c' || s.name === '--command'); return code ? ['sh', '-c', code.wert] : ['sh']; },
+  },
+  su: { kurz: 'c:fg:G:lmpPs:u:hVw:', lang: SU_LANG, ohne: SU_OHNE, nach: suNach('su') },
+  runuser: { kurz: 'c:fg:G:lmpPs:u:hVw:', lang: [...SU_LANG, '--user'], ohne: SU_OHNE, nach: suNach('runuser') },
+  // nsenter wechselt Namensräume und damit den Ordner; ohne Befehl startet es eine Shell.
+  nsenter: {
+    kurz: '+ahVt:m::u::i::n::p::C::U::T::S:G:r::w::W::eFZ', lang: ['--target', '--setuid', '--setgid'],
+    optional: ['--mount', '--uts', '--ipc', '--net', '--pid', '--cgroup', '--user', '--time', '--root', '--wd', '--wdns'], // --wdns: die Hilfe zeigt einen Pflichtwert
+    ohne: ['--all', '--env', '--follow-context', '--no-fork', '--preserve-credentials', '--help', '--version'],
+    nach: (rest, gelesen, funde) => {
+      funde?.ordnerwechsel.push(['nsenter', ...gelesen.map(s => (s.wert === undefined ? s.name : `${s.name} ${s.wert}`))].join(' '));
+      return rest.length ? rest : ['sh'];
+    },
+  },
+  // watch gibt seine Wörter mit Leerzeichen an sh -c (watch 'a; b' sind zwei Befehle); mit -x führt es sie direkt aus.
+  watch: {
+    kurz: '+bCced::ghq:n:prtwvx', lang: ['--equexit', '--interval'], optional: ['--differences'],
+    ohne: ['--beep', '--chgexit', '--color', '--no-color', '--errexit', '--exec', '--precise', '--no-rerun', '--no-title', '--no-wrap', '--help', '--version'],
+    nach: (rest, gelesen) => (rest.length === 0 ? [] : mit(gelesen, '-x', '--exec') ? rest : ['sh', '-c', rest.join(' ')]),
+  },
+  strace: { kurz: '+a:Ab:cCdDe:E:fFhiI:kno:O:p:P:qrs:S:tTu:U:vVwxX:yYzZ' }, // lange Schalter: unklar
+  doas: { kurz: '+a:C:Lnsu:', nach: (rest, gelesen) => (mit(gelesen, '-C', '-L') ? [] : mit(gelesen, '-s') ? ['sh'] : rest) },
+  unbuffer: { kurz: '+p' },
+  nohup: { kurz: '+', ohne: ['--help', '--version'] },
+  busybox: { kurz: '+', ohne: ['--list', '--list-full', '--install', '--help'], nach: (rest, gelesen) => (gelesen.length ? [] : rest) },
+  // Eingebaut in bash: exec -a NAME, exec -cl; command -p (command -v und -V suchen nur, siehe vorsaetzeAb); time -p.
+  exec: { kurz: '+cla:' },
+  command: { kurz: '+pVv' },
+  time: { kurz: '+p' },
+  builtin: { kurz: '+' },
+  // parallel baut seinen Befehl aus den Eingaben (:::, ::::, Standardeingabe): nie feststellbar.
+  parallel: { kurz: '+', nach: () => null },
+};
 
 // `variablen` (Name → Wert) gilt für den ganzen Befehl, auch in bash -c, eval und $( … ): lieber einmal zu viel
 // aufgelöst (dann prüft der Wächter den Aufruf) als zu wenig.
@@ -74,8 +177,9 @@ export function befehlTeile(befehl, tiefe = 0, variablen = new Map()) {
   return zerlegen(String(befehl ?? ''), tiefe, variablen, neueFunde());
 }
 
-// Wie befehlTeile, dazu: skripte [{ programm, text }] (text null: nicht feststellbar), ordnerwechsel (Schalter wie
-// „env -C /x“), einfach (true/false) und ketten (je Teil eine Nummer, gleich bei && dazwischen; null, wenn nicht einfach).
+// Wie befehlTeile, dazu: skripte [{ programm, text }] (text null: nicht feststellbar; vorsatz: true bei einem unklaren
+// Vorsatz), ordnerwechsel (Schalter wie „env -C /x“), zuweisungen (Map Name → Werte aus NAME=wert, export NAME=wert),
+// einfach (true/false) und ketten (je Teil eine Nummer, gleich bei && dazwischen; null, wenn nicht einfach).
 export function befehlLesen(befehl) {
   const funde = neueFunde();
   const struktur = { einfach: true, ketten: [], roh: [] };
@@ -89,10 +193,10 @@ export function befehlLesen(befehl) {
     return !STEUERWOERTER.has(woerter[0]) && !ohne[0]?.startsWith('$') && ohne.length === teile[i].length && ohne.every((wort, k) => wort === teile[i][k])
       && (!ORDNER_BEFEHLE.has(ohne[0]) || woerter.length === ohne.length);
   });
-  return { teile, skripte: funde.skripte, ordnerwechsel: funde.ordnerwechsel, einfach, ketten: einfach ? struktur.ketten : null };
+  return { teile, skripte: funde.skripte, ordnerwechsel: funde.ordnerwechsel, zuweisungen: funde.zuweisungen, einfach, ketten: einfach ? struktur.ketten : null };
 }
 
-const neueFunde = () => ({ skripte: [], ordnerwechsel: [] });
+const neueFunde = () => ({ skripte: [], ordnerwechsel: [], zuweisungen: new Map() });
 
 // `funde` sammelt über alle Ebenen Skripte und Ordnerwechsel; `struktur` nur für die oberste Ebene (befehlLesen).
 function zerlegen(text, tiefe, variablen, funde, struktur = null) {
@@ -116,10 +220,18 @@ const VARIABLE = /^\$(?:([A-Za-z_][A-Za-z0-9_]*)|\{([A-Za-z_][A-Za-z0-9_]*)\})$/
 // undefined (keine Umleitung und keine Pipe).
 function aufrufAufnehmen(woerter, teile, tiefe, variablen, funde, stdin) {
   // G=git allein (ohne Programm) merkt sich G für die folgenden Aufrufe.
-  if (woerter.length && woerter.every(wort => ZUWEISUNG.test(wort))) { merken(woerter, variablen); return; }
+  if (woerter.length && woerter.every(wort => ZUWEISUNG.test(wort))) { merken(woerter, variablen, funde); return; }
   const rest = vorsaetzeAb(woerter, funde);
   if (rest.length === 0) return;
-  if (ZUWEISER.has(rest[0])) merken(rest.slice(1), variablen);
+  // coproc BEFEHL und coproc NAME { …; } (die Klammern liest `lesen` weg): Der Befehl läuft im Hintergrund. Ob das
+  // zweite Wort ein Name ist, steht erst mit der Klammer fest; gelesen werden darum beide Möglichkeiten (Werkzeug-PR E,
+  // Schritt 3f).
+  if (rest[0] === 'coproc' && tiefe < MAX_TIEFE) {
+    aufrufAufnehmen(rest.slice(1), teile, tiefe + 1, variablen, funde, stdin);
+    if (/^[A-Za-z_]\w*$/.test(rest[1] ?? '') && rest.length > 2) aufrufAufnehmen(rest.slice(2), teile, tiefe + 1, variablen, funde, stdin);
+    return;
+  }
+  if (ZUWEISER.has(rest[0])) merken(rest.slice(1), variablen, funde);
   // alias g='git push': g wird wie eine Variable eingesetzt (in jeder Shell, auch ohne expand_aliases: strenger).
   if (rest[0] === 'alias') for (const wort of rest.slice(1)) { const t = ALIAS.exec(wort); if (t) variablen.set(`alias:${t[1]}`, t[2]); }
   // $G oder ${G} als Programm: Wert einsetzen und noch einmal lesen (der Wert kann /usr/bin/git, sudo git oder $(which
@@ -229,7 +341,6 @@ function shellLiestEingabe(w) {
 // Code eines Interpreters: { code } aus -c, -e und Ähnlichem, { stdin: true } wenn er den Code von der Standardeingabe
 // liest, sonst null (Skriptdatei, Modul). Mehrere -e (perl, ruby, node) gelten zusammen. node, bun und tsx: Ein -e
 // irgendwo im Aufruf zählt, auch hinter einem Schalter mit Wert, den die Liste nicht kennt (strenger).
-const PYTHON = /^python(\d+(\.\d+)*)?$/;
 const NODE_ARTIG = new Set(['node', 'nodejs', 'tsx', 'bun']);
 const NODE_MIT_WERT = new Set(['-r', '--require', '--import', '--loader', '--experimental-loader', '--input-type', '-C', '--conditions', '--env-file', '--title']);
 const AWK = new Set(['awk', 'gawk', 'mawk', 'nawk']);
@@ -286,10 +397,14 @@ function skriptCode(w) {
   return null;
 }
 
-function merken(woerter, variablen) {
+// `funde.zuweisungen` (Name → alle Werte, wie sie im Befehl stehen) braucht der Prozess-Wächter für kill $P (BACKLOG
+// D4). NAME=wert vor einem Programm zählt nicht: Die Shell setzt $NAME davor ein, der Wert gilt nur im Programm.
+function merken(woerter, variablen, funde) {
   for (const wort of woerter) {
     const treffer = ZUWEISUNG.exec(wort);
-    if (treffer) variablen.set(treffer[1], treffer[2]);
+    if (!treffer) continue;
+    variablen.set(treffer[1], treffer[2]);
+    funde?.zuweisungen.set(treffer[1], [...(funde.zuweisungen.get(treffer[1]) ?? []), treffer[2]]);
   }
 }
 
@@ -315,8 +430,15 @@ function findBefehle(woerter) {
 // bash -c "…", sh -lc '…', eval …: der Text ist selbst ein Befehl.
 // Schalter mit Wert (bash -o pipefail -c …, +O extglob) überspringt die Suche nach -c (Werkzeug-PR E, Schritt 3c:
 // vorher endete sie am Wert, und bash -o pipefail -c 'git push origin main' ging durch).
+// trap 'CODE' SIGNAL…: Die Shell führt CODE später aus (Werkzeug-PR E, Schritt 3f). Mit weniger als zwei Angaben, mit
+// - (zurücksetzen), '' (übergehen), -p oder -l führt trap nichts aus.
 function innererBefehl(woerter) {
   if (woerter[0] === 'eval') return woerter.slice(1).join(' ');
+  if (woerter[0] === 'trap') {
+    const angaben = woerter[1] === '--' ? woerter.slice(2) : woerter.slice(1);
+    if (woerter[1] !== '--' && /^-./.test(angaben[0] ?? '')) return null;
+    return angaben.length >= 2 && angaben[0] !== '-' && angaben[0] !== '' ? angaben[0] : null;
+  }
   if (!SHELLS.has(woerter[0])) return null;
   for (let i = 1; i < woerter.length; i++) {
     if (SHELL_OPTIONEN_MIT_WERT.has(woerter[i])) { i++; continue; }
@@ -326,30 +448,70 @@ function innererBefehl(woerter) {
   return null;
 }
 
-// Liest einen Schalter von sudo oder env (das erste Wort von `w`, dazu den Wert im nächsten Wort, wenn er dort steht)
-// und nimmt ihn aus `w`. Liefert [{ name, wert }] mit dem vollen Namen (Kurzform -C bleibt -C; --ch wird --chdir, wenn
-// die Abkürzung eindeutig ist; -S heißt --split-string, damit env beide gleich behandelt); gebündelt (-iC /x) mehrere.
-function schalterLesen(w, art) {
-  const wort = w.shift();
-  if (wort.startsWith('--')) {
-    const gleich = wort.indexOf('=');
-    const roh = gleich > 0 ? wort.slice(0, gleich) : wort;
-    const alle = [...art.lang, ...art.ohne];
-    const passend = alle.filter(name => name.startsWith(roh));
-    const name = alle.includes(roh) ? roh : passend.length === 1 ? passend[0] : roh;
-    if (gleich > 0) return [{ name, wert: wort.slice(gleich + 1) }];
-    return [art.lang.includes(name) ? { name, wert: w.shift() } : { name }];
-  }
+// Liest einen Vorsatz nach seiner Tabelle (VORSATZ) wie getopt: `eingang` beginnt mit dem Programm (ohne Pfad).
+// Liefert den Befehl, den er ausführt ([] wenn keinen). Ist er unklar (unbekannter oder mehrdeutiger Schalter, fehlender
+// Wert, Wert an einem Schalter ohne Wert, `nach` liefert null), steht „$(programm)“ vorn, gefolgt von den Wörtern wie
+// im Befehl, und `funde` bekommt ein Skript mit unbekanntem Inhalt: Jeder Wächter sucht dann seine Stichwörter im
+// ganzen Befehl (skriptMit), der Push-Wächter hält zusätzlich an, wenn danach push steht.
+function vorsatzLesen(eingang, funde) {
+  const programm = eingang[0];
+  const art = VORSATZ[programm];
+  const permutieren = !art.kurz.startsWith('+');
+  const kurz = art.kurz.replace(/^\+/, '');
+  const lang = art.lang ?? [];
+  const optional = art.optional ?? [];
+  const ohne = art.ohne ?? [];
+  const alle = [...lang, ...optional, ...ohne];
+  const unklar = () => {
+    funde?.skripte.push({ programm, text: null, vorsatz: true });
+    return [`$(${programm})`, ...eingang.slice(1)];
+  };
+  const w = eingang.slice(1);
   const gelesen = [];
-  for (let j = 1; j < wort.length; j++) {
-    const buchstabe = wort[j];
-    const name = art === ENV && buchstabe === 'S' ? '--split-string' : `-${buchstabe}`;
-    const rest = wort.slice(j + 1);
-    if (art.kurz.includes(buchstabe)) { gelesen.push({ name, wert: rest || w.shift() }); break; }
-    if (art.angehaengt.includes(buchstabe)) { gelesen.push({ name, wert: rest || undefined }); break; }
-    gelesen.push({ name });
+  const rest = [];
+  const aufnehmen = (name, wert) => {
+    gelesen.push({ name, wert });
+    if (art.wechsel?.includes(name)) funde?.ordnerwechsel.push(`${programm} ${name}${wert === undefined ? '' : ` ${wert}`}`);
+    if (art.teilen?.includes(name) && wert !== undefined) w.unshift(...envTeilen(wert));
+  };
+  while (w.length) {
+    const wort = w.shift();
+    if (wort === '--') { rest.push(...w); break; }
+    if (art.zahl?.test(wort)) { aufnehmen(wort); continue; }
+    if (!wort.startsWith('-') || wort === '-') {
+      rest.push(wort);
+      if (!permutieren) { rest.push(...w); break; }
+      continue;
+    }
+    if (wort.startsWith('--')) {
+      const gleich = wort.indexOf('=');
+      const roh = gleich > 0 ? wort.slice(0, gleich) : wort;
+      const passend = alle.includes(roh) ? [roh] : alle.filter(name => name.startsWith(roh));
+      if (passend.length !== 1) return unklar();
+      const [name] = passend;
+      if (gleich > 0) {
+        if (ohne.includes(name)) return unklar();
+        aufnehmen(name, wort.slice(gleich + 1));
+      } else if (lang.includes(name)) {
+        if (w.length === 0) return unklar();
+        aufnehmen(name, w.shift());
+      } else aufnehmen(name);
+      continue;
+    }
+    for (let j = 1; j < wort.length; j++) {
+      const zeichen = wort[j];
+      const stelle = kurz.indexOf(zeichen);
+      if (stelle < 0 || zeichen === ':') return unklar();
+      if (kurz[stelle + 1] !== ':') { aufnehmen(`-${zeichen}`); continue; }
+      const angehaengt = wort.slice(j + 1);
+      if (angehaengt || kurz[stelle + 2] === ':') aufnehmen(`-${zeichen}`, angehaengt || undefined);
+      else if (w.length === 0) return unklar();
+      else aufnehmen(`-${zeichen}`, w.shift());
+      break;
+    }
   }
-  return gelesen;
+  const befehl = art.nach ? art.nach(rest, gelesen, funde) : rest;
+  return befehl === null ? unklar() : befehl;
 }
 
 // Teilt den Wert von env -S in Wörter wie GNU env 9.4: Leerzeichen trennen, '…' und "…" halten zusammen, \ maskiert.
@@ -386,9 +548,9 @@ function envTeilen(text) {
   return woerter;
 }
 
-// Nimmt vorn stehende Hilfen ab (siehe Kopf). `funde` (aus befehlLesen) sammelt Ordnerwechsel von sudo und env.
+// Nimmt vorn stehende Hilfen ab (siehe Kopf). `funde` (aus befehlLesen) sammelt Ordnerwechsel und unklare Vorsätze.
 function vorsaetzeAb(eingang, funde = null) {
-  const w = [...eingang];
+  let w = [...eingang];
   for (;;) {
     if (w[0] === undefined) return w;
     const gesucht = /^\$\(→(.+)\)$/.exec(w[0]);
@@ -407,51 +569,8 @@ function vorsaetzeAb(eingang, funde = null) {
       while (w[ende]?.startsWith('-') && w[ende] !== '--') ende++;
       if (w.slice(1, ende).some(schalter => /[vV]/.test(schalter))) return w;
     }
-    if (EINFACHE_VORSAETZE.has(erstes)) {
-      w.shift();
-      while (w[0]?.startsWith('-')) w.shift();
-      continue;
-    }
-    if (Object.hasOwn(VORSAETZE_MIT_WERT, erstes)) {
-      w.shift();
-      while (w[0]?.startsWith('-')) w.splice(0, VORSAETZE_MIT_WERT[erstes].includes(w[0]) ? 2 : 1);
-      continue;
-    }
-    if (erstes === 'nice') {
-      w.shift();
-      if (w[0] === '-n' || w[0] === '--adjustment') w.splice(0, 2);
-      else if (/^-(n?\d+|-adjustment=.*)$/.test(w[0] ?? '')) w.shift();
-      continue;
-    }
-    if (erstes === 'timeout') {
-      w.shift();
-      while (w[0]?.startsWith('-')) w.splice(0, ['-s', '-k', '--signal', '--kill-after'].includes(w[0]) ? 2 : 1);
-      w.shift(); // Dauer
-      continue;
-    }
-    // sudo und env: Schalter wie getopt (Werkzeug-PR E, Schritt 3d; vorher galt bei sudo das Wort nach einem Schalter
-    // als Programm, sudo -u root pkill node war „root“). Die Schalter enden am ersten Wort ohne - (NAME=wert danach
-    // nimmt die Schleife oben ab); env - heißt env -i. env -S teilt seinen Wert in Wörter, die an seiner Stelle
-    // weitergelesen werden.
-    if (erstes === 'sudo' || erstes === 'env') {
-      const art = erstes === 'sudo' ? SUDO : ENV;
-      w.shift();
-      while (w[0] !== undefined) {
-        if (w[0] === '--') { w.shift(); break; }
-        if (erstes === 'env' && w[0] === '-') { w.shift(); continue; }
-        if (!w[0].startsWith('-') || w[0] === '-') break;
-        for (const { name, wert } of schalterLesen(w, art)) {
-          if (art.wechsel.includes(name)) funde?.ordnerwechsel.push(`${erstes} ${name}${wert === undefined ? '' : ` ${wert}`}`);
-          if (erstes === 'env' && name === '--split-string' && wert !== undefined) w.unshift(...envTeilen(wert));
-        }
-      }
-      continue;
-    }
-    if (erstes === 'xargs') {
-      w.shift();
-      while (w[0]?.startsWith('-')) w.splice(0, /^-[nILPdEsa]$/.test(w[0]) ? 2 : 1);
-      continue;
-    }
+    // Nach den Schaltern eines Vorsatzes nimmt die Schleife oben NAME=wert ab (sudo A=1 git, env A=1 git).
+    if (Object.hasOwn(VORSATZ, erstes)) { w = vorsatzLesen(w, funde); continue; }
     return w;
   }
 }
@@ -734,9 +853,14 @@ export const skriptMit = (skripte, befehl, passt) => skripte.find(skript => pass
 // Text für Suchen im rohen Befehl (Vorfilter, \b): In env -S trennt \_ Wörter wie ein Leerzeichen, für \b ist _ aber
 // ein Wortzeichen. env -S 'git\_push\_origin\_main' ging so am Vorfilter /\bpush\b/ vorbei (Code-Prüfung E3d, V3,
 // gefunden mit der Umschreibung „env -S mit \_“). Den Befehl selbst liest befehlLesen immer aus dem Original. Jede
-// Suche mit \b im rohen Befehl nimmt diesen Text.
-export const suchText = befehl => befehl.replaceAll('\\_', ' ');
-export const skriptStelle = skript => (skript.text === null ? `Im ${skript.programm}-Skript (Inhalt unbekannt, darum der ganze Befehl)` : `Im ${skript.programm}-Skript`);
+// Suche mit \b im rohen Befehl nimmt diesen Text. Anführungszeichen und Backslashes fallen weg: Die Shell fügt
+// pu""sh, p'u'sh und p\ush zu push zusammen, der Vorfilter /\bpush\b/ fand sie im rohen Text nicht (Werkzeug-PR E,
+// Schritt 3f, gefunden mit der Umschreibung „Anführungszeichen im Wort“).
+export const suchText = befehl => befehl.replaceAll('\\_', ' ').replace(/["'\\]/g, '');
+export const skriptStelle = skript => {
+  if (skript.vorsatz) return `Bei ${skript.programm} (Schalter oder Befehl nicht feststellbar, darum der ganze Befehl)`;
+  return skript.text === null ? `Im ${skript.programm}-Skript (Inhalt unbekannt, darum der ganze Befehl)` : `Im ${skript.programm}-Skript`;
+};
 // Fehlalarm bei Skripten, die nur Text in Dateien schreiben (die Stichwörter stehen dann im Text).
 export const SKRIPT_HINWEIS = 'Schreibt das Skript nur Text in eine Datei, das Datei-Werkzeug (Edit, Write) nehmen.';
 

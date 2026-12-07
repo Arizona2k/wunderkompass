@@ -247,7 +247,7 @@ test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen
     "su - root -c 'git push -u origin claude/x'", 'nsenter -t 1 git push -u origin claude/x', 'P=push; git $P -u origin claude/x',
     'git $(echo push) -u origin claude/x', "git -c alias.p='!git push origin main' p", 'git -c alias.p=push p origin main',
     'git -c Alias.p=push p origin main', 'git --config-env=alias.p=X p -u origin claude/x', 'git config alias.p push && git p origin main',
-    'strace --quiet git push -u origin claude/x',
+    'strace --quiet git push -u origin claude/x', 'P=pu; git ${P}sh -u origin claude/x',
   ];
   for (const befehl of verboten) assert.equal((await push(befehl)).exit, 2, befehl);
 });
@@ -266,6 +266,7 @@ test('Push-Wächter lässt erlaubte Formen und bloßen Text durch', async () => 
     'python3 -c \'print(open(".claude/hooks/push-waechter.mjs").read().count("git"))\'',
     // Werkzeug-PR E, Schritt 3f: Vorsätze, die der Leser jetzt kennt, sind keine versteckten Pushes mehr.
     'strace -o /dev/null git push -u origin claude/x', 'git pu""sh -u origin claude/x', "trap 'git push -u origin claude/x' EXIT",
+    'git config --get alias.p', 'git -C "$D" status', 'git log -n 1 --format=%H "$REF"',
   ];
   for (const befehl of erlaubt) assert.equal((await push(befehl)).exit, 0, `${befehl}\n${(await push(befehl)).text}`);
 });
@@ -352,7 +353,8 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     'pk""ill node', "k'i'llall node", "trap 'pkill node' EXIT", 'coproc pkill node', "su -c 'pkill node'", "script -qc 'pkill node' /dev/null",
     'flock /tmp/l -c "pkill node"', "watch 'pkill node'", 'exec -a x pkill node', 'xargs --max-args 1 pkill node', 'chrt -o 0 pkill node',
     'taskset -c 0 pkill node', 'unbuffer pkill node', 'doas pkill node', 'strace -f pkill node', 'runuser -u root pkill node', 'nsenter -t 1 pkill node',
-    'strace --quiet pkill node', 'parallel pkill ::: node',
+    'strace --quiet pkill node', 'parallel pkill ::: node', 'P=$!; printf -v P %d 5; kill $P', 'P=$!; let P=1; kill $P', 'P=$!; ((P++)); kill $P',
+    'P=$!; P[0]=1; kill $P', 'P=$!; while read P; do kill $P; done < x.pid', 'P=$!; re""ad P < x.pid; kill $P',
   ];
   for (const befehl of gefaehrlich) assert.equal(prozess(befehl).exit, 2, befehl);
   const erlaubt = [
@@ -364,7 +366,7 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     "bash <<'EOF'\nkill 4387\nEOF", 'node -e "console.log(1)" && kill 4387', "python3 -c 'print(1)'; kill $!",
     // Werkzeug-PR E, Schritt 3f: NAME=$! oder eine feste Zahl im selben Befehl; Vorsätze ohne Befehl.
     'P=4387; kill $P', 'node a.mjs & A=$!; node b.mjs & B=$!; sleep 9; kill $A $B', 'export P=4387; kill -9 $P', 'taskset -p 1', 'chrt -p 4387',
-    "watch -n 5 'kill -0 4387'", 'strace -o x kill 4387', 'P=$!; echo $P; kill $P',
+    "watch -n 5 'kill -0 4387'", 'strace -o x kill 4387', 'P=$!; echo $P; kill $P', 'P=$!; printf "%s\\n" "$P"; kill "$P"', 'P=$!; kill ${P}',
   ];
   for (const befehl of erlaubt) assert.equal(prozess(befehl).exit, 0, befehl);
   assert.match(prozess('pkill -f server.mjs').text, /kill <PID>/);

@@ -35,7 +35,7 @@
 // Die Prüfung steckt in `pruefen(eingabe, umgebung)` (Tests rufen sie direkt auf, mit einem Ersatz-gh im PATH der
 // Umgebung); den Hauptteil macht `hakenStarten`.
 import { execFileSync } from 'node:child_process';
-import { anhalten, befehlLesen, DURCH, ghApi, ghStellen, gitOrt, hakenStarten, Halt, pfadLesen, SKRIPT_HINWEIS, skriptMit, skriptStelle } from './befehl-teile.mjs';
+import { anhalten, befehlLesen, DURCH, ghApi, ghStellen, gitOrt, hakenStarten, Halt, pfadLesen, SKRIPT_HINWEIS, skriptMit, skriptStelle, suchText } from './befehl-teile.mjs';
 
 const PFLICHT_CHECK = 'Required quality checks';
 const SCHNELLPRUEFUNG = 'Engine-Schnellprüfung';
@@ -327,13 +327,15 @@ async function pruefeBefehl(eingabe) {
   let funde;
   try {
     const { teile, skripte } = befehlLesen(befehl);
-    funde = teile.map(woerter => erkennen(woerter, befehl)).filter(Boolean);
+    // merge, dispatch und github.com sucht erkennen im Text ohne Anführungszeichen: ${GH} pr me""rge ging vorher durch
+    // (Werkzeug-PR E, Schritt 3f, gefunden mit der Umschreibung „Anführungszeichen im Wort“).
+    funde = teile.map(woerter => erkennen(woerter, suchText(befehl))).filter(Boolean);
     // Streng: gh oder GitHub mit merge, dispatch oder workflow run in einem Skript (Werkzeug-PR E, Schritt 3c).
     const skript = skriptMit(skripte, befehl, text => /\bgh\b|github/i.test(text) && /merge|dispatch|\bworkflow\b\W+\brun\b/i.test(text));
     if (skript) stopp(`${skriptStelle(skript)} steht ein Aufruf an GitHub mit merge, dispatch oder workflow run. Den kann ich nicht prüfen. Bitte gh api direkt aufrufen, in einer Form aus CLAUDE.md. ${SKRIPT_HINWEIS}`);
   } catch (fehler) {
     if (fehler instanceof Halt) throw fehler;
-    if (VERDAECHTIG.test(befehl)) stopp(`Den Befehl konnte ich nicht zerlegen (${String(fehler?.message).split('\n')[0]}), und er enthält merge oder dispatch. Im Zweifel halte ich an.`);
+    if (VERDAECHTIG.test(suchText(befehl))) stopp(`Den Befehl konnte ich nicht zerlegen (${String(fehler?.message).split('\n')[0]}), und er enthält merge oder dispatch. Im Zweifel halte ich an.`);
     return;
   }
   const ordner = eingabe.cwd || UMGEBUNG.CLAUDE_PROJECT_DIR || process.cwd();

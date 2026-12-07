@@ -43,7 +43,7 @@ function textAufruf(woerter, befehl) {
     stopp(`Das Programm steht erst zur Laufzeit fest („${programm}“), und der Befehl schreibt wohl Text an GitHub. Bitte gh ausschreiben.`);
   }
   if ((programm === 'curl' || programm === 'wget') && (woerter.some(wort => /github\.com/i.test(wort) && TEXT_ENDPUNKT.test(pfadLesen(wort) ?? ''))
-    || (woerter.some(wort => wort.includes('$')) && /github\.com/i.test(befehl) && /\/(pulls|issues)\b/.test(suchText(befehl))))) {
+    || (woerter.some(wort => wort.includes('$')) && /github\.com/i.test(suchText(befehl)) && /\/(pulls|issues)\b/.test(suchText(befehl))))) {
     stopp(`${programm} an PRs oder Issues auf GitHub kann ich nicht prüfen. GitHub nur über gh api, Texte mit -F title=@<datei> -F body=@<datei> (CLAUDE.md).`);
   }
   const stellen = ghStellen(woerter);
