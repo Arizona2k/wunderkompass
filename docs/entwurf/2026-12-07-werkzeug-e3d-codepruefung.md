@@ -1,0 +1,88 @@
+# Code-Prüfung Werkzeug-PR E, Schritt 3d („Push nach cd, sudo und env wie getopt“)
+
+Stand: 07.12.2026. Helfer: `code-pruefer` (opus / high). Geprüft: Commit `2dfd2266` (Basis `0d8afeeb`) als Kopie (`git archive`). Der Branch stand am Ende auf `0a86d4cd`; der ändert `push-waechter.mjs` und `befehl-teile.mjs` nicht, die Befunde gelten also auch dort.
+
+**Ergebnis:** Mit Änderungen. Drei Fehler im neuen Code lassen einen Push im falschen Ordner oder nach `main` still durch (V1 bis V3), dazu eine alte Lücke (V4). Nichts ist kaputt: Unit-Satz 680/680, Gegenproben `e3d` 43/43.
+
+**Wie geprobt:** Zwei Wegwerf-Repositories, „eins“ sauber, „zwei“ mit einem Commit von fremdem Autor. Jeder Befehl lief in echtem bash 5.2.21 mit einem Ersatz-`git`, das bei `push` nur `pwd -P` ausgibt, danach durch den Wächter. „Loch“ heißt: bash pushte in „zwei“, der Wächter gab Exit 0.
+
+## Vor dem Merge beheben
+
+**V1: `&&` am Zeilenende zählt als neue Kette** (`.claude/hooks/befehl-teile.mjs`, Zählung `kette` in `lesen`).
+- Nach `&&`, `||` und `|` geht die Liste in bash über Zeilenumbrüche, Leerzeilen und Kommentare weiter. `lesen` zählt beim Zeilenumbruch trotzdem eine neue Kette; ein `cd` auf der nächsten Zeile gilt dann als „Anfang einer Kette“ und damit als sicher.
+- Löcher (Start in „zwei“): `false &&⏎cd <eins>; git push …`, dasselbe mit `# Kommentar` hinter `&&` oder mit Leerzeile, `git diff --quiet HEAD~1 &&⏎  cd <eins>⏎git push …`.
+- Vorschlag (in der Kopie geprobt, alle vier halten an, `cd x &&⏎git push` geht weiter durch): Merker `offen` nach `&&`, `|`, `||`; beim Zeilenumbruch nur `kette++`, wenn nicht offen. Fälle in `PW_CD`, Gegenprobe.
+
+**V2: `~` in Anführungszeichen gilt als HOME** (`push-waechter.mjs`, Ziel mit `~`).
+- `lesen` entfernt die Anführungszeichen; `"~"`, `'~/x'` und `\~` sehen dann aus wie ein freies `~`. bash setzt dort nichts ein, `cd` scheitert, mit `;` läuft der Push im ungeprüften Startordner.
+- Löcher: `cd "~"; git push …`, `cd '~/'; …`, `cd \~; …`, `cd "~"/unten; …`.
+- Vorschlag: Fängt das Ziel mit `~` an und steht ein zitiertes `~` im Befehl, anhalten. Fall und Gegenprobe.
+
+**V3: `env -S` trennt bei `\_` nicht** (`befehl-teile.mjs`, `envTeilen`).
+- In GNU env 9.4 ist `\_` außerhalb von "…" ein Worttrenner (Quelle `src/env.c`, gemessen: `env -S 'printf\_[%s]\_a'` gibt `[a]`). `envTeilen` macht daraus ein Wort mit Leerzeichen.
+- Löcher: `env -S 'pkill\_node'` (Prozess-Wächter), `env -S 'git\_push\_origin\_main'` (Push-Wächter, bash pushte wirklich), `env -S 'pnpm\_run\_check'` (lange Prüfungen).
+- `${VAR}` setzt env selbst aus der Umgebung ein: `env -S '${X} node'` geht durch, wenn X nur in der Umgebung steht.
+- Harmlos: `#` am Wortanfang und `\c` beenden in GNU den Text.
+- Vorschlag: `\_` außerhalb von "…" beendet das Wort; `${` im Wert von `-S` macht das Ergebnis unbekannt (streng). Die Mutation „Backslash-Zweig entfernt“ blieb grün, es fehlt ein Test.
+
+**V4 (alt): Befehl als ein Wort in `watch`, `script -c`, `flock -c`, `su -c`.**
+- Push-Wächter Exit 0, bash führte den Push aus: `watch -n 99999 'git push origin main'`, `script -qc 'git push origin main' /dev/null`, `flock /tmp/l -c 'git push origin main'`. `su -c '…'` ebenso Exit 0. Gleiches gilt für `pkill` und `pnpm run check`.
+- Die Matrix probt nur `watch -n 1 <wörter>`, nicht die übliche Form mit Anführungszeichen.
+- Vorschlag: `watch` liest die restlichen Wörter verbunden wie `sh -c`; `script/flock/su/runuser -c <text>` wie `bash -c`. Umschreibung „watch (zitiert)“ in die Matrix.
+
+## Später
+
+**S1: weitere Formen, bei denen bash anders rechnet** (alle geprobt, alle Loch):
+- `set -P` oder `set -o physical` vor `cd link/..` (bash rechnet physisch, der Wächter logisch).
+- `export HOME=<zwei> && cd && git push …` (der Wächter nimmt das HOME des Hakens).
+- `export CD\PATH=…` oder `CD""PATH=…`: Die CDPATH-Suche nimmt den Rohtext, die GIT_*-Suche entfernt vorher Anführungszeichen und Backslashes.
+- `pushd <zwei>; dirs -c; popd; git push …` (`dirs -c` leert den Stapel, popd scheitert).
+- Scheiternde Umleitung am cd (`cd <eins> >/gibtsnicht/x; …`, `<fehlt`, `>&7`): cd läuft nicht.
+- `trap 'cd <zwei>' DEBUG; git push …`, `enable -n cd; …`.
+- `\r` im Text (für bash Teil des Worts), `c${X}d <zwei>` (nur `startsWith('$')` geprüft).
+- Vorschlag: vor dem Push anhalten bei `set` mit P oder `physical`, `shopt`, `dirs`, `trap`, `enable`; bei jeder Angabe von HOME, PWD, OLDPWD, CDPATH (Text ohne Anführungszeichen); bei `\r` und bei `$` oder Backtick irgendwo im Programmwort; Umleitungen an cd, pushd, popd nur nach `/dev/null`, `>&1`, `>&2`. Billig wäre auch ein Halt bei `rm`, `mv`, `rmdir`, `git worktree` vor dem cd.
+
+**S2 (alt, gleiche Fehlerart wie der sudo-Fund): weitere Vorsätze mit Schalterwert.** Durch den Prozess-Wächter gehen `exec -a x pkill node`, `xargs --max-args 1 pkill`, `xargs --delimiter , pkill`, `ionice --class 3 pkill node`, `stdbuf --output L pkill node`; `exec -a x pnpm run check` und `ionice --class 3 pnpm run check` auch am Wächter für lange Prüfungen. Vorschlag: `schalterLesen` mit Tabellen auch für exec, xargs, ionice, stdbuf, watch, timeout. `parallel` und `nsenter` fehlen noch im BACKLOG.
+
+**S3: Meldungen.** `cd -P x`, `cd -e x`, `cd -@ x` melden „Mehr als ein Ziel“; `cd ~+`, `cd ~-` melden „Heimatordner eines anderen Benutzers“; eine Datei als Ziel heißt „gibt es nicht“; der Halt „nicht einfach“ zählt alle Gründe auf statt des gefundenen. Häufigster Fehlalarm: `cd X && git push … 2>&1 | tail -3` hält wegen der Pipe an, obwohl sie den Ordner nicht ändert.
+
+**S4: Lücken in den Tests.** Grün blieben die Mutationen: `popd` mit Angaben entfernt (`pushd x && popd -n && push` fehlt), Halt „`~` ohne HOME“ entfernt, Backslash-Zweig von `envTeilen` entfernt, `T` aus `SUDO.kurz` und `--group` aus `SUDO.lang` gestrichen, `--` in `vorsaetzeAb` entfernt, `roh.length === teile.length` entfernt (nur Absicherung). Rot und gedeckt: `pushd` ohne Ziel, `cd` ohne HOME, `ketten` leer, `-u` ohne Wert bei env.
+
+## Geprüft und in Ordnung
+
+- Unit-Satz 680/680, `tests/haken.test.mjs` 24/24, Gegenproben `e3d` dreimal 43/43, `git show --check` sauber.
+- sudo-Tabellen gegen sudo 1.9.15p5 (`src/parse_args.c`): stimmen, nur `--no-update` fehlt (ohne Wert, ohne Wirkung). env gegen coreutils 9.4: Schalter stimmen; `-a/--argv0` gibt es in 9.4 nicht (Wächter strenger, schadet nicht).
+- Gegen echtes bash richtig: logische Symlinks, `..` hinter fehlendem Ordner, pushd/popd-Stapel über zwei Ebenen, `cd ''`, `cd -L --`, Kommentar, Zeilenfortsetzung, Heredoc, mehrere Pushes, `git -C ../x push` nach cd, CDPATH aus der Umgebung, cd als Funktion oder alias, `builtin cd`, `time cd`, `{ cd; }`, `eval 'cd …'` (halten an), `OLDPWD=…; cd -`.
+- `einfach` richtig falsch bei Klammern, Pipes, `||`, `&`, `$( )`, Backticks, Steuerwörtern, alias, Zuweisung allein, Vorsatz vor cd, Shell-Eingaben, `find -exec`.
+
+## Nicht geprüft
+
+Ob Claude Code dem Haken den logischen oder physischen Pfad als `cwd` gibt (zählt nur bei Startordnern mit Symlink); Lint mit der echten Konfiguration; `scripts/haken-vergleich.mjs`; Beleg- und Text-Wächter mit `watch '…'`.
+
+## Ideen
+
+1. Eine Probe „bash gegen Wächter“ als Test: Ersatz-`git`, das bei `push` nur `pwd -P` ausgibt; als Matrix-Achse für den Push-Wächter hätte das V1, V2 und S1 gleich gefunden.
+2. getopt-Tabellen aus den echten Schalterlisten prüfen: Ein Test leitet aus den Kurzschalter-Zeichenketten (z. B. sudo `+Aa:BbC:c:D:…`) ab, welcher Buchstabe einen Wert nimmt, und vergleicht mit den Tabellen; dieselbe Form für exec, xargs, ionice, stdbuf, watch (S2). Die Fehlerart „Schalterwert wird Programm“ kam jetzt zum dritten Mal.
+
+## Für meine Anleitung
+
+1. Bei Haken, die Shell-Semantik nachrechnen, jede Form gegen echtes bash mit einem Ersatzprogramm proben, das seinen Ordner ausgibt. Pflichtformen: Trenner am Zeilenende, Anführungszeichen um `~` und Muster, Shell-Optionen (`set -P`), Umgebungsvariablen, die das eingebaute Kommando liest (HOME, CDPATH, PWD), scheiternde Umleitung.
+2. Ein Ersatz-`git`, das nur `pwd` ausgibt, sieht `git -C` nicht: `-C` nachbilden oder solche Fälle von Hand bewerten.
+
+## Was daraus wurde
+
+Stand 07.12.2026, Entscheidung Claude.
+
+| Vorschlag | Entscheidung |
+|---|---|
+| V1 | jetzt beheben (Nachtrag zu Schritt 3d), mit Fällen und Gegenprobe |
+| V2 | jetzt beheben (Nachtrag zu 3d), mit Fall und Gegenprobe |
+| V3 | jetzt beheben (Nachtrag zu 3d): `\_` trennt, `${` im Wert von `-S` hält an; Fälle und Gegenprobe |
+| V4 | in Schritt 3f (dort stehen `su -c`, `flock`, `watch` ohnehin an), dazu `script -c`; Matrix bekommt „watch (zitiert)“ |
+| S1 | Schritt 3h: billige Halte vor dem Push (Shell-Optionen, HOME/PWD/OLDPWD/CDPATH, `\r`, `$` im Programmwort, Umleitungen am cd); `rm`/`mv` vor cd ins BACKLOG |
+| S2 | in Schritt 3f zusammen mit den neuen Vorsätzen, über Tabellen |
+| S3 | Schritt 3h (Meldungen; Pipe hinter dem Push erlauben, wenn kein cd danach kommt) |
+| S4 | Fälle jetzt im Nachtrag zu 3d (popd -n, `~` ohne HOME, Backslash in `env -S`, `--` vor dem Programm); die Tabellen-Mutationen deckt Idee 2 |
+| Idee 1 | Schritt 3h: als Probe für den Push-Wächter prüfen, wenn sie schnell bleibt |
+| Idee 2 | Schritt 3f: Test leitet Werte-Schalter aus den getopt-Zeichenketten ab |
+| Anleitung 1, 2 | übernommen in `.claude/agents/code-pruefer.md` (Nachtrag zu 3d) |
