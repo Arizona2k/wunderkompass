@@ -4,7 +4,13 @@
 // Die alten Stellen stehen je Datei in tests/fixtures/fokus-und-taste.json, und ihre Zahl darf nur sinken: Wer eine Stelle
 // umstellt, senkt dort die Zahl; eine Datei ohne Stellen fällt aus der Liste. Gezählt wird je Datei, nicht als Summe,
 // damit eine umgestellte Stelle eine neue in einer anderen Datei nicht verdeckt.
-// Grenze: `press(` an einem Locator mit Argumenten (`page.locator('x').press(`) sieht die Regel nicht.
+// Zwischen `focus()` und `press(` darf Leerraum, `;`, `}` (Ende eines Blocks) oder ein Kommentar stehen.
+// Grenzen (Code-Prüfung B1, S2 und S3):
+// - Die Liste hält je Datei nur eine Zahl fest, keine Stelle. Eine umgestellte und eine neue Stelle in derselben Datei
+//   heben sich auf, und eine erhöhte Zahl in der Liste bleibt grün. Darum gilt für Prüfer: Ein Diff dieser Liste darf nur sinken.
+// - Nicht erkannt: `press(` an einem Locator mit Argumenten (`page.locator('x').press(`), `el.evaluate(e=>e.focus())` mit
+//   anschließendem `press(`, `focus()` mit anschließendem `keyboard.type(`, und `locator.press(…)` ohne eigenes `focus()`
+//   (Playwright fokussiert dann selbst und drückt im nächsten Schritt; kommt vor allem an Eingabefeldern und Schiebereglern vor).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
@@ -12,7 +18,7 @@ import {tastenPauseMs} from './browser/harness.mjs';
 
 const ORDNER = new URL('./browser/', import.meta.url);
 const LISTE = new URL('./fixtures/fokus-und-taste.json', import.meta.url);
-export const FOKUS_UND_TASTE = /\.focus\((?:\{[^()]*\})?\)\s*;?\s*(?:await\s+)?(?:[\w$]+(?:\(\))?\.)+press\(/g;
+export const FOKUS_UND_TASTE = /\.focus\((?:\{[^()]*\})?\)(?:\s|;|\}|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*(?:await\s+)?(?:[\w$]+(?:\(\))?\.)+press\(/g;
 
 const stellen = text => (text.match(FOKUS_UND_TASTE) ?? []).length;
 
@@ -46,6 +52,9 @@ test('Tastendruck: die Regel erkennt die üblichen Schreibweisen', () => {
     "await knopf.focus()\n    await page.keyboard.press('Space');",
     "await el.focus({preventScroll: true}); await el.press('Enter');",
     "await page.getByRole('button').focus();\n  await page.keyboard.press('ArrowDown');",
+    "if (tippen) {await knopf.focus();}await page.keyboard.press('Enter');",
+    "await knopf.focus(); // gleich bestätigen\n  await page.keyboard.press('Enter');",
+    "await knopf.focus(); /* bestätigen */ await page.keyboard.press('Enter');",
   ]) assert.equal(stellen(text), 1, text);
   for (const text of [
     'await tasteAuf(knopf);',
