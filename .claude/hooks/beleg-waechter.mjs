@@ -187,7 +187,9 @@ function platzhalterPruefen(was, pr, kopf, ordner, nummer) {
   }
   let diff;
   try {
-    diff = git('-c', 'core.quotepath=off', 'diff', '--no-color', '--no-ext-diff', '--no-renames', '--unified=0', '--src-prefix=a/', '--dst-prefix=b/', `${basis}...${kopf}`, '--', ...PLATZHALTER_DATEIEN);
+    // :(top): Pfade ab der Wurzel des Repositorys, auch wenn der Aufruf in einem Unterordner läuft (sonst ist der Vergleich
+    // leer und nichts hält an; Schlussprüfung A2, V1).
+    diff = git('-c', 'core.quotepath=off', 'diff', '--no-color', '--no-ext-diff', '--no-renames', '--unified=0', '--src-prefix=a/', '--dst-prefix=b/', `${basis}...${kopf}`, '--', ...PLATZHALTER_DATEIEN.map(datei => `:(top)${datei}`));
   } catch (fehler) {
     stopp(`${was}: Den Vergleich ${basis.slice(0, 7)}...${kopf.slice(0, 7)} konnte ich nicht lesen (${String(fehler.message).split('\n')[0]}). Im Zweifel halte ich an.`);
   }

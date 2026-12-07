@@ -145,7 +145,14 @@ function pushPruefen({ optionen, rest }) {
 }
 
 function gitPruefen(ordner, { optionen, quellen }) {
-  const git = (...args) => ausfuehren('git', [...optionen, ...args], { cwd: ordner });
+  // Alles ab der Wurzel des Arbeitsbaums: Pfadangaben (`ls-tree <quelle> -- <pfad>`) und `git archive` gelten sonst nur
+  // für den Unterordner, in dem der Befehl läuft (Schlussprüfung A2, V2: Fehlalarm „Unit-Tests rot“; K-d: Symlink nicht
+  // erkannt). Ein absolutes -C nach den Optionen des Push-Befehls (z. B. `git -C <nebenordner> push`) führt sie fort.
+  let oben = [];
+  try {
+    oben = ['-C', ausfuehren('git', [...optionen, 'rev-parse', '--show-toplevel'], { cwd: ordner }).trim()];
+  } catch { /* kein Arbeitsbaum: im Ordner wie bisher */ }
+  const git = (...args) => ausfuehren('git', [...optionen, ...oben, ...args], { cwd: ordner });
   for (const quelle of new Set(quellen)) {
     try {
       git('rev-parse', '--verify', '--quiet', `${quelle}^{commit}`);

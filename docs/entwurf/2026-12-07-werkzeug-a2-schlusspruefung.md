@@ -1,0 +1,123 @@
+# Schlussprüfung Werkzeug-PR A2 „Wächter“ (07.12.2026)
+
+Bericht des `schluss-pruefer` (Modell und Stufe laut Anleitung: fable / high) zum fertigen Diff von PR A2, Teile A2 bis A6, geprüfter Kopf `8d129294`. Wörtlich gesichert; Rahmen der Übergabe weggelassen, Pfade im Scratchpad gekürzt. Was daraus wurde, steht unten unter „Was daraus wurde“.
+
+## 1. Ergebnis
+
+Bereit mit kleinen Punkten: nichts blockiert den Merge, aber drei Punkte sollten vorher behoben werden (V1 bis V3, je eine Zeile).
+
+Geprüfter Kopf: `8d1292946db0cd2831eb216bcf159e77161f122d`. Am Ende unverändert, Arbeitskopie sauber.
+
+## 2. Befunde
+
+### Vor dem Merge beheben
+
+**V1 – Platzhalter-Sperre greift aus einem Unterordner nicht** (`.claude/hooks/beleg-waechter.mjs:190`, mit `cwd: ordner` aus Zeile 303)
+- Der Vergleich läuft mit `-- CHANGELOG.md STATUS.md BACKLOG.md` im `cwd` der Eingabe. Git liest diese Pfade relativ zum `cwd`; aus einem Unterordner ist der Vergleich leer.
+- Fall (Wegwerf-Repo, Ersatz-`gh` wie in `belegUmgebung`, neue Zeile „Gemergt mit PR #NNN." in STATUS.md):
+
+  | `cwd` | Merge | Auto-Merge |
+  |---|---|---|
+  | Wurzel | Exit 2 | Exit 2 |
+  | `docs` | Exit 0, kein Text | Exit 0, kein Text |
+  | `docs/entwurf` | Exit 0, kein Text | Exit 0, kein Text |
+
+- Der Weg ist echt: Im Hauptchat bleibt ein `cd docs/entwurf` für die nächsten Aufrufe bestehen.
+- Vorschlag, in einer Kopie geprobt (danach Exit 2 in allen sechs Fällen, Dateiname in der Meldung bleibt richtig): `...PLATZHALTER_DATEIEN.map(datei => `:(top)${datei}`)`.
+- Dazu fehlt ein Fall in `tests/haken.test.mjs` (Test „Platzhalter #NNN …"): `waechter(befehl, extra, <Unterordner>)`. Kein Fall dort setzt heute ein `cwd` unterhalb der Wurzel.
+
+**V2 – Push aus einem Unterordner: Fehlalarm „Unit-Tests rot"** (`.claude/hooks/push-waechter.mjs:232`)
+- `git archive <quelle>` packt aus einem Unterordner nur diesen Unterordner (nachgesehen: aus `docs/` beginnt das Archiv mit `archiv/…`).
+- Fall (Wegwerf-Repo, `cwd` = `repo/sub`, grüner Test): Exit 2, „Unit-Tests rot … Cannot find module …/wk-push-tests-…/test.mjs". Aus der Wurzel: Exit 0.
+- Im echten Repository fehlte dann `./scripts/test-runtime.mjs`, also ebenfalls ein Fehlalarm. Ein Durchlass ist es dort nicht.
+- Bei einem Testskript, das auf einem Teilbaum grün endet, würde aber der ganze Baum als grün gemerkt.
+- Vorschlag, in einer Kopie geprobt (danach Exit 0, Merker geschrieben, Wegwerf-Ordner weg): `archiv: ziel => git('-C', wurzel, 'archive', '--format=tar', …)`. Dazu ein Fall mit `pushMit(…, cwd = Unterordner)`.
+
+**V3 – `STATUS.md` sagt nicht, wer die „folgt"-Werte von A2 nachträgt**
+- `CHANGELOG.md:17` endet mit „`schluss-pruefer` folgt … *Späte Funde:* folgt. *Dauer:* folgt."
+- Die alte Zeile „Messwerte offen: … der nächste Arbeits-PR trägt sie nach" ist aus `STATUS.md` gestrichen, ohne Ersatz für A2.
+- Vorschlag: eine Zeile „Messwerte offen: späte Funde und Dauer von PR A2, trägt der nächste Arbeits-PR nach".
+
+### BACKLOG (klein)
+
+- **K-a – Frist-Rechnung des Text-Wächters gilt nur je Textdatei.**
+  - `.claude/hooks/text-waechter.mjs` ruft `suitenPruefen` je Feld.
+  - PR anlegen (title und body) oder Squash (commit_title und commit_message) kann darum 2 × 3 × 15 s = 90 s brauchen, mehr als die 60 s Frist.
+  - `tests/haken.test.mjs:895` rechnet nur 3 × 15 + 10.
+  - Praktisch unkritisch: Der echte PR-Text brauchte 47 ms. Nur wenn jeder Lauf 10 bis 15 s hinge, ginge der Aufruf still durch.
+  - Vorschlag: Aufrufe aller Dateien sammeln und einmal prüfen.
+- **K-b – Push-Wächter räumt bei SIGTERM und SIGINT nicht auf.**
+  - Der `exit`-Handler in `.claude/hooks/push-waechter.mjs` läuft nur bei `process.exit`.
+  - Probe im Wegwerf-Repo: Nach `kill -TERM` oder `kill -INT` an den Haken läuft der Testprozess weiter (State S), und `wk-push-tests-*` bleibt liegen. Im echten Repository wäre das eine Kopie des ganzen Stands, rund 60 MB je Abbruch.
+  - Bei eigener Frist ist alles sauber (Exit 2, Ordner weg).
+  - Vorschlag, geprobt (Test beendet, Ordner weg, Exit 143/130): `for (const [signal, code] of [['SIGTERM', 143], ['SIGINT', 130], ['SIGHUP', 129]]) process.on(signal, () => process.exit(code));` gleich nach dem `exit`-Handler.
+- **K-c – Text-Wächter prüft nur `pulls` und `issues`.**
+  - `repos/…/commits/<sha>/comments -f body=…` und `releases` gehen durch (heute nicht in Gebrauch).
+  - Modellnamen zählen nur als ganze Wörter: „Fable5" ginge durch.
+- **K-d – Alter Stand, gleiche Ursache wie V1:** `.claude/hooks/push-waechter.mjs:218`, `git ls-tree <quelle> -- <pfad>` ist ebenfalls relativ zum `cwd`. Aus einem Unterordner wird ein Symlink dann nicht als Symlink erkannt (nicht geprobt, nur gelesen).
+- **K-e – Gegenproben lassen Ordner liegen:** vier `/tmp/wk-push-tests-*` (je 164 KB, 09:32 bis 10:56 UTC), vermutlich aus den Mutationen zum Aufräumen bei Frist.
+- **K-f – `STATUS.md:70–71` ist vorab geschrieben:** „`schluss-pruefer`: … A2 geprüft (Bericht folgt)" und „Vorausdenken nach A2 läuft während der CI". Beides muss beim Merge stimmen.
+
+## 3. Fragen
+
+- **Verwaister Vorschau-Server:** PID 31812 (`node tests/browser/preview-server.mjs`, `QA_PORT=40669`, `QA_DIST=/home/user/wunderkompass/dist`, Elternprozess 1) läuft seit 11:46 Uhr deutscher Zeit. Er stammt nicht von mir, vermutlich aus dem abgebrochenen Lauf `check-a2b`. Bitte prüfen und mit `kill 31812` beenden.
+- **Abbruch durch den Nutzer:** Schickt Claude Code einem Haken dabei SIGTERM? Davon hängt ab, wie oft K-b vorkommt. Klären ließe es sich mit einem Probe-Haken, der Signale in eine Datei schreibt.
+- **`sudo -E` und `ImageVersion`** in `scripts/ci-systempakete.sh`: Ob die Variable auf dem Runner ankommt, zeigt erst das Job-Log des PR (Hinweis „Paketcache: <Version>: …").
+
+## 4. Geprüft und in Ordnung
+
+- **Prüfkette:** grün auf dem Kopf. `node scripts/beleg.mjs HEAD` meldet „Prüfkette grün auf 8d12929 (lokal, 2026-12-07T11:11:34Z)". Unit-Tests 671/671, Chromium 26 Suiten, WebKit `backup` und `offline-cold`, kein `commitAmEnde`.
+- **GitHub:** kein offener PR, keine Check-Runs für den Kopf.
+- **Text-Wächter:** eigene Probe mit 66 Fällen.
+  - Alle gesperrten Schreibweisen halten an, darunter `gh -t api api …`, `/usr/bin/gh`, `bash -c`, `%69ssues`, `--input`, `@-`, relativer Pfad, Datei im selben Aufruf, `curl` und `wget`.
+  - Alle gebrauchten Aufrufe aus `CLAUDE.md` sind frei.
+  - Echter Titel und PR-Text gehen durch (Exit 0, 47 ms).
+- **Korrekturen der Code-Prüfung:**
+  - W1: Workflow und Test gelesen; Job `anlegen` ohne `cache: pnpm`, `probe` weiter mit unbedingter Installation.
+  - W2 und K1: eigene Proben.
+  - K3: `ABGESCHWAECHT` entspricht der einen Lücke.
+  - K4: Kommentar vorhanden.
+  - Gegenproben-Log: 18 + 1 + 1 erkannt, je Exit 0.
+- **Platzhalter am Kopf:** genau drei neue Zeilen mit `#NNN` (CHANGELOG.md:8, STATUS.md:25 und 48). Aus der Wurzel hält der Wächter also bis zum Ersetzen an.
+- **Zahlen:**
+  - 130 Gegenproben (52 + 47 + 31) stimmen mit der festen Liste überein.
+  - Fehlerliste „eine neue Zeile, vier nachgeführt" stimmt mit `git diff -U0`.
+  - „fünf Bash-Wächter", `code-pruefer` 6 und die Merge-Zeiten von #137 und #138 stimmen.
+- **Push-Wächter:** eigene Frist sauber (Exit 2, Ordner weg, Test beendet). Der Merker für den Baum des Kopfs liegt vor.
+- **Regeln:** keine Modellnamen im PR-Text, keine neuen Pakete, keine abgeschwächten Prüfungen gefunden. `squash_merge_commit_message` ist `COMMIT_MESSAGES`; gemergt wird mit `merge_method=merge`.
+- **Unterlagen:** Diffs von `CLAUDE.md`, BACKLOG, Helfer-Anleitungen und PR-Vorlage gelesen. Kein alter Wortlaut übrig; die erledigten BACKLOG-Einträge sind durchgestrichen.
+
+## 5. Nicht geprüft
+
+- **CI auf GitHub:** gibt es noch nicht. Offen sind W1 auf dem Runner, der Hinweis „Paketcache", der Trefferweg, der Pflicht-Check und die Engine-Schnellprüfung (Firefox lief lokal nicht).
+- **PR-Text, Abschnitt „Prüfung":** steht noch als „ABSCHNITT FOLGT NACH DEN LÄUFEN".
+- **Gegenproben:** die 127 älteren nicht selbst nachgefahren, nur Log und Listen gelesen.
+- **`tests/unterlagen.test.mjs`:** keine eigenen Mutationen (Tausch und Löschen) an der Altberichte-Liste.
+- **Merge-Probe:** keine mit anderen offenen PRs, weil es keine gibt.
+- **Einstellungen:** Die Wirkung von `.claude/settings.json` (Frist 60 s des Text-Wächters) nicht am installierten Programm geprobt.
+
+## Ideen
+
+1. **Eine gemeinsame Wurzel für alle Haken.** `befehl-teile.mjs` bekommt eine Hilfe, die die Git-Wurzel zum `cwd` bestimmt, und alle Git-Aufrufe mit Pfaden laufen von dort. Dazu in `tests/haken.test.mjs` je Haken ein Fall „`cwd` ist ein Unterordner". Anlass: V1, V2 und K-d haben dieselbe Ursache, und kein Test deckt sie.
+2. **Schritt für die PR-Nummer in den Kurzbefehl.** `grep NNN .claude/skills` ist leer; die Regel steht nur in `CLAUDE.md` Punkt 7 und im Stopp-Text. In `/pruefen` oder beim PR-Anlegen sollte stehen: Nummer gleich nach dem Anlegen ersetzen und pushen, bevor auf die CI gewartet wird. Sonst läuft die CI einmal umsonst.
+
+## Für meine Anleitung
+
+1. Punkt 10, Haken mit Git: immer auch mit `cwd` in einem Unterordner proben. Pfadangaben, `git archive` und `git ls-tree` sind relativ zum `cwd` (A2: ein stiller Durchlass, ein Fehlalarm).
+2. Eigene Proben für Merge- oder Handstart-Befehle als Skriptdatei im Scratchpad schreiben, nicht als Shell-Zeile mit Variablen: Der Beleg-Wächter hält sonst die Probe selbst an („Programm steht erst zur Laufzeit fest").
+
+Proben (im Scratchpad der Sitzung, Ordner `sp-a2/`): `nnn/probe.mjs` (V1) und `nnn/probe2.mjs` (V1 mit Korrektur), `pw2/` (V2), `hk2/push-waechter.mjs` (Korrektur zu V2), `bw/.claude/hooks/beleg-waechter.mjs` (Korrektur zu V1), `hk/push-waechter.mjs` (Vorschlag zu K-b), `probe-text.mjs` (Text-Wächter, 66 Fälle).
+
+## Was daraus wurde
+
+- **V1** behoben: Der Beleg-Wächter vergleicht die drei Dateien mit `:(top)` vor dem Pfad, also ab der Wurzel (`.claude/hooks/beleg-waechter.mjs`). Der Test „Platzhalter #NNN“ in `tests/haken.test.mjs` prüft Merge und Auto-Merge aus `docs` und `docs/entwurf`; Gegenprobe `a4-platzhalter-im-unterordner`.
+- **V2** behoben: Der Push-Wächter bestimmt die Wurzel mit `git rev-parse --show-toplevel` und ruft alle Git-Befehle mit `-C <wurzel>` auf (`gitPruefen` in `.claude/hooks/push-waechter.mjs`). Fall „aus einem Unterordner“ im Test der Unit-Tests vor dem Push; Gegenprobe `a2-archiv-im-unterordner`.
+- **V3** behoben: `STATUS.md` nennt unter „Nächster Schritt“ die offenen Messwerte von A2; PR E trägt sie nach.
+- **K-d** behoben, mit derselben Änderung wie V2. Fall „Symlink aus einem Unterordner“ im Lint-Test; Gegenprobe `a2-ls-tree-im-unterordner`.
+- **K-a, K-b, K-c, K-e:** ins BACKLOG für PR E (Abschnitt „Arbeitssystem-Paket nach dem Tier-PR“, Eintrag „Aus der Schlussprüfung von Werkzeug-PR A2“).
+- **K-f** erledigt: Die beiden Zeilen in `STATUS.md` („Helfer beim Einstieg“) sind so gefasst, dass sie beim Merge stimmen.
+- **Fragen:** Den verwaisten Vorschau-Server (PID 31812) hat Claude mit `kill 31812` beendet. Ob Claude Code einem Haken beim Abbruch SIGTERM schickt, klärt PR E mit K-b. Ob `ImageVersion` auf dem Runner ankommt, zeigt das Job-Log des PR (Hinweis „Paketcache“).
+- **Idee 1:** ins BACKLOG für PR E (selber Eintrag wie K-a).
+- **Idee 2:** übernommen in `CLAUDE.md`: „bevor auf die CI gewartet wird“.
+- **Für meine Anleitung 1:** übernommen in `.claude/agents/schluss-pruefer.md`: „Ruft ein Haken Git mit Pfaden auf“.
+- **Für meine Anleitung 2:** übernommen in `.claude/agents/schluss-pruefer.md`: „schreibst du als Skriptdatei im Scratchpad“.

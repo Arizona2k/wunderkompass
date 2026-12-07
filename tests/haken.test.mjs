@@ -259,6 +259,9 @@ test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal 
   // „./ziel.mjs“ ist als Code ein Parse-Fehler: Ohne die Symlink-Zeile im Wächter wäre der Fall rot (Nachprüfung, N1).
   zweig('claude/lint-symlink', () => { commit('ziel.mjs', 'export const genutzt = 1;\n'); symlinkSync('./ziel.mjs', path.join(arbeit, 'link.mjs')); git('add', 'link.mjs'); git('commit', '-qm', 'Symlink'); });
   assert.equal(push('git push origin claude/lint-symlink', arbeit).exit, 0, 'Symlink: kein Fehlalarm');
+  mkdirSync(path.join(arbeit, 'tief'), { recursive: true });
+  const tief = push('git push origin claude/lint-symlink', path.join(arbeit, 'tief'));
+  assert.equal(tief.exit, 0, `Symlink aus einem Unterordner: kein Fehlalarm (Schlussprüfung A2, K-d): ${tief.text}`);
   zweig('claude/lint-rand', () => commit(' rand.cjs', 'const unbenutzt = 1;\n'));
   assert.match(push('git push origin claude/lint-rand', arbeit).text, / rand\.cjs:1 Warnung/, 'Leerzeichen am Anfang des Namens (Nachprüfung, N4)');
   zweig('claude/lint-seite-warnung', () => commit('seite-warnung.cjs', 'const unbenutzt = 1;\n'));
@@ -348,6 +351,13 @@ test('Push-Wächter: Unit-Tests im Stand des Commits, Merker, Zwischenstand und 
   writeFileSync(path.join(arbeit, 'wert.txt'), 'schlecht\n');
   assert.equal(pushMit('git push origin claude/gruen-arbeitskopie').exit, 0, 'eine rote Arbeitskopie zählt nicht');
   git('checkout', '-q', '--', 'wert.txt');
+  // Aus einem Unterordner packt `git archive` den ganzen Stand, nicht nur den Unterordner (Schlussprüfung A2, V2: vorher
+  // fehlte test.mjs im Wegwerf-Ordner, Fehlalarm „Unit-Tests rot“).
+  zweig('claude/unten', () => { mkdirSync(path.join(arbeit, 'unten'), { recursive: true }); commit('unten/notiz.txt', 'unten\n'); });
+  const vorUnten = zahlLaeufe();
+  const unten = pushMit('git push origin claude/unten', {}, undefined, path.join(arbeit, 'unten'));
+  assert.equal(unten.exit, 0, `aus einem Unterordner: ${unten.text}`);
+  assert.equal(zahlLaeufe(), vorUnten + 1, 'Tests liefen im ganzen Stand');
 
   // Endet der Testlauf grün, aber ein Enkel hält die Ausgabe offen, wartet der Wächter nicht bis zur Frist.
   zweig('claude/enkel', () => commit('wert.txt', 'enkel\n'));
@@ -751,9 +761,9 @@ test('Beleg-Wächter: Platzhalter #NNN in einer neuen Zeile von CHANGELOG, STATU
   schreiben('BACKLOG.md', '# BACKLOG\n');
   const statusAlt = '# Stand\n\nAlt: PR #NNN (schon in der Basis)\n';
   const B = commit('STATUS.md', statusAlt);
-  const pruefe = (kopf, basis = B, befehl = `gh api -X PUT ${R}/pulls/7/merge -f merge_method=merge -f sha=${kopf}`) => waechterRoh(befehl, {
+  const pruefe = (kopf, basis = B, befehl = `gh api -X PUT ${R}/pulls/7/merge -f merge_method=merge -f sha=${kopf}`, cwd = arbeit) => waechterRoh(befehl, {
     WK_GH_CHECKS: GRUEN, WK_GH_PR: JSON.stringify({ head: { sha: kopf, ref: 'claude/x' }, base: { sha: basis, ref: 'test-live' } }),
-  });
+  }, cwd);
   const frei = (kopf, grund, basis) => { const { exit, text } = pruefe(kopf, basis); assert.equal(exit, 0, `${grund}: ${text}`); };
 
   frei(commit('app/a.ts', 'export const a = 1;\n'), 'Zeile mit #NNN stand schon in der Basis');
@@ -762,6 +772,16 @@ test('Beleg-Wächter: Platzhalter #NNN in einer neuen Zeile von CHANGELOG, STATU
   assert.equal(halt.exit, 2, 'neue Zeile in STATUS.md');
   assert.match(halt.text, /Vor dem Merge von PR #7: .*STATUS\.md, Zeile 4: „Neu: PR #NNN“/);
   assert.match(halt.text, /echte Nummer/);
+  // Aus einem Unterordner (ein `cd docs/entwurf` bleibt im Chat stehen) gilt derselbe Vergleich ab der Wurzel
+  // (Schlussprüfung A2, V1: vorher war er dort leer, Merge und Auto-Merge gingen durch).
+  mkdirSync(path.join(arbeit, 'docs', 'entwurf'), { recursive: true });
+  for (const ordner of ['docs', path.join('docs', 'entwurf')]) {
+    for (const befehl of [undefined, `gh api -X PUT ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`]) {
+      const unten = pruefe(neu, B, befehl, path.join(arbeit, ordner));
+      assert.equal(unten.exit, 2, `aus ${ordner}, ${befehl ? 'Auto-Merge' : 'Merge'}: ${unten.text}`);
+      assert.match(unten.text, /STATUS\.md, Zeile 4: „Neu: PR #NNN“/);
+    }
+  }
   const ersetzt = commit('STATUS.md', `${statusAlt}Neu: PR #139\n`);
   frei(ersetzt, 'Nummer ersetzt');
   frei(commit('BACKLOG.md', '# BACKLOG\n\n- Regel: `PR #NNN` schreiben, `#NNN` vor dem Merge ersetzen\n'), 'nur in Backticks');

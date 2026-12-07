@@ -8,6 +8,7 @@ const SIT = 'scripts/suiten-im-text.mjs';
 const TEXT = 'Text-Wächter: PR-Titel';
 const BW = '.claude/hooks/beleg-waechter.mjs';
 const PLATZ = 'Beleg-Wächter: Platzhalter #NNN';
+const LINT = 'Push-Wächter: Lint für geänderte Skripte';
 
 export const tests = ['tests/haken.test.mjs'];
 
@@ -90,6 +91,13 @@ export const fehler = [
     erwartet: [TEXT, 'Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen'] },
   { kennung: 'a2-text-curl-durch', name: 'curl und wget an PRs und Issues gehen am Text-Wächter vorbei', datei: TW,
     alt: "  if ((programm === 'curl' || programm === 'wget') && (", neu: "  if (false && (", erwartet: [TEXT] },
+  // Schlussprüfung A2 (07.12.2026): Pfade aus einem Unterordner gelten ab der Wurzel (V1, V2, K-d).
+  { kennung: 'a2-archiv-im-unterordner', name: 'git archive packt aus einem Unterordner nur diesen', datei: PW,
+    alt: "archiv: ziel => git('archive', '--format=tar', `--output=${ziel}`, quelle),",
+    neu: "archiv: ziel => ausfuehren('git', [...optionen, 'archive', '--format=tar', `--output=${ziel}`, quelle], { cwd: ordner }),", erwartet: [UNIT] },
+  { kennung: 'a2-ls-tree-im-unterordner', name: 'Symlink aus einem Unterordner nicht erkannt', datei: PW,
+    alt: "if (git('ls-tree', quelle, '--', pfad).startsWith('120000'))",
+    neu: "if (ausfuehren('git', [...optionen, 'ls-tree', quelle, '--', pfad], { cwd: ordner }).startsWith('120000'))", erwartet: [LINT] },
   // Werkzeug-PR A4: Platzhalter für die PR-Nummer im Beleg-Wächter (07.12.2026).
   { kennung: 'a4-merge-ungeprueft', name: 'Merge prüft den Platzhalter nicht', datei: BW,
     alt: '    platzhalterPruefen(was, prLesen(fund.repo, fund.nummer, was), fund.sha, ordner, fund.nummer);\n', neu: '', erwartet: [PLATZ] },
@@ -97,6 +105,8 @@ export const fehler = [
     alt: '    platzhalterPruefen(was, pr, sha, ordner, fund.nummer);\n', neu: '', erwartet: [PLATZ] },
   { kennung: 'a4-zwei-punkte', name: 'Vergleich mit der Spitze von test-live statt ab dem gemeinsamen Vorfahren', datei: BW,
     alt: '`${basis}...${kopf}`', neu: '`${basis}..${kopf}`', erwartet: [PLATZ] },
+  { kennung: 'a4-platzhalter-im-unterordner', name: 'Vergleich der Platzhalter-Dateien aus einem Unterordner ist leer', datei: BW,
+    alt: '...PLATZHALTER_DATEIEN.map(datei => `:(top)${datei}`)', neu: '...PLATZHALTER_DATEIEN', erwartet: [PLATZ] },
   { kennung: 'a4-backticks-zaehlen', name: 'Platzhalter in Backticks zählt mit', datei: BW,
     alt: "PLATZHALTER.test(inhalt.replace(/`[^`]*`/g, ''))", neu: 'PLATZHALTER.test(inhalt)', erwartet: [PLATZ] },
   { kennung: 'a4-entfernte-zaehlen', name: 'Entfernte Zeilen zählen als neu', datei: BW,
@@ -112,7 +122,7 @@ export const fehler = [
   { kennung: 'a4-backlog-fehlt', name: 'BACKLOG.md wird nicht verglichen', datei: BW,
     alt: "const PLATZHALTER_DATEIEN = ['CHANGELOG.md', 'STATUS.md', 'BACKLOG.md'];", neu: "const PLATZHALTER_DATEIEN = ['CHANGELOG.md', 'STATUS.md'];", erwartet: [PLATZ] },
   { kennung: 'a4-alle-dateien', name: 'Jede Datei wird verglichen, nicht nur die drei', datei: BW,
-    alt: "'--', ...PLATZHALTER_DATEIEN)", neu: "'--', '.')", erwartet: [PLATZ] },
+    alt: "'--', ...PLATZHALTER_DATEIEN.map(datei => `:(top)${datei}`))", neu: "'--', ':(top).')", erwartet: [PLATZ] },
   { kennung: 'a4-nur-mit-pr', name: 'Nur „PR #NNN“ zählt, ein nacktes #NNN nicht', datei: BW,
     alt: 'const PLATZHALTER = /#NNN\\b/;', neu: 'const PLATZHALTER = /PR #NNN\\b/;', erwartet: [PLATZ] },
 ];
