@@ -134,6 +134,10 @@
   "a6-tempo-vor-vollem-fenster",
   "a6-versionswarnung-nach-stdout",
   "e1-absturz-laesst-durch",
+  "e1-backticks-uebersehen",
   "e1-frist-verschluckt",
-  "e1-programm-prueft-nichts"
+  "e1-programm-prueft-nichts",
+  "e1-vorsatz-vergessen",
+  "e1-wurzel-immer",
+  "e1-wurzel-nie"
 ]

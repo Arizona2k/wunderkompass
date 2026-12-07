@@ -1,0 +1,44 @@
+# Haken-Proben: Fallliste und Ablauf
+
+Stand: 07.12.2026 (Werkzeug-PR E, Schritt 1). Für jeden PR, der einen Bash-Haken in `.claude/hooks/` ändert, und für alle, die ihn prüfen (`code-pruefer`, `schluss-pruefer`). Anlass: In Werkzeug-PR A2 fanden die Prüfer elf Haken-Fehler, sieben davon auf derselben Achse (wo steht `cwd`, wie findet Git das Repository), und in drei Runden des Tier-PR immer neue Umschreibungen. Statt jede Form von Hand zu proben, laufen sie jetzt als feste Fälle.
+
+## Ablauf
+
+1. **Matrix** (läuft in `pnpm test`, gut 5 s): `tests/haken-proben.test.mjs` lässt jeden Fall aus `tests/haken/faelle.mjs` im selben Prozess laufen, mit derselben Fehlerbehandlung wie als Haken.
+   - Jeder Grundfall jedes Bash-Wächters („soll anhalten“ und „brauchen wir“) in jeder Umschreibung aus `tests/haken/umschreibungen.mjs`.
+   - Push- und Beleg-Wächter in jedem Git-Umfeld aus `tests/haken/umfeld.mjs`.
+   - Bekannte Lücken stehen mit Grund und Plan in `LUECKEN` und `GIT_LUECKEN`. Schließt sich eine, wird der Test rot („Lücke geschlossen“): Eintrag streichen. Ein Eintrag ohne passenden Fall ist auch rot (Tippfehler im Schlüssel).
+2. **Vergleich alt gegen neu** (von Hand, gut 70 s): `node scripts/haken-vergleich.mjs [--alt <ref>] [--neu <ref>]`, Standard `origin/test-live` gegen die Arbeitskopie. Dieselben Fälle laufen als Programm gegen beide Stände. Jeder Wechsel von „hält an“ zu „lässt durch“ ist eine Abschwächung (Exit 1), Abstürze auch. „Strenger“ wird nur gemeldet: prüfen, ob gewollt. Vor jedem PR, der einen Bash-Haken ändert, und in der Schlussprüfung. Geprobt am 07.12.2026: ein abgeschaltetes Force-Push-Verbot gab 34 Abschwächungen.
+3. **Gegenproben** (von Hand): `node scripts/gegenprobe.mjs haken [--kennung <anfang>]` baut absichtliche Fehler in eine Kopie ein (`tests/gegenproben/haken.mjs`) und verlangt, dass genau der dafür gedachte Test rot wird. Jeder neue Testfall eines Hakens bekommt hier eine Gegenprobe: Ein Fall, der auch mit dem alten Haken grün ist, schützt nichts (Nachprüfung Fleisch-Paket 1, N1).
+
+## Achsen der Matrix
+
+- **Umschreibungen** (für die Shell derselbe Aufruf): Programm mit Pfad, `bash -c`, `sh -lc`, Shell mit Pfad, `eval`, Klammer, Block, `&&`, `||`, `;`, neue Zeile, Zeilenfortsetzung, Pipe, Umleitung, Hintergrund, `$(…)`, Backticks, `if`, Vorsatz `A=1`, `env`, `env` mit Pfad, `time`, `nohup`, `exec`, `command`, `sudo -E`, `setsid`, `nice`, `timeout`, `stdbuf`, `ionice`, `watch`, `xargs`, `find -exec` (auch mit Pfad).
+- **Git-Umfelder:** Wurzel, Unterordner, Nebenordner (`git worktree`), Symlink, `-C` relativ (auch aus einem Unterordner), `--git-dir` und `--work-tree` relativ, Vorsatz `GIT_DIR=` und `env GIT_DIR=`, `GIT_LITERAL_PATHSPECS=1` in der Umgebung (auch aus einem Unterordner), `cd` davor.
+- **Ziele im Push-Umfeld:** fremder Autor, Leerzeichen am Zeilenende im Unterordner, Pass-Datei mit Umlaut im Namen, Unit-Tests rot nur im Stand des Commits (die Arbeitskopie wäre grün), sauberer Commit.
+- **Ziele im Beleg-Umfeld:** Merge und Auto-Merge mit neuer Zeile `#NNN` gegen dieselbe Zeile mit echter Nummer.
+
+## Neue Fälle
+
+Findet ein Prüfer eine Form, die ein Haken anders entscheidet als gewollt, kommt sie als Fall in die Matrix, bevor der Haken geändert wird:
+
+- neue Schreibweise eines Befehls → `UMSCHREIBUNGEN` (`tests/haken/umschreibungen.mjs`), dann läuft sie für jeden Wächter;
+- neuer gesperrter oder gebrauchter Befehl → `GRUNDFAELLE` (`tests/haken/faelle.mjs`);
+- neuer Ort oder neue Git-Einstellung → `pushUmfelder` oder `belegUmfelder`, dazu ein Zweig in `umfeld.mjs`, wenn ein neues Ziel nötig ist;
+- nicht sofort behebbar → Eintrag in `LUECKEN` oder `GIT_LUECKEN` mit Grund und Plan (PR, Schritt). Ohne Plan kein Eintrag.
+
+## Was weiter von Hand geprobt wird
+
+Diese Fälle deckt die Matrix (noch) nicht. Wer einen Haken baut oder prüft, probt sie selbst und sagt im Bericht, welche liefen.
+
+1. **Zwei Listen:** „soll anhalten“ und „brauchen wir“. Für „brauchen wir“ ein `grep` über `.claude/`, `scripts/`, `tests/browser/` und `.github/` nach Befehlen, die der Haken sperrt (Prozess-Wächter, 30.11.2026). Was gebraucht wird, kommt als Grundfall mit `soll: 0` in die Matrix.
+2. **Dateinamen aus Git** (Fleisch-Paket 1: drei stille Durchlässe und ein Fehlalarm): umbenannt und geändert, neu und im nächsten Commit umbenannt, Umlaut im Namen, Änderung nur im Merge-Commit, Symlink. Fälle dazu stehen in `tests/haken.test.mjs`; in der Matrix bisher nur der Umlaut.
+3. **Echtes Werkzeug fragen statt annehmen** (Beleg-Wächter, 01.12.2026, W3: neun Schreibweisen gingen vorbei): `GH_DEBUG=api gh … <harmloser Pfad, der 404 gibt>` zeigt Methode und Pfad, ohne etwas zu ändern. Mindestens gebündelte Kurzschalter (`-iXPUT`), Schalter vor dem Unterbefehl (`gh -R <owner>/<repo> pr merge`), `--`, %-Kodierung im Pfad und Schalterwerte, die wie ein Unterbefehl heißen (`gh -t api api -X PUT …/merge`). Andere Wege zum selben Endpunkt: `curl` an die GitHub-API geht über den Proxy, der sich selbst anmeldet (nur lesend proben, z. B. `curl -s https://api.github.com/user`; Schlussprüfung Beleg-Wächter, V1 und K1).
+4. **Eigene Proben für Merge- oder Handstart-Befehle** als Skriptdatei im Scratchpad, nicht als Shell-Zeile mit Variablen; sonst hält der Beleg-Wächter die Probe selbst an. Git-Abläufe in einem Wegwerf-Repository ohne echten `git push` (Gegenstelle mit `git update-ref refs/remotes/origin/<branch> <commit>` nachstellen).
+5. **Mutation „zurück auf den Vorschlag“:** Setzt Claude einen Vorschlag eines Prüfers strenger um, probt der Prüfer seinen eigenen Vorschlag gegen den neuen Testfall. Bleibt der Test grün, fehlt ein Fall für den strengeren Teil (Nachprüfung 2 A2, Z1).
+6. **Lint-Schritt des Push-Wächters** mit der echten `eslint.config.mjs`, nicht nur mit der Test-Einstellung (Nachprüfung Fleisch-Paket 1, N1).
+7. **Echter Fall aus einem Vorbericht:** mit dem fertigen Code gegen die echte Quelle nachfahren (z. B. `node scripts/beleg.mjs <sha>`), statt dem nachgebauten Testfall zu glauben; einen Abbruch mit `timeout -s INT` nachstellen (Beleg-Wächter, 01.12.2026, V1 und V4).
+8. **Sperren und Marken:** beide Richtungen und alle Wege zum geschützten Gut auflisten (wer schreibt `dist/`, wer liest es, mit welchem Programm) und in einer Kopie SIGTERM, SIGINT, Absturz, Symlink-Pfad und eine alte PID proben.
+9. **BACKLOG nachziehen:** Bringt ein PR einen Test oder ein Gegenmittel für einen Haken, `BACKLOG.md` nach dem Dateinamen des Hakens absuchen; ein alter Eintrag „ohne Testfall“ oder „fehlt noch“ veraltet sonst still (Nachführ-PR #132).
+
+Wandert ein Handfall in die Matrix, wird er hier gestrichen.

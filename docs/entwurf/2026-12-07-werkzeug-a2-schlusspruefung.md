@@ -119,8 +119,8 @@ Proben (im Scratchpad der Sitzung, Ordner `sp-a2/`): `nnn/probe.mjs` (V1) und `n
 - **Fragen:** Den verwaisten Vorschau-Server (PID 31812) hat Claude mit `kill 31812` beendet. Ob Claude Code einem Haken beim Abbruch SIGTERM schickt, klärt PR E mit K-b. Ob `ImageVersion` auf dem Runner ankommt, zeigt das Job-Log des PR (Hinweis „Paketcache“).
 - **Idee 1:** ins BACKLOG für PR E (selber Eintrag wie K-a).
 - **Idee 2:** übernommen in `CLAUDE.md`: „bevor auf die CI gewartet wird“.
-- **Für meine Anleitung 1:** übernommen in `.claude/agents/schluss-pruefer.md`: „Ruft ein Haken Git mit Pfaden auf“.
-- **Für meine Anleitung 2:** übernommen in `.claude/agents/schluss-pruefer.md`: „schreibst du als Skriptdatei im Scratchpad“.
+- **Für meine Anleitung 1:** übernommen in `.claude/agents/schluss-pruefer.md` (seit Werkzeug-PR E als Matrix und Fallliste in `docs/haken-proben.md`): „Push- und Beleg-Wächter in jedem Git-Umfeld“.
+- **Für meine Anleitung 2:** übernommen in `.claude/agents/schluss-pruefer.md` (seit Werkzeug-PR E als Matrix und Fallliste in `docs/haken-proben.md`): „als Skriptdatei im Scratchpad“.
 
 ## Nachprüfung (Kopf `0044a433`, 07.12.2026)
 
@@ -169,7 +169,7 @@ Proben im Scratchpad der Sitzung, Ordner `sp-a2-nach/`: `pw/probe.mjs` und `pw/p
 - **N3, N4:** ins BACKLOG für PR E (selber Eintrag wie K-a).
 - **Fragen:** Der `technik-pruefer` startet „Vorausdenken“ nach A2, sobald der PR offen ist und die CI läuft; die Zeile in `STATUS.md` stimmt damit beim Merge. Die Platzhalter ersetzt Claude gleich nach dem Anlegen des PR.
 - **Idee 3:** ins BACKLOG für PR E (selber Eintrag).
-- **Für meine Anleitung 3:** übernommen in `.claude/agents/schluss-pruefer.md`: „probst du jede dieser Optionen mit relativem Wert aus einem Unterordner“.
+- **Für meine Anleitung 3:** übernommen in `.claude/agents/schluss-pruefer.md` (seit Werkzeug-PR E als Matrix und Fallliste in `docs/haken-proben.md`): „`--git-dir` und `--work-tree` relativ“.
 
 ## Nachprüfung 2 (Kopf `f21803ad`, 07.12.2026)
 
@@ -216,4 +216,4 @@ Proben im Scratchpad der Sitzung, Ordner `sp-a2-nach2/`: `pw/probe.mjs` (22 Fäl
 - **Fragen:** Der PR-Text nennt nur die Prüfkette auf dem Endstand; während ihres Laufs blieb der Ordner unverändert. Die Gegenprobe lief auf demselben Stand von Haken, Test und Gegenprobenliste, der danach committet wurde; geändert wurden währenddessen nur Unterlagen.
 - **Idee 4:** ins BACKLOG für PR E (selber Eintrag).
 - **Für meine Anleitung 4:** übernommen in `.claude/agents/schluss-pruefer.md`: „zurück auf den Vorschlag“.
-- **Für meine Anleitung 5:** übernommen in `.claude/agents/schluss-pruefer.md`: „in der Umgebung des Hakens in die Probe“.
+- **Für meine Anleitung 5:** übernommen in `.claude/agents/schluss-pruefer.md` (seit Werkzeug-PR E als Matrix und Fallliste in `docs/haken-proben.md`): „`GIT_*` in der Umgebung“.

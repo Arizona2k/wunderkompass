@@ -11,8 +11,10 @@ const PLATZ = 'Beleg-Wächter: Platzhalter #NNN';
 const LINT = 'Push-Wächter: Lint für geänderte Skripte';
 const RAUCH = 'Haken als Programm: Rauchprobe je Bash-Wächter';
 const FEHLER = 'hakenPruefen: unerwarteter Fehler wie im Programm';
+const PROBEN_U = 'Haken-Proben: jeder Grundfall jedes Bash-Wächters in jeder Umschreibung';
+const PROBEN_G = 'Haken-Proben: Push- und Beleg-Wächter in jedem Git-Umfeld';
 
-export const tests = ['tests/haken.test.mjs'];
+export const tests = ['tests/haken.test.mjs', 'tests/haken-proben.test.mjs'];
 
 // Werkzeug-PR A2: Unit-Tests vor dem Push (07.12.2026).
 export const fehler = [
@@ -56,6 +58,15 @@ export const fehler = [
     alt: '{ exit: beiFehler, stderr:', neu: '{ exit: 0, stderr:', erwartet: [FEHLER] },
   { kennung: 'e1-programm-prueft-nichts', name: 'Als Programm gestartet prüft kein Haken', datei: BT,
     alt: '    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(metaUrl));\n', neu: '    return false;\n', erwartet: [RAUCH] },
+
+  { kennung: 'e1-backticks-uebersehen', name: 'Befehle in Backticks bleiben ungeprüft', datei: BT,
+    alt: "      unterbefehl(text.slice(i + 1, bis));\n      wort = (wort ?? '') + '$(…)';\n", neu: "      wort = (wort ?? '') + '$(…)';\n", erwartet: [PROBEN_U] },
+  { kennung: 'e1-vorsatz-vergessen', name: 'Ein Vorsatz (nohup) fehlt in der Liste', datei: BT,
+    alt: "'time', 'nohup', 'exec'", neu: "'time', 'exec'", erwartet: [PROBEN_U] },
+  { kennung: 'e1-wurzel-immer', name: 'Push-Wächter geht immer zur Wurzel, auch bei relativem --git-dir (N1)', datei: PW,
+    alt: "    if (ort(['-C', wurzel]) === hier) oben = ['-C', wurzel];\n", neu: "    oben = ['-C', wurzel];\n", erwartet: [PROBEN_G] },
+  { kennung: 'e1-wurzel-nie', name: 'Push-Wächter prüft im Unterordner statt an der Wurzel (V2)', datei: PW,
+    alt: "    if (ort(['-C', wurzel]) === hier) oben = ['-C', wurzel];\n", neu: '', erwartet: [PROBEN_G] },
 
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,

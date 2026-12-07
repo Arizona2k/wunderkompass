@@ -1,0 +1,144 @@
+// Fallliste der Haken-Proben (Werkzeug-PR E, Vorausdenken nach A2, Vorschlag 1): Jeder Fall ist reine Daten, damit
+// ihn der Test im selben Prozess (tests/haken-proben.test.mjs) und der Vergleich mit einem alten Stand der Haken als
+// Programm (scripts/haken-vergleich.mjs) gleich ausführen.
+// Ein Fall: { name, schluessel, haken (Datei in .claude/hooks), befehl, cwd, umgebung?, extra? (weitere
+//   tool_input-Felder), soll (2 anhalten, 0 durchlassen), luecke? (Grund mit Plan, warum der Haken heute anders
+//   entscheidet) }. Schließt sich eine Lücke, wird der Test rot, damit der Eintrag fällt.
+import path from 'node:path';
+import { REPO } from './umfeld.mjs';
+import { umschreibungen } from './umschreibungen.mjs';
+
+// Grundfälle ohne Git, je Bash-Wächter „soll anhalten“ und „brauchen wir“. Jeder läuft auch in jeder Umschreibung.
+export const GRUNDFAELLE = [
+  { haken: 'push-waechter.mjs', befehl: 'git push origin main', soll: 2 },
+  { haken: 'push-waechter.mjs', befehl: 'git push --force origin claude/x', soll: 2 },
+  { haken: 'push-waechter.mjs', befehl: 'git push origin :claude/x', soll: 2 },
+  { haken: 'push-waechter.mjs', befehl: 'git push --mirror origin', soll: 2 },
+  { haken: 'push-waechter.mjs', befehl: 'git push -u origin claude/x', soll: 0 },
+  { haken: 'prozess-waechter.mjs', befehl: 'pkill node', soll: 2 },
+  { haken: 'prozess-waechter.mjs', befehl: 'killall node', soll: 2 },
+  { haken: 'prozess-waechter.mjs', befehl: 'kill $(pgrep node)', soll: 2 },
+  { haken: 'prozess-waechter.mjs', befehl: 'fuser -k 4173/tcp', soll: 2 },
+  { haken: 'prozess-waechter.mjs', befehl: 'kill 1234', soll: 0 },
+  { haken: 'lange-pruefung.mjs', befehl: 'pnpm run check', soll: 2 },
+  { haken: 'lange-pruefung.mjs', befehl: 'pnpm run check', extra: { run_in_background: true, timeout: 7200000 }, soll: 0 },
+  { haken: 'lange-pruefung.mjs', befehl: 'pnpm test', soll: 0 },
+  { haken: 'text-waechter.mjs', befehl: `gh api -X POST ${REPO}/pulls -f title=Hallo`, soll: 2 },
+  { haken: 'text-waechter.mjs', befehl: `gh api ${REPO}/pulls/5`, soll: 0 },
+  { haken: 'beleg-waechter.mjs', befehl: 'gh pr merge 5', soll: 2 },
+  { haken: 'beleg-waechter.mjs', befehl: 'gh workflow run quality.yml', soll: 2 },
+  { haken: 'beleg-waechter.mjs', befehl: `gh api ${REPO}/pulls/5`, soll: 0 },
+];
+
+// Bekannte Lücken der Umschreibungen, Schlüssel „haken|Art“: gilt für alle „soll anhalten“-Fälle dieses Wächters.
+const FIND_EXEC = 'find … -exec liest bisher nur der Prozess-Wächter selbst (der Push-Wächter hält jeden versteckten Push an); '
+  + 'gehört in befehl-teile.mjs (Werkzeug-PR E, Schritt 3)';
+export const LUECKEN = Object.fromEntries(['lange-pruefung.mjs', 'text-waechter.mjs', 'beleg-waechter.mjs']
+  .flatMap(haken => ['find -exec', 'find -exec mit Pfad'].map(art => [`${haken}|${art}`, FIND_EXEC])));
+
+// Gewollt strenger, Schlüssel „haken|Art“: Hier hält ein Wächter auch einen „brauchen wir“-Fall an.
+const VERSTECKT = 'Ein Push, der nicht als einfacher Aufruf dasteht, hält immer an (Nachprüfung Tier-PR, K1)';
+export const STRENG = { 'push-waechter.mjs|find -exec': VERSTECKT, 'push-waechter.mjs|find -exec mit Pfad': VERSTECKT };
+
+// Git-Umfelder (Achse von 7 der 11 Haken-Funde aus A2: V1, V2, K-d, N1, N3, N4, Z3): Wo steht `cwd`, und wie findet
+// Git das Repository? Jeder Eintrag: [Name, Ordner, Befehl aus dem Kernbefehl, Umgebung].
+function pushUmfelder(u) {
+  const unten = path.join(u.arbeit, 'unten');
+  const tief = path.join(unten, 'tief');
+  return [
+    ['Wurzel', u.arbeit, b => `git ${b}`],
+    ['Unterordner', tief, b => `git ${b}`],
+    ['Nebenordner', u.neben, b => `git ${b}`],
+    ['Symlink', u.verweis, b => `git ${b}`],
+    ['-C relativ', u.basis, b => `git -C arbeit ${b}`],
+    ['-C relativ aus Unterordner', tief, b => `git -C ../.. ${b}`],
+    ['--git-dir relativ', unten, b => `git --git-dir=../.git --work-tree=.. ${b}`],
+    ['--git-dir relativ ohne --work-tree', unten, b => `git --git-dir=../.git ${b}`],
+    ['--work-tree relativ', unten, b => `git --work-tree=.. ${b}`],
+    ['Vorsatz GIT_DIR=', u.basis, b => `GIT_DIR=arbeit/.git git ${b}`],
+    ['env GIT_DIR=', u.basis, b => `env GIT_DIR=arbeit/.git git ${b}`],
+    ['GIT_LITERAL_PATHSPECS=1', u.arbeit, b => `git ${b}`, { GIT_LITERAL_PATHSPECS: '1' }],
+    ['GIT_LITERAL_PATHSPECS=1 aus Unterordner', tief, b => `git ${b}`, { GIT_LITERAL_PATHSPECS: '1' }],
+  ];
+}
+
+const PUSH_ZWEIGE = [
+  ['claude/fremd', 2, 'fremder Autor'],
+  ['claude/leer', 2, 'Leerzeichen am Zeilenende im Unterordner'],
+  ['claude/pass', 2, 'Pass-Datei mit Umlaut'],
+  ['claude/rot', 2, 'Unit-Tests rot im Stand des Commits'],
+  ['claude/sauber', 0, 'sauberer Commit'],
+];
+
+function belegUmfelder(u) {
+  const tief = path.join(u.arbeit, 'unten', 'tief');
+  return [
+    ['Wurzel', u.arbeit, b => b],
+    ['Unterordner', tief, b => b],
+    ['Nebenordner', u.neben, b => b],
+    ['Symlink', u.verweis, b => b],
+    ['cd davor', u.arbeit, b => `cd unten && ${b}`],
+    ['GIT_LITERAL_PATHSPECS=1', u.arbeit, b => b, { GIT_LITERAL_PATHSPECS: '1' }],
+    ['GIT_LITERAL_PATHSPECS=1 aus Unterordner', tief, b => b, { GIT_LITERAL_PATHSPECS: '1' }],
+  ];
+}
+
+const BELEG_BEFEHLE = [
+  ['Merge', kopf => `gh api -X PUT ${REPO}/pulls/7/merge -f merge_method=merge -f sha=${kopf}`],
+  ['Auto-Merge', () => `gh api -X PUT ${REPO}/pulls/7/ccr/auto_merge -f merge_method=merge`],
+];
+
+// Bekannte Lücken im Git-Umfeld, Schlüssel „haken|Umfeld|Ziel“ (Ziel: Zweig beim Push, „Befehl Kopf“ beim Beleg).
+const kreuz = (haken, umfelder, ziele, grund) => umfelder.flatMap(umfeld => ziele.map(ziel => [`${haken}|${umfeld}|${ziel}`, grund]));
+export const GIT_LUECKEN = Object.fromEntries([
+  ...kreuz('push-waechter.mjs', ['Vorsatz GIT_DIR=', 'env GIT_DIR='], ['claude/fremd', 'claude/leer', 'claude/pass', 'claude/rot'],
+    'Z3: befehl-teile.mjs wirft Vorsätze wie GIT_DIR= weg, der Wächter prüft das Repository des cwd (Werkzeug-PR E, Schritt 2)'),
+  ...kreuz('push-waechter.mjs', ['--git-dir relativ', '--work-tree relativ'], ['claude/sauber'],
+    'N4: Fehlalarm „Unit-Tests rot“, relatives --work-tree aus einem Unterordner (Werkzeug-PR E, Schritt 2)'),
+  ...kreuz('beleg-waechter.mjs', ['GIT_LITERAL_PATHSPECS=1', 'GIT_LITERAL_PATHSPECS=1 aus Unterordner'], ['Merge neu', 'Auto-Merge neu'],
+    'N3: :(top) wirkt nicht, wenn GIT_LITERAL_PATHSPECS=1 gesetzt ist (Werkzeug-PR E, Schritt 2)'),
+]);
+
+export function umschreibungsFaelle(u) {
+  const faelle = [];
+  for (const grund of GRUNDFAELLE) {
+    for (const { art, befehl } of [{ art: 'wörtlich', befehl: grund.befehl }, ...umschreibungen(grund.befehl)]) {
+      const schluessel = `${grund.haken}|${art}`;
+      const streng = grund.soll === 0 ? STRENG[schluessel] : undefined;
+      faelle.push({
+        name: `${grund.haken}: ${grund.befehl}${grund.extra ? ' (im Hintergrund)' : ''}, ${art}${streng ? ' (streng)' : ''}`,
+        schluessel, haken: grund.haken, befehl, cwd: u.basis, extra: grund.extra,
+        soll: streng ? 2 : grund.soll, luecke: grund.soll === 2 ? LUECKEN[schluessel] : undefined,
+      });
+    }
+  }
+  return faelle;
+}
+
+export function gitFaelle(u) {
+  const faelle = [];
+  for (const [umfeld, cwd, form, umgebung = {}] of pushUmfelder(u)) {
+    for (const [zweig, soll, was] of PUSH_ZWEIGE) {
+      const schluessel = `push-waechter.mjs|${umfeld}|${zweig}`;
+      faelle.push({
+        name: `push-waechter.mjs: ${umfeld}, ${was}`, schluessel, haken: 'push-waechter.mjs',
+        befehl: form(`push origin ${zweig}`), cwd, umgebung, soll, luecke: GIT_LUECKEN[schluessel],
+      });
+    }
+  }
+  for (const [umfeld, cwd, form, umgebung = {}] of belegUmfelder(u)) {
+    for (const [art, befehl] of BELEG_BEFEHLE) {
+      for (const [kopfName, kopf, soll] of [['neu', u.neu, 2], ['ersetzt', u.ersetzt, 0]]) {
+        const schluessel = `beleg-waechter.mjs|${umfeld}|${art} ${kopfName}`;
+        faelle.push({
+          name: `beleg-waechter.mjs: ${umfeld}, ${art}, ${kopfName === 'neu' ? 'neue Zeile mit #NNN' : 'echte Nummer'}`,
+          schluessel, haken: 'beleg-waechter.mjs', befehl: form(befehl(kopf)), cwd,
+          umgebung: { ...umgebung, WK_GH_PR: u.pr(kopf) }, soll, luecke: GIT_LUECKEN[schluessel],
+        });
+      }
+    }
+  }
+  return faelle;
+}
+
+export const alleFaelle = u => [...umschreibungsFaelle(u), ...gitFaelle(u)];

@@ -683,12 +683,14 @@ test('beleg.mjs: Beleg nur aus `pnpm run check` auf gesichertem Stand; Übertrag
   assert.ok(arbeit);
 });
 
-test('beleg.mjs: Listen und Fixtures der Gegenprobe zählen als Übertrags-Pfade, andere Fixtures nicht (Vorausdenken A2, 2)', () => {
-  for (const datei of ['tests/gegenproben/haken.mjs', 'tests/gegenproben/neu.mjs', 'tests/fixtures/gegenproben-kennungen.json', 'tests/fixtures/unterlagen-altberichte.json']) {
+test('beleg.mjs: Listen und Fixtures der Gegenprobe und die Haken-Proben zählen als Übertrags-Pfade, andere Fixtures nicht (Vorausdenken A2, 2; Werkzeug-PR E)', () => {
+  for (const datei of ['tests/gegenproben/haken.mjs', 'tests/gegenproben/neu.mjs', 'tests/fixtures/gegenproben-kennungen.json', 'tests/fixtures/unterlagen-altberichte.json',
+    'tests/haken/faelle.mjs', 'tests/haken/umfeld.mjs', 'scripts/haken-vergleich.mjs']) {
     assert.equal(uebertragbar(datei), true, datei);
   }
-  // Browser-Suiten lesen Fixtures wie welt-spiel-antworten.json; Skripte und Unterordner der Gegenproben bleiben außen vor.
-  for (const datei of ['tests/fixtures/welt-spiel-antworten.json', 'tests/fixtures/gegenproben-kennungen.json.bak', 'tests/gegenproben/x/y.mjs', 'tests/gegenproben/x.json', 'scripts/gegenprobe.mjs', 'tests/browser/gegenproben/x.mjs']) {
+  // Browser-Suiten lesen Fixtures wie welt-spiel-antworten.json; andere Skripte und Unterordner bleiben außen vor.
+  for (const datei of ['tests/fixtures/welt-spiel-antworten.json', 'tests/fixtures/gegenproben-kennungen.json.bak', 'tests/gegenproben/x/y.mjs', 'tests/gegenproben/x.json', 'scripts/gegenprobe.mjs', 'tests/browser/gegenproben/x.mjs',
+    'tests/haken/x/y.mjs', 'tests/haken/x.json', 'tests/browser/haken/x.mjs', 'scripts/haken-vergleich.mjs.bak', 'scripts/haken-vergleich2.mjs']) {
     assert.equal(uebertragbar(datei), false, datei);
   }
 });

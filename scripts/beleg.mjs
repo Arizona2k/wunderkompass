@@ -40,11 +40,12 @@ const ORDNERNAME = 'wk-beleg';
 // auf dem Kopf macht der Pflicht-Check der CI (seit A2 auch der Push-Wächter). Die Listen der Gegenprobe und ihre zwei
 // Fixtures liest nur `pnpm test` und `scripts/gegenprobe.mjs`, keine Browser-Suite (Vorausdenken nach A2, Vorschlag 2:
 // ohne sie lief nach jeder neuen Gegenprobe die ganze Prüfkette neu). Nicht ganz tests/fixtures/: Browser-Suiten lesen
-// dort z. B. welt-spiel-antworten.json.
-const UEBERTRAG_FIXTURES = new Set(['tests/fixtures/gegenproben-kennungen.json', 'tests/fixtures/unterlagen-altberichte.json']);
+// dort z. B. welt-spiel-antworten.json. Ebenso die Haken-Proben (tests/haken/*.mjs) und ihr Vergleich alt gegen neu:
+// Sie liest nur `pnpm test` und wer `scripts/haken-vergleich.mjs` von Hand startet (Werkzeug-PR E, Schritt 1).
+const UEBERTRAG_DATEIEN = new Set(['tests/fixtures/gegenproben-kennungen.json', 'tests/fixtures/unterlagen-altberichte.json', 'scripts/haken-vergleich.mjs']);
 export function uebertragbar(datei) {
   return datei.startsWith('docs/') || datei.startsWith('.claude/') || /^tests\/[^/]+\.test\.mjs$/.test(datei) || /^[^/]+\.md$/.test(datei)
-    || /^tests\/gegenproben\/[^/]+\.mjs$/.test(datei) || UEBERTRAG_FIXTURES.has(datei);
+    || /^tests\/(gegenproben|haken)\/[^/]+\.mjs$/.test(datei) || UEBERTRAG_DATEIEN.has(datei);
 }
 
 // `umgebung`: für den Beleg-Wächter, dessen Tests ihn im selben Prozess mit einem Ersatz-gh im PATH aufrufen.
