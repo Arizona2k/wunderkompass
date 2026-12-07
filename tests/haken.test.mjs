@@ -741,7 +741,9 @@ test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal 
   const zweig = (name, ...schritte) => { git('checkout', '-q', '-b', name, 'claude/basis'); for (const s of schritte) s(); };
 
   zweig('claude/lint-warnung', () => commit('messen.cjs', 'const unbenutzt = 1;\n'));
-  assert.equal((await push('git push origin claude/lint-warnung', arbeit)).exit, 0, 'ohne node_modules entfällt nur der Lint');
+  const ohneModule = await push('git push origin claude/lint-warnung', arbeit);
+  assert.equal(ohneModule.exit, 0, 'ohne node_modules entfällt nur der Lint');
+  assert.match(ohneModule.text, /Lint für „claude\/lint-warnung“ übersprungen: weder in .* noch im Hauptordner/, 'nicht still (B4)');
   symlinkSync(path.join(HAKEN, '..', '..', 'node_modules'), path.join(arbeit, 'node_modules'));
   writeFileSync(path.join(arbeit, '.git', 'info', 'exclude'), 'node_modules\n');
   const warnung = await push('git push origin claude/lint-warnung', arbeit);
@@ -790,6 +792,24 @@ test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal 
   git('push', '-q', 'origin', 'claude/lint-seite-warnung');
   zweig('claude/lint-merge-sauber', () => git('merge', '-q', '--no-ff', '--no-edit', 'claude/lint-seite-warnung'));
   assert.equal((await push('git push origin claude/lint-merge-sauber', arbeit)).exit, 0, 'sauberer Merge: gepushte Gegenseite zählt nicht (Nachprüfung, N5)');
+  // Ohne eigenes ESLint im Ordner nimmt er ESLint und Einstellungen des Hauptordners (Schlussprüfung Fleisch-Paket 1, B4;
+  // Code-Prüfung E2, S4): im Nebenordner ohne node_modules und bei einer Wurzel, die nicht der Arbeitsordner ist.
+  const neben = path.join(basis, 'neben');
+  git('worktree', 'add', '-q', '-b', 'claude/lint-neben', neben, 'claude/basis');
+  writeFileSync(path.join(neben, 'neben.cjs'), 'const unbenutzt = 1;\n');
+  execFileSync('git', ['add', 'neben.cjs'], { cwd: neben });
+  execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'commit', '-qm', 'Nebenordner'], { cwd: neben });
+  const nebenLint = await push('git push origin claude/lint-neben', neben);
+  assert.equal(nebenLint.exit, 2, `Nebenordner ohne node_modules: ${nebenLint.text}`);
+  assert.match(nebenLint.text, /neben\.cjs:1 Warnung no-unused-vars/);
+  const gitDirUnten = await push('git --git-dir=../.git push origin claude/lint-warnung', path.join(arbeit, 'tief'));
+  assert.equal(gitDirUnten.exit, 2, `--git-dir aus einem Unterordner (Wurzel ist der Unterordner): ${gitDirUnten.text}`);
+  assert.match(gitDirUnten.text, /messen\.cjs:1 Warnung/);
+  // Dort liegt ein ESLint, aber keine eslint.config.*: Genommen wird der Hauptordner, weil beides zusammengehört.
+  symlinkSync(path.join(HAKEN, '..', '..', 'node_modules'), path.join(basis, 'node_modules'));
+  const fremderBaum = await push(`git --work-tree=${basis} push origin claude/lint-warnung`, arbeit);
+  assert.equal(fremderBaum.exit, 2, `--work-tree außerhalb: ${fremderBaum.text}`);
+  assert.match(fremderBaum.text, /messen\.cjs:1 Warnung/);
 });
 
 // Unit-Tests vor dem Push (Bauplan A2, 07.12.2026). Ein ausgedachtes Testskript liest wert.txt im Stand des Commits:

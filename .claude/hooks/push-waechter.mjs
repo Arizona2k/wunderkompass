@@ -18,8 +18,9 @@
 //      der Cloud-Umgebung als Variable WK_PRIVAT ein, getrennt durch „|“. Die Muster stehen so nie im Repository.
 //   5. Lint für JavaScript- und TypeScript-Dateien, die die ungepushten Commits ändern, im Stand des Commits (wie
 //      `pnpm run lint`, auch Warnungen). Zweimal vergessen bei Mess-Skripten in docs/entwurf/ (Tier-PR und
-//      Fleisch-Paket, 30.11.2026); der Pflicht-Check der CI wäre rot geworden. Ohne eigenes ESLint in node_modules oder
-//      ohne eslint.config.* im Ordner entfällt nur dieser Schritt, die CI prüft dann.
+//      Fleisch-Paket, 30.11.2026); der Pflicht-Check der CI wäre rot geworden. Fehlen eigenes ESLint oder eslint.config.*
+//      im Ordner, nimmt er beides aus dem Hauptordner (Nebenordner); fehlen sie auch dort, entfällt nur dieser Schritt
+//      mit einem Hinweis, die CI prüft dann.
 //   6. Unit-Tests (`scripts.test` aus package.json) im Stand des Commits, nicht der Arbeitskopie, immer, auch bei
 //      reinen Unterlagen (Tests lesen auch Markdown). Der Stand kommt per git archive in einen Wegwerf-Ordner (dort
 //      git init und add, weil Tests git ls-files brauchen), node_modules wird verlinkt (aus dem Ordner oder, im
@@ -61,7 +62,7 @@ let UMGEBUNG = process.env;
 let FRIST_S = 150;
 let START = Date.now();
 const rest = () => FRIST_S * 1000 - (Date.now() - START);
-let lintAuftraege = []; // { wurzel, quelle, pfad, text } aus gitPruefen, geprüft in lintPruefen
+let lintAuftraege = []; // { wurzel, hauptordner, quelle, pfad, text } aus gitPruefen, geprüft in lintPruefen
 let testAuftraege = []; // { wurzel, hauptordner, quelle, baum, betreff, skript } aus gitPruefen, geprüft in unitTestsPruefen
 let hinweise = [];
 const wegwerf = []; // Ordner und Dateien, die beim Ende verschwinden
@@ -446,7 +447,7 @@ function gitPruefen(ordner, { optionen, quellen }) {
     for (const pfad of dateien('AM').filter(p => LINT_DATEIEN.test(p))) {
       try {
         if (git('ls-tree', quelle, '--', pfad).startsWith('120000')) continue; // Symlink: Inhalt ist nur der Zielpfad
-        lintAuftraege.push({ wurzel, quelle, pfad, text: git('show', `${quelle}:${pfad}`) });
+        lintAuftraege.push({ wurzel, hauptordner: path.dirname(ort.gemeinsam), quelle, pfad, text: git('show', `${quelle}:${pfad}`) });
       } catch { /* später wieder gelöscht */ }
     }
     // 6. Unit-Tests vormerken, wenn der Stand der Quelle eine package.json mit scripts.test hat.
@@ -467,18 +468,34 @@ function gitPruefen(ordner, { optionen, quellen }) {
   }
 }
 
-// 5. Lint mit dem ESLint des Repositorys (eine Instanz je Ordner, Texte aus Git).
+// 5. Lint mit dem ESLint des Repositorys (eine Instanz je Ordner, Texte aus Git). Genommen wird der erste Ordner aus
+// Arbeitsordner und Hauptordner, der ein eigenes ESLint und eine eslint.config.* hat, nie ein globales (Node sucht sonst
+// auch weiter oben). Den Hauptordner braucht ein Nebenordner ohne node_modules (Schlussprüfung Fleisch-Paket 1, B4) und
+// eine Wurzel, die nicht der echte Arbeitsordner ist (--git-dir aus einem Unterordner, --work-tree=/tmp; Code-Prüfung E2,
+// S4); beides fiel vorher still weg. Die Einstellungen kommen aus demselben Ordner wie das ESLint, weil sie ihre Plugins
+// von dort laden. Findet sich keiner, sagt es ein Hinweis, die CI prüft dann.
+const ESLINT_CONFIG = /^eslint\.config\.(js|mjs|cjs|ts|mts|cts)$/;
+const lintOrdner = ordner => existsSync(path.join(ordner, 'node_modules', 'eslint', 'package.json'))
+  && readdirSync(ordner).some(name => ESLINT_CONFIG.test(name));
 async function lintPruefen() {
   phase = 'Lint';
   const funde = [];
-  for (const wurzel of new Set(lintAuftraege.map(a => a.wurzel))) {
-    // Nur das ESLint und die Einstellungen dieses Ordners, nie ein globales (Node sucht sonst auch weiter oben).
-    const eigenes = path.join(wurzel, 'node_modules', 'eslint', 'package.json');
-    if (!existsSync(eigenes) || !readdirSync(wurzel).some(name => /^eslint\.config\.(js|mjs|cjs|ts|mts|cts)$/.test(name))) continue; // die CI prüft
+  const jeOrdner = new Map();
+  for (const auftrag of lintAuftraege) {
+    const ordner = [auftrag.wurzel, auftrag.hauptordner].find(o => existsSync(o) && lintOrdner(o));
+    if (!ordner) {
+      const hinweis = `Lint für „${auftrag.quelle}“ übersprungen: weder in ${auftrag.wurzel} noch im Hauptordner ${auftrag.hauptordner} ein eigenes ESLint mit eslint.config.* (\`pnpm install --frozen-lockfile\`). Die CI prüft ihn.`;
+      if (!hinweise.includes(hinweis)) hinweise.push(hinweis);
+      continue;
+    }
+    jeOrdner.set(ordner, [...(jeOrdner.get(ordner) || []), auftrag]);
+  }
+  for (const [ordner, auftraege] of jeOrdner) {
+    const eigenes = path.join(ordner, 'node_modules', 'eslint', 'package.json');
     const { ESLint } = await import(pathToFileURL(createRequire(eigenes).resolve('eslint')).href);
-    const eslint = new ESLint({ cwd: wurzel });
-    for (const { quelle, pfad, text } of lintAuftraege.filter(a => a.wurzel === wurzel)) {
-      const datei = path.join(wurzel, pfad);
+    const eslint = new ESLint({ cwd: ordner });
+    for (const { quelle, pfad, text } of auftraege) {
+      const datei = path.join(ordner, pfad);
       if (await eslint.isPathIgnored(datei)) continue;
       for (const ergebnis of await eslint.lintText(text, { filePath: datei })) {
         for (const m of ergebnis.messages) funde.push(`  ${quelle}: ${pfad}:${m.line ?? 0} ${m.severity === 2 ? 'Fehler' : 'Warnung'} ${m.ruleId ?? ''} ${m.message}`.trimEnd());

@@ -506,6 +506,14 @@ export const fehler = [
     alt: "'--no-ext-diff', merges, ", neu: "'--no-ext-diff', ", erwartet: [GIT] },
   { kennung: 'e3h-plusplus-kopf', name: 'Neue Zeile „++ …“ gilt als Dateiname und bleibt ungeprüft', datei: PW,
     alt: "if (kopf && zeile.startsWith('+++ '))", neu: "if (zeile.startsWith('+++ '))", erwartet: [GIT] },
+  // Werkzeug-PR E, Schritt 3h: Lint mit ESLint und Einstellungen des Hauptordners, sonst ein Hinweis (B4, S4).
+  { kennung: 'e3h-lint-hauptordner', name: 'Lint nur im Arbeitsordner: Nebenordner ohne node_modules fällt still weg', datei: PW,
+    alt: '[auftrag.wurzel, auftrag.hauptordner].find(', neu: '[auftrag.wurzel].find(', erwartet: [LINT] },
+  { kennung: 'e3h-lint-hinweis', name: 'Lint ohne ESLint entfällt ohne Hinweis', datei: PW,
+    alt: 'if (!hinweise.includes(hinweis)) hinweise.push(hinweis);', neu: 'void hinweis;', erwartet: [LINT] },
+  { kennung: 'e3h-lint-config', name: 'Ordner mit ESLint, aber ohne eslint.config.* gilt als Lint-Ordner', datei: PW,
+    alt: "existsSync(path.join(ordner, 'node_modules', 'eslint', 'package.json'))\n  && readdirSync(ordner).some(name => ESLINT_CONFIG.test(name));",
+    neu: "existsSync(path.join(ordner, 'node_modules', 'eslint', 'package.json')) && ESLINT_CONFIG !== null;", erwartet: [LINT] },
 
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,
