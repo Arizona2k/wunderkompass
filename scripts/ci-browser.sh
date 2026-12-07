@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# Nur für die CI (quality.yml, alle Install-Schritte): erst den schnelleren Ubuntu-Spiegel wählen
-# (ci-paketspiegel.sh), dann die Browser mit ihren Systempaketen installieren und die Dauer melden.
+# Nur für die CI (quality.yml, alle Install-Schritte): erst die Systempakete der Browser (ci-systempakete.sh: aus dem
+# Paketcache oder über das Netz mit Spiegel-Rennen und Tempo-Wächter), dann die Browser selbst, und die Dauer melden.
+# Scheitert der eigene Weg für die Systempakete, kommt eine Warnung, und Playwright installiert sie wie früher selbst
+# („install --with-deps“): Das ist nie schlechter als vor dem Paketcache.
 # Gewöhnlich dauert die Installation unter 2 Minuten (111 grüne Schritte vom 24.11. bis 01.12.2026: Median 47 s,
 # p90 98 s). Ab 3 Minuten kommt eine Warnung in die Zusammenfassung des Laufs: Am 01.12.2026 um 13:12 UTC war der
 # Spiegel schon langsam (Installation 6:23, der Lauf blieb grün und fiel niemandem auf), eine Stunde später fiel er
 # ganz aus. Die Warnung ist die Vorwarnung, die damals fehlte.
 # Aufruf: bash scripts/ci-browser.sh <browser> [<browser> …]
-# Test ohne Netz (tests/ci-paketspiegel.test.mjs): pnpm kommt aus PATH, WK_SPIEGELLISTE ersetzt
-# /etc/apt/apt-mirrors.txt, WK_WARNUNG_AB_S die 180 s.
+# Test ohne Netz (tests/ci-systempakete.test.mjs): pnpm, apt-get, curl und sudo kommen aus PATH; die Umgebung für
+# ci-systempakete.sh reicht dieses Skript durch, WK_WARNUNG_AB_S ersetzt die 180 s.
 set -euo pipefail
 if [ "$#" -eq 0 ]; then
   echo "Aufruf: bash scripts/ci-browser.sh <browser> [<browser> …]" >&2
   exit 2
 fi
-bash "$(dirname "$0")/ci-paketspiegel.sh" "${WK_SPIEGELLISTE:-/etc/apt/apt-mirrors.txt}"
+hier="$(cd "$(dirname "$0")" && pwd)"
 browser="$*"
 beginn=$SECONDS
 # Dauer und Warnung auch, wenn die Installation scheitert oder abgebrochen wird (Code-Prüfung Beleg-Wächter, k7):
@@ -34,4 +36,13 @@ melden() {
 trap melden EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-pnpm exec playwright install --with-deps "$@"
+status=0
+bash "$hier/ci-systempakete.sh" "$@" || status=$?
+if [ "$status" -ne 0 ]; then
+  meldung="Eigener Weg für die Systempakete scheiterte (Exit $status), jetzt wie früher mit playwright install --with-deps."
+  echo "::warning title=Paketspiegel::$meldung"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "- Warnung: $meldung" >> "$GITHUB_STEP_SUMMARY"; fi
+  pnpm exec playwright install --with-deps "$@"
+else
+  pnpm exec playwright install "$@"
+fi
