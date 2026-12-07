@@ -88,7 +88,8 @@ const suNach = name => (rest, gelesen, funde) => {
   const code = gelesen.findLast(s => ['-c', '--command', '--session-command'].includes(s.name));
   return code ? [shell, '-c', code.wert, ...woerter] : [shell, ...woerter];
 };
-const VORSATZ = {
+// Exportiert für tests/haken-schalter.test.mjs (vergleicht die Tabelle mit den echten Programmen).
+export const VORSATZ = {
   sudo: {
     kurz: '+Aa:BbC:c:D:Eeg:Hh::iKklNnPp:R:r:SsT:t:U:u:Vv',
     lang: ['--auth-type', '--close-from', '--login-class', '--chdir', '--group', '--host', '--prompt', '--chroot', '--role', '--type', '--command-timeout', '--other-user', '--user'],
@@ -97,8 +98,9 @@ const VORSATZ = {
     // sudo -i startet eine Login-Shell im Heimatordner des Benutzers.
     wechsel: ['-D', '--chdir', '-R', '--chroot', '-i', '--login'],
   },
+  // Leerzeichen, \t bis \r sind Schalter ohne Wert (C_ISSPACE_CHARS in coreutils env, für Shebang-Zeilen).
   env: {
-    kurz: '+C:iS:u:v0 \t', lang: ['--chdir', '--split-string', '--unset'], optional: ['--default-signal', '--ignore-signal', '--block-signal'],
+    kurz: '+C:iS:u:v0 \t\n\v\f\r', lang: ['--chdir', '--split-string', '--unset'], optional: ['--default-signal', '--ignore-signal', '--block-signal'],
     ohne: ['--ignore-environment', '--null', '--list-signal-handling', '--debug', '--help', '--version'],
     wechsel: ['-C', '--chdir'], teilen: ['-S', '--split-string'],
     nach: rest => (rest[0] === '-' ? rest.slice(1) : rest), // env - heißt env -i

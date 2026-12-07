@@ -6,7 +6,8 @@
 //      Keine GIT_*-Angaben neben dem Push (GIT_DIR=… lenkt Git anderswohin, als der Wächter prüft). Wo Repository und
 //      Wurzel liegen, bestimmt gitOrt (befehl-teile.mjs) mit den Optionen des Pushs; alle Prüfungen laufen ab der Wurzel.
 //      Stehen cd, pushd oder popd vor dem Push, rechnet der Wächter den Ordner des Pushs nach (ordnerJePush); wo das
-//      nicht sicher geht, hält er an (Werkzeug-PR E, Schritt 3d; vorher prüfte er den Startordner, M4a).
+//      nicht sicher geht, hält er an (Werkzeug-PR E, Schritt 3d; vorher prüfte er den Startordner, M4a). Ein Git-
+//      Unterbefehl, der erst zur Laufzeit feststeht (git $P), und ein Git-Alias im Befehl halten ebenfalls an (3f).
 //   2. Für jede Quelle des Pushs alle Commits, die noch auf keinem Remote liegen: Autor und Committer nur
 //      „Claude <noreply@anthropic.com>“.
 //      Dazu keine Modellnamen (fable, opus, sonnet, haiku) in ihren Betreffzeilen (Werkzeug-PR A3).

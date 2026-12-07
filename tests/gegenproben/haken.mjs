@@ -27,7 +27,7 @@ const D3 = 'Befehlszerlegung: Vorsätze mit Wert';
 const PW_CD = 'Push-Wächter: cd, pushd und popd';
 const TAB = 'Befehlszerlegung: Vorsätze nach Tabellen';
 
-export const tests = ['tests/haken.test.mjs', 'tests/haken-proben.test.mjs'];
+export const tests = ['tests/haken.test.mjs', 'tests/haken-proben.test.mjs', 'tests/haken-schalter.test.mjs'];
 
 // Werkzeug-PR A2: Unit-Tests vor dem Push (07.12.2026).
 export const fehler = [
@@ -445,6 +445,31 @@ export const fehler = [
   { kennung: 'e3f-text-github-roh', name: "curl mit $… an git\"\"hub.com/…/pulls geht durch: Suche im rohen Text", datei: TW,
     alt: "/github\\.com/i.test(suchText(befehl))", neu: "/github\\.com/i.test(befehl)", erwartet: [TEXT] },
 
+  // Werkzeug-PR E, Schritt 3f: Die Schaltertabelle wird mit den echten Programmen verglichen (tests/haken-schalter.test.mjs).
+  {
+    kennung: 'e3f-schalter-env-leerzeichen',
+    name: 'env ohne die weiteren Leerzeichen-Schalter (\\n, \\v, \\f, \\r) wie vor dem Test',
+    datei: '.claude/hooks/befehl-teile.mjs',
+    alt: "kurz: '+C:iS:u:v0 \\t\\n\\v\\f\\r'",
+    neu: "kurz: '+C:iS:u:v0 \\t'",
+    erwartet: ['Schaltertabelle: die getopt-Zeichenkette'],
+  },
+  {
+    kennung: 'e3f-schalter-lang-fehlt',
+    name: 'xargs --max-procs fehlt in der Tabelle (sein Wert würde zum Programm)',
+    datei: '.claude/hooks/befehl-teile.mjs',
+    alt: "'--max-args', '--max-procs', '--max-chars'",
+    neu: "'--max-args', '--max-chars'",
+    erwartet: ['Schaltertabelle: lange Schalter wie im Hilfetext'],
+  },
+  {
+    kennung: 'e3f-schalter-eingebaut',
+    name: 'exec -a ohne Wert',
+    datei: '.claude/hooks/befehl-teile.mjs',
+    alt: "exec: { kurz: '+cla:' }",
+    neu: "exec: { kurz: '+cla' }",
+    erwartet: ['Schaltertabelle: eingebaute Befehle'],
+  },
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,
     alt: '    if (mitModell.length) {\n', neu: '    if (false) {\n', erwartet: [GIT] },
