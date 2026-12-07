@@ -10,7 +10,7 @@ import { chmodSync, cpSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, r
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { befehlLesen, befehlTeile, gitOrt, hakenPruefen } from '../.claude/hooks/befehl-teile.mjs';
+import { befehlLesen, befehlTeile, gitOrt, hakenPruefen, pfadLesen } from '../.claude/hooks/befehl-teile.mjs';
 import { haken as belegHaken } from '../.claude/hooks/beleg-waechter.mjs';
 import { haken as langHaken } from '../.claude/hooks/lange-pruefung.mjs';
 import { haken as prozessHaken } from '../.claude/hooks/prozess-waechter.mjs';
@@ -88,6 +88,17 @@ test('Befehlszerlegung: Shell-Eingaben, alias und Skripte anderer Sprachen (Werk
   assert.deepEqual(befehlLesen('git log | bash').teile, [['git', 'log'], ['bash']]);
   assert.deepEqual(befehlLesen('git log | bash').skripte, [{ programm: 'bash', text: null }]);
   assert.deepEqual(befehlLesen('curl -s x | python3').skripte, [{ programm: 'python3', text: null }]);
+  // Prozess-Ersetzung: Die Shell liest die Ausgabe eines anderen Befehls; ihr Text ist unbekannt (Code-Prüfung E, Paket A, V2).
+  assert.deepEqual(befehlLesen("sh <(echo 'git push')").skripte, [{ programm: 'sh', text: null }]);
+  assert.deepEqual(befehlLesen("bash < <(echo 'git push')").skripte, [{ programm: 'bash', text: null }]);
+  assert.deepEqual(befehlLesen("source <(echo 'git push')").skripte, [{ programm: 'source', text: null }]);
+  // Endpunkte wie GitHub sie liest: doppelte Schrägstriche, „.“ und Port fallen weg, „..“ ist nicht lesbar (Paket B, B3).
+  assert.equal(pfadLesen('repos/o/r//' + 'branches/x'), 'repos/o/r/' + 'branches/x');
+  assert.equal(pfadLesen('https://api.github.com:443/repos/o/r'), 'repos/o/r');
+  assert.equal(pfadLesen('repos/o/r/./git/refs'), 'repos/o/r/git/refs');
+  assert.equal(pfadLesen('/repos/o/r/'), 'repos/o/r');
+  assert.equal(pfadLesen('repos/o/r%2Fx'), 'repos/o/r/x');
+  assert.equal(pfadLesen('repos/o/r/../x'), null);
   // Skripte anderer Sprachen: der Code als Text, Variablen mit festem Wert eingesetzt; Module und Dateien ohne Text.
   const skripte = befehl => befehlLesen(befehl).skripte;
   assert.deepEqual(skripte("python3 -W ignore -c 'print(2)'"), [{ programm: 'python3', text: 'print(2)' }]);
@@ -272,6 +283,30 @@ test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen
     'git $(echo push) -u origin claude/x', "git -c alias.p='!git push origin main' p", 'git -c alias.p=push p origin main',
     'git -c Alias.p=push p origin main', 'git --config-env=alias.p=X p -u origin claude/x', 'git config alias.p push && git p origin main',
     'strace --quiet git push -u origin claude/x', 'P=pu; git ${P}sh -u origin claude/x',
+    // Code-Prüfung E, Pakete A und B: Programm zur Laufzeit (V1), Muster im Programmnamen (V2), neuer Stand oder fremder
+    // Autor im selben Aufruf (V3), abgekürzte Schalter (V4), Alias aus der Umgebung oder unbekannter Unterbefehl (B1),
+    // zitierte Tilde (B4), dazu Einstellungen, die das Ziel umlenken (remote.origin.push, eigener Fund).
+    `$(echo 'git push origin test-live')`, "`echo 'git push origin test-live'`", `eval "$(echo 'git push origin test-live')"`,
+    `bash -c "$(echo 'git push origin test-live')"`, `read -r C <<< 'git push origin test-live'; $C`, "sh <(echo 'git push origin test-live')",
+    "source <(echo 'git push origin test-live')", "bash < <(echo 'git push origin test-live')",
+    "find /usr/bin -name 'gi[t]' -exec {} push -u origin claude/x ';'", 'echo git | xargs -I{} {} push origin main', '/usr/bin/gi? push origin main',
+    '/usr/bin/g[i]t push origin main', '{git,} push origin main',
+    `V=$(git -c user.name=Fremd -c user.email=f@example.org commit-tree 'HEAD^{tree}' -p HEAD -m x) && git push origin "$V":refs/heads/claude/neu`,
+    `V=$(git commit-tree 'HEAD^{tree}' -p origin/test-live -m x) && git push origin "$V":refs/heads/vorschau`,
+    `V=$(git -c user.name=Claude -c user.email=noreply@anthropic.com commit-tree 'HEAD^{tree}' -p claude/fremd -m x) && git push origin "$V":refs/heads/vorschau`,
+    `V=$(git -c user.name=Claude -c user.email=noreply@anthropic.com commit-tree 'HEAD^{tree}' -p origin/test-live -m "Vorschau mit Opus") && git push origin "$V":refs/heads/vorschau`,
+    'git update-ref refs/heads/claude/sauber HEAD~1 && git push origin claude/sauber', 'git reset --hard HEAD~1 && git push origin claude/x',
+    'git branch -f claude/sauber HEAD~1 && git push origin claude/sauber', 'git checkout -B claude/x origin/test-live && git push origin claude/x',
+    'git fetch origin test-live:claude/x && git push origin claude/x', 'git fetch ../fremd x && git push origin FETCH_HEAD:refs/heads/claude/x',
+    'git tag t HEAD && git push origin t:refs/heads/claude/x',
+    'git config remote.origin.push refs/heads/claude/x:refs/heads/main && git push origin claude/x',
+    'git remote set-url origin ../fremd && git push origin claude/x', 'echo abc > .git/refs/heads/claude/x && git push origin claude/x',
+    'git -c remote.origin.push=refs/heads/claude/x:refs/heads/main push origin claude/x',
+    'git --config-env=remote.origin.push=X push origin claude/x', 'git push --force-w origin claude/x', 'git push --force-wi origin claude/x',
+    'git push --delet origin claude/x', 'git push --del origin claude/x', 'git push --mi origin', 'git push --ta origin',
+    'git push --re=x origin claude/x', "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0='push origin main' git p",
+    'git -c include.path=/tmp/x p', 'git p', 'git psuh origin main', 'cd ~""; git push origin claude/x', `cd ~\\/; git push origin claude/x`,
+    'git push origin "$(git rev-parse HEAD)":refs/heads/claude/x', 'git stash && git push origin stash@{0}:refs/heads/claude/x',
   ];
   for (const befehl of verboten) assert.equal((await push(befehl)).exit, 2, befehl);
 });
@@ -291,6 +326,14 @@ test('Push-Wächter lässt erlaubte Formen und bloßen Text durch', async () => 
     // Werkzeug-PR E, Schritt 3f: Vorsätze, die der Leser jetzt kennt, sind keine versteckten Pushes mehr.
     'strace -o /dev/null git push -u origin claude/x', 'git pu""sh -u origin claude/x', "trap 'git push -u origin claude/x' EXIT",
     'git config --get alias.p', 'git -C "$D" status', 'git log -n 1 --format=%H "$REF"',
+    // Code-Prüfung E: Was die neuen Regeln nicht treffen dürfen (Vorschau-Rezept mit Namensnennung, lesende Git-Befehle).
+    `git fetch origin vorschau && V=$(git -c user.name=Claude -c user.email=noreply@anthropic.com commit-tree 'HEAD^{tree}' -p origin/vorschau -m "Vorschau: x, Stand $(git rev-parse --short HEAD)" -m 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>') && git push origin "$V":refs/heads/vorschau`,
+    'git status --short && git log --oneline -3', 'git fetch origin test-live && git log --oneline origin/test-live..HEAD', 'git config user.name',
+    'git -C /tmp status', 'git branch --show-current && git push -u origin claude/x',
+    'git remote -v && git push -u origin claude/x', 'git tag -l && git push -u origin claude/x',
+    'git push --follow-tags --dry-run --porcelain --progress --atomic origin claude/x',
+    'cd ~ && git status',
+    'git rev-parse --short HEAD && git push -u origin claude/x', 'git worktree list', `git push -u origin claude/x 2>&1 | awk '{print $1}'`,
   ];
   for (const befehl of erlaubt) assert.equal((await push(befehl)).exit, 0, `${befehl}\n${(await push(befehl)).text}`);
 });
@@ -315,6 +358,11 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
     'pnpm run -C /x check', 'npm x node tests/browser/run.mjs --suite full', 'npx --yes node tests/browser/run.mjs --suite full',
     'pnpm exec --filter . node tests/browser/run.mjs --suite full', 'npx -p playwright node tests/browser/run.mjs --suite full',
     'python3 -c "import subprocess; subprocess.run([\'node\', \'--run\', \'check\'])"',
+    // Code-Prüfung E, Pakete A und B: Schalter mit Wert (--reporter, --loglevel), -w mit und ohne Wert, npm, yarn und bun.
+    'pnpm --reporter ndjson run check', 'pnpm --loglevel error check', 'npm -w . run check', 'pnpm -w check', 'pnpm -w run test:full',
+    'npm run check', 'yarn run check', 'bun run check', 'bunx pnpm run check', 'npx pnpm run check',
+    // Programm erst zur Laufzeit bekannt, eine lange Prüfung im Befehl (Code-Prüfung E, Paket A, S2).
+    "$(echo 'pnpm run check')", '$(echo pnpm) run check', '`echo pnpm` run test:full',
   ];
   for (const befehl of langeLaeufe) assert.equal(lang(befehl).exit, 2, befehl);
   const kurz = [
@@ -333,6 +381,9 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
     'python3 -c "import subprocess; subprocess.run([\'node\', \'--run\', \'test:browser:webkit\'])"',
     // Nur ein Wort darf der Wert eines unbekannten Schalters sein; hinter -- steht das Skript.
     'node --unbekannt wert skript.mjs tests/browser/run.mjs --suite full', 'node -- skript.mjs tests/browser/run.mjs --suite full',
+    // Gegenstücke zu den Paket-Fällen oben: kurze Skripte bleiben frei, mit jedem Paketwerkzeug.
+    'pnpm -w run lint', 'pnpm --reporter ndjson test', 'npm -w . run build', 'bun run build', 'bunx pnpm test', 'yarn run typecheck',
+    '$(echo pnpm) run lint', '$X --version', '$(echo node) tests/browser/run.mjs --suite ci --liste umbruch',
   ];
   for (const befehl of kurz) assert.equal(lang(befehl).exit, 0, befehl);
   const imSkript = 'python3 -c "import subprocess; subprocess.run([\'pnpm\', \'run\', \'check\'])"';
@@ -423,7 +474,7 @@ test('Haken als Programm: Rauchprobe je Bash-Wächter, unlesbare Eingabe, Symlin
 test('hakenPruefen: unerwarteter Fehler wie im Programm, je Wächter anhalten oder durchlassen', async () => {
   const kaputt = () => { throw new Error('kaputt'); };
   assert.deepEqual(hakenPruefen({ name: 'Probe', pruefen: kaputt }, {}), { exit: 2, stderr: 'Probe: interner Fehler (kaputt). Im Zweifel angehalten; bitte den Haken prüfen.\n' });
-  assert.deepEqual(hakenPruefen({ name: 'Probe', pruefen: kaputt, beiFehler: 0 }, {}), { exit: 0, stderr: '' });
+  assert.deepEqual(hakenPruefen({ name: 'Probe', pruefen: kaputt, beiFehler: 0 }, {}), { exit: 0, stderr: 'Probe: interner Fehler (kaputt). Durchgelassen; bitte den Haken prüfen.\n' });
   assert.deepEqual(await hakenPruefen({ name: 'Probe', pruefen: async () => { throw new Error('später'); } }, {}), { exit: 2, stderr: 'Probe: interner Fehler (später). Im Zweifel angehalten; bitte den Haken prüfen.\n' });
   assert.deepEqual(hakenPruefen({ name: 'Probe', pruefen: () => ({ exit: 0 }) }, {}), { exit: 0 });
   // Wer bei einem Absturz anhält: Push- und Prozess-Wächter (Daten, fremde Prozesse); die übrigen ließen auch vor
@@ -652,7 +703,27 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', async 
   git('checkout', '-q', '--detach', 'claude/fremd');
   assert.equal((await push('git push origin HEAD:refs/heads/claude/neu', arbeit)).exit, 2, 'losgelöster HEAD mit fremdem Commit');
   git('checkout', '-q', 'claude/sauber');
-  assert.equal((await push('V=$(git commit-tree "HEAD^{tree}" -p HEAD -m x) && git push origin "$V":refs/heads/vorschau', arbeit)).exit, 0);
+  // Vor dem Push zählt nur die Form des Vorschau-Rezepts: eigener Autor, Eltern nur von origin (Code-Prüfung E, Paket A, V3).
+  const ohneAutor = await push('V=$(git commit-tree "HEAD^{tree}" -p HEAD -m x) && git push origin "$V":refs/heads/vorschau', arbeit);
+  assert.equal(ohneAutor.exit, 2, ohneAutor.text);
+  assert.match(ohneAutor.text, /Erlaubt ist nur die Form des Vorschau-Rezepts/);
+  const rezept = 'V=$(git -c user.name=Claude -c user.email=noreply@anthropic.com commit-tree "HEAD^{tree}" -p origin/claude/basis -m x) && git push origin "$V":refs/heads/vorschau';
+  assert.equal((await push(rezept, arbeit)).exit, 0, 'Vorschau-Rezept');
+  const fremdeEltern = await push(rezept.replace('origin/claude/basis', 'claude/fremd'), arbeit);
+  assert.equal(fremdeEltern.exit, 2, 'Eltern nicht von origin');
+  // Ein Stand, den es erst nach einem früheren Teil gäbe, hält an (oben ohne früheren Teil: git push scheitert selbst).
+  assert.match((await push('git status --short; git push origin claude/gibt-es-nicht', arbeit)).text, /gibt es noch nicht/);
+  // Gespeicherte Einstellungen, die ein ausgeschriebenes Ziel umlenken (git -c remote.origin.push=claude/x:main push
+  // origin claude/x schiebt nach main, geprobt mit git --dry-run): anhalten, bis sie weg sind (eigener Fund, Werkzeug-PR E).
+  for (const [schluessel, wert] of [['remote.origin.push', 'refs/heads/claude/sauber:refs/heads/main'], ['remote.origin.mirror', 'true'],
+    ['url./tmp/fremd.git.pushInsteadOf', path.join(basis, 'remote.git')]]) {
+    git('config', schluessel, wert);
+    const umgelenkt = await push('git push origin claude/sauber', arbeit);
+    git('config', '--unset', schluessel);
+    assert.equal(umgelenkt.exit, 2, schluessel);
+    assert.match(umgelenkt.text, /In den Git-Einstellungen steht/, schluessel);
+  }
+  assert.equal((await push('git push origin claude/sauber', arbeit)).exit, 0, 'nach dem Entfernen wieder frei');
 
   // Sicherungs-Wächter: Nebenordner mit geänderter Datei, voller Dateiname in der Meldung.
   const neben = path.join(basis, 'neben');
@@ -764,6 +835,8 @@ function ordnerFaelle({ basis, eins, zwei, p }) {
     [zwei, `cd ${eins} &&\n${p}`, {}, 0], [zwei, `cd ${eins} &&\n\n${p}`, {}, 0], [eins, `cd ../zwei && # weiter\n${p}`, {}, 2],
     [zwei, `cd "~"; ${p}`, { HOME: eins }, 2], [zwei, `cd '~/'; ${p}`, { HOME: eins }, 2], [zwei, `cd \\~; ${p}`, { HOME: eins }, 2],
     [zwei, `cd "~"/unten/..; ${p}`, { HOME: eins }, 2], [zwei, `cd ~/"eins" && ${p}`, { HOME: basis }, 0],
+    // Zitiertes bis zum ersten freien / verhindert ~ auch dahinter (Code-Prüfung E, Paket B, B4; in echtem bash geprobt).
+    [zwei, `cd ~""; ${p}`, { HOME: eins }, 2], [zwei, `cd ~\\/; ${p}`, { HOME: eins }, 2],
     // Eine Pipe hinter dem Push und Umleitungen nach /dev/null oder >&1, >&2 am cd sind erlaubt (Code-Prüfung E3d, S3, S1).
     [zwei, `cd ${eins} && ${p} 2>&1 | tail -3`, {}, 0], [eins, `cd ../zwei && ${p} 2>&1 | tail -3`, {}, 2],
     [zwei, `cd ${eins} >/dev/null 2>&1 </dev/null && ${p}`, {}, 0], [zwei, `pushd ${eins} &>/dev/null; ${p} |& cat`, {}, 0],
@@ -791,7 +864,7 @@ function ordnerFaelle({ basis, eins, zwei, p }) {
     `set -P; cd ${eins}; ${p}`, `set -eP; cd ${eins}; ${p}`, `set -o physical; cd ${eins}; ${p}`, `shopt -s cdable_vars; cd ${eins}; ${p}`,
     `pushd ${zwei}; dirs -c; popd; ${p}`, `enable -n cd; cd ${eins}; ${p}`, `trap 'cd ${zwei}' DEBUG; cd ${eins}; ${p}`,
     `rm -rf ${basis}/weg; cd ${eins}; ${p}`, `mv ${basis}/a ${basis}/b; cd ${eins}; ${p}`, `ln -sfn ${zwei} ${basis}/l && cd ${eins} && ${p}`,
-    `git worktree add ${basis}/wt claude/basis && cd ${eins} && ${p}`, `c\${X}d ${zwei}; ${p}`, `cd -e ${eins}; ${p}`, `cd -@ ${eins}; ${p}`,
+    `c\${X}d ${zwei}; ${p}`, `cd -e ${eins}; ${p}`, `cd -@ ${eins}; ${p}`,
     `cd ~+ && ${p}`, `cd ~- && ${p}`,
   ];
   return { faelle, streng };
@@ -823,6 +896,8 @@ test('Push-Wächter: cd, pushd und popd vor dem Push, geprüft im Ordner, in dem
     [`cd ${eins} | true; ${p}`, /in einer Pipe/], [`cd ${eins} >/gibt/es/nicht; ${p}`, /Umleitung „>\/gibt\/es\/nicht“/],
     [`export HOME=${eins} && cd && ${p}`, /steht „HOME“/], [`set -o physical; cd ${eins}; ${p}`, /ändert, wie die Shell cd/],
     [`rm -rf ${basis}/weg; cd ${eins}; ${p}`, /löschen, verschieben/], [`c\${X}d ${zwei}; ${p}`, /erst zur Laufzeit fest und kann den Ordner wechseln/],
+    // git worktree add legt einen Ordner und einen Stand an: Das hält schon als Stand-Änderung an (Code-Prüfung E, Paket A, V3).
+    [`git worktree add ${basis}/wt claude/basis && cd ${eins} && ${p}`, /ändert Branches, HEAD oder Commits/],
   ]) assert.match((await push(befehl, eins)).text, grund, befehl);
   const wagen = await push(`cd ${eins}\r; ${p}`, zwei);
   assert.equal(wagen.exit, 2, 'Wagenrücklauf hält an');
@@ -1211,6 +1286,10 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
   angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${suiteFalsch}`, /Unbekannte Suite für --suite full: text-geometry/);
   angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${suiteSatz}`, /Unbekannte Suite für --suite ci: offline-cold-full/);
   angehalten(`gh api ${R}/issues/5/comments -F body=@${modellZiffer}`, /body, Zeile 3: Modellname \(„Geprüft mit Opus5\.“\)/);
+  // Doppelter Schrägstrich, „.“ und Port liest GitHub wie den einfachen Pfad (Code-Prüfung E, Paket B, B3).
+  angehalten(`gh api -X POST ${R}//pulls -F title=@${modellTitel} -F body=@${gut}`, /title, Zeile 1: Modellname/);
+  angehalten(`gh api -X POST ${R}/./pulls -F title=@${modellTitel} -F body=@${gut}`, /title, Zeile 1: Modellname/);
+  angehalten(`gh api -X POST https://api.github.com:443/${R}/issues/5/comments -F body=@${modell}`, /body, Zeile 3: Modellname/);
   // Ein Lauf je Satz für alle Texte des Befehls (Schlussprüfung A2, K-a): je Datei geprüft stünde die Meldung zweimal da,
   // und title und body brauchten bis zu 2 × 3 × 15 s, mehr als die Frist von 60 s.
   for (const command of [
@@ -1532,6 +1611,11 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
   const nurPflicht = await waechter(`gh api -X PUT ${R}/pulls/7/ccr/auto_merge`, { WK_GH_PR: pr, WK_GH_CHECKS: laeufe(['Required quality checks', 'in_progress']) });
   assert.equal(nurPflicht.exit, 2, 'nur der Pflicht-Check steht da (K6)');
   assert.match(nurPflicht.text, /noch nicht begonnen/);
+  // Gemergt wird nur nach test-live; ein PR nach main hält an, auch wenn alles grün ist (Code-Prüfung E, Paket B, S1).
+  const nachMain = JSON.stringify({ head: { sha: S, ref: 'claude/x' }, base: { sha: B, ref: 'main' } });
+  assert.match((await waechter(merge, { WK_GH_PR: nachMain, WK_GH_CHECKS: GRUEN })).text, /Der PR geht nach „main“/);
+  assert.match((await waechter(`gh api -X PUT ${R}/pulls/7/ccr/auto_merge`, { WK_GH_PR: nachMain, WK_GH_CHECKS: pflichtLaeuft })).text, /Der PR geht nach „main“/);
+  assert.equal((await waechter(merge, { WK_GH_CHECKS: GRUEN })).exit, 0, 'nach test-live frei');
 
   // Vollprüfung von Hand: gepushter Stand von GitHub, Beleg lokal oder grüner Pflicht-Check.
   const branch = JSON.stringify({ commit: { sha: S } });
@@ -1692,6 +1776,13 @@ test('Beleg-Wächter: Branches, ihr Schutz und ihre Regeln ändern sich nicht ü
     `curl -X POST https://api.github.com/graphql -d '{"query":"mutation{mergePullRequest(input:{}){clientMutationId}}"}'`,
     `curl -X PATCH https://api.github.com/${W} -d '{"default_branch":"main"}'`,
     `python3 -c "import os; os.system('gh api -X PATCH ${W}/git/refs/heads/test-live -f sha=${S}')"`,
+    // Code-Prüfung E, Paket B: doppelter Schrägstrich, „.“ und Port liest GitHub wie den einfachen Pfad (B3); das
+    // Repository selbst über curl (B5); gh alias versteckt den Aufruf (S2); GraphQL update-branch (S3).
+    `gh api -X PATCH ${W}//git/refs/heads/test-live -f sha=${S}`, `gh api -X PATCH ${W}/./git/refs/heads/test-live -f sha=${S}`,
+    `gh api -X PATCH https://api.github.com:443/${W}/git/refs/heads/test-live -f sha=${S}`, `gh api -X PUT ${W}//pulls/7/update-branch`,
+    `curl -X DELETE https://api.github.com/${W}`, `curl -X PATCH https://api.github.com:443/${W}/ -d @/tmp/x.json`,
+    `gh alias set mm 'api -X PATCH ${W}/git/refs/heads/test-live'`, 'gh alias import /tmp/kurznamen.yml', `gh alias set --shell mm 'gh pr merge 7'`,
+    `gh api graphql -f query='mutation { updatePullRequestBranch(input: {pullRequestId: "x"}) { clientMutationId } }'`,
   ]) {
     const { exit, text } = await waechter(befehl);
     assert.equal(exit, 2, `angehalten: ${befehl}`);
@@ -1707,6 +1798,7 @@ test('Beleg-Wächter: Branches, ihr Schutz und ihre Regeln ändern sich nicht ü
     `gh api ${W}/git/refs/heads/$B`, `gh api ${W} --jq .default_branch`, 'gh repo view Arizona2k/wunderkompass --json defaultBranchRef',
     `gh api -X POST ${W}/git/blobs -f content=hallo`, `gh api -X POST ${W}/pulls -f head=claude/x -f base=test-live -F title=@/tmp/t.txt -F body=@/tmp/b.md`,
     'git push -u origin claude/x', `grep -n "git/refs" BACKLOG.md`, `curl -s https://api.github.com/${W}/pulls/7`,
+    'gh alias list', 'gh alias delete mm',
   ]) assert.equal((await waechter(befehl)).exit, 0, `frei: ${befehl}`);
   assert.equal(ghAufrufe(), '', 'kein Aufruf hier fragt GitHub');
 });

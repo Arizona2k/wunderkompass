@@ -1,6 +1,6 @@
 # Haken-Proben: Fallliste und Ablauf
 
-Stand: 07.12.2026 (Werkzeug-PR E, Schritte 1 bis 3f und Funde der Code-Prüfungen zu Schritt 2 und 3d). Für jeden PR, der einen Bash-Haken in `.claude/hooks/` ändert, und für alle, die ihn prüfen (`code-pruefer`, `schluss-pruefer`). Anlass: In Werkzeug-PR A2 fanden die Prüfer elf Haken-Fehler, sieben davon auf derselben Achse (wo steht `cwd`, wie findet Git das Repository), und in drei Runden des Tier-PR immer neue Umschreibungen. Statt jede Form von Hand zu proben, laufen sie jetzt als feste Fälle.
+Stand: 07.12.2026 (Werkzeug-PR E, Schritte 1 bis 3f und Funde der Code-Prüfungen zu Schritt 2, 3d und zum Schluss). Für jeden PR, der einen Bash-Haken in `.claude/hooks/` ändert, und für alle, die ihn prüfen (`code-pruefer`, `schluss-pruefer`). Anlass: In Werkzeug-PR A2 fanden die Prüfer elf Haken-Fehler, sieben davon auf derselben Achse (wo steht `cwd`, wie findet Git das Repository), und in drei Runden des Tier-PR immer neue Umschreibungen. Statt jede Form von Hand zu proben, laufen sie jetzt als feste Fälle.
 
 ## Ablauf
 
@@ -23,7 +23,7 @@ Stand: 07.12.2026 (Werkzeug-PR E, Schritte 1 bis 3f und Funde der Code-Prüfunge
 
 - **Shell-Eingaben** liest `befehl-teile.mjs` als Befehl, wenn der Text feststeht: `bash <<'EOF'`, `sh -s <<EOF`, `bash <<< '…'`, `bash -`, `source /dev/stdin`, `echo '…' | bash`, `printf … | sh`, `cat <<'EOF' | bash`, `… | tee | bash`. Variablen mit festem Wert aus demselben Befehl werden eingesetzt, `alias NAME=WERT` wie eine Variable.
 - **Skripte anderer Sprachen** (python, node, perl, ruby, php, awk, bun, deno, tsx mit `-c`, `-e`, `--print`, `eval` oder Code von der Standardeingabe) liest kein Wächter als Befehl. `befehlLesen` liefert ihren Text als `skripte`, und jeder Wächter hält an, sobald darin seine Stichwörter stehen (Tabelle). Die Meldung empfiehlt für reine Textänderungen das Datei-Werkzeug (Edit, Write); ein Probeskript als Datei im Scratchpad (`node <pfad>.mjs`) ist frei.
-- **Inhalt unbekannt** (`curl … | bash`, `git log | python3`): Dann prüft der Wächter seine Stichwörter im ganzen Befehl.
+- **Inhalt unbekannt** (`curl … | bash`, `git log | python3`, `bash <(…)`, `source <(…)`, `bash < <(…)`): Dann prüft der Wächter seine Stichwörter im ganzen Befehl.
 
 | Wächter | hält ein Skript an mit |
 |---|---|
@@ -33,7 +33,7 @@ Stand: 07.12.2026 (Werkzeug-PR E, Schritte 1 bis 3f und Funde der Code-Prüfunge
 | Beleg | `gh` oder `github` und `merge`, `dispatch` oder `workflow run` |
 | Text | `gh` oder `api.github.com` und `pulls` oder `issues` und `title`, `body`, `commit_title` oder `commit_message` |
 
-**Grenzen** (kein Wächter liest sie): Skripte aus Dateien (`bash x.sh`, `python3 x.py`, `< datei`, `<(…)`), Text, den erst ein Programm erzeugt (`base64 -d | bash`), und Wörter, die `xargs` von der Standardeingabe anhängt.
+**Grenzen** (kein Wächter liest sie): Skripte aus Dateien (`bash x.sh`, `python3 x.py`, `< datei`), Text, den erst ein Programm erzeugt (`base64 -d | bash`), und Wörter, die `xargs` von der Standardeingabe anhängt.
 
 ## Ordner des Pushs (Schritt 3d)
 
@@ -48,6 +48,13 @@ Gerechnet wird ab dem Ordner, den Claude Code dem Haken als `cwd` mitgibt (fehlt
 Vorsätze (`sudo`, `env`, `nice`, `timeout`, `xargs`, `su`, `flock`, `watch` und weitere) lesen ihre Schalter aus der Tabelle `VORSATZ` in `befehl-teile.mjs`, so wie getopt: Kurzschalter aus der getopt-Zeichenkette des Programms (`u:` nimmt einen Wert, `h::` einen freiwilligen, gebündelt wie `-iu root`, `+` am Anfang: Schalter nur vor dem Programm), lange Schalter mit, ohne und mit freiwilligem Wert, eindeutig abgekürzt wie `--us`. Nach einem unbekannten oder mehrdeutig abgekürzten Schalter und bei einem Vorsatz ohne lesbares Programm (`strace` mit langem Schalter, `parallel`) gilt das Programm als erst zur Laufzeit bekannt (`$(sudo)`): Jeder Wächter hält dann an, sobald sein Stichwort im Befehl steht (`sudo --gibtsnicht x pkill node`), `sudo --gibtsnicht ls` geht durch. Was den Code an eine Shell gibt (`su -c`, `script -c`, `flock … -c`, `watch '…'`, `trap '…'`), liest der Wächter als Befehl.
 
 `tests/haken-schalter.test.mjs` (in `pnpm test`) vergleicht die Tabelle mit den Programmen im Container und in der CI: Die getopt-Zeichenkette muss genau so in der Programmdatei stehen, die langen Schalter wie im Hilfetext, bei `exec`, `command`, `time` und `builtin` wie in `help -s`. Wo Hilfe und Programm abweichen, steht die am Programm geprobte Ausnahme im Test. Ein neuer Vorsatz kommt zuerst in die Tabelle, dann zeigt der Test, ob seine Schalter stimmen; fehlt das Programm im Container, gehört die Quelle der Tabelle nach `NICHT_INSTALLIERT`.
+
+## Funde der Code-Prüfung zum Schluss (Schritt 6)
+
+- **Programm nicht fest:** Muster im Programmnamen (`gi? push`, `g[i]t`, `{git,}`) und `{}` hinter `find -exec` oder `xargs -I` liest `befehl-teile.mjs` als jede passende Möglichkeit aus `WICHTIGE_PROGRAMME`. Ein Programm aus `$(…)` mit einer langen Prüfung im Befehl gilt auch beim Wächter für lange Prüfungen als lang.
+- **Push-Wächter:** Ein Git-Unterbefehl, den Git nicht als eigenen Befehl kennt, hält an (ein Alias aus Einstellungen, `include.path` oder der Umgebung kann einen Push verstecken). Ebenso: Befehle, die vor dem Push Branches oder Einstellungen ändern; `commit-tree` mit fremdem Autor, Eltern außerhalb von `origin/…` oder einem Modellnamen; Dateien im Git-Ordner neben dem Push; Einstellungen zu remote, push, url, branch und include am Push (`-c remote.origin.push=…`); gespeicherte Umlenkungen (`remote.origin.push`, `pushurl`, `mirror`, `pushInsteadOf`); abgekürzte lange Schalter (`--force-w`, `--del`, `--mi`).
+- **Beleg- und Text-Wächter:** `pfadLesen` liest `//`, `.` und `api.github.com:443` wie GitHub, `..` gilt als nicht lesbar. Merge und Auto-Merge gehen nur für PRs nach `test-live`. `gh alias set` und `gh alias import` halten an, ebenso `curl` und `wget` an das Repository selbst und GraphQL `updatePullRequestBranch` und `updatePullRequest`.
+- **Wächter für lange Prüfungen:** Schalter mit Wert (`--reporter`, `--loglevel`), `-w` mit und ohne Wert, `bun`.
 
 ## Neue Fälle
 

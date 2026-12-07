@@ -7,7 +7,11 @@
 //      Wurzel liegen, bestimmt gitOrt (befehl-teile.mjs) mit den Optionen des Pushs; alle Prüfungen laufen ab der Wurzel.
 //      Stehen cd, pushd oder popd vor dem Push, rechnet der Wächter den Ordner des Pushs nach (ordnerJePush); wo das
 //      nicht sicher geht, hält er an (Werkzeug-PR E, Schritt 3d; vorher prüfte er den Startordner, M4a). Ein Git-
-//      Unterbefehl, der erst zur Laufzeit feststeht (git $P), und ein Git-Alias im Befehl halten ebenfalls an (3f).
+//      Unterbefehl, der erst zur Laufzeit feststeht (git $P), und ein Git-Alias im Befehl halten ebenfalls an (3f),
+//      ebenso jeder Unterbefehl, den Git nicht kennt (ein Alias aus Einstellungen, die der Befehl nicht zeigt), ein
+//      Programm, das erst zur Laufzeit feststeht, abgekürzte Schalter (--force-w), Einstellungen, die das Ziel umlenken
+//      (remote.origin.push, auch aus früheren Aufrufen), und Git-Befehle vor dem Push, die Branches, HEAD, Einstellungen
+//      oder Gegenstellen ändern; vom Vorschau-Rezept ist nur die feste Form erlaubt (Code-Prüfung E, Pakete A und B).
 //   2. Für jede Quelle des Pushs alle Commits, die noch auf keinem Remote liegen: Autor und Committer nur
 //      „Claude <noreply@anthropic.com>“.
 //      Dazu keine Modellnamen (fable, opus, sonnet, haiku) in ihren Betreffzeilen (Werkzeug-PR A3).
@@ -53,6 +57,14 @@ const ERLAUBTE_MAILS = /^(noreply@anthropic\.com|git@github\.com|[^@\s]+@example
 const SCHLUESSEL = [/\bghp_[A-Za-z0-9]{20,}/, /\bgithub_pat_[A-Za-z0-9_]{20,}/, /\bsk-ant-[A-Za-z0-9_-]{10,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bAKIA[0-9A-Z]{16}\b/];
 const COMMIT_BEFEHLE = new Set(['commit', 'merge', 'cherry-pick', 'am', 'rebase', 'revert', 'pull']);
 const PUSH_OPTIONEN_MIT_WERT = new Set(['-o', '--push-option', '--receive-pack', '--exec', '--repo']);
+// Git-Befehle, die Branches, HEAD oder Commits ändern. Vor einem Push im selben Aufruf prüfte der Wächter sonst den Stand
+// von vorher (Code-Prüfung E, Paket A, V3: git update-ref refs/heads/claude/sauber claude/fremd && git push origin
+// claude/sauber ging mit fremdem Autor durch). branch, tag, fetch, config, remote und rev-parse liest standAendernd.
+const REF_BEFEHLE = new Set([...COMMIT_BEFEHLE, 'reset', 'update-ref', 'symbolic-ref', 'checkout', 'switch', 'filter-branch', 'filter-repo', 'replace', 'stash', 'worktree', 'clone', 'init', 'bundle', 'fast-import', 'notes', 'submodule', 'subtree', 'mktag']);
+// Einstellungen, die Ziel oder Gegenstelle eines Pushs umlenken. Geprobt mit git push --dry-run an ein Wegwerf-Repository:
+// git -c remote.origin.push=refs/heads/claude/x:refs/heads/main push origin claude/x schiebt nach main (Werkzeug-PR E,
+// Schritt 6). Am Push mit -c oder --config-env hält das an, gespeichert prüft es gitPruefen.
+const UMLENKENDE_EINSTELLUNG = /^(remote|push|url|branch|include|includeif)\./i;
 const LINT_DATEIEN = /\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$/;
 const ZWISCHENSTAND = /\(Zwischenstand, Tests rot\)\s*$/;
 const fristSekunden = umgebung => (wert => (wert > 0 ? Math.min(150, wert) : 150))(Number(umgebung.WK_PUSH_FRIST_S));
@@ -165,16 +177,29 @@ function befehlPruefen(befehl, start) {
   // Streng: ein `git … push` mitten in einem anderen Aufruf, auch mit Pfad (find -exec /usr/bin/git push; Nachprüfung
   // Tier-PR, K1). befehlTeile liefert den Push hinter find -exec zwar auch einzeln, aber -execdir liefe in jedem
   // Fundordner, und find wiederholt ihn je Fund. In find zählt auch ein Programm aus einer Variablen (-execdir $G push).
+  // Ebenso ein Muster als Programm hinter -exec (find /usr/bin -name 'gi[t]' -exec {} push …; Code-Prüfung E, Paket A, V2).
   const istGit = wort => wort.replace(/^\$\(→(.+)\)$/, '$1').split('/').pop() === 'git';
+  const ausFind = (w, x, i) => w[0] === 'find' && (x.includes('$') || (['-exec', '-execdir', '-ok', '-okdir'].includes(w[i - 1]) && /[{}*?[]/.test(x)));
   const versteckt = teile.find(w => {
-    const g = w.findIndex((x, i) => i > 0 && (istGit(x) || (w[0] === 'find' && x.includes('$'))));
+    const g = w.findIndex((x, i) => i > 0 && (istGit(x) || ausFind(w, x, i)));
     return g > 0 && w.indexOf('push', g) > g;
   });
   if (versteckt) stopp(`„${versteckt.join(' ')}“ enthält einen Push, den der Wächter nicht prüfen kann. Bitte als einfachen Befehl schreiben: git push -u origin claude/<name>.`);
-  // Streng: Das Programm steht erst zur Laufzeit fest ("$GIT" push, $(echo git) push); feste Werte wie G=git; $G push
-  // und $(which git) löst befehlTeile auf (zweite Nachprüfung Tier-PR; Werkzeug-PR E, Schritt 3).
-  const offen = teile.find(w => w[0].includes('$') && w.includes('push'));
-  if (offen) stopp(`In „${offen.join(' ')}“ steht das Programm erst zur Laufzeit fest, danach kommt push. Das kann der Wächter nicht prüfen. Bitte ausschreiben: git push -u origin claude/<name>.`);
+  // Streng vor jedem ausgeschriebenen Push (Code-Prüfung E3d, S1): Ein Wagenrücklauf gehört für bash zum Wort, der Leser
+  // nimmt ihn als Leerzeichen (cd /x\r scheitert in bash, mit ; liefe der Push im Startordner). Ein Programm, das erst
+  // zur Laufzeit feststeht (c${X}d, $(echo cd)), kann vor dem Push den Ordner wechseln. Diese Meldung steht vor der
+  // nächsten, weil sie genauer ist.
+  if (pushes.length) {
+    if (befehl.includes('\r')) stopp(`Im Befehl steht ein Wagenrücklauf (\\r). Für bash gehört er zum Wort davor, ich lese ihn als Leerzeichen; ein cd oder ein Ziel liefe dann anders, als ich rechne. Bitte ohne \\r schreiben: git push -u origin claude/<name>.`);
+    const vorLaufzeit = teile.slice(0, Math.max(...pushes.map(({ stelle }) => stelle))).find(w => /[$`]/.test(w[0]));
+    if (vorLaufzeit) stopp(`Vor dem Push steht „${vorLaufzeit.join(' ')}“: Das Programm steht erst zur Laufzeit fest und kann den Ordner wechseln (zum Beispiel c\${X}d). ${ORDNER_HINWEIS}`);
+  }
+  // Streng: Das Programm steht erst zur Laufzeit fest ("$GIT" push, $(echo git) push), und irgendwo im Befehl stehen git
+  // oder push; feste Werte wie G=git; $G push und $(which git) löst befehlTeile auf (zweite Nachprüfung Tier-PR;
+  // Werkzeug-PR E, Schritt 3). Gesucht wird im ganzen Befehl wie in den anderen Wächtern: $(echo 'git push …'),
+  // eval "$(echo …)" und read -r C <<< 'git push …'; $C gingen sonst durch (Code-Prüfung E, Paket A, V1).
+  const offen = teile.find(w => /[$`]/.test(w[0]));
+  if (offen && /\bgit\b|(?<![\w.$-])push\b(?!-\w)/.test(suchText(befehl))) stopp(`In „${offen.join(' ')}“ steht das Programm erst zur Laufzeit fest, und der Befehl nennt git oder push. Das kann der Wächter nicht prüfen. Bitte ausschreiben: git push -u origin claude/<name>.`);
   // Streng: Der Unterbefehl steht erst zur Laufzeit fest (P=push; git $P, git $(echo push)), oder ein Git-Alias kann
   // einen Push ausführen (git -c alias.p='!git push' p, git --config-env=alias.p=X p, git config alias.p push && git p;
   // Werkzeug-PR E, Schritt 3f). Aliase, die frühere Befehle oder das Datei-Werkzeug in die Git-Einstellungen
@@ -185,28 +210,123 @@ function befehlPruefen(befehl, start) {
   const alias = aufrufe.find(a => a && (a.optionen.some(o => /\balias\./i.test(o))
     || (a.unterbefehl === 'config' && a.rest.some(r => /^alias\./i.test(r)) && !a.rest.some(r => NUR_LESEN.has(r)))));
   if (alias) stopp(`„git ${[...alias.optionen, alias.unterbefehl ?? ''].join(' ')} …“ legt einen Git-Alias an. Ein Alias kann einen Push verstecken, den der Wächter nicht liest. Bitte ohne Alias arbeiten: git push -u origin claude/<name>.`);
+  // Streng: Git kennt den Unterbefehl nicht (Code-Prüfung E, Paket B, B1 und Idee 2). Dann kann er ein Alias sein, auch
+  // einer aus Einstellungen, die der Befehl nicht zeigt (GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p …, -c include.path,
+  // eine früher geschriebene ~/.gitconfig). Ein Alias überdeckt nie einen Git-Befehl: Git nimmt zuerst eingebaute
+  // Befehle, dann git-<name> aus dem PATH (beides nennt git --list-cmds=main,others), erst dann einen Alias.
+  const unbekannt = unbekannterUnterbefehl(aufrufe);
+  if (unbekannt) stopp(`„git ${unbekannt}“: Diesen Unterbefehl kennt Git nicht als eigenen Befehl. Dann kann er ein Alias sein, und ein Alias kann einen Push verstecken. Bitte den Git-Befehl ausschreiben (ein Tippfehler: einfach berichtigen).`);
   // Streng: git und push in einem Skript (python3 -c, node -e, Code aus einem Heredoc; Werkzeug-PR E, Schritt 3c).
   // .push( ist in JavaScript ein Array, kein Push; push-waechter ist ein Dateiname.
   const skript = skriptMit(skripte, befehl, text => /\bgit\b/i.test(text) && /(?<![\w.$-])push\b(?!-\w)/.test(text));
   if (skript) stopp(`${skriptStelle(skript)} stehen „git“ und „push“. Einen Push im Skript kann der Wächter nicht prüfen. Bitte direkt aufrufen: git push -u origin claude/<name>. ${SKRIPT_HINWEIS}`);
   if (pushes.length === 0) return [];
-  // Streng vor jedem Push (Code-Prüfung E3d, S1): Ein Wagenrücklauf gehört für bash zum Wort, der Leser nimmt ihn als
-  // Leerzeichen (cd /x\r scheitert in bash, mit ; liefe der Push im Startordner). Ein Programm, das erst zur Laufzeit
-  // feststeht (c${X}d, $(echo cd)), kann vor dem Push den Ordner wechseln.
-  if (befehl.includes('\r')) stopp(`Im Befehl steht ein Wagenrücklauf (\\r). Für bash gehört er zum Wort davor, ich lese ihn als Leerzeichen; ein cd oder ein Ziel liefe dann anders, als ich rechne. Bitte ohne \\r schreiben: git push -u origin claude/<name>.`);
-  const vorLaufzeit = teile.slice(0, Math.max(...pushes.map(({ stelle }) => stelle))).find(w => /[$`]/.test(w[0]));
-  if (vorLaufzeit) stopp(`Vor dem Push steht „${vorLaufzeit.join(' ')}“: Das Programm steht erst zur Laufzeit fest und kann den Ordner wechseln (zum Beispiel c\${X}d). ${ORDNER_HINWEIS}`);
   // Streng: GIT_*-Angaben neben einem Push (`GIT_DIR=… git push`, `env GIT_DIR=…`, `export GIT_INDEX_FILE=…`) lenken
   // Git in ein anderes Repository, als der Wächter prüft; befehlTeile wirft Vorsätze weg (Nachprüfung A2, Z3). Gesucht
   // wird im Text ohne Anführungszeichen und Backslashes (`export GI""T_DIR=…`, Code-Prüfung E2, S1). Bewusste Grenze:
   // Ein Name, den erst die Shell zusammensetzt (`${G}_DIR`), steht nicht im Text.
   const angabe = suchText(befehl).match(/(?:^|[^\w/.-])(GIT_[A-Z0-9_]+)/);
   if (angabe) stopp(`Neben dem Push steht „${angabe[1]}“. GIT_*-Angaben lenken Git in ein anderes Repository oder einen anderen Index, als ich prüfe. Bitte ohne sie pushen: git push -u origin claude/<name>.`);
-  const geprueft = pushes.map(({ aufruf }) => pushPruefen(aufruf));
+  for (const { aufruf } of pushes) {
+    const einstellungen = aufruf.optionen.flatMap((o, i, a) => (['-c', '--config-env'].includes(a[i - 1]) ? [o] : o.startsWith('--config-env=') ? [o.slice(13)] : []));
+    const lenkt = einstellungen.find(e => UMLENKENDE_EINSTELLUNG.test(e));
+    if (lenkt) stopp(`Am Push steht die Einstellung „${lenkt}“. Einstellungen zu remote, push, url, branch und include können das Ziel oder die Gegenstelle umlenken (remote.origin.push=…:refs/heads/main schiebt nach main). Bitte ohne sie pushen: git push -u origin claude/<name>.`);
+  }
+  // Streng: Dateien im Git-Ordner neben dem Push (echo <sha> > .git/refs/heads/claude/x): Sie bestimmen Branches,
+  // Commits und Einstellungen; ein Befehl davor könnte sie ändern (Code-Prüfung E, Paket A, V3).
+  const gitDatei = suchText(befehl).match(/\.git\/(refs|HEAD|packed-refs|config|objects|info|shallow|modules|worktrees|commondir)\b|\bpacked-refs\b/);
+  if (gitDatei) stopp(`Neben dem Push steht „${gitDatei[0]}“: Dateien im Git-Ordner bestimmen Branches, Commits und Einstellungen. Ändert ein Befehl sie vorher, prüfte ich den Stand von vorher. Bitte getrennt aufrufen, dann pushen.`);
+  // Streng: Vor dem Push ändert ein Git-Befehl Branches, HEAD, Einstellungen oder Gegenstellen (Code-Prüfung E, Paket A,
+  // V3). commit-tree ist nur in der Form des Vorschau-Rezepts erlaubt; dessen Eltern prüft gitPruefen mit.
+  const eltern = [];
+  for (const aufruf of aufrufe.slice(0, Math.max(...pushes.map(({ stelle }) => stelle)))) {
+    if (!aufruf || aufruf.unterbefehl === 'push') continue;
+    if (aufruf.unterbefehl === 'commit-tree') {
+      eltern.push(...rezeptEltern(aufruf));
+      continue;
+    }
+    const was = standAendernd(aufruf);
+    if (was) stopp(`Vor dem Push steht „git ${[aufruf.unterbefehl, ...aufruf.rest].join(' ')}“: ${was} Ich prüfte sonst den Stand von vorher. Bitte getrennt aufrufen: erst diesen Befehl, dann den Push.`);
+  }
+  const geprueft = pushes.map(({ aufruf }) => pushPruefen(aufruf, eltern));
   const ordner = ordnerJePush(gelesen, start, pushes.map(({ stelle }) => stelle), {
-    cdpath: /\bCDPATH\b/.test(suchText(befehl)), zitierteTilde: /["'\\]~/.test(befehl), angabe: suchText(befehl).match(/\b(HOME|PWD|OLDPWD)\b/)?.[1],
+    // ~ zitiert davor ("~", \~) oder dahinter bis zum ersten / (~"", ~\/): Dann setzt bash keinen Heimatordner ein
+    // (Code-Prüfung E, Paket B, B4: cd ~""; git push … lief im Startordner, ich rechnete HOME).
+    cdpath: /\bCDPATH\b/.test(suchText(befehl)), zitierteTilde: /["'\\]~|~[^\s/]*["'\\]/.test(befehl), angabe: suchText(befehl).match(/\b(HOME|PWD|OLDPWD)\b/)?.[1],
   });
-  return geprueft.map((pruefung, k) => ({ ...pruefung, ordner: ordner.get(pushes[k].stelle) }));
+  // vorher: Vor dem Push steht ein anderer Aufruf, der eine Quelle erst anlegen könnte (gitPruefen).
+  return geprueft.map((pruefung, k) => ({ ...pruefung, ordner: ordner.get(pushes[k].stelle), vorher: pushes[k].stelle > 0 }));
+}
+
+// Liefert den ersten Git-Unterbefehl, den Git nicht als eigenen Befehl kennt, sonst null (siehe befehlPruefen).
+function unbekannterUnterbefehl(aufrufe) {
+  const namen = [...new Set(aufrufe.map(a => a?.unterbefehl).filter(name => name && !/[$`]/.test(name)))];
+  if (namen.length === 0) return null;
+  const bekannt = new Set(ausfuehren('git', ['--list-cmds=main,others']).split('\n'));
+  return namen.find(name => !bekannt.has(name)) ?? null;
+}
+
+// Schalter mit Wert, deren Wert keine Angabe ist (für die Angaben von fetch und config).
+const FETCH_MIT_WERT = new Set(['--depth', '--deepen', '--shallow-since', '--shallow-exclude', '-j', '--jobs', '-o', '--server-option', '--upload-pack', '--negotiation-tip']);
+const CONFIG_MIT_WERT = new Set(['-f', '--file', '--blob', '--type', '--default', '--comment']);
+const angabenOhne = (rest, mitWert) => rest.filter((w, i) => !w.startsWith('-') && !mitWert.has(rest[i - 1]));
+
+// Liefert für einen Git-Aufruf vor dem Push, was er ändert (ein Satz für die Meldung), sonst ''. Im Zweifel ändert er.
+function standAendernd({ unterbefehl, rest }) {
+  if (REF_BEFEHLE.has(unterbefehl)) return 'Das ändert Branches, HEAD oder Commits.';
+  const angaben = rest.filter(w => !w.startsWith('-'));
+  const auflisten = liste => rest.some(w => liste.some(s => w === s || w.startsWith(`${s}=`)));
+  if (unterbefehl === 'branch') {
+    const aendert = rest.some(w => /^--(delete|move|copy|force|set-upstream-to|unset-upstream|track|no-track|edit-description|create-reflog)\b/.test(w) || /^-[a-zA-Z]*[dDmMcCfut]/.test(w));
+    const liste = auflisten(['-l', '--list', '-a', '--all', '-r', '--remotes', '--contains', '--no-contains', '--merged', '--no-merged', '--points-at']);
+    return aendert || (angaben.length && !liste) ? 'Das legt Branches an, verschiebt oder löscht sie.' : '';
+  }
+  if (unterbefehl === 'tag') {
+    const aendert = rest.some(w => /^--(annotate|sign|local-user|force|delete|message|file|edit|create-reflog|cleanup|trailer)\b/.test(w) || /^-[a-zA-Z]*[asufdmFe]/.test(w));
+    const liste = auflisten(['-l', '--list', '-v', '--verify', '--contains', '--no-contains', '--merged', '--no-merged', '--points-at', '-n']);
+    return aendert || (angaben.length && !liste) ? 'Das legt Tags an, verschiebt oder löscht sie.' : '';
+  }
+  if (unterbefehl === 'fetch') {
+    const [gegenstelle, ...refs] = angabenOhne(rest, FETCH_MIT_WERT);
+    if (rest.some(w => /^--(all|multiple|refmap|stdin)\b/.test(w)) || gegenstelle !== 'origin') return 'Das holt von einer anderen Gegenstelle als origin oder mit eigener Zuordnung (bitte git fetch origin <branch>).';
+    return refs.some(r => /[:$`]/.test(r)) ? 'Das schreibt in lokale Branches (Ziel nach dem Doppelpunkt).' : '';
+  }
+  if (unterbefehl === 'config') {
+    const lesen = rest.some(w => ['--get', '--get-all', '--get-regexp', '--get-urlmatch', '--get-color', '--get-colorbool', '-l', '--list', 'get', 'list'].includes(w));
+    const schreiben = rest.some(w => ['set', 'unset', 'rename-section', 'remove-section', 'edit', '--add', '--replace-all', '--unset', '--unset-all', '--rename-section', '--remove-section', '--edit', '-e'].includes(w));
+    return schreiben || (!lesen && angabenOhne(rest, CONFIG_MIT_WERT).length >= 2) ? 'Das ändert Git-Einstellungen; sie können Ziel, Gegenstelle oder Aliase umlenken.' : '';
+  }
+  if (unterbefehl === 'remote') return angaben.length === 0 || ['show', 'get-url'].includes(angaben[0]) ? '' : 'Das ändert die Gegenstellen.';
+  if (unterbefehl === 'rev-parse' && rest.some(w => /^--(git-dir|absolute-git-dir|git-common-dir|git-path)\b/.test(w))) return 'Das nennt Dateien im Git-Ordner; ein Befehl damit kann Branches oder Einstellungen ändern.';
+  return '';
+}
+
+// Vorschau-Rezept (/vorschau): ein neuer Commit von Claude aus dem Baum von HEAD auf Ständen von origin. Liefert die
+// Eltern; jede andere Form hält an (Code-Prüfung E, Paket A, V3: commit-tree mit fremdem Autor oder einem fremden
+// Elternteil ging durch). Die Betreffzeile (erstes -m) darf keinen Modellnamen enthalten; die Abschlusszeilen dürfen.
+function rezeptEltern({ optionen, rest }) {
+  const halt = grund => stopp(`„git ${[...optionen, 'commit-tree', ...rest].join(' ')}“ vor dem Push: ${grund} Erlaubt ist nur die Form des Vorschau-Rezepts (/vorschau): git -c user.name=${NAME} -c user.email=${MAIL} commit-tree 'HEAD^{tree}' -p origin/<branch> -m "…".`);
+  const angaben = [];
+  for (let i = 0; i < optionen.length; i++) {
+    if (optionen[i] !== '-c') halt(`Die Git-Option „${optionen[i]}“ gehört nicht dazu.`);
+    angaben.push(optionen[++i]);
+  }
+  if (angaben.sort().join(' ') !== `user.email=${MAIL} user.name=${NAME}`) halt('Autor und Committer müssen genau mit -c user.name und -c user.email auf Claude gesetzt sein.');
+  const eltern = [];
+  let baum = false;
+  let betreff = true;
+  for (let i = 0; i < rest.length; i++) {
+    const wort = rest[i];
+    if (wort === '-p' && /^origin\/[\w./-]+$/.test(rest[i + 1] ?? '')) eltern.push(rest[++i]);
+    else if (wort === '-m' && i + 1 < rest.length) {
+      if (betreff && MODELLNAMEN.test(rest[i + 1])) halt('In der Betreffzeile steht ein Modellname.');
+      betreff = false;
+      i++;
+    } else if (wort === 'HEAD^{tree}' && !baum) baum = true;
+    else halt(`„${wort}“ gehört nicht dazu (Baum nur HEAD^{tree}, Eltern nur origin/…, Nachricht mit -m).`);
+  }
+  if (!baum || eltern.length === 0) halt('Es fehlen der Baum HEAD^{tree} oder ein Elternteil origin/….');
+  return eltern;
 }
 
 // ---- Ordner des Pushs (M4a; Werkzeug-PR E, Schritt 3d) ----
@@ -330,16 +450,22 @@ function wechseln(woerter, hier, stapel, { cdpath, zitierteTilde }) {
 }
 
 // Prüft Optionen und Ziele eines Pushs und liefert, was danach in Git zu prüfen ist.
-function pushPruefen({ optionen, rest }) {
+// `eltern`: Eltern aus dem Vorschau-Rezept im selben Aufruf (befehlPruefen); nur dann darf die Quelle in einer Variablen
+// stehen.
+function pushPruefen({ optionen, rest }, eltern) {
   const positionen = [];
   for (let i = 0; i < rest.length; i++) {
     const wort = rest[i];
     if (!wort.startsWith('-') || wort === '-') { positionen.push(wort); continue; }
     if (wort === '--') { positionen.push(...rest.slice(i + 1)); break; }
-    if (/^--force(-with-lease|-if-includes)?(=.*)?$/.test(wort) || /^-[a-zA-Z]*f/.test(wort)) stopp(`Force-Push ist verboten („${wort}“). Wird ein Push abgelehnt: git fetch origin <branch> und git merge, nicht überschreiben.`);
-    if (/^(--delete|--prune)$/.test(wort) || /^-[a-zA-Z]*d/.test(wort)) stopp(`Branches werden nicht per Push gelöscht („${wort}“).`);
-    if (/^(--all|--mirror|--tags|--branches)$/.test(wort)) stopp(`„${wort}“ schiebt mehr als einen Branch. Bitte genau einen Branch nennen.`);
-    if (wort.startsWith('--repo')) stopp('Bitte die Gegenstelle direkt nennen: git push origin <ziel>.');
+    // Git nimmt jeden eindeutigen Anfang eines langen Schalters (--force-w, --del, --mi; mit --dry-run im
+    // Wegwerf-Repository belegt, Code-Prüfung E, Paket A, V4). Ein mehrdeutiger Anfang scheitert in Git, hält hier an.
+    const lang = wort.startsWith('--') ? wort.slice(2).split('=')[0] : '';
+    const anfangVon = (...namen) => lang !== '' && namen.some(name => name.startsWith(lang));
+    if (anfangVon('force', 'force-with-lease', 'force-if-includes') || /^-[a-zA-Z]*f/.test(wort)) stopp(`Force-Push ist verboten („${wort}“). Wird ein Push abgelehnt: git fetch origin <branch> und git merge, nicht überschreiben.`);
+    if (anfangVon('delete', 'prune') || /^-[a-zA-Z]*d/.test(wort)) stopp(`Branches werden nicht per Push gelöscht („${wort}“).`);
+    if (anfangVon('all', 'mirror', 'tags', 'branches')) stopp(`„${wort}“ schiebt mehr als einen Branch. Bitte genau einen Branch nennen.`);
+    if (anfangVon('repo')) stopp('Bitte die Gegenstelle direkt nennen: git push origin <ziel>.');
     if (PUSH_OPTIONEN_MIT_WERT.has(wort)) i++;
   }
   const [gegenstelle, ...ziele] = positionen;
@@ -357,10 +483,14 @@ function pushPruefen({ optionen, rest }) {
     if (name === 'main' || name === 'test-live') stopp(`Nie direkt nach „${name}“ pushen. Der Weg führt über einen PR nach test-live, gemergt nach grüner CI (CLAUDE.md, „Git“).`);
     if (!/^claude\/[\w./-]+$/.test(name) && name !== 'vorschau') stopp(`Ziel „${name}“ ist nicht erlaubt. Gepusht wird nur nach claude/... und, für die Vorschau, nach vorschau.`);
     const quelle = doppelpunkt > 0 ? spec.slice(0, doppelpunkt) : spec;
-    // Eine Quelle in einer Variablen (Vorschau: "$V") ist ein neuer Commit aus dem Baum von HEAD: dann HEAD prüfen.
-    quellen.push(/[$`]/.test(quelle) ? 'HEAD' : quelle);
+    // Eine Quelle in einer Variablen (Vorschau: "$V") ist der neue Commit aus dem Vorschau-Rezept, gebaut aus dem Baum
+    // von HEAD auf den Eltern: dann HEAD und die Eltern prüfen. Ohne Rezept im Aufruf steht nicht fest, was hinausgeht.
+    if (/[$`]/.test(quelle)) {
+      if (eltern.length === 0) stopp(`Die Quelle „${quelle}“ steht erst zur Laufzeit fest. Erlaubt ist das nur für den neuen Commit aus dem Vorschau-Rezept (/vorschau); sonst bitte die Quelle ausschreiben.`);
+      quellen.push('HEAD', ...eltern);
+    } else quellen.push(quelle);
   }
-  return { optionen: optionen.filter((_, i, a) => a[i] !== '-c' && a[i - 1] !== '-c'), quellen };
+  return { optionen: optionen.filter((_, i, a) => a[i] !== '-c' && a[i - 1] !== '-c'), quellen, eltern };
 }
 
 // Steht die Quelle als Name oder SHA da, auch wenn das Objekt fehlt? Jeder andere Fehler als Exit 1 zählt als „ja“.
@@ -374,7 +504,7 @@ function nameBekannt(git, quelle) {
   }
 }
 
-function gitPruefen(ordner, { optionen, quellen }) {
+function gitPruefen(ordner, { optionen, quellen, eltern = [], vorher = false }) {
   // Alles ab der Wurzel des Arbeitsbaums: Pfadangaben (`ls-tree <quelle> -- <pfad>`) und `git archive` gälten sonst nur
   // für den Unterordner, in dem der Befehl läuft (Schlussprüfung A2, V2: Fehlalarm „Unit-Tests rot“; K-d: Symlink nicht
   // erkannt). Repository und Wurzel bestimmt gitOrt (befehl-teile.mjs) einmal mit den Optionen des Push-Befehls (-C,
@@ -393,6 +523,15 @@ function gitPruefen(ordner, { optionen, quellen }) {
   }
   if (!ort) return;
   const { git } = ort;
+  // Gespeicherte Einstellungen, die Ziel oder Gegenstelle umlenken, auch aus früheren Aufrufen (git config
+  // remote.origin.push refs/heads/claude/x:refs/heads/main, dann git push origin claude/x: geht nach main).
+  let umlenkung = '';
+  try {
+    umlenkung = git('config', '--get-regexp', String.raw`^remote\.origin\.(push|pushurl|mirror)$|^url\..*\.pushinsteadof$`).trim();
+  } catch (fehler) {
+    if (fehler instanceof Halt || fehler?.status !== 1) throw fehler; // Exit 1: keine solche Einstellung
+  }
+  if (umlenkung) stopp(`In den Git-Einstellungen steht „${umlenkung.split('\n')[0]}“. Das kann Ziel oder Gegenstelle eines Pushs umlenken (remote.origin.push=…:refs/heads/main schiebt nach main), darum prüfe ich so nicht. Bitte die Einstellung entfernen (git config --unset …), dann neu pushen.`);
   for (const quelle of new Set(quellen)) {
     try {
       git('rev-parse', '--verify', '--quiet', `${quelle}^{commit}`);
@@ -401,7 +540,12 @@ function gitPruefen(ordner, { optionen, quellen }) {
       // Exit 1: Quelle gibt es nicht, git push scheitert selbst, es geht nichts hinaus. Kennt Git den Namen aber ohne
       // ^{commit}, fehlt nur das Objekt (falsches Objektverzeichnis, beschädigtes Repository): anhalten, statt nichts
       // zu prüfen (Code-Prüfung E2, V2).
-      if (fehler?.status === 1 && !nameBekannt(git, quelle)) continue;
+      if (fehler?.status === 1 && !nameBekannt(git, quelle)) {
+        // Steht vor dem Push ein anderer Aufruf, kann er die Quelle erst anlegen (Code-Prüfung E, Paket A, V3); dann
+        // prüfte ich nichts. Eltern aus dem Vorschau-Rezept holt git fetch origin im selben Aufruf erst.
+        if (vorher && !eltern.includes(quelle)) stopp(`Die Quelle „${quelle}“ gibt es noch nicht. Ein Befehl davor im selben Aufruf könnte sie anlegen, dann prüfte ich nichts. Bitte getrennt aufrufen: erst den Befehl, dann den Push.`);
+        continue;
+      }
       if (fehler?.status === 1) stopp(`Git kennt „${quelle}“, findet den Commit dazu aber nicht (Objekt fehlt). So kann ich die ungepushten Commits nicht prüfen. Bitte das Repository prüfen (git fsck), dann neu pushen.`);
       stopp(`Git kann die Quelle „${quelle}“ nicht lesen (${String(fehler?.stderr || fehler?.message).trim().split('\n')[0]}). Bitte die Ursache klären, dann neu pushen.`);
     }
@@ -615,10 +759,10 @@ async function unitTestsPruefen() {
 
 export async function pruefen(eingabe, umgebung = process.env) {
   const befehl = eingabe?.tool_input?.command;
-  // Vorfilter: push im Text, oder git mit $ (Unterbefehl zur Laufzeit: P=pu; git ${P}sh) oder mit alias. (ein Alias
-  // kann push heißen: git --config-env=alias.p=X p). Werkzeug-PR E, Schritt 3f.
+  // Vorfilter: push oder git im Text. Jeder Git-Aufruf kann ein Alias sein, der pusht, auch ohne push im Text (git p
+  // mit einem Alias aus GIT_CONFIG_*; Code-Prüfung E, Paket B, B1). Werkzeug-PR E, Schritte 3f und 6.
   const text = typeof befehl === 'string' ? suchText(befehl) : '';
-  if (!/\bpush\b/.test(text) && !(/\bgit\b/.test(text) && /\$|\balias\./i.test(text))) return DURCH;
+  if (!/\bpush\b/.test(text) && !/\bgit\b/.test(text)) return DURCH;
   if (aktiv) throw new Error('pruefen läuft schon (Zustand je Aufruf: nicht gleichzeitig aufrufen)');
   aktiv = true;
   laufBeginnen(umgebung);

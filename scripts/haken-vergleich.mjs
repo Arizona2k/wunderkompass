@@ -73,7 +73,8 @@ try {
     const alt = lauf(altOrdner, fall, u);
     const neu = lauf(neuOrdner, fall, u);
     const zeile = `${fall.name}\n      ${JSON.stringify(fall.befehl)}\n      alt ${alt.exit}: ${alt.text}\n      neu ${neu.exit}: ${neu.text}`;
-    if (![0, 2].includes(neu.exit) || ![0, 2].includes(alt.exit)) abstuerze.push(zeile);
+    // Ein Absturz zeigt sich auch als Exit 2 oder 0 mit „interner Fehler“ (hakenPruefen; Code-Prüfung E, Paket A, S3).
+    if (![0, 2].includes(neu.exit) || ![0, 2].includes(alt.exit) || /interner Fehler/.test(neu.text)) abstuerze.push(zeile);
     else if (alt.exit === 2 && neu.exit === 0) (fall.soll === 0 ? fehlalarme : schwaecher).push(zeile);
     else if (alt.exit === 0 && neu.exit === 2) strenger.push(zeile);
   }
@@ -85,7 +86,7 @@ try {
 const liste = (titel, eintraege) => { if (eintraege.length) console.log(`\n${titel} (${eintraege.length}):\n${eintraege.map(z => `  ${z}`).join('\n')}`); };
 console.log(`Haken-Vergleich: ${faelle} Fälle, alt ${ALT}, neu ${NEU ?? 'Arbeitskopie'}, ${Math.round((Date.now() - beginn) / 1000)} s`);
 liste('ABSCHWÄCHUNG: alt angehalten, neu durchgelassen', schwaecher);
-liste('Absturz oder anderer Exit (weder 0 noch 2)', abstuerze);
+liste('Absturz (interner Fehler im neuen Stand) oder anderer Exit (weder 0 noch 2)', abstuerze);
 liste('Behobener Fehlalarm: alt angehalten, neu durchgelassen, laut Matrix soll er durchgehen (prüfen, ob gewollt)', fehlalarme);
 liste('Strenger: alt durchgelassen, neu angehalten (prüfen, ob gewollt)', strenger);
 if (!schwaecher.length && !abstuerze.length) console.log('Keine Abschwächung.');

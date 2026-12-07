@@ -5,7 +5,7 @@
 // Lang sind: pnpm run check (rund 10 bis 25 Minuten), pnpm run test:full, pnpm run test:browser (der ganze CI-Satz),
 // node tests/browser/run.mjs --suite full …, und --suite ci ohne Suitennamen. Kurz bleiben: --suite smoke,
 // --suite ci mit Namen, test:browser:webkit, Unit-Tests, Build. Gleich zählen corepack pnpm …, node --run check und
-// node run.mjs nach cd tests/browser (Werkzeug-PR E, Schritt 3e).
+// node run.mjs nach cd tests/browser (Werkzeug-PR E, Schritt 3e), bun und bunx wie pnpm und npx.
 // Den Befehl zerlegt befehl-teile.mjs: Text in Anführungszeichen und Heredocs zählt nicht (z. B. „pnpm run check grün“
 // in einer Commit-Nachricht), env, nice, timeout, bash -c und if … then werden durchschaut.
 // Exit 2 hält den Aufruf an, der Grund geht an Claude. Die Prüfung steckt in `pruefen` (Tests rufen sie direkt auf).
@@ -14,7 +14,10 @@ import { anhalten, befehlLesen, DURCH, hakenStarten, SKRIPT_HINWEIS, skriptMit, 
 const MINDESTFRIST = 3_600_000; // 1 Stunde
 const EMPFOHLEN = 7_200_000;
 const LANGE_SKRIPTE = new Set(['check', 'test:full', 'test:browser']);
-const PAKET_OPTIONEN_MIT_WERT = new Set(['-C', '--dir', '--filter', '-F', '--prefix', '--workspace']);
+// Schalter von pnpm, npm, yarn und bun mit Wert im nächsten Wort (pnpm --reporter ndjson run check; Code-Prüfung E,
+// Paket A, S2). -w heißt bei npm --workspace (mit Wert), bei pnpm --workspace-root (ohne): beide Lesarten zählen.
+const PAKET_OPTIONEN_MIT_WERT = new Set(['-C', '--dir', '--filter', '-F', '--prefix', '--workspace', '--loglevel', '--reporter', '--cwd', '-w']);
+const PAKET_OPTIONEN_OHNE_W = new Set([...PAKET_OPTIONEN_MIT_WERT].filter(schalter => schalter !== '-w'));
 const RUNNER_OPTIONEN_MIT_WERT = new Set(['--suite', '--browser', '--jobs', '--base', '--shard']);
 // Schalter von npx, pnpm exec und dlx mit Wert im nächsten Wort (npx -p playwright node …).
 const AUSFUEHREN_OPTIONEN_MIT_WERT = new Set([...PAKET_OPTIONEN_MIT_WERT, '-p', '--package']);
@@ -28,7 +31,7 @@ const NODE_CODE = /^(-e|-p|--eval|--print)(=|$)/;
 // Der Browser-Runner, auch nach cd tests/browser als run.mjs (es gibt nur diese run.mjs im Repository).
 const RUNNER = /(^|\/)run\.mjs$/;
 const SKRIPT_LANG = new RegExp([
-  /\b(pnpm|npm|yarn)\b[^\n]*?\b(check|test:full|test:browser)\b(?!:)/.source,
+  /\b(pnpm|npm|yarn|bun)\b[^\n]*?\b(check|test:full|test:browser)\b(?!:)/.source,
   /(?:^|[\s'"[(,])node['"\s,][^\n]*\brun\.mjs\b(?![^\n]*--liste)/.source,
   /(?:^|[\s'"[(,])node['"\s,][^\n]*?--run(?:=|['"\s,]+)(?:check|test:full|test:browser)\b(?!:)/.source,
 ].join('|'));
@@ -39,21 +42,26 @@ function nachSchaltern(woerter, i, mitWert) {
   return i;
 }
 
+// pnpm [schalter] [run] <skript>: das Skript, wenn es lang ist, sonst ''.
+function paketSkript(woerter, mitWert) {
+  let i = nachSchaltern(woerter, 1, mitWert);
+  let skript = woerter[i];
+  if (skript === 'exec' || skript === 'dlx' || skript === 'x') {
+    return langerAufruf(woerter.slice(nachSchaltern(woerter, i + 1, AUSFUEHREN_OPTIONEN_MIT_WERT)));
+  }
+  if (skript === 'run' || skript === 'run-script') {
+    i = nachSchaltern(woerter, i + 1, mitWert);
+    skript = woerter[i];
+  }
+  return LANGE_SKRIPTE.has(skript) ? `pnpm run ${skript}` : '';
+}
+
 function langerAufruf(woerter) {
   const programm = woerter[0]?.replace(/@[^/]*$/, ''); // corepack pnpm@11.25.0 run check
   if (programm === 'corepack') return langerAufruf(woerter.slice(1));
-  if (programm === 'npx' || programm === 'pnpx') return langerAufruf(woerter.slice(nachSchaltern(woerter, 1, AUSFUEHREN_OPTIONEN_MIT_WERT)));
-  if (programm === 'pnpm' || programm === 'npm' || programm === 'yarn') {
-    let i = nachSchaltern(woerter, 1, PAKET_OPTIONEN_MIT_WERT);
-    let skript = woerter[i];
-    if (skript === 'exec' || skript === 'dlx' || skript === 'x') {
-      return langerAufruf(woerter.slice(nachSchaltern(woerter, i + 1, AUSFUEHREN_OPTIONEN_MIT_WERT)));
-    }
-    if (skript === 'run' || skript === 'run-script') {
-      i = nachSchaltern(woerter, i + 1, PAKET_OPTIONEN_MIT_WERT);
-      skript = woerter[i];
-    }
-    return LANGE_SKRIPTE.has(skript) ? `pnpm run ${skript}` : '';
+  if (programm === 'npx' || programm === 'pnpx' || programm === 'bunx') return langerAufruf(woerter.slice(nachSchaltern(woerter, 1, AUSFUEHREN_OPTIONEN_MIT_WERT)));
+  if (programm === 'pnpm' || programm === 'npm' || programm === 'yarn' || programm === 'bun') {
+    return paketSkript(woerter, PAKET_OPTIONEN_MIT_WERT) || paketSkript(woerter, PAKET_OPTIONEN_OHNE_W);
   }
   if (programm !== 'node') return '';
   // node --check / -c prüft nur die Schreibweise und führt nichts aus (Fehlalarm, Tier-PR 30.11.2026);
@@ -102,11 +110,16 @@ function runnerStelle(woerter) {
 
 export function pruefen(eingabe) {
   const befehl = eingabe?.tool_input?.command;
-  if (typeof befehl !== 'string' || !/\b(pnpm|npm|npx|yarn|node)\b/.test(suchText(befehl))) return DURCH;
+  if (typeof befehl !== 'string' || !/\b(pnpm|npm|npx|yarn|node|bunx?)\b/.test(suchText(befehl))) return DURCH;
   let lang;
   try {
     const { teile, skripte } = befehlLesen(befehl);
     lang = teile.map(langerAufruf).filter(Boolean);
+    // Das Programm steht erst zur Laufzeit fest ($(echo 'pnpm run check'), $(echo pnpm) run check), und im Befehl steht
+    // eine lange Prüfung: dann gilt der Aufruf als lang, wie bei den anderen Wächtern (Code-Prüfung E, Paket A, S2).
+    // Feste Werte wie C='pnpm run check'; $C setzt befehlLesen schon ein.
+    const offen = teile.find(woerter => woerter[0]?.includes('$'));
+    if (offen && SKRIPT_LANG.test(befehl)) lang.push(`ein Programm aus „${offen[0]}“ mit einer langen Prüfung im Befehl`);
     // Eine lange Prüfung, die ein Skript startet (subprocess.run(['pnpm', 'run', 'check']); Werkzeug-PR E, Schritt 3c),
     // gilt als lang. run.mjs zählt nur hinter node und ohne --liste; test:browser:webkit ist kurz.
     const skript = skriptMit(skripte, befehl, text => SKRIPT_LANG.test(text));

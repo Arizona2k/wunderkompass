@@ -25,9 +25,11 @@ const AUSNAHMEN = {
   // `--wdns=<dir>`; `nsenter --wdns /x true` führt /x aus, der Wert ist also freiwillig.
   nsenter: { '--setuid': 'lang', '--setgid': 'lang', '--wdns': 'optional' },
 };
-// Lange Schalter liest der Wächter bei strace bewusst nicht: Jeder hält streng an.
-const LANG_UNGELESEN = new Set(['strace']);
-// Nicht im Container und nicht in der CI; die Tabelle stammt aus der genannten Quelle.
+// Lange Schalter liest der Wächter bei strace und parallel bewusst nicht: Jeder hält streng an (parallel baut den Befehl
+// ohnehin erst aus den Eingaben).
+const LANG_UNGELESEN = new Set(['strace', 'parallel']);
+// Nicht im Container; die Tabelle stammt aus der genannten Quelle. Der Runner der CI (ubuntu-24.04) hat parallel
+// (Software-Bericht in actions/runner-images); dann gilt es als installiert (Code-Prüfung E, Paket B, B2).
 const NICHT_INSTALLIERT = {
   doas: 'OpenDoas, getopt "+a:C:Lnsu:"',
   unbuffer: 'expect: nur -p',
@@ -71,10 +73,15 @@ const kurzLesen = kurz => {
 const programme = Object.entries(VORSATZ).map(([programm, eintrag]) => ({ programm, eintrag, pfad: EINGEBAUT.has(programm) ? '' : pfadVon(programm) }));
 const linux = process.platform === 'linux';
 
-test('Schaltertabelle: jeder Vorsatz ist installiert, eingebaut oder mit Quelle als fehlend vermerkt', { skip: !linux && 'nur unter Linux' }, () => {
+// Maßstab ist der Container, in dem gebaut wird. Dem Runner der CI können Programme fehlen (strace steht nicht in seiner
+// Paketliste): Dort meldet der Test sie nur (Code-Prüfung E, Paket B, B2).
+const inCI = Boolean(process.env.CI);
+
+test('Schaltertabelle: jeder Vorsatz ist installiert, eingebaut oder mit Quelle als fehlend vermerkt', { skip: !linux && 'nur unter Linux' }, t => {
   for (const { programm, pfad } of programme) {
-    if (EINGEBAUT.has(programm) || pfad) continue;
-    assert.ok(NICHT_INSTALLIERT[programm], `${programm} fehlt hier: installieren oder mit Quelle in NICHT_INSTALLIERT eintragen`);
+    if (EINGEBAUT.has(programm) || pfad || NICHT_INSTALLIERT[programm]) continue;
+    if (inCI) t.diagnostic(`${programm} fehlt auf dem Runner der CI, im Container geprüft`);
+    else assert.fail(`${programm} fehlt hier: installieren oder mit Quelle in NICHT_INSTALLIERT eintragen`);
   }
   for (const programm of Object.keys(NICHT_INSTALLIERT)) assert.ok(VORSATZ[programm], `${programm} steht in NICHT_INSTALLIERT, aber nicht in VORSATZ`);
 });

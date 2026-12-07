@@ -18,8 +18,15 @@
 //     der Leser nicht als Befehl; befehlLesen liefert ihren Text als `skripte`, die Wächter prüfen ihn streng nach
 //     Stichwörtern. Steht der Text nicht fest (Pipe von einem anderen Programm, etwa curl … | bash), ist `text` null:
 //     Dann prüfen die Wächter die Stichwörter im ganzen Befehl.
-//   - Grenzen: Skripte aus Dateien (bash x.sh, python3 x.py, < datei, <(…)), Text, den erst ein Programm erzeugt
-//     (base64 -d | bash), und Wörter, die xargs von der Standardeingabe anhängt, liest kein Wächter.
+//   - Prozess-Ersetzung <( … ) und >( … ) ist ein eigener Aufruf wie $( … ); im Wort steht „<(…)“. Liest eine Shell
+//     oder source ihre Befehle daraus (bash <(…), source <(…), bash < <(…)), meldet befehlLesen ein Skript mit
+//     unbekanntem Inhalt (Code-Prüfung E, Paket A, V1).
+//   - Muster im Programmnamen (gi? push, /usr/bin/g[i]t, {git,} push, find … -exec {} push, xargs -I{} {} push): Die
+//     Shell setzt erst zur Laufzeit ein, welches Programm läuft. Gelesen wird jede Möglichkeit aus WICHTIGE_PROGRAMME,
+//     als stünde sie da; Klammern {a,b} werden wie in bash entfaltet (Code-Prüfung E, Paket A, V2).
+//   - Grenzen: Skripte aus Dateien (bash x.sh, python3 x.py, < datei), Text, den erst ein Programm erzeugt
+//     (base64 -d | bash), Wörter, die xargs von der Standardeingabe anhängt, und Muster, die auf ein Programm außerhalb
+//     von WICHTIGE_PROGRAMME passen, liest kein Wächter.
 //   - Vorn stehende Hilfen fallen weg: NAME=wert, if, then, else, elif, do, while, until und !, dazu die Vorsätze aus
 //     der Tabelle VORSATZ (sudo, env, nice, timeout, xargs, stdbuf, ionice, setsid, chrt, taskset, flock, script, su,
 //     runuser, nsenter, watch, strace, doas, unbuffer, nohup, busybox, exec, command, time, builtin, parallel). Jeder
@@ -112,6 +119,11 @@ export const VORSATZ = {
     kurz: '+0a:E:e::i::I:l::L:n:oprs:txP:d:', lang: ['--arg-file', '--delimiter', '--max-args', '--max-procs', '--max-chars', '--process-slot-var'],
     optional: ['--eof', '--replace', '--max-lines'], // die Hilfe zeigt --max-lines=[MAX-LINES] und --eof[=END], beide nur mit =
     ohne: ['--null', '--exit', '--interactive', '--no-run-if-empty', '--open-tty', '--show-limits', '--verbose', '--help', '--version'],
+    // xargs -I X X push: Das Programm ist der Platzhalter, wie {} (Code-Prüfung E, Paket A, V2).
+    nach: (rest, gelesen) => {
+      const platz = gelesen.find(({ name }) => ['-I', '-i', '--replace'].includes(name));
+      return platz && rest[0] === (platz.wert ?? '{}') ? ['{}', ...rest.slice(1)] : rest;
+    },
   },
   ionice: {
     kurz: '+n:c:p:P:u:tVh', lang: ['--class', '--classdata', '--pid', '--pgid', '--uid'], ohne: ['--ignore', '--help', '--version'],
@@ -239,6 +251,12 @@ function aufrufAufnehmen(woerter, teile, tiefe, variablen, funde, stdin) {
   if (woerter.length && woerter.every(wort => ZUWEISUNG.test(wort))) { merken(woerter, variablen, funde); return; }
   const rest = vorsaetzeAb(woerter, funde);
   if (rest.length === 0) return;
+  // Muster im Programmnamen: jede Möglichkeit lesen, als stünde sie da (Kopf; Code-Prüfung E, Paket A, V2).
+  const varianten = tiefe < MAX_TIEFE ? programmVarianten(rest[0]) : null;
+  if (varianten) {
+    for (const anfang of varianten) aufrufAufnehmen([...anfang, ...rest.slice(1)], teile, tiefe + 1, variablen, funde, stdin);
+    return;
+  }
   // coproc BEFEHL und coproc NAME { …; } (die Klammern liest `lesen` weg): Der Befehl läuft im Hintergrund. Ob das
   // zweite Wort ein Name ist, steht erst mit der Klammer fest; gelesen werden darum beide Möglichkeiten (Werkzeug-PR E,
   // Schritt 3f).
@@ -270,6 +288,11 @@ function aufrufAufnehmen(woerter, teile, tiefe, variablen, funde, stdin) {
   }
   const innen = innererBefehl(rest);
   if (innen !== null && tiefe < MAX_TIEFE) { teile.push(...zerlegen(innen, tiefe + 1, variablen, funde)); return; }
+  // bash <(…), source <(…): Die Shell liest ihre Befehle aus der Ausgabe eines anderen Aufrufs; deren Text steht nicht
+  // fest (Code-Prüfung E, Paket A, V1: sh <(echo 'git push …') ging am Push-Wächter vorbei).
+  if ((SHELLS.has(rest[0]) || rest[0] === 'source' || rest[0] === '.') && rest.slice(1).some(wort => wort.startsWith('<(') || wort.startsWith('>('))) {
+    funde.skripte.push({ programm: rest[0], text: null });
+  }
   // Die Shell liest ihre Befehle von der Standardeingabe: Steht der Text fest, wird er gelesen wie bash -c "…".
   if (shellLiestEingabe(rest)) {
     if (typeof stdin === 'string' && tiefe < MAX_TIEFE) { teile.push(...zerlegen(stdin, tiefe + 1, variablen, funde)); return; }
@@ -564,6 +587,62 @@ function envTeilen(text) {
   return woerter;
 }
 
+// Programme, auf die ein Wächter achtet: Ein Muster im Programmnamen wird zu jedem von ihnen, auf das es passt (Kopf).
+// Neue Stichwörter eines Wächters (etwa ein neues Programm im Prozess-Wächter) gehören auch hierher.
+const WICHTIGE_PROGRAMME = [...new Set([
+  'git', 'gh', 'curl', 'wget', 'kill', 'pkill', 'killall', 'killall5', 'skill', 'fkill', 'kill-port',
+  'npx', 'pnpx', 'bunx', 'pnpm', 'npm', 'yarn', 'node', 'nodejs', 'corepack', 'bun', 'deno', 'tsx',
+  'python', 'python3', 'perl', 'ruby', 'php', 'awk', 'gawk', 'mawk', 'nawk', ...SHELLS, 'source', 'eval', 'find',
+  'rm', 'mv', 'rmdir', 'ln', ...ORDNER_BEFEHLE, ...Object.keys(VORSATZ),
+])];
+
+// Liefert für ein Programmwort mit Muster die Wortanfänge, die die Shell daraus machen kann, sonst null.
+//   {a,b}…   Klammern wie bash entfalten; leere Wörter fallen weg, das erste ist das Programm, die anderen werden
+//            Argumente (ein Anfang aus mehreren Wörtern).
+//   {}       der Platzhalter von find -exec und xargs -I: jedes wichtige Programm.
+//   * ? […]  jedes wichtige Programm, auf dessen Namen das Muster passt ([ und [[ sind test, kein Muster).
+function programmVarianten(wort) {
+  if (/[$`]/.test(wort) || wort === '[' || wort === '[[') return null;
+  if (/\{[^{}]*,[^{}]*\}/.test(wort)) {
+    const woerter = klammernAus(wort).filter(Boolean);
+    return woerter.length ? [woerter] : null;
+  }
+  if (wort === '{}') return WICHTIGE_PROGRAMME.map(name => [name]);
+  if (!/[*?]|\[.+\]/.test(wort)) return null;
+  const muster = globMuster(wort);
+  const treffer = muster ? WICHTIGE_PROGRAMME.filter(name => muster.test(name)) : WICHTIGE_PROGRAMME;
+  return treffer.length ? treffer.map(name => [name]) : null;
+}
+
+// {a,b}c → ac bc, auch mehrfach und verschachtelt (Dopplungen schaden nicht).
+function klammernAus(wort) {
+  const teil = /^(.*?)\{([^{}]*,[^{}]*)\}(.*)$/s.exec(wort);
+  return teil ? teil[2].split(',').flatMap(innen => klammernAus(teil[1] + innen + teil[3])) : [wort];
+}
+
+// Ein Shell-Muster als regulärer Ausdruck; null, wenn es sich nicht sicher übersetzen lässt (dann zählt jedes Programm).
+function globMuster(muster) {
+  if (muster.includes('[:') || muster.includes('[=') || muster.includes('[.')) return null;
+  let re = '';
+  for (let i = 0; i < muster.length; i++) {
+    const c = muster[i];
+    if (c === '*') re += '.*';
+    else if (c === '?') re += '.';
+    else if (c === '[') {
+      const ende = muster.indexOf(']', i + 2); // ] direkt nach [ oder [! gehört zur Klasse
+      if (ende < 0) { re += '\\['; continue; }
+      const klasse = muster.slice(i + 1, ende).replace(/^[!^]/, '^').replace(/\\/g, '\\\\');
+      re += `[${klasse}]`;
+      i = ende;
+    } else re += c.replace(/[.+^${}()|\\\]]/g, '\\$&');
+  }
+  try {
+    return new RegExp(`^${re}$`);
+  } catch {
+    return null;
+  }
+}
+
 // Nimmt vorn stehende Hilfen ab (siehe Kopf). `funde` (aus befehlLesen) sammelt Ordnerwechsel und unklare Vorsätze.
 function vorsaetzeAb(eingang, funde = null) {
   let w = [...eingang];
@@ -611,7 +690,11 @@ function lesen(text, teile, tiefe, struktur = null) {
     if (wort === null) return;
     if (zielWeg) {
       if (hereString) herkunftSetzen(woerter, { eingabe: `${wort}\n` });
-      else if (umleitungOp) umleitung({ op: umleitungOp, ziel: wort });
+      else if (umleitungOp) {
+        umleitung({ op: umleitungOp, ziel: wort });
+        // bash < <(…): Die Eingabe kommt aus einem anderen Aufruf, ihr Text steht nicht fest.
+        if (/^0?<$/.test(umleitungOp) && wort.startsWith('<(')) herkunftSetzen(woerter, { eingabe: null });
+      }
       zielWeg = false;
       hereString = false;
       umleitungOp = null;
@@ -737,6 +820,14 @@ function lesen(text, teile, tiefe, struktur = null) {
       else if (trenner !== '&&' && trenner !== '|' && trenner !== '|&') nichtEinfach(c === '(' || c === ')' ? 'Klammern ( … )' : `„${trenner}“`);
       offen = trenner !== ';' && trenner !== '&' && trenner !== '(' && trenner !== ')';
       i += doppelt ? 2 : 1;
+      continue;
+    }
+    // <( … ) und >( … ): ein eigener Aufruf wie $( … ) (Kopf; Code-Prüfung E, Paket A, V1).
+    if ((c === '<' || c === '>') && text[i + 1] === '(') {
+      const [inhalt, weiter] = klammerInhalt(text, i + 2);
+      unterbefehl(inhalt);
+      wort = `${wort ?? ''}${c}(…)`;
+      i = weiter;
       continue;
     }
     if (c === '<' || c === '>') {
@@ -971,10 +1062,13 @@ export function ghApi(woerter, apiStelle) {
 }
 
 // Endpunkt wie GitHub ihn sieht: ohne Adresse, Abfrage und Schrägstriche am Rand, %-Kodierung aufgelöst.
+// GitHub liest repos/o/r//branches, repos/o/r/./branches und https://api.github.com:443/… wie den einfachen Pfad
+// (lesend gemessen, Code-Prüfung E, Paket B, B3): darum leere Teile und „.“ weg; „..“ liefert null (nicht lesbar).
 export function pfadLesen(endpunkt) {
-  const roh = endpunkt.replace(/^https?:\/\/api\.github\.com\//i, '').replace(/[?#].*$/s, '');
+  const roh = endpunkt.replace(/^https?:\/\/api\.github\.com(?::\d+)?(?=\/|$)/i, '').replace(/[?#].*$/s, '');
   try {
-    return decodeURIComponent(roh).replace(/^\/+/, '').replace(/\/+$/, '');
+    const teile = decodeURIComponent(roh).split('/').filter(teil => teil !== '' && teil !== '.');
+    return teile.includes('..') ? null : teile.join('/');
   } catch {
     return null;
   }
@@ -1074,9 +1168,14 @@ export function alsHauptprogramm(metaUrl) {
 
 // Ein Aufruf wie im Programm: Ein unerwarteter Fehler in der Prüfung wird zu Exit `beiFehler` (Standard 2, im
 // Zweifel anhalten: ein Haken, der abstürzt, ließe sonst still durch; 0 nur bei Wächtern, die im Zweifel durchlassen).
+// Der Text kommt in beiden Fällen: Bei Exit 0 zeigt Claude Code ihn nicht, scripts/haken-vergleich.mjs erkennt daran
+// aber einen Absturz (Code-Prüfung E, Paket A, S3).
 // Liefert ein Ergebnis oder, bei einer asynchronen Prüfung, ein Promise darauf.
 export function hakenPruefen({ name, pruefen, beiFehler = 2 }, eingabe, umgebung = process.env) {
-  const fehlerErgebnis = fehler => ({ exit: beiFehler, stderr: beiFehler ? `${name}: interner Fehler (${fehler?.message ?? fehler}). Im Zweifel angehalten; bitte den Haken prüfen.\n` : '' });
+  const fehlerErgebnis = fehler => ({
+    exit: beiFehler,
+    stderr: `${name}: interner Fehler (${fehler?.message ?? fehler}). ${beiFehler ? 'Im Zweifel angehalten' : 'Durchgelassen'}; bitte den Haken prüfen.\n`,
+  });
   try {
     const ergebnis = pruefen(eingabe, umgebung);
     return typeof ergebnis?.then === 'function' ? ergebnis.catch(fehlerErgebnis) : ergebnis;

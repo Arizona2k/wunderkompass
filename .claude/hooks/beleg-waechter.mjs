@@ -5,10 +5,12 @@
 //      `pnpm run check` oder grüner Pflicht-Check auf GitHub). Anlass: zweimal Vollprüfung ohne lokale Prüfkette,
 //      beide Male späte Funde (Technik-Prüfung Schriften, 01.12.2026, D1). Ist der Branch lokal weiter: erst pushen.
 //   2. Merge (gh api -X PUT …/pulls/<n>/merge -f sha=<volle SHA>): nur, wenn alle Läufe auf GitHub für diese SHA fertig
-//      und grün sind und der PR keinen Platzhalter #NNN neu bringt (unten). Den Pflicht-Check erzwingt GitHub selbst,
+//      und grün sind, der PR nach test-live geht (seine Basis lässt sich ändern) und keinen Platzhalter #NNN neu bringt
+//      (unten). Den Pflicht-Check erzwingt GitHub selbst,
 //      die Engine-Schnellprüfung nicht; CLAUDE.md verlangt, dass ein roter Lauf vor dem Merge geklärt wird.
 //   3. Auto-Merge einschalten (…/pulls/<n>/ccr/auto_merge, jede Methode außer GET und DELETE): nur, wenn alle Läufe
-//      außer dem Pflicht-Check fertig und grün sind und kein Platzhalter #NNN neu kommt; der Pflicht-Check darf noch
+//      außer dem Pflicht-Check fertig und grün sind, der PR nach test-live geht und kein Platzhalter #NNN neu kommt;
+//      der Pflicht-Check darf noch
 //      laufen, aber nicht rot sein (CLAUDE.md: „Auto-Merge darum erst einschalten, wenn auch die Engine-Schnellprüfung
 //      grün ist“). Grenze: Nach dem Einschalten prüft niemand einen späteren Push; GitHub wartet dann nur auf den
 //      Pflicht-Check. Darum danach nicht mehr pushen.
@@ -17,7 +19,8 @@
 //      anlegen, verschieben, löschen), branches/… (umbenennen, Schutz), contents/… (Commit auf einen Branch),
 //      rulesets, pulls/<n>/update-branch und das Repository selbst (Standardbranch, Löschen); dazu dieselben Ziele
 //      über GraphQL, curl, wget oder ein Skript und gh repo edit, rename, delete, sync, archive und gh pr update-branch.
-//      Lesen bleibt frei.
+//      Lesen bleibt frei, außer mit curl und wget (die Methode liest der Wächter dort nicht; lesen geht mit gh api).
+//   5. gh alias set und import: Ein Kurzname versteckt einen gh-Aufruf, den kein Wächter liest (Code-Prüfung E).
 // Je Prüfung zählt nur ihr neuester Lauf: Ein Handstart legt auf derselben SHA eine zweite Check-Suite an. Merge und
 // Auto-Merge verlangen außerdem mindestens einen Lauf „Engine-Schnellprüfung“: Steht nur der Pflicht-Check da, hat die
 // Schnellprüfung noch nicht begonnen (Schlussprüfung, K6).
@@ -55,7 +58,7 @@ const BRANCH_PFAD = /^repos\/[^/]+\/[^/]+(\/(git\/refs?|branches|contents|rulese
 const BRANCH_TEXT = /git\/refs?\b|\/branches\/|\/contents\/|\/rulesets\b|update-branch|default_branch/i;
 const VERDAECHTIG = new RegExp(`merge|dispatch|%[0-9a-f]{2}|${BRANCH_TEXT.source}`, 'i');
 const GRAPHQL_MERGE = /mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch/i;
-const GRAPHQL_BRANCH = /createRef|updateRefs?\b|deleteRef|createCommitOnBranch|(create|update|delete)BranchProtectionRule|(create|update|delete)RepositoryRuleset|updateRepository\b/i;
+const GRAPHQL_BRANCH = /createRef|updateRefs?\b|deleteRef|createCommitOnBranch|(create|update|delete)BranchProtectionRule|(create|update|delete)RepositoryRuleset|updateRepository\b|updatePullRequestBranch|updatePullRequest\b/i;
 // gh-Unterbefehle, die einen Branch oder das Repository ändern (gh 2.89, `gh repo --help`, `gh pr --help`).
 const GH_REPO_AENDERN = new Set(['edit', 'rename', 'delete', 'sync', 'archive', 'unarchive']);
 const BRANCH_WEG = 'Branches ändern sich nur mit git push (Push-Wächter, CLAUDE.md „Git“); Schutz, Regeln und Standardbranch ändert der Nutzer auf GitHub.';
@@ -94,7 +97,8 @@ function erkennen(woerter, roh) {
       stopp(`${programm} an einen GitHub-Endpunkt mit merge oder dispatch kann ich nicht prüfen. GitHub nur über gh api, in einer Form aus CLAUDE.md.`);
     }
     // Auch Lesen: Die Methode liest der Wächter bei curl und wget nicht; lesen geht mit gh api (Schritt 3g).
-    if (trifft(BRANCH_TEXT) || (github && (GRAPHQL_BRANCH.test(inhalt) || /default_branch/i.test(inhalt)))) {
+    // Dazu das Repository selbst (repos/o/r: umbenennen, löschen, Standardbranch; Code-Prüfung E, Paket B, B5).
+    if (trifft(BRANCH_TEXT) || trifft(BRANCH_PFAD) || (github && (GRAPHQL_BRANCH.test(inhalt) || /default_branch/i.test(inhalt)))) {
       stopp(`${programm} an Branches, Inhalte, Regeln oder Einstellungen eines GitHub-Repositorys kann ich nicht prüfen. GitHub nur über gh api; lesen geht damit. ${BRANCH_WEG}`);
     }
   }
@@ -111,6 +115,11 @@ function erkennen(woerter, roh) {
 function lesart(woerter, stelle) {
   const rest = woerter.slice(stelle + 1);
   if (woerter[stelle] === 'pr' && rest.includes('merge')) stopp('„gh pr merge“ geht hier nicht und umgeht die Prüfung. Merge nur mit gh api -X PUT …/pulls/<n>/merge -f sha=<volle SHA> (CLAUDE.md).');
+  // Ein gh-Alias versteckt einen api-Aufruf hinter einem Kurznamen (gh alias set mm 'api -X PUT …/merge'; danach
+  // gh mm 7): Den Kurznamen liest kein Wächter. Aliase anlegen geht darum nicht (Code-Prüfung E, Paket A, S1; Paket B, S2).
+  if (woerter[stelle] === 'alias' && rest.some(wort => wort === 'set' || wort === 'import')) {
+    stopp(`„gh alias ${rest.find(wort => wort === 'set' || wort === 'import')}“ versteckt einen gh-Aufruf hinter einem Kurznamen, den kein Wächter liest. Bitte gh ausschreiben.`);
+  }
   if (woerter[stelle] === 'workflow' && rest.includes('run')) stopp('„gh workflow run“ umgeht die Prüfung. Vollprüfung von Hand nur mit gh api -X POST …/actions/workflows/quality.yml/dispatches -f ref=<branch> (CLAUDE.md).');
   const aendern = woerter[stelle] === 'repo' ? rest.find(wort => GH_REPO_AENDERN.has(wort)) : woerter[stelle] === 'pr' && rest.includes('update-branch') ? 'update-branch' : null;
   if (aendern) stopp(`„gh ${woerter[stelle]} ${aendern}“ ändert einen Branch oder das Repository am Push-Wächter vorbei. ${BRANCH_WEG}`);
@@ -279,6 +288,13 @@ function pruefeLaeufe(repo, sha, was, pflichtDarfLaufen) {
   if (offen.length) stopp(`${was}: Auf GitHub läuft für ${sha.slice(0, 7)} noch: ${namen(offen)}. Erst abwarten.`);
 }
 
+// Gemergt wird nur nach test-live (CLAUDE.md, „Git“). Die Basis eines PR lässt sich ändern (PATCH …/pulls/<n> mit
+// base=main); darum zählt die Basis, die GitHub jetzt nennt (Code-Prüfung E, Paket B, S1).
+function zielPruefen(was, pr) {
+  const ziel = pr?.base?.ref;
+  if (ziel !== 'test-live') stopp(`${was}: Der PR geht nach „${ziel ?? '?'}“. Gemergt wird nur nach test-live; main ändert nur der Nutzer (CLAUDE.md, „Git“).`);
+}
+
 async function fundPruefen(fund, ordner) {
   // Platzhalter wie {owner}/{repo} oder {branch} füllt gh aus dem Ordner, in dem es läuft; der Wächter läuft woanders.
   if (!fund.repo || /[{}]/.test(fund.repo)) stopp('Den Endpunkt bitte mit repos/<Besitzer>/<Name>/… ausschreiben (ohne Platzhalter).');
@@ -287,7 +303,9 @@ async function fundPruefen(fund, ordner) {
     if (!/^\d+$/.test(fund.nummer)) stopp(`${was}: Bitte die PR-Nummer ausschreiben.`);
     if (!fund.sha) stopp(`${was}: „-f sha=<volle SHA des PR-Kopfs>“ fehlt (CLAUDE.md).`);
     if (!/^[0-9a-f]{40}$/.test(fund.sha)) stopp(`${was}: „sha=${fund.sha}“ ist keine ausgeschriebene volle SHA. Bitte die 40 Zeichen einsetzen.`);
-    platzhalterPruefen(was, prLesen(fund.repo, fund.nummer, was), fund.sha, ordner, fund.nummer);
+    const pr = prLesen(fund.repo, fund.nummer, was);
+    platzhalterPruefen(was, pr, fund.sha, ordner, fund.nummer);
+    zielPruefen(was, pr);
     pruefeLaeufe(fund.repo, fund.sha, was, false);
     return;
   }
@@ -298,6 +316,7 @@ async function fundPruefen(fund, ordner) {
     const sha = pr?.head?.sha;
     if (!/^[0-9a-f]{40}$/.test(sha ?? '')) stopp(`${was}: GitHub nannte keinen Kopf des PR.`);
     platzhalterPruefen(was, pr, sha, ordner, fund.nummer);
+    zielPruefen(was, pr);
     pruefeLaeufe(fund.repo, sha, was, true);
     return;
   }
