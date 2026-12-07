@@ -70,5 +70,17 @@
   "a3-text-ohne-issues",
   "a3-text-relativer-pfad",
   "a3-text-satz-egal",
-  "a3-text-suiten-uebergangen"
+  "a3-text-suiten-uebergangen",
+  "a4-alle-dateien",
+  "a4-auto-merge-ungeprueft",
+  "a4-backlog-fehlt",
+  "a4-backticks-zaehlen",
+  "a4-basis-fehlt-still",
+  "a4-entfernte-zaehlen",
+  "a4-kopf-nicht-gelesen",
+  "a4-merge-ungeprueft",
+  "a4-nur-mit-pr",
+  "a4-stand-fehlt-still",
+  "a4-zeile-zaehlt-nicht",
+  "a4-zwei-punkte"
 ]

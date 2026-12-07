@@ -6,6 +6,8 @@ const BT = '.claude/hooks/befehl-teile.mjs';
 const TW = '.claude/hooks/text-waechter.mjs';
 const SIT = 'scripts/suiten-im-text.mjs';
 const TEXT = 'Text-Wächter: PR-Titel';
+const BW = '.claude/hooks/beleg-waechter.mjs';
+const PLATZ = 'Beleg-Wächter: Platzhalter #NNN';
 
 export const tests = ['tests/haken.test.mjs'];
 
@@ -81,4 +83,29 @@ export const fehler = [
     alt: 'const ABSCHLUSSZEILE = /^Co-Authored-By: /;', neu: 'const ABSCHLUSSZEILE = /Co-Authored-By: /;', erwartet: [TEXT] },
   { kennung: 'a3-text-relativer-pfad', name: 'Relativer Pfad zur Textdatei geht durch', datei: TW,
     alt: "if (datei.includes('$') || !datei.startsWith('/')) stopp(", neu: "if (datei.includes('$')) stopp(", erwartet: [TEXT] },
+  // Werkzeug-PR A4: Platzhalter für die PR-Nummer im Beleg-Wächter (07.12.2026).
+  { kennung: 'a4-merge-ungeprueft', name: 'Merge prüft den Platzhalter nicht', datei: BW,
+    alt: '    platzhalterPruefen(was, prLesen(fund.repo, fund.nummer, was), fund.sha, ordner, fund.nummer);\n', neu: '', erwartet: [PLATZ] },
+  { kennung: 'a4-auto-merge-ungeprueft', name: 'Auto-Merge prüft den Platzhalter nicht', datei: BW,
+    alt: '    platzhalterPruefen(was, pr, sha, ordner, fund.nummer);\n', neu: '', erwartet: [PLATZ] },
+  { kennung: 'a4-zwei-punkte', name: 'Vergleich mit der Spitze von test-live statt ab dem gemeinsamen Vorfahren', datei: BW,
+    alt: '`${basis}...${kopf}`', neu: '`${basis}..${kopf}`', erwartet: [PLATZ] },
+  { kennung: 'a4-backticks-zaehlen', name: 'Platzhalter in Backticks zählt mit', datei: BW,
+    alt: "PLATZHALTER.test(inhalt.replace(/`[^`]*`/g, ''))", neu: 'PLATZHALTER.test(inhalt)', erwartet: [PLATZ] },
+  { kennung: 'a4-entfernte-zaehlen', name: 'Entfernte Zeilen zählen als neu', datei: BW,
+    alt: "    if (!text.startsWith('+')) continue;\n", neu: "    if (!/^[+-]/.test(text)) continue;\n", erwartet: [PLATZ] },
+  { kennung: 'a4-kopf-nicht-gelesen', name: 'Dateiname aus der Kopfzeile fehlt in der Meldung', datei: BW,
+    alt: "      if (text.startsWith('+++ b/')) datei = text.slice(6);\n", neu: '', erwartet: [PLATZ] },
+  { kennung: 'a4-zeile-zaehlt-nicht', name: 'Zeilennummer wird nicht weitergezählt', datei: BW,
+    alt: '    zeile += 1;\n  }\n  if (funde.length) {', neu: '  }\n  if (funde.length) {', erwartet: [PLATZ] },
+  { kennung: 'a4-stand-fehlt-still', name: 'Fehlender Stand ohne Hinweis auf git fetch', datei: BW,
+    alt: '  if (fehlt.length) {\n', neu: '  if (false) {\n', erwartet: [PLATZ] },
+  { kennung: 'a4-basis-fehlt-still', name: 'Fehlende Basis des PR ohne eigene Meldung', datei: BW,
+    alt: "  if (!/^[0-9a-f]{40}$/.test(basis ?? '')) stopp(", neu: '  if (false) stopp(', erwartet: [PLATZ] },
+  { kennung: 'a4-backlog-fehlt', name: 'BACKLOG.md wird nicht verglichen', datei: BW,
+    alt: "const PLATZHALTER_DATEIEN = ['CHANGELOG.md', 'STATUS.md', 'BACKLOG.md'];", neu: "const PLATZHALTER_DATEIEN = ['CHANGELOG.md', 'STATUS.md'];", erwartet: [PLATZ] },
+  { kennung: 'a4-alle-dateien', name: 'Jede Datei wird verglichen, nicht nur die drei', datei: BW,
+    alt: "'--', ...PLATZHALTER_DATEIEN)", neu: "'--', '.')", erwartet: [PLATZ] },
+  { kennung: 'a4-nur-mit-pr', name: 'Nur „PR #NNN“ zählt, ein nacktes #NNN nicht', datei: BW,
+    alt: 'const PLATZHALTER = /#NNN\\b/;', neu: 'const PLATZHALTER = /PR #NNN\\b/;', erwartet: [PLATZ] },
 ];

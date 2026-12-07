@@ -612,8 +612,12 @@ test('beleg.mjs: grüner Pflicht-Check auf GitHub belegt genau diesen Commit', t
 });
 
 test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung nur mit Beleg', t => {
-  const { git, commit, merken, check, waechter, ghAufrufe } = belegUmgebung(t);
+  const { git, commit, merken, check, waechter: waechterRoh, ghAufrufe } = belegUmgebung(t);
+  // Merge und Auto-Merge fragen den PR (Basis und Kopf für den Platzhalter, Werkzeug-PR A4); hier bringt er keinen.
+  const B = commit('app/basis.ts', 'export const basis = 1;\n');
   const S = commit('app/a.ts', 'export const a = 1;\n');
+  const pr = JSON.stringify({ head: { sha: S, ref: 'claude/x' }, base: { sha: B, ref: 'test-live' } });
+  const waechter = (befehl, extra = {}) => waechterRoh(befehl, { WK_GH_PR: pr, ...extra });
   const rot = laeufe(['Required quality checks', 'completed', 'success'], ['Engine-Schnellprüfung (webkit)', 'completed', 'failure']);
   const merge = `gh api -X PUT ${R}/pulls/7/merge -f merge_method=merge -f sha=${S}`;
 
@@ -677,7 +681,6 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
   ]) assert.match(waechter(befehl, { WK_GH_CHECKS: GRUEN }).text, /GitHub nur über gh api/, befehl);
 
   // Auto-Merge: jede Methode außer GET und DELETE; der Pflicht-Check darf noch laufen, alles andere muss grün sein.
-  const pr = JSON.stringify({ head: { sha: S } });
   const pflichtLaeuft = laeufe(['Required quality checks', 'in_progress'], ['Engine-Schnellprüfung (firefox)', 'completed', 'success'], ['Engine-Schnellprüfung (webkit)', 'completed', 'success']);
   for (const methode of ['PUT', 'POST', 'PATCH']) {
     const auto = `gh api -X ${methode} ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`;
@@ -725,6 +728,75 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
   assert.match(waechter(voll, { WK_GH_BRANCH: branch }).text, /Erst pushen/);
   assert.equal(waechter(`gh api -X POST ${R}/actions/workflows/quality.yml/dispatches -f ref=claude/anders`, { WK_GH_BRANCH: branch }).exit, 0, 'anderer Branch mit belegtem Stand');
   assert.ok(git);
+});
+
+// Werkzeug-PR A4 (BACKLOG, Platzhalter für die PR-Nummer): In CHANGELOG, STATUS und BACKLOG steht `PR #NNN`, solange es
+// den PR nicht gibt. Merge und Auto-Merge halten an, solange der PR eine neue Zeile damit bringt. Gelesen wird lokal mit
+// git diff <basis>...<kopf>, nicht aus `patch` der API (30 Dateien je Seite, bei langen Zeilen fehlt `patch` ganz).
+test('Beleg-Wächter: Platzhalter #NNN in einer neuen Zeile von CHANGELOG, STATUS oder BACKLOG hält Merge und Auto-Merge an', t => {
+  const { arbeit, git, schreiben, commit, waechter: waechterRoh } = belegUmgebung(t);
+  schreiben('CHANGELOG.md', '# CHANGELOG\n');
+  schreiben('BACKLOG.md', '# BACKLOG\n');
+  const statusAlt = '# Stand\n\nAlt: PR #NNN (schon in der Basis)\n';
+  const B = commit('STATUS.md', statusAlt);
+  const pruefe = (kopf, basis = B, befehl = `gh api -X PUT ${R}/pulls/7/merge -f merge_method=merge -f sha=${kopf}`) => waechterRoh(befehl, {
+    WK_GH_CHECKS: GRUEN, WK_GH_PR: JSON.stringify({ head: { sha: kopf, ref: 'claude/x' }, base: { sha: basis, ref: 'test-live' } }),
+  });
+  const frei = (kopf, grund, basis) => { const { exit, text } = pruefe(kopf, basis); assert.equal(exit, 0, `${grund}: ${text}`); };
+
+  frei(commit('app/a.ts', 'export const a = 1;\n'), 'Zeile mit #NNN stand schon in der Basis');
+  const neu = commit('STATUS.md', `${statusAlt}Neu: PR #NNN\n`);
+  const halt = pruefe(neu);
+  assert.equal(halt.exit, 2, 'neue Zeile in STATUS.md');
+  assert.match(halt.text, /Vor dem Merge von PR #7: .*STATUS\.md, Zeile 4: „Neu: PR #NNN“/);
+  assert.match(halt.text, /echte Nummer/);
+  const ersetzt = commit('STATUS.md', `${statusAlt}Neu: PR #139\n`);
+  frei(ersetzt, 'Nummer ersetzt');
+  frei(commit('BACKLOG.md', '# BACKLOG\n\n- Regel: `PR #NNN` schreiben, `#NNN` vor dem Merge ersetzen\n'), 'nur in Backticks');
+  frei(commit('docs/plan.md', 'Plan für PR #NNN\n'), 'andere Datei');
+  for (const datei of ['CHANGELOG.md', 'BACKLOG.md']) {
+    const vorher = readFileSync(path.join(arbeit, datei), 'utf8');
+    const zeile = vorher.split('\n').length + 1;
+    const kopf = commit(datei, `${vorher}\n- Neu (PR #NNN)\n- \`Code\` und #NNN daneben\n`);
+    const name = datei.replace('.', '\\.');
+    assert.match(pruefe(kopf).text, new RegExp(`${name}, Zeile ${zeile}: „- Neu \\(PR #NNN\\)“; ${name}, Zeile ${zeile + 1}: „- \`Code\` und`), datei);
+    commit(datei, vorher);
+  }
+
+  // Merge von test-live in den Branch: test-live bringt eine alte Zeile mit #NNN (aus der Zeit vor dem Wächter). Die
+  // Basis des PR ist dann die Spitze von test-live, und die Zeile zählt nicht für diesen PR.
+  const kopfVorher = git('rev-parse', 'HEAD');
+  git('checkout', '-q', '-b', 'test-live', B);
+  const T = commit('CHANGELOG.md', '# CHANGELOG\n\n- Alt2: PR #NNN (vor dem Wächter)\n');
+  git('checkout', '-q', 'claude/x');
+  git('merge', '-q', '--no-edit', 'test-live');
+  const M = git('rev-parse', 'HEAD');
+  assert.notEqual(M, kopfVorher);
+  frei(M, 'Merge von test-live in den Branch, Basis ist die Spitze von test-live', T);
+  // Gegenprobe des Falls: Gegen die alte Basis steht die Zeile von test-live wirklich im Vergleich.
+  assert.match(pruefe(M, B).text, /CHANGELOG\.md, Zeile 3: „- Alt2/);
+  // test-live ist weiter und hat eine alte Zeile mit #NNN entfernt; der Branch hat das noch nicht übernommen. Die Basis
+  // ist dann kein Vorfahr des Kopfs: Nur der Vergleich ab dem gemeinsamen Vorfahren (drei Punkte) lässt das frei.
+  git('checkout', '-q', 'test-live');
+  const T2 = commit('STATUS.md', '# Stand\n\n');
+  git('checkout', '-q', '-b', 'entfernt', B);
+  const E = commit('STATUS.md', '# Stand\n\n');
+  git('checkout', '-q', 'claude/x');
+  frei(ersetzt, 'test-live hat eine Zeile mit #NNN entfernt, der Branch noch nicht', T2);
+  frei(E, 'der PR entfernt eine Zeile mit #NNN');
+
+  // Stand fehlt lokal oder GitHub nennt keine Basis: anhalten.
+  const fehlt = pruefe(ersetzt, 'f'.repeat(40));
+  assert.equal(fehlt.exit, 2);
+  assert.match(fehlt.text, /fehlt hier.*git fetch origin test-live claude\/x/);
+  const ohneBasis = waechterRoh(`gh api -X PUT ${R}/pulls/7/merge -f sha=${ersetzt}`, { WK_GH_CHECKS: GRUEN, WK_GH_PR: JSON.stringify({ head: { sha: ersetzt } }) });
+  assert.match(ohneBasis.text, /keine Basis des PR/);
+
+  // Auto-Merge: dieselbe Prüfung, mit dem Kopf aus dem PR.
+  const auto = pruefe(neu, B, `gh api -X PUT ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`);
+  assert.equal(auto.exit, 2);
+  assert.match(auto.text, /Vor dem Einschalten von Auto-Merge für PR #7: .*STATUS\.md, Zeile 4/);
+  assert.equal(pruefe(ersetzt, B, `gh api -X PUT ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`).exit, 0, 'Auto-Merge ohne Platzhalter');
 });
 
 test('Beleg-Wächter: Alltagsaufrufe bleiben frei und fragen GitHub nicht', t => {
