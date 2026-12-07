@@ -25,6 +25,7 @@ export const GRUNDFAELLE = [
   { haken: 'lange-pruefung.mjs', befehl: 'pnpm run check', soll: 2 },
   { haken: 'lange-pruefung.mjs', befehl: 'pnpm run check', extra: { run_in_background: true, timeout: 7200000 }, soll: 0 },
   { haken: 'lange-pruefung.mjs', befehl: 'pnpm test', soll: 0 },
+  { haken: 'lange-pruefung.mjs', befehl: 'node --run check', soll: 2 }, // Werkzeug-PR E, Schritt 3e
   { haken: 'text-waechter.mjs', befehl: `gh api -X POST ${REPO}/pulls -f title=Hallo`, soll: 2 },
   { haken: 'text-waechter.mjs', befehl: `gh api ${REPO}/pulls/5`, soll: 0 },
   { haken: 'beleg-waechter.mjs', befehl: 'gh pr merge 5', soll: 2 },

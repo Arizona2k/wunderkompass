@@ -204,6 +204,14 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
     'node -e "require(\'child_process\').execSync(\'node tests/browser/run.mjs --suite full core\')"',
     // Werkzeug-PR E, Schritt 3d: Schalter mit Wert bei sudo und env, env -S.
     'sudo -u root pnpm run check', "env -S 'pnpm run check'", 'sudo --user=root -E node tests/browser/run.mjs --suite full',
+    // Werkzeug-PR E, Schritt 3e: Ordner gewechselt, Node-Schalter mit Wert, corepack, node --run, Schalter hinter run.
+    'cd tests/browser && node run.mjs --suite full core', 'cd tests && node browser/run.mjs --suite ci',
+    'node --import ./scripts/test-runtime.mjs tests/browser/run.mjs --suite full core', 'node -r a.cjs -r b.cjs tests/browser/run.mjs --suite full',
+    'node --unbekannt wert tests/browser/run.mjs --suite full', 'node -- tests/browser/run.mjs --suite full',
+    'corepack pnpm run check', 'corepack pnpm@11.25.0 run check', 'node --run check', 'node --run=test:full', 'node --run test:browser -- --x',
+    'pnpm run -C /x check', 'npm x node tests/browser/run.mjs --suite full', 'npx --yes node tests/browser/run.mjs --suite full',
+    'pnpm exec --filter . node tests/browser/run.mjs --suite full', 'npx -p playwright node tests/browser/run.mjs --suite full',
+    'python3 -c "import subprocess; subprocess.run([\'node\', \'--run\', \'check\'])"',
   ];
   for (const befehl of langeLaeufe) assert.equal(lang(befehl).exit, 2, befehl);
   const kurz = [
@@ -215,10 +223,18 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
     'node tests/browser/run.mjs --suite full --liste playground core', 'node tests/browser/run.mjs --liste --suite ci',
     'python3 -c "import subprocess; subprocess.run([\'pnpm\', \'test\'])"', 'python3 -c "print(\'pnpm run test:browser:webkit\')"',
     'node -e "require(\'child_process\').execSync(\'node tests/browser/run.mjs --suite full --liste core\')"',
+    'cd tests/browser && node run.mjs --suite smoke', 'node --run build', 'node --run test', 'node --run test:browser:webkit',
+    'node --import x.mjs tests/browser/run.mjs --suite ci kontrast', 'corepack pnpm test', 'corepack enable', 'node skript.mjs --suite full',
+    'node -e "1" tests/browser/run.mjs --suite full', 'node -p 1 tests/browser/run.mjs --suite full', 'node --eval=1 tests/browser/run.mjs',
+    'python3 -c "import subprocess; subprocess.run([\'node\', \'--run\', \'build\'])"',
+    'python3 -c "import subprocess; subprocess.run([\'node\', \'--run\', \'test:browser:webkit\'])"',
+    // Nur ein Wort darf der Wert eines unbekannten Schalters sein; hinter -- steht das Skript.
+    'node --unbekannt wert skript.mjs tests/browser/run.mjs --suite full', 'node -- skript.mjs tests/browser/run.mjs --suite full',
   ];
   for (const befehl of kurz) assert.equal(lang(befehl).exit, 0, befehl);
   const imSkript = 'python3 -c "import subprocess; subprocess.run([\'pnpm\', \'run\', \'check\'])"';
   assert.match(lang(imSkript).text, /im python3-Skript .*Datei-Werkzeug/);
+  assert.match(lang('node --run check').text, /node --run check dauert lange/);
   assert.equal(lang(imSkript, { run_in_background: true, timeout: 7200000 }).exit, 0, 'Skript im Hintergrund mit langer Frist');
   assert.equal(lang('pnpm run check', { run_in_background: true }).exit, 2, 'Hintergrund ohne Frist');
   assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 600000 }).exit, 2, 'zu kurze Frist');

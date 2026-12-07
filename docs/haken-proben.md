@@ -1,6 +1,6 @@
 # Haken-Proben: Fallliste und Ablauf
 
-Stand: 07.12.2026 (Werkzeug-PR E, Schritte 1 bis 3d und Funde der Code-Prüfung zu Schritt 2). Für jeden PR, der einen Bash-Haken in `.claude/hooks/` ändert, und für alle, die ihn prüfen (`code-pruefer`, `schluss-pruefer`). Anlass: In Werkzeug-PR A2 fanden die Prüfer elf Haken-Fehler, sieben davon auf derselben Achse (wo steht `cwd`, wie findet Git das Repository), und in drei Runden des Tier-PR immer neue Umschreibungen. Statt jede Form von Hand zu proben, laufen sie jetzt als feste Fälle.
+Stand: 07.12.2026 (Werkzeug-PR E, Schritte 1 bis 3e und Funde der Code-Prüfung zu Schritt 2). Für jeden PR, der einen Bash-Haken in `.claude/hooks/` ändert, und für alle, die ihn prüfen (`code-pruefer`, `schluss-pruefer`). Anlass: In Werkzeug-PR A2 fanden die Prüfer elf Haken-Fehler, sieben davon auf derselben Achse (wo steht `cwd`, wie findet Git das Repository), und in drei Runden des Tier-PR immer neue Umschreibungen. Statt jede Form von Hand zu proben, laufen sie jetzt als feste Fälle.
 
 ## Ablauf
 
@@ -29,7 +29,7 @@ Stand: 07.12.2026 (Werkzeug-PR E, Schritte 1 bis 3d und Funde der Code-Prüfung 
 |---|---|
 | Push | `git` und `push` (nicht `.push(`, nicht `push-waechter`) |
 | Prozess | `kill`, `pkill`, `killall`, `killpg`, `skill`, `fuser`, `kill-port` |
-| lange Prüfungen | `pnpm`, `npm` oder `yarn` mit `check`, `test:full`, `test:browser` (nicht `test:browser:webkit`), oder `node … run.mjs` ohne `--liste` (dann gilt es als lang) |
+| lange Prüfungen | `pnpm`, `npm` oder `yarn` mit `check`, `test:full`, `test:browser` (nicht `test:browser:webkit`), `node … --run` mit einem dieser Skripte, oder `node … run.mjs` ohne `--liste` (dann gilt es als lang) |
 | Beleg | `gh` oder `github` und `merge`, `dispatch` oder `workflow run` |
 | Text | `gh` oder `api.github.com` und `pulls` oder `issues` und `title`, `body`, `commit_title` oder `commit_message` |
 
