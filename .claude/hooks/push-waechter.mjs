@@ -5,6 +5,7 @@
 //      claude/... oder vorschau. Commit und Push nicht im selben Aufruf (der neue Commit ließe sich vorher nicht prüfen).
 //   2. Für jede Quelle des Pushs alle Commits, die noch auf keinem Remote liegen: Autor und Committer nur
 //      „Claude <noreply@anthropic.com>“.
+//      Dazu keine Modellnamen (fable, opus, sonnet, haiku) in ihren Betreffzeilen (Werkzeug-PR A3).
 //   3. Keine Leerzeichen am Zeilenende und keine Konfliktmarken (wie `git diff --check`).
 //   4. Daten in Änderungen und Commit-Nachrichten: keine fremden E-Mail-Adressen, keine Schlüssel, keine echten
 //      Pass-Dateien. Wer mehr Muster prüfen will (z. B. den eigenen Namen), trägt sie in der Cloud-Umgebung als
@@ -31,7 +32,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { befehlTeile } from './befehl-teile.mjs';
+import { befehlTeile, MODELLNAMEN } from './befehl-teile.mjs';
 
 const NAME = 'Claude';
 const MAIL = 'noreply@anthropic.com';
@@ -165,6 +166,14 @@ function gitPruefen(ordner, { optionen, quellen }) {
     if (fremd.length) {
       const zeilen = fremd.slice(0, 8).map(([h, an, ae, cn, ce, s]) => `  ${h} Autor ${an} <${ae}>, Committer ${cn} <${ce}>: ${s}`).join('\n');
       stopp(`Ungepushte Commits auf „${quelle}“ mit falschem Autor oder Committer (erlaubt ist nur ${NAME} <${MAIL}>):\n${zeilen}\nBeim letzten Commit: git -c user.name=${NAME} -c user.email=${MAIL} commit --amend --reset-author --no-edit. Bei älteren erst nachfragen.`);
+    }
+
+    // 2b. Keine Modellnamen in Betreffzeilen (Regel: keine Modellkennungen in Commits, PR-Texten und CHANGELOG; die
+    // Abschlusszeilen im Nachrichtentext sind vorgegeben und zählen nicht). Ganze Wörter, ohne Groß- und Kleinschreibung.
+    const mitModell = commits.filter(([, , , , , s]) => MODELLNAMEN.test(s));
+    if (mitModell.length) {
+      const zeilen = mitModell.slice(0, 8).map(([h, , , , , s]) => `  ${h} ${s}`).join('\n');
+      stopp(`Modellname in der Betreffzeile ungepushter Commits auf „${quelle}“:\n${zeilen}\nBitte umschreiben, z. B. „Schlussprüfung“ oder „Helfer-Modelle“ statt des Namens; „Haiku“ als Gedichtform heißt im Betreff „Kurzgedicht“. Beim letzten Commit: git -c user.name=${NAME} -c user.email=${MAIL} commit --amend (Abschlusszeilen behalten). Bei älteren erst nachfragen.`);
     }
 
     // 3. Leerzeichen am Zeilenende und Konfliktmarken. git log --check endet bei Funden mit einem Fehler.

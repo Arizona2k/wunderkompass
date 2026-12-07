@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+// Gegenprobe der Unit-Tests: Fängt ein Test den Fehler, für den er gedacht ist?
+//
+// Aufruf: node scripts/gegenprobe.mjs [liste …] [--kennung <anfang>] [--frist <sekunden>]
+//   liste      Name einer Datei in tests/gegenproben/ ohne „.mjs“ (ohne Angabe: alle Listen)
+//   --kennung  nur Fehler, deren Kennung so anfängt (zum Ausprobieren neuer Einträge)
+//   --frist    Zeitgrenze je Lauf in Sekunden (sonst das Vierfache des langsamsten
+//              unveränderten Laufs, mindestens 120 s)
+//
+// Jede Liste exportiert `tests` (Testdateien, die laufen) und `fehler` (absichtliche Fehler):
+//   { kennung, name, datei, alt, neu, erwartet: [Teil des Testnamens, …],
+//     anzahl?  (so oft muss `alt` vorkommen, sonst 1),
+//     luecke?  (Grund, warum dieser Fehler bekannt grün bleibt),
+//     entfallen? (Grund, warum der Fehler nicht mehr gilt; bleibt für die Kennung stehen) }
+//
+// Ablauf je Liste, in einer Kopie des Arbeitsstands (der Arbeitsordner bleibt unberührt):
+// erst dreimal unverändert (muss grün sein), dann jeder Fehler einzeln. Gemeldet wird nur
+// „erkannt“, wenn mindestens ein erwarteter Test rot ist. Rot durch einen anderen Test zählt
+// nicht (W2 aus Werkzeug-PR A1: Exit 1 allein beweist nichts). Je Fehler laufen nur die erwarteten Tests
+// (--test-name-pattern; bei Lücken alle), das spart bei langen Testdateien viel Zeit. Exit 1 bei jeder Lücke,
+// jedem falschen Test, jeder Zeitüberschreitung und jedem Eintrag, der nicht mehr passt.
+// Nicht in `pnpm test` (34 Fehler brauchen rund 5 Minuten); die Kennungen und ob jeder
+// Eintrag noch passt, prüft `tests/gegenproben.test.mjs`.
+import { execFileSync, spawn } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const wurzel = resolve(dirname(new URL(import.meta.url).pathname), '..');
+const listenOrdner = join(wurzel, 'tests', 'gegenproben');
+
+export async function listenLaden(namen = []) {
+  const alle = readdirSync(listenOrdner).filter(datei => datei.endsWith('.mjs')).map(datei => basename(datei, '.mjs')).sort();
+  const unbekannt = namen.filter(name => !alle.includes(name));
+  if (unbekannt.length) throw new Error(`Unbekannte Liste: ${unbekannt.join(', ')} (vorhanden: ${alle.join(', ')})`);
+  const listen = [];
+  for (const name of namen.length ? namen : alle) {
+    const modul = await import(pathToFileURL(join(listenOrdner, `${name}.mjs`)).href);
+    listen.push({ name, tests: modul.tests, fehler: modul.fehler });
+  }
+  return listen;
+}
+
+// Rote Tests aus der Ausgabe des Testrunners (Reporter „spec“): Zeilen mit „✖ name (12ms)“.
+export function roteTests(ausgabe) {
+  const rot = [];
+  for (const zeile of ausgabe.split('\n')) {
+    const rest = zeile.trim();
+    if (!rest.startsWith('✖ ') || rest.startsWith('✖ failing tests')) continue;
+    rot.push(rest.slice(2).replace(/ \([\d.]+m?s\)$/, ''));
+  }
+  return [...new Set(rot)];
+}
+
+export function urteil(eintrag, ergebnis) {
+  if (ergebnis.zeit) return { problem: true, text: `ZEIT: ${eintrag.kennung} lief länger als ${ergebnis.frist_s} s` };
+  const treffer = ergebnis.rot.filter(test => eintrag.erwartet.some(teil => test.includes(teil)));
+  if (ergebnis.code === 0) {
+    if (eintrag.luecke) return { problem: false, text: `bekannte Lücke (grün): ${eintrag.kennung} – ${eintrag.luecke}` };
+    return { problem: true, text: `LÜCKE (grün): ${eintrag.kennung} – ${eintrag.name}` };
+  }
+  if (eintrag.luecke) {
+    return { problem: true, text: `LÜCKE GESCHLOSSEN: ${eintrag.kennung} ist jetzt rot (${ergebnis.rot.join('; ') || `Exit ${ergebnis.code}`}); \`luecke\` streichen und den erwarteten Test eintragen` };
+  }
+  if (!treffer.length) {
+    return { problem: true, text: `FALSCHER TEST: ${eintrag.kennung} – rot waren nur: ${ergebnis.rot.join('; ') || `keiner (Exit ${ergebnis.code})`}` };
+  }
+  const weitere = ergebnis.rot.length - treffer.length;
+  return { problem: false, text: `erkannt: ${eintrag.kennung} → ${treffer[0].slice(0, 90)}${weitere ? ` (+${weitere} weitere)` : ''}` };
+}
+
+function kopieAnlegen() {
+  const ziel = mkdtempSync(join(tmpdir(), 'wk-gegenprobe-'));
+  const dateien = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: wurzel, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    .split('\0').filter(Boolean);
+  for (const datei of dateien) {
+    const quelle = join(wurzel, datei);
+    if (!existsSync(quelle)) continue; // gelöscht, aber noch nicht aus Git entfernt
+    mkdirSync(dirname(join(ziel, datei)), { recursive: true });
+    cpSync(quelle, join(ziel, datei));
+  }
+  symlinkSync(join(wurzel, 'node_modules'), join(ziel, 'node_modules'));
+  const umgebung = gitFreieUmgebung();
+  for (const args of [['init', '-q'], ['add', '-A']]) execFileSync('git', args, { cwd: ziel, env: umgebung, stdio: 'ignore' });
+  return ziel;
+}
+
+function gitFreieUmgebung() {
+  return Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+}
+
+// Regulärer Ausdruck, der genau diesen Text findet (für --test-name-pattern).
+export function musterFuer(teil) {
+  return teil.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}
+
+function testLauf(ordner, tests, frist_s, erwartet = []) {
+  return new Promise(fertig => {
+    const start = Date.now();
+    const auswahl = erwartet.map(teil => `--test-name-pattern=${musterFuer(teil)}`);
+    const kind = spawn(process.execPath, ['--import', './scripts/test-runtime.mjs', '--test', '--test-reporter=spec', ...auswahl, ...tests], {
+      cwd: ordner, env: gitFreieUmgebung(), detached: true, stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let ausgabe = '';
+    kind.stdout.on('data', stueck => { ausgabe += stueck; });
+    kind.stderr.on('data', stueck => { ausgabe += stueck; });
+    let zeit = false;
+    const wecker = setTimeout(() => { zeit = true; try { process.kill(-kind.pid, 'SIGKILL'); } catch { /* schon beendet */ } }, frist_s * 1000);
+    kind.on('close', code => {
+      clearTimeout(wecker);
+      try { process.kill(-kind.pid, 'SIGKILL'); } catch { /* Enkel schon beendet */ }
+      fertig({ code, zeit, frist_s, sekunden: (Date.now() - start) / 1000, rot: roteTests(ausgabe), ausgabe });
+    });
+  });
+}
+
+async function listePruefen(liste, { kennung, frist_s }, melden) {
+  const eintraege = liste.fehler.filter(eintrag => !eintrag.entfallen && (!kennung || eintrag.kennung.startsWith(kennung)));
+  melden(`Liste ${liste.name}: ${eintraege.length} Fehler, Tests: ${liste.tests.join(' ')}`);
+  const ordner = kopieAnlegen();
+  let probleme = 0;
+  try {
+    let langsamste = 0;
+    for (let lauf = 1; lauf <= 3; lauf += 1) {
+      const ergebnis = await testLauf(ordner, liste.tests, frist_s ?? 600);
+      langsamste = Math.max(langsamste, ergebnis.sekunden);
+      melden(`  unverändert ${lauf}: ${ergebnis.code === 0 ? 'grün' : `ROT ${ergebnis.rot.join('; ')}`} (${ergebnis.sekunden.toFixed(1)} s)`);
+      if (ergebnis.code !== 0) {
+        if (!ergebnis.rot.length) melden(ergebnis.ausgabe.slice(-2000));
+        return 1;
+      }
+    }
+    const frist = frist_s ?? Math.max(120, Math.ceil(langsamste * 4));
+    for (const eintrag of eintraege) {
+      const pfad = join(ordner, eintrag.datei);
+      const text = readFileSync(pfad, 'utf8');
+      const vorkommen = text.split(eintrag.alt).length - 1;
+      if (vorkommen !== (eintrag.anzahl ?? 1)) {
+        melden(`  NICHT ANWENDBAR: ${eintrag.kennung} – \`alt\` steht ${vorkommen}× in ${eintrag.datei}, erwartet ${eintrag.anzahl ?? 1}×`);
+        probleme += 1;
+        continue;
+      }
+      writeFileSync(pfad, text.split(eintrag.alt).join(eintrag.neu));
+      let ergebnis;
+      try {
+        ergebnis = await testLauf(ordner, liste.tests, frist, eintrag.luecke ? [] : eintrag.erwartet);
+      } finally {
+        writeFileSync(pfad, text);
+      }
+      const { problem, text: zeile } = urteil(eintrag, ergebnis);
+      if (problem) probleme += 1;
+      melden(`  ${zeile} (${ergebnis.sekunden.toFixed(1)} s)`);
+    }
+  } finally {
+    rmSync(ordner, { recursive: true, force: true });
+  }
+  return probleme;
+}
+
+async function hauptprogramm() {
+  const args = process.argv.slice(2);
+  const namen = [];
+  const optionen = {};
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === '--kennung') optionen.kennung = args[++i];
+    else if (args[i] === '--frist') optionen.frist_s = Number(args[++i]);
+    else if (args[i].startsWith('--')) throw new Error(`Unbekannter Schalter: ${args[i]}`);
+    else namen.push(args[i]);
+  }
+  if (optionen.frist_s !== undefined && !(optionen.frist_s > 0)) throw new Error('--frist braucht eine Zahl größer als 0');
+  const listen = await listenLaden(namen);
+  let probleme = 0;
+  let gesamt = 0;
+  for (const liste of listen) {
+    gesamt += liste.fehler.filter(eintrag => !eintrag.entfallen && (!optionen.kennung || eintrag.kennung.startsWith(optionen.kennung))).length;
+    probleme += await listePruefen(liste, optionen, zeile => console.log(zeile));
+  }
+  console.log(`Lücken, falsche Tests, Zeitüberschreitungen oder nicht anwendbar: ${probleme} von ${gesamt}`);
+  process.exitCode = probleme ? 1 : 0;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
+  hauptprogramm().catch(fehler => { console.error(fehler.message); process.exitCode = 2; });
+}

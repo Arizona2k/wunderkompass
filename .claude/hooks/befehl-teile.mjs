@@ -1,5 +1,5 @@
 // Gemeinsame Zerlegung für die Bash-Wächter (push-waechter.mjs, lange-pruefung.mjs, prozess-waechter.mjs,
-// beleg-waechter.mjs).
+// beleg-waechter.mjs, text-waechter.mjs). Am Ende: der Leser für gh api (ghApi, pfadLesen), wie gh selbst liest.
 // Liest einen Bash-Befehl grob so wie die Shell und liefert die einzelnen Aufrufe als Wortlisten:
 //   - Teile trennen &&, ||, ;, |, &, Zeilenumbrüche und Klammern ( ).
 //   - Text in Anführungszeichen und Heredoc-Körper sind Inhalt, kein Befehl. Die Wörter kommen ohne Anführungszeichen
@@ -288,4 +288,78 @@ function klammerInhalt(text, start) {
     i++;
   }
   return [text.slice(start), text.length];
+}
+
+// Modellnamen als ganze Wörter (Push-Wächter für Betreffzeilen, Text-Wächter für Texte an GitHub, Unit-Test für den
+// CHANGELOG; Werkzeug-PR A3). Regel: keine Modellkennungen in Commits, PR-Texten und anderem, was ins Repository geht.
+export const MODELLNAMEN = /\b(fable|opus|sonnet|haiku)\b/i;
+
+// ---- gh api lesen (Beleg-Wächter und Text-Wächter, Werkzeug-PR A3) ----
+// Unterbefehle von gh (gh 2.89, `gh help`). Was davor steht, sind Schalter samt Wert (gh -R o/r pr merge 5).
+export const GH_BEFEHLE = new Set(['accessibility', 'agent-task', 'alias', 'api', 'attestation', 'auth', 'browse', 'cache', 'co', 'codespace',
+  'completion', 'config', 'copilot', 'extension', 'gist', 'gpg-key', 'help', 'issue', 'label', 'licenses', 'org', 'pr', 'preview',
+  'project', 'release', 'repo', 'ruleset', 'run', 'search', 'secret', 'ssh-key', 'status', 'variable', 'version', 'workflow']);
+// Schalter von gh api (`gh api --help`).
+const KURZ_MIT_WERT = new Set(['X', 'F', 'f', 'H', 'q', 'p', 't']);
+const KURZ_OHNE_WERT = new Set(['i', 'h']);
+const LANG_MIT_WERT = new Set(['--method', '--raw-field', '--field', '--header', '--jq', '--template', '--input', '--hostname', '--cache', '--preview']);
+const LANG_OHNE_WERT = new Set(['--include', '--paginate', '--silent', '--slurp', '--verbose', '--help']);
+// gh [schalter] api [schalter] <endpunkt> [schalter] → { methode, endpunkt, felder, dateiFelder, eingabe, unbekannt }
+export function ghApi(woerter, apiStelle) {
+  let methode = '';
+  let endpunkt = null;
+  let eingabe = false;
+  let anzahlFelder = 0;
+  let nurNamen = false;
+  const felder = {};
+  const dateiFelder = new Set();
+  const unbekannt = [];
+  const setze = (schalter, wert) => {
+    if (schalter === 'X' || schalter === '--method') methode = wert.toUpperCase();
+    else if (schalter === '--input') eingabe = true;
+    else if (['f', 'F', '--raw-field', '--field'].includes(schalter)) {
+      anzahlFelder += 1;
+      const gleich = wert.indexOf('=');
+      const name = gleich > 0 ? wert.slice(0, gleich) : wert;
+      felder[name] = gleich > 0 ? wert.slice(gleich + 1) : '';
+      if ((schalter === 'F' || schalter === '--field') && felder[name].startsWith('@')) dateiFelder.add(name);
+    }
+  };
+  for (let i = 1; i < woerter.length; i++) {
+    if (i === apiStelle) continue;
+    const wort = woerter[i];
+    if (nurNamen || wort === '-' || !wort.startsWith('-')) {
+      if (endpunkt === null) endpunkt = wort;
+      continue;
+    }
+    if (wort === '--') { nurNamen = true; continue; }
+    if (wort.startsWith('--')) {
+      const gleich = wort.indexOf('=');
+      const name = gleich > 0 ? wort.slice(0, gleich) : wort;
+      if (LANG_MIT_WERT.has(name)) setze(name, gleich > 0 ? wort.slice(gleich + 1) : (woerter[++i] ?? ''));
+      else if (!LANG_OHNE_WERT.has(name)) unbekannt.push(name);
+      continue;
+    }
+    // Kurzschalter, auch gebündelt, wie pflag sie liest: -iXPUT, -iX PUT, -if ref=…, -X=PUT.
+    for (let j = 1; j < wort.length; j++) {
+      const zeichen = wort[j];
+      if (KURZ_OHNE_WERT.has(zeichen)) continue;
+      if (!KURZ_MIT_WERT.has(zeichen)) { unbekannt.push(`-${zeichen}`); break; }
+      const rest = wort.slice(j + 1);
+      setze(zeichen, rest ? rest.replace(/^=/, '') : (woerter[++i] ?? ''));
+      break;
+    }
+  }
+  if (!methode) methode = eingabe || anzahlFelder ? 'POST' : 'GET';
+  return { methode, endpunkt, felder, dateiFelder, eingabe, unbekannt };
+}
+
+// Endpunkt wie GitHub ihn sieht: ohne Adresse, Abfrage und Schrägstriche am Rand, %-Kodierung aufgelöst.
+export function pfadLesen(endpunkt) {
+  const roh = endpunkt.replace(/^https?:\/\/api\.github\.com\//i, '').replace(/[?#].*$/s, '');
+  try {
+    return decodeURIComponent(roh).replace(/^\/+/, '').replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
 }

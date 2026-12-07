@@ -157,6 +157,20 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
   assert.equal(push('git push origin claude/mail', arbeit).exit, 2);
   zweig('claude/nachricht', () => commit('e.txt', 'x\n', `Betreff\n\nGemeldet von ${fremdeMail}`));
   assert.equal(push('git push origin claude/nachricht', arbeit).exit, 2, 'Adresse in der Commit-Nachricht');
+  // Modellnamen in Betreffzeilen (Werkzeug-PR A3): ganze Wörter, ohne Groß- und Kleinschreibung; der Nachrichtentext
+  // mit den vorgegebenen Abschlusszeilen zählt nicht, Wörter wie „Sonett“ oder „Opusnummer“ auch nicht.
+  zweig('claude/modell', () => { commit('m.txt', 'x\n', 'Kurz vorher'); commit('m.txt', 'y\n', 'Schlussprüfung mit OPUS nachgeholt'); });
+  const modell = push('git push origin claude/modell', arbeit);
+  assert.equal(modell.exit, 2);
+  assert.match(modell.text, /Modellname in der Betreffzeile.*\n.*Schlussprüfung mit OPUS nachgeholt/);
+  assert.doesNotMatch(modell.text, /Kurz vorher/);
+  zweig('claude/modell-bindestrich', () => commit('m.txt', 'x\n', 'Prüfung haiku-artig'));
+  assert.equal(push('git push origin claude/modell-bindestrich', arbeit).exit, 2, 'Bindestrich trennt das Wort');
+  zweig('claude/modell-frei', () => {
+    commit('m.txt', 'x\n', 'Sonette und Opusnummer\n\nCo-Authored-By: Claude Sonnet <noreply@anthropic.com>');
+    commit('n.txt', 'Im Inhalt darf ein Haiku stehen.\n', 'Kurzgedicht ergänzt');
+  });
+  assert.equal(push('git push origin claude/modell-frei', arbeit).exit, 0, 'Nachrichtentext, Inhalt und ähnliche Wörter sind frei');
   zweig('claude/privat', () => commit('f.txt', `Gruß an ${PRIVAT}\n`));
   assert.equal(push('git push origin claude/privat', arbeit).exit, 2, 'Muster aus WK_PRIVAT');
   zweig('claude/pass', () => commit('wunderkompass-pass.json', '{"app":"earth-explorer"}\n'));
@@ -273,6 +287,7 @@ test('Push-Wächter: Unit-Tests im Stand des Commits, Merker, Zwischenstand und 
     "appendFileSync(process.env.WK_TESTLAUF, `${process.version}\\n`);",
     "const wert = readFileSync('wert.txt', 'utf8').trim();",
     "if (wert === 'haengt') { spawn(process.execPath, ['-e', 'setTimeout(() => {}, 300000)', process.argv[2]], { stdio: 'ignore' }); setTimeout(() => {}, 300000); }",
+    "else if (wert === 'enkel') { spawn(process.execPath, ['-e', 'setTimeout(() => {}, 300000)', process.argv[2]], { stdio: 'inherit' }).unref(); console.log('✔ Enkel hält die Ausgabe offen'); }",
     "else if (wert !== 'gut') { console.log(`✖ wert ist ${wert}`); console.log('ℹ fail 1'); process.exit(1); }",
     "else console.log('✔ wert ist gut');",
   ].join('\n') + '\n');
@@ -333,6 +348,18 @@ test('Push-Wächter: Unit-Tests im Stand des Commits, Merker, Zwischenstand und 
   assert.equal(pushMit('git push origin claude/gruen-arbeitskopie').exit, 0, 'eine rote Arbeitskopie zählt nicht');
   git('checkout', '-q', '--', 'wert.txt');
 
+  // Endet der Testlauf grün, aber ein Enkel hält die Ausgabe offen, wartet der Wächter nicht bis zur Frist.
+  zweig('claude/enkel', () => commit('wert.txt', 'enkel\n'));
+  const enkelPush = pushMit('git push origin claude/enkel', { WK_PUSH_FRIST_S: '10' });
+  assert.equal(enkelPush.exit, 0, `Enkel nach dem Testlauf: ${enkelPush.text}`);
+  // Geerbte GIT_*-Angaben erreichen git init, git add und die Tests im Wegwerf-Ordner nicht (sonst schriebe git add
+  // in einen fremden Index oder ins echte Repository).
+  const fremderIndex = path.join(basis, 'fremder-index');
+  zweig('claude/fremder-index', () => commit('notiz.txt', 'vier\n'));
+  const indexPush = pushMit('git push origin claude/fremder-index', { GIT_INDEX_FILE: fremderIndex });
+  assert.equal(indexPush.exit, 0, indexPush.text);
+  assert.equal(existsSync(fremderIndex), false, 'GIT_INDEX_FILE aus der Umgebung blieb unberührt');
+
   // Ehrlicher Zwischenstand: geht mit Hinweis durch.
   zweig('claude/zwischenstand', () => commit('wert.txt', 'kaputt\n', 'Halbe Arbeit (Zwischenstand, Tests rot)'));
   const zwischen = pushMit('git push origin claude/zwischenstand');
@@ -358,6 +385,62 @@ test('Push-Wächter: Unit-Tests im Stand des Commits, Merker, Zwischenstand und 
   assert.deepEqual(readdirSync(tmpdir()).filter(n => n.startsWith('wk-push-tests-')).filter(n => {
     try { return readFileSync(path.join(tmpdir(), n, 'package.json'), 'utf8').includes(kennung); } catch { return false; }
   }), [], 'Wegwerf-Ordner aufgeräumt');
+});
+
+// Text-Wächter (Werkzeug-PR A3): Texte an GitHub nur als Datei, ohne Modellnamen, mit Suitennamen, die der Runner
+// im Satz kennt. Die Dateien liegen in einem Wegwerf-Ordner; ins Netz geht nichts (der Wächter ruft gh nicht auf).
+test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Datei, ohne Modellnamen, mit echten Suiten', t => {
+  const ordner = mkdtempSync(path.join(tmpdir(), 'wk-text-'));
+  t.after(() => rmSync(ordner, { recursive: true, force: true }));
+  const datei = (name, inhalt) => { writeFileSync(path.join(ordner, name), inhalt); return path.join(ordner, name); };
+  const titel = datei('titel.txt', 'Wächter für Texte an GitHub');
+  const gut = datei('gut.md', 'Geprüft mit `node tests/browser/run.mjs --suite ci --browser firefox umbruch umbruch-karten`.\n\n```bash\nnode tests/browser/run.mjs --suite full core offline-cold-full\n```\nSonette und Opusnummern sind keine Modellnamen. Im Fließtext zählt --suite ci quatsch nicht.\n');
+  const modell = datei('modell.md', 'Zusammenfassung\n\nDie Schlussprüfung lief mit Fable.\n');
+  const modellTitel = datei('modell-titel.txt', 'Sonnet-Helfer angepasst');
+  const suiteFalsch = datei('suite-falsch.md', 'Lauf: `node tests/browser/run.mjs --suite full core text-geometry`\n');
+  const suiteSatz = datei('suite-satz.md', 'Lauf: `node tests/browser/run.mjs --suite ci offline-cold-full`\n');
+  const R = 'repos/Beispiel/projekt';
+  const text = command => haken('text-waechter.mjs', { tool_input: { command }, cwd: LEER });
+
+  for (const frei of [
+    `gh api -X POST ${R}/pulls -f head=claude/x -f base=test-live -F title=@${titel} -F body=@${gut}`,
+    `gh api ${R}/issues/5/comments -F body=@${gut}`,
+    `gh api -X PATCH ${R}/pulls/5 -F body=@${gut}`,
+    `gh api ${R}/issues/$N/comments -F body=@${gut}`,
+    `gh api "${R}/pulls?base=test-live&state=open" --jq '.[]|.body'`,
+    `gh api -X GET ${R}/pulls -f state=open -f title=egal`,
+    `gh api -X PUT ${R}/pulls/5/merge -f merge_method=merge -f sha=abc`,
+    `gh api -X POST ${R}/releases -F body=@${modell}`,
+    `echo "body=Fable title=Opus pulls"`,
+  ]) assert.equal(text(frei).exit, 0, frei);
+
+  const angehalten = (command, muster) => {
+    const ergebnis = text(command);
+    assert.equal(ergebnis.exit, 2, command);
+    if (muster) assert.match(ergebnis.text, muster, command);
+  };
+  angehalten(`gh api -X POST ${R}/pulls -f head=x -f base=test-live -F title=@${titel} -F body=@${modell}`, /body, Zeile 3: Modellname/);
+  angehalten(`gh api -X PATCH ${R}/pulls/5 -F title=@${modellTitel}`, /title, Zeile 1: Modellname/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=@${modell}`, /Modellname/);
+  angehalten(`gh api ${R}/pulls/5/comments/7/replies -F body=@${modell}`, /Modellname/);
+  angehalten(`gh api -X POST ${R}/pulls/5/reviews -f event=COMMENT -F 'comments[][body]=@${modell}' -f 'comments[][path]=a.txt'`, /Modellname/);
+  angehalten(`gh api -X PUT ${R}/pulls/5/merge -f merge_method=squash -f sha=abc -F commit_title=@${titel} -F commit_message=@${modell}`, /commit_message, Zeile 3/);
+  angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${suiteFalsch}`, /Unbekannte Suite für --suite full: text-geometry/);
+  angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${suiteSatz}`, /Unbekannte Suite für --suite ci: offline-cold-full/);
+  // Form: Text nur als Datei mit absolutem Pfad, die schon vor dem Aufruf fertig ist.
+  angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -f body=Hallo`, /direkt auf der Befehlszeile/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=Hallo`, /direkt auf der Befehlszeile/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=@-`, /Standardeingabe/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=@gut.md`, /nicht ausgeschrieben/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=@$D/gut.md`, /nicht ausgeschrieben/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=@${path.join(ordner, 'fehlt.md')}`, /fehlt/);
+  angehalten(`printf 'Fable' > ${path.join(ordner, 'neu.md')} && gh api ${R}/issues/5/comments -F body=@${path.join(ordner, 'neu.md')}`, /im selben Aufruf/);
+  angehalten(`gh api -X POST ${R}/pulls --input ${gut}`, /--input/);
+  angehalten(`gh api -X POST $ZIEL -F body=@${gut}`, /Endpunkt kann ich nicht lesen/);
+  angehalten(`gh api -X POST ${R}/pulls -F "$FELD=@${gut}"`, /Laufzeit/);
+  angehalten('gh pr create --title Probe --body Text', /gh pr/);
+  angehalten('gh issue comment 5 --body Text', /gh issue/);
+  angehalten(`bash -c "gh api ${R}/issues/5/comments -F body=@${modell}"`, /Modellname/);
 });
 
 // Beleg-Wächter und scripts/beleg.mjs (Technik-Prüfung Schriften, 01.12.2026, D1; Fälle aus der Code-Prüfung
@@ -696,7 +779,7 @@ test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 
   const SOLL = {
     'session-start.sh': 'SessionStart', 'zeit-und-limit.mjs': 'UserPromptSubmit',
     'push-waechter.mjs': 'PreToolUse:Bash', 'lange-pruefung.mjs': 'PreToolUse:Bash', 'prozess-waechter.mjs': 'PreToolUse:Bash',
-    'beleg-waechter.mjs': 'PreToolUse:Bash', 'sicherung.mjs': 'Stop',
+    'beleg-waechter.mjs': 'PreToolUse:Bash', 'text-waechter.mjs': 'PreToolUse:Bash', 'sicherung.mjs': 'Stop',
   };
   const ist = {};
   const zeitgrenzen = {};
@@ -716,7 +799,7 @@ test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 
   // Zeitgrenzen (Schlussprüfung, K2): Der Beleg-Wächter fragt GitHub bis zu dreimal je 15 s, der Start-Haken installiert
   // Pakete. Ohne Eintrag gälte die Standardgrenze von Claude Code; sie hängt von der Version ab (nicht nachgesehen,
   // Nachprüfung, Frage 2), darum steht bei beiden eine feste Zahl.
-  assert.deepEqual(zeitgrenzen, { 'session-start.sh': 600, 'push-waechter.mjs': 240, 'beleg-waechter.mjs': 120 });
+  assert.deepEqual(zeitgrenzen, { 'session-start.sh': 600, 'push-waechter.mjs': 240, 'beleg-waechter.mjs': 120, 'text-waechter.mjs': 60 });
   assert.deepEqual(readdirSync(HAKEN).filter(n => n !== 'befehl-teile.mjs').sort(), Object.keys(SOLL).sort(),
     'Dateien in .claude/hooks/ und Einträge in .claude/settings.json decken sich');
 });

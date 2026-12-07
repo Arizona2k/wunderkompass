@@ -26,7 +26,7 @@
 // wurde oder der Befehl verdächtig aussieht; sonst lässt der Wächter alles durch. Den Befehl zerlegt befehl-teile.mjs.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { befehlTeile } from './befehl-teile.mjs';
+import { befehlTeile, GH_BEFEHLE, ghApi, pfadLesen } from './befehl-teile.mjs';
 
 const PFLICHT_CHECK = 'Required quality checks';
 const SCHNELLPRUEFUNG = 'Engine-Schnellprüfung';
@@ -36,82 +36,14 @@ const LESEN = new Set(['GET', 'HEAD']);
 const RELEVANT = /merge|dispatch/i;
 const VERDAECHTIG = /merge|dispatch|%[0-9a-f]{2}/i;
 const GRAPHQL_MERGE = /mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch/i;
-// Unterbefehle von gh (gh 2.89, `gh help`). Was davor steht, sind Schalter samt Wert (gh -R o/r pr merge 5).
-const GH_BEFEHLE = new Set(['accessibility', 'agent-task', 'alias', 'api', 'attestation', 'auth', 'browse', 'cache', 'co', 'codespace',
-  'completion', 'config', 'copilot', 'extension', 'gist', 'gpg-key', 'help', 'issue', 'label', 'licenses', 'org', 'pr', 'preview',
-  'project', 'release', 'repo', 'ruleset', 'run', 'search', 'secret', 'ssh-key', 'status', 'variable', 'version', 'workflow']);
-// Schalter von gh api (`gh api --help`).
-const KURZ_MIT_WERT = new Set(['X', 'F', 'f', 'H', 'q', 'p', 't']);
-const KURZ_OHNE_WERT = new Set(['i', 'h']);
-const LANG_MIT_WERT = new Set(['--method', '--raw-field', '--field', '--header', '--jq', '--template', '--input', '--hostname', '--cache', '--preview']);
-const LANG_OHNE_WERT = new Set(['--include', '--paginate', '--silent', '--slurp', '--verbose', '--help']);
 // Höchstens drei Anfragen je Aufruf (Kopf oder Branch, zwei Seiten Läufe), zusammen unter den 120 s des Hakens in
-// .claude/settings.json. Ob Claude Code einen Haken nach Ablauf seiner Frist anhält oder durchlässt, ist nicht geprüft.
+// .claude/settings.json. Überschreitet ein Haken diese Frist, lässt Claude Code den Befehl still durch (geprobt mit
+// Claude Code 2.1.337, 07.12.2026, Bauplan A2); 3 × 15 s liegen sicher darunter.
 const ZEIT_JE_ANFRAGE = 15_000;
 
 function stopp(grund) {
   process.stderr.write(`Beleg-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“ und Arbeitsablauf; docs/fehler-nicht-wiederholen.md.)\n`);
   process.exit(2);
-}
-
-// gh [schalter] api [schalter] <endpunkt> [schalter] → { methode, endpunkt, felder, dateiFelder, eingabe, unbekannt }
-function ghApi(woerter, apiStelle) {
-  let methode = '';
-  let endpunkt = null;
-  let eingabe = false;
-  let anzahlFelder = 0;
-  let nurNamen = false;
-  const felder = {};
-  const dateiFelder = new Set();
-  const unbekannt = [];
-  const setze = (schalter, wert) => {
-    if (schalter === 'X' || schalter === '--method') methode = wert.toUpperCase();
-    else if (schalter === '--input') eingabe = true;
-    else if (['f', 'F', '--raw-field', '--field'].includes(schalter)) {
-      anzahlFelder += 1;
-      const gleich = wert.indexOf('=');
-      const name = gleich > 0 ? wert.slice(0, gleich) : wert;
-      felder[name] = gleich > 0 ? wert.slice(gleich + 1) : '';
-      if ((schalter === 'F' || schalter === '--field') && felder[name].startsWith('@')) dateiFelder.add(name);
-    }
-  };
-  for (let i = 1; i < woerter.length; i++) {
-    if (i === apiStelle) continue;
-    const wort = woerter[i];
-    if (nurNamen || wort === '-' || !wort.startsWith('-')) {
-      if (endpunkt === null) endpunkt = wort;
-      continue;
-    }
-    if (wort === '--') { nurNamen = true; continue; }
-    if (wort.startsWith('--')) {
-      const gleich = wort.indexOf('=');
-      const name = gleich > 0 ? wort.slice(0, gleich) : wort;
-      if (LANG_MIT_WERT.has(name)) setze(name, gleich > 0 ? wort.slice(gleich + 1) : (woerter[++i] ?? ''));
-      else if (!LANG_OHNE_WERT.has(name)) unbekannt.push(name);
-      continue;
-    }
-    // Kurzschalter, auch gebündelt, wie pflag sie liest: -iXPUT, -iX PUT, -if ref=…, -X=PUT.
-    for (let j = 1; j < wort.length; j++) {
-      const zeichen = wort[j];
-      if (KURZ_OHNE_WERT.has(zeichen)) continue;
-      if (!KURZ_MIT_WERT.has(zeichen)) { unbekannt.push(`-${zeichen}`); break; }
-      const rest = wort.slice(j + 1);
-      setze(zeichen, rest ? rest.replace(/^=/, '') : (woerter[++i] ?? ''));
-      break;
-    }
-  }
-  if (!methode) methode = eingabe || anzahlFelder ? 'POST' : 'GET';
-  return { methode, endpunkt, felder, dateiFelder, eingabe, unbekannt };
-}
-
-// Endpunkt wie GitHub ihn sieht: ohne Adresse, Abfrage und Schrägstriche am Rand, %-Kodierung aufgelöst.
-function pfadLesen(endpunkt) {
-  const roh = endpunkt.replace(/^https?:\/\/api\.github\.com\//i, '').replace(/[?#].*$/s, '');
-  try {
-    return decodeURIComponent(roh).replace(/^\/+/, '').replace(/\/+$/, '');
-  } catch {
-    return null;
-  }
 }
 
 // Liefert { art, … } für einen Aufruf, der geprüft werden muss, sonst null.

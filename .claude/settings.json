@@ -22,7 +22,8 @@
           { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/push-waechter.mjs", "timeout": 240 },
           { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lange-pruefung.mjs" },
           { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/prozess-waechter.mjs" },
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/beleg-waechter.mjs", "timeout": 120 }
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/beleg-waechter.mjs", "timeout": 120 },
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/text-waechter.mjs", "timeout": 60 }
         ]
       }
     ],
