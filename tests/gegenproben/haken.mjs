@@ -98,6 +98,8 @@ export const fehler = [
   { kennung: 'a2-ls-tree-im-unterordner', name: 'Symlink aus einem Unterordner nicht erkannt', datei: PW,
     alt: "if (git('ls-tree', quelle, '--', pfad).startsWith('120000'))",
     neu: "if (ausfuehren('git', [...optionen, 'ls-tree', quelle, '--', pfad], { cwd: ordner }).startsWith('120000'))", erwartet: [LINT] },
+  { kennung: 'a2-wurzel-ungeprueft', name: 'Wurzel ungeprüft übernommen: relatives --git-dir zeigt ins Leere', datei: PW,
+    alt: "if (ort(['-C', wurzel]) === hier) oben = ['-C', wurzel];", neu: "oben = ['-C', wurzel];", erwartet: [GIT] },
   // Werkzeug-PR A4: Platzhalter für die PR-Nummer im Beleg-Wächter (07.12.2026).
   { kennung: 'a4-merge-ungeprueft', name: 'Merge prüft den Platzhalter nicht', datei: BW,
     alt: '    platzhalterPruefen(was, prLesen(fund.repo, fund.nummer, was), fund.sha, ordner, fund.nummer);\n', neu: '', erwartet: [PLATZ] },

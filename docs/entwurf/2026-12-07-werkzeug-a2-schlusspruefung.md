@@ -121,3 +121,52 @@ Proben (im Scratchpad der Sitzung, Ordner `sp-a2/`): `nnn/probe.mjs` (V1) und `n
 - **Idee 2:** übernommen in `CLAUDE.md`: „bevor auf die CI gewartet wird“.
 - **Für meine Anleitung 1:** übernommen in `.claude/agents/schluss-pruefer.md`: „Ruft ein Haken Git mit Pfaden auf“.
 - **Für meine Anleitung 2:** übernommen in `.claude/agents/schluss-pruefer.md`: „schreibst du als Skriptdatei im Scratchpad“.
+
+## Nachprüfung (Kopf `0044a433`, 07.12.2026)
+
+Gleicher Helfer, gleiche Stufe, auf dem Stand mit den Korrekturen zu V1, V2, V3 und K-d. Ergebnis: **bereit mit kleinen Punkten.** V1, V2, V3 und K-d sind behoben, aber die Korrektur zu V2 öffnete einen neuen stillen Durchlass (N1), und die Messwerte-Zeile zählte zu wenig (N2).
+
+### Vor dem Merge beheben (Nachprüfung)
+
+- **N1 – Push mit relativem `--git-dir` aus einem Unterordner ging ungeprüft durch** (`.claude/hooks/push-waechter.mjs`, `gitPruefen`). Das neue `-C <wurzel>` stand hinter den Optionen des Push-Befehls; ein relatives `--git-dir` galt danach ab der Wurzel und zeigte ins Leere. Jeder Git-Aufruf scheiterte, der `catch` hielt die Quelle für „gibt es nicht“, und nichts wurde geprüft. Fall: `cwd` = `arbeit/unten`, Commit mit fremdem Autor, `git --git-dir=../.git --work-tree=.. push origin claude/f` (ebenso mit getrennten Werten): alter Haken Exit 2, neuer Exit 0, Vorschlag Exit 2. Im Repository benutzt niemand `--git-dir` beim Push, gegenüber `test-live` war es trotzdem eine Abschwächung. Vorschlag: die Wurzel nur nehmen, wenn Git von dort dieselbe Wurzel sieht; dazu Testfall und Gegenprobe.
+- **N2 – Messwerte im CHANGELOG zählten nicht alle Punkte** (`CHANGELOG.md`, Zeile „Messwerte“): 8 statt 9 Punkte des Berichts, K-f fehlte ohne Grund, N1 kam dazu. Die Nachprüfung gehört als Abschnitt in diesen Bericht, sonst verweist `STATUS.md` („die Korrekturen nachgeprüft“) auf nichts.
+
+### BACKLOG (Nachprüfung)
+
+- **N3 – `:(top)` wirkt nicht mit `GIT_LITERAL_PATHSPECS=1`** (`.claude/hooks/beleg-waechter.mjs`): Git liest `:(top)STATUS.md` dann wörtlich, der Vergleich ist leer (alter Haken Exit 2, neuer Exit 0). Die Variable ist hier nicht gesetzt, also rein vorsorglich; `git --no-literal-pathspecs` liest die Angabe wieder richtig (nur am Git-Befehl geprobt).
+- **N4 – `git --work-tree=.. push` aus einem Unterordner meldet weiter fälschlich „Unit-Tests rot“**, beim alten wie beim neuen Haken: ein Fehlalarm, kein Durchlass.
+
+### Fragen (Nachprüfung)
+
+- `STATUS.md` sagt, „Vorausdenken“ nach A2 startete während der CI des PR. Das stimmt nur, wenn der `technik-pruefer` wirklich vor dem Merge startet.
+- „Befunde vor dem Merge behoben, die Korrekturen nachgeprüft“ in `STATUS.md` stimmt erst, wenn N1 und N2 erledigt sind.
+- Die Zeile „Messwerte offen“ in `STATUS.md` ist eine weitere neue Zeile mit dem Platzhalter; der Beleg-Wächter hält bis zum Ersetzen an, das ist gewollt.
+
+### Geprüft und in Ordnung (Nachprüfung)
+
+- V1 aus sieben Orten (Wurzel, `docs`, `docs/entwurf`, Symlink, Nebenordner, Unterordner des Nebenordners, `.git`), Merge und Auto-Merge, drei Köpfe; nebenbei behoben: eine `docs/STATUS.md` mit Platzhalter hielt den alten Haken fälschlich an.
+- V2 und K-d in 22 Fällen und einem Bare-Repository, alt gegen neu: Unterordner, Symlink, `-C` absolut und relativ, Nebenordner; Tests liefen im ganzen Stand, Merker unter der Wurzel des Arbeitsbaums, rot hält mit echter Meldung an, ohne Arbeitsbaum wie vorher.
+- Gegenproben (die drei neuen und `a4-alle-dateien`), Zahlen (133 Kennungen, Fehlerliste zwei neue und vier nachgeführte Zeilen, 26 Stellen des Unterlagen-Tests), Unterlagen, V3, PR-Text ohne Modellnamen (Text-Wächter Exit 0).
+
+### Nicht geprüft (Nachprüfung)
+
+Prüfkette auf `0044a433` (lief noch), CI auf GitHub, Abschnitt „Prüfung“ im PR-Text, ganzes `tests/haken.test.mjs` und `pnpm run lint`, Lint mit echtem ESLint aus einem Unterordner, ob das Ersetzen der PR-Nummer in `scripts/beleg.mjs` als Übertrags-Pfad zählt.
+
+### Ideen (Nachprüfung)
+
+3. **Push-Wächter: Git-Fehler ist nicht „Quelle fehlt“.** Der `catch` in der Schleife lässt jeden Git-Fehler als „gibt es nicht“ durch; daran hing N1. Besser vor der Schleife prüfen, ob das Repository lesbar ist (`rev-parse --git-dir`), und sonst anhalten; der Fall „kein Repository“ (Tests mit leerem Ordner) bleibt frei. Für PR E.
+
+### Für meine Anleitung (Nachprüfung)
+
+3. Punkt 10: Setzt eine Korrektur Optionen vor oder hinter die Optionen eines Befehls (`-C`, `--git-dir`, `--work-tree`), jede Option mit relativem Wert aus einem Unterordner proben, alt gegen neu.
+
+Proben im Scratchpad der Sitzung, Ordner `sp-a2-nach/`: `pw/probe.mjs` und `pw/probe2.mjs` (Push-Wächter), `fix/v.patch` (Vorschlag zu N1), `bw/probe.mjs` (Beleg-Wächter), `text-probe.mjs` (Text-Wächter am PR-Text).
+
+### Was daraus wurde (Nachprüfung)
+
+- **N1** behoben: Der Push-Wächter setzt `-C <wurzel>` nur, wenn Git von der Wurzel aus dieselbe Wurzel und dasselbe Repository sieht (`--show-toplevel` und `--absolute-git-dir`, also strenger als der Vorschlag: auch ein relatives `--git-dir`, das zufällig auf ein anderes Repository zeigt, fällt auf); sonst bleibt alles im Ordner wie vor A2. Testfall mit beiden Schreibweisen im Test „Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository“; Gegenprobe `a2-wurzel-ungeprueft`, Kennungen jetzt 134.
+- **N2** behoben: Die Messwerte zählen alle Punkte beider Durchgänge, K-f mit Grund, wieso er nicht zählt; dieser Abschnitt steht im Bericht.
+- **N3, N4:** ins BACKLOG für PR E (selber Eintrag wie K-a).
+- **Fragen:** Der `technik-pruefer` startet „Vorausdenken“ nach A2, sobald der PR offen ist und die CI läuft; die Zeile in `STATUS.md` stimmt damit beim Merge. Die Platzhalter ersetzt Claude gleich nach dem Anlegen des PR.
+- **Idee 3:** ins BACKLOG für PR E (selber Eintrag).
+- **Für meine Anleitung 3:** übernommen in `.claude/agents/schluss-pruefer.md`: „probst du jede dieser Optionen mit relativem Wert aus einem Unterordner“.
