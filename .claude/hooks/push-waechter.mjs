@@ -42,7 +42,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { alsHauptprogramm, anhalten, befehlLesen, DURCH, GIT_OPTIONEN_MIT_WERT, gitOrt, hakenStarten, Halt, MODELLNAMEN, ORDNER_BEFEHLE, SKRIPT_HINWEIS, skriptMit, skriptStelle } from './befehl-teile.mjs';
+import { alsHauptprogramm, anhalten, befehlLesen, DURCH, GIT_OPTIONEN_MIT_WERT, gitOrt, hakenStarten, Halt, MODELLNAMEN, ORDNER_BEFEHLE, SKRIPT_HINWEIS, skriptMit, skriptStelle, suchText } from './befehl-teile.mjs';
 
 const NAME = 'Claude';
 const MAIL = 'noreply@anthropic.com';
@@ -184,7 +184,7 @@ function befehlPruefen(befehl, start) {
   const angabe = befehl.replace(/["'\\]/g, '').match(/(?:^|[^\w/.-])(GIT_[A-Z0-9_]+)/);
   if (angabe) stopp(`Neben dem Push steht „${angabe[1]}“. GIT_*-Angaben lenken Git in ein anderes Repository oder einen anderen Index, als ich prüfe. Bitte ohne sie pushen: git push -u origin claude/<name>.`);
   const geprueft = pushes.map(({ aufruf }) => pushPruefen(aufruf));
-  const ordner = ordnerJePush(gelesen, start, pushes.map(({ stelle }) => stelle), /\bCDPATH\b/.test(befehl));
+  const ordner = ordnerJePush(gelesen, start, pushes.map(({ stelle }) => stelle), { cdpath: /\bCDPATH\b/.test(befehl), zitierteTilde: /["'\\]~/.test(befehl) });
   return geprueft.map((pruefung, k) => ({ ...pruefung, ordner: ordner.get(pushes[k].stelle) }));
 }
 
@@ -195,14 +195,14 @@ function befehlPruefen(befehl, start) {
 // ; und Zeilenumbruch, jeder so, wie die Shell ihn ausführt). Dann geht er die Aufrufe der Reihe nach durch, mit dem
 // Startordner, HOME und einem eigenen Stapel für pushd und popd. Alles, was sich so nicht sicher nachrechnen lässt,
 // hält an, auch wenn der Push im Ziel sauber wäre: Klammern, Pipes, ||, &, $( … ), Variablen, Muster, cd -, cd -P,
-// mehrere Ziele, ~name, CDPATH bei relativen Zielen, Ordner, die es nicht gibt, pushd ohne Ziel oder mit +N/-n, popd
+// mehrere Ziele, ~name, ~ in Anführungszeichen, CDPATH bei relativen Zielen, Ordner, die es nicht gibt, pushd ohne Ziel oder mit +N/-n, popd
 // ohne eigenes pushd, source und . vor dem Push, Ordnerwechsel nur für einen Befehl (env -C, sudo -D, sudo -i).
 // Ein cd, das nicht am Anfang seiner Kette steht (git push A && cd x; git push B), läuft nur, wenn alles davor
 // gelingt: Für Pushes in späteren Ketten steht der Ordner dann nicht fest.
 const ORDNER_HINWEIS = 'Bitte den Ordner im Push selbst nennen: git -C <ordner> push -u origin claude/<name>.';
 
 // Liefert eine Map: Stelle des Pushs in `teile` → Ordner, in dem er läuft.
-function ordnerJePush({ teile, ordnerwechsel, einfach, ketten }, start, stellen, cdpathImBefehl) {
+function ordnerJePush({ teile, ordnerwechsel, einfach, ketten }, start, stellen, imBefehl) {
   if (ordnerwechsel.length) stopp(`„${ordnerwechsel[0]}“ wechselt den Ordner für einen einzelnen Befehl. In welchem Ordner ein Push dann läuft, rechne ich nicht nach. ${ORDNER_HINWEIS}`);
   const letzter = Math.max(...stellen);
   const wechselt = w => ORDNER_BEFEHLE.has(w[0]) || w[0] === 'source' || w[0] === '.';
@@ -220,7 +220,7 @@ function ordnerJePush({ teile, ordnerwechsel, einfach, ketten }, start, stellen,
     } else if (w[0] === 'source' || w[0] === '.') {
       stopp(`Vor dem Push steht „${w.join(' ')}“: Ein eingelesenes Skript kann den Ordner wechseln. ${ORDNER_HINWEIS}`);
     } else if (ORDNER_BEFEHLE.has(w[0])) {
-      hier = wechseln(w, hier, stapel, cdpathImBefehl);
+      hier = wechseln(w, hier, stapel, imBefehl);
       if (i > 0 && ketten[i - 1] === ketten[i]) unsicher ??= { kette: ketten[i], befehl: w.join(' ') };
     }
   }
@@ -236,8 +236,9 @@ const istOrdner = ort => {
 };
 
 // Ein cd, pushd oder popd wie die Shell (ohne -P: logisch, .. nimmt den letzten Teil des Pfads weg). Liefert den neuen
-// Ordner; `stapel` ist der Stapel von pushd und popd in diesem Befehl.
-function wechseln(woerter, hier, stapel, cdpathImBefehl) {
+// Ordner; `stapel` ist der Stapel von pushd und popd in diesem Befehl. `imBefehl`: steht CDPATH im Befehl, steht dort
+// ein ~ in Anführungszeichen oder nach \ (der Leser entfernt beides, die Shell setzt dort kein HOME ein).
+function wechseln(woerter, hier, stapel, { cdpath, zitierteTilde }) {
   const [befehl, ...args] = woerter;
   const text = woerter.join(' ');
   const halt = grund => stopp(`„${text}“: ${grund} ${ORDNER_HINWEIS}`);
@@ -260,12 +261,15 @@ function wechseln(woerter, hier, stapel, cdpathImBefehl) {
     halt(`„${ziel}“ (Schalter, cd - oder Stapelplatz) rechne ich nicht nach.`);
   } else if (/[$`*?[{]/.test(ziel)) {
     halt(`Im Ziel „${ziel}“ setzt erst die Shell etwas ein (Variable oder Muster).`);
+  } else if (ziel.startsWith('~') && zitierteTilde) {
+    // Code-Prüfung E3d, V2: cd "~" scheitert in bash, mit ; liefe der Push im Startordner.
+    halt('Im Befehl steht ~ in Anführungszeichen oder nach \\. Dort setzt die Shell den Heimatordner nicht ein, cd scheitert.');
   } else if (ziel === '~' || ziel.startsWith('~/')) {
     if (!UMGEBUNG.HOME) halt('~ steht für den Heimatordner, aber HOME ist nicht gesetzt.');
     ziel = UMGEBUNG.HOME + ziel.slice(1);
   } else if (ziel.startsWith('~')) {
     halt(`„${ziel}“ ist der Heimatordner eines anderen Benutzers.`);
-  } else if (!path.isAbsolute(ziel) && !/^\.\.?(\/|$)/.test(ziel) && (UMGEBUNG.CDPATH || cdpathImBefehl)) {
+  } else if (!path.isAbsolute(ziel) && !/^\.\.?(\/|$)/.test(ziel) && (UMGEBUNG.CDPATH || cdpath)) {
     halt(`Mit CDPATH sucht die Shell „${ziel}“ auch in anderen Ordnern. Bitte mit ./ oder als absoluten Pfad schreiben.`);
   }
   // Wie bash (cd -L): .. nimmt den letzten Teil weg, aber nur, wenn es den Pfad bis dahin als Ordner gibt. In bash
@@ -539,7 +543,7 @@ async function unitTestsPruefen() {
 
 export async function pruefen(eingabe, umgebung = process.env) {
   const befehl = eingabe?.tool_input?.command;
-  if (typeof befehl !== 'string' || !/\bpush\b/.test(befehl)) return DURCH;
+  if (typeof befehl !== 'string' || !/\bpush\b/.test(suchText(befehl))) return DURCH;
   if (aktiv) throw new Error('pruefen läuft schon (Zustand je Aufruf: nicht gleichzeitig aufrufen)');
   aktiv = true;
   laufBeginnen(umgebung);

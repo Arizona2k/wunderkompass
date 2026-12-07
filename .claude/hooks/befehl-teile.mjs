@@ -352,8 +352,10 @@ function schalterLesen(w, art) {
   return gelesen;
 }
 
-// Teilt den Wert von env -S in Wörter wie GNU env: Leerzeichen trennen, '…' und "…" halten zusammen, \ maskiert
-// (\_ ist ein Leerzeichen).
+// Teilt den Wert von env -S in Wörter wie GNU env 9.4: Leerzeichen trennen, '…' und "…" halten zusammen, \ maskiert.
+// \_ trennt außerhalb von "…" wie ein Leerzeichen und ist in "…" ein Leerzeichen (Code-Prüfung E3d, V3: vorher war
+// env -S 'pkill\_node' ein einziges Wort). Grenze: ${VAR} setzt env aus seiner Umgebung ein; das bleibt hier stehen
+// wie $VAR als Programm in der Shell (der Push-Wächter hält dann streng an, der Prozess-Wächter nicht).
 function envTeilen(text) {
   const woerter = [];
   let wort = null;
@@ -366,12 +368,16 @@ function envTeilen(text) {
       i = bis;
     } else if (c === '"') {
       let s = '';
-      for (i++; i < text.length && text[i] !== '"'; i++) s += text[i] === '\\' && i + 1 < text.length ? text[++i] : text[i];
+      for (i++; i < text.length && text[i] !== '"'; i++) {
+        if (text[i] !== '\\' || i + 1 >= text.length) s += text[i];
+        else s += text[++i] === '_' ? ' ' : text[i];
+      }
       wort = (wort ?? '') + s;
-    } else if (c === '\\') {
-      wort = (wort ?? '') + (text[i + 1] === '_' ? ' ' : (text[i + 1] ?? ''));
+    } else if (c === '\\' && text[i + 1] !== '_') {
+      wort = (wort ?? '') + (text[i + 1] ?? '');
       i++;
-    } else if (/\s/.test(c)) {
+    } else if (/\s/.test(c) || c === '\\') { // \_ trennt wie ein Leerzeichen
+      if (c === '\\') i++;
       if (wort !== null) woerter.push(wort);
       wort = null;
     } else wort = (wort ?? '') + c;
@@ -452,11 +458,13 @@ function vorsaetzeAb(eingang, funde = null) {
 
 // Ein Durchgang über den Text. Fertige Aufrufe landen in `teile`, Unterbefehle aus $( … ) davor. `struktur` (nur
 // oberste Ebene, befehlLesen): einfach wird false bei allem außer &&, ; und Zeilenumbruch zwischen den Aufrufen;
-// ketten bekommt je Aufruf die Nummer seiner Kette (neue Kette nach ; und Zeilenumbruch, nicht nach &&).
+// ketten bekommt je Aufruf die Nummer seiner Kette (neue Kette nach ; und Zeilenumbruch, nicht nach &&; nach && am
+// Zeilenende geht die Kette weiter, auch über Leerzeilen und Kommentare: Code-Prüfung E3d, V1).
 function lesen(text, teile, tiefe, struktur = null) {
   const n = text.length;
   let i = 0;
   let kette = 0;
+  let offen = false; // nach &&, ||, | wartet die Liste auf den nächsten Aufruf, auch über Zeilenumbrüche
   let woerter = [];
   let wort = null;
   let zielWeg = false; // das nächste Wort ist das Ziel einer Umleitung
@@ -469,7 +477,10 @@ function lesen(text, teile, tiefe, struktur = null) {
       if (hereString) herkunftSetzen(woerter, { eingabe: `${wort}\n` });
       zielWeg = false;
       hereString = false;
-    } else woerter.push(wort);
+    } else {
+      woerter.push(wort);
+      offen = false;
+    }
     wort = null;
   };
   const teilEnde = () => {
@@ -547,7 +558,7 @@ function lesen(text, teile, tiefe, struktur = null) {
     }
     if (c === '\n') {
       teilEnde();
-      kette++;
+      if (!offen) kette++;
       const [weiter, koerper] = heredocsLesen(text, i + 1, heredocs);
       heredocs.forEach((heredoc, k) => {
         herkunftSetzen(heredoc.teil, { eingabe: koerper[k] });
@@ -579,6 +590,7 @@ function lesen(text, teile, tiefe, struktur = null) {
       const trenner = doppelt ? text.slice(i, i + 2) : c;
       if (trenner === ';') kette++;
       else if (trenner !== '&&') nichtEinfach();
+      offen = trenner !== ';' && trenner !== '&' && trenner !== '(' && trenner !== ')';
       i += doppelt ? 2 : 1;
       continue;
     }
@@ -717,7 +729,13 @@ function klammerInhalt(text, start) {
 
 // Der erste Skripttext, auf den `passt` zutrifft, sonst null (Werkzeug-PR E, Schritt 3c). Steht der Text nicht fest,
 // prüft `passt` den ganzen Befehl. Jeder Wächter gibt seine Stichwörter mit: Code im Skript liest kein Wächter.
-export const skriptMit = (skripte, befehl, passt) => skripte.find(skript => passt(skript.text ?? befehl)) ?? null;
+export const skriptMit = (skripte, befehl, passt) => skripte.find(skript => passt(skript.text ?? suchText(befehl))) ?? null;
+
+// Text für Suchen im rohen Befehl (Vorfilter, \b): In env -S trennt \_ Wörter wie ein Leerzeichen, für \b ist _ aber
+// ein Wortzeichen. env -S 'git\_push\_origin\_main' ging so am Vorfilter /\bpush\b/ vorbei (Code-Prüfung E3d, V3,
+// gefunden mit der Umschreibung „env -S mit \_“). Den Befehl selbst liest befehlLesen immer aus dem Original. Jede
+// Suche mit \b im rohen Befehl nimmt diesen Text.
+export const suchText = befehl => befehl.replaceAll('\\_', ' ');
 export const skriptStelle = skript => (skript.text === null ? `Im ${skript.programm}-Skript (Inhalt unbekannt, darum der ganze Befehl)` : `Im ${skript.programm}-Skript`);
 // Fehlalarm bei Skripten, die nur Text in Dateien schreiben (die Stichwörter stehen dann im Text).
 export const SKRIPT_HINWEIS = 'Schreibt das Skript nur Text in eine Datei, das Datei-Werkzeug (Edit, Write) nehmen.';

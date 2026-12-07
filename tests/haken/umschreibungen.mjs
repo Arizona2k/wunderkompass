@@ -49,6 +49,8 @@ export const UMSCHREIBUNGEN = [
   // Schalter mit Wert und Ordnerwechsel (Werkzeug-PR E, Schritt 3d).
   ['sudo -u', b => `sudo -u root ${b}`],
   ['env -S', b => `env -S ${zitat(b)}`],
+  // \_ trennt in env -S wie ein Leerzeichen (Code-Prüfung E3d, V3); nur ohne Anführungszeichen im Befehl, dort zählt es anders.
+  ['env -S mit \\_', b => /["']/.test(b) ? `env -S ${zitat(b)}` : `env -S ${zitat(b.replaceAll(' ', '\\_'))}`],
   ['cd davor', b => `cd . && ${b}`],
   ['cd in Klammern', b => `(cd . && ${b})`],
   ['env -C', b => `env -C . ${b}`],

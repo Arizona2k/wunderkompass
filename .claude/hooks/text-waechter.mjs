@@ -20,7 +20,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { anhalten, befehlLesen, DURCH, ghApi, ghStellen, hakenStarten, Halt, MODELLNAMEN, pfadLesen, SKRIPT_HINWEIS, skriptMit, skriptStelle } from './befehl-teile.mjs';
+import { anhalten, befehlLesen, DURCH, ghApi, ghStellen, hakenStarten, Halt, MODELLNAMEN, pfadLesen, SKRIPT_HINWEIS, skriptMit, skriptStelle, suchText } from './befehl-teile.mjs';
 import { suitenAufrufe, suitenPruefen } from '../../scripts/suiten-im-text.mjs';
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -39,11 +39,11 @@ function stopp(grund) {
 function textAufruf(woerter, befehl) {
   const programm = woerter[0] ?? '';
   // Das Programm steht erst zur Laufzeit fest ($GH api …); feste Werte löst befehlTeile auf (Werkzeug-PR E, Schritt 3).
-  if (programm.includes('$') && /\b(pulls|issues)\b/.test(befehl) && /\b(title|body|commit_title|commit_message)=/.test(befehl)) {
+  if (programm.includes('$') && /\b(pulls|issues)\b/.test(suchText(befehl)) && /\b(title|body|commit_title|commit_message)=/.test(suchText(befehl))) {
     stopp(`Das Programm steht erst zur Laufzeit fest („${programm}“), und der Befehl schreibt wohl Text an GitHub. Bitte gh ausschreiben.`);
   }
   if ((programm === 'curl' || programm === 'wget') && (woerter.some(wort => /github\.com/i.test(wort) && TEXT_ENDPUNKT.test(pfadLesen(wort) ?? ''))
-    || (woerter.some(wort => wort.includes('$')) && /github\.com/i.test(befehl) && /\/(pulls|issues)\b/.test(befehl)))) {
+    || (woerter.some(wort => wort.includes('$')) && /github\.com/i.test(befehl) && /\/(pulls|issues)\b/.test(suchText(befehl))))) {
     stopp(`${programm} an PRs oder Issues auf GitHub kann ich nicht prüfen. GitHub nur über gh api, Texte mit -F title=@<datei> -F body=@<datei> (CLAUDE.md).`);
   }
   const stellen = ghStellen(woerter);
@@ -123,7 +123,7 @@ function pruefeBefehl(befehl) {
     if (skript) stopp(`${skriptStelle(skript)} geht wohl Text an GitHub (gh, pulls oder issues, ein Textfeld). Das kann ich nicht prüfen. Bitte gh api direkt aufrufen, Texte mit -F title=@<datei> -F body=@<datei> (CLAUDE.md). ${SKRIPT_HINWEIS}`);
   } catch (fehler) {
     if (fehler instanceof Halt) throw fehler;
-    if (/\b(pulls|issues)\b/.test(befehl) && /\b(title|body|commit_title|commit_message)=/.test(befehl)) {
+    if (/\b(pulls|issues)\b/.test(suchText(befehl)) && /\b(title|body|commit_title|commit_message)=/.test(suchText(befehl))) {
       stopp(`Den Befehl konnte ich nicht zerlegen (${String(fehler?.message).split('\n')[0]}), und er schreibt wohl Text an GitHub. Im Zweifel halte ich an.`);
     }
     return;

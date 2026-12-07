@@ -9,7 +9,7 @@
 // Den Befehl zerlegt befehl-teile.mjs: Text in Anführungszeichen und Heredocs zählt nicht (z. B. „pnpm run check grün“
 // in einer Commit-Nachricht), env, nice, timeout, bash -c und if … then werden durchschaut.
 // Exit 2 hält den Aufruf an, der Grund geht an Claude. Die Prüfung steckt in `pruefen` (Tests rufen sie direkt auf).
-import { anhalten, befehlLesen, DURCH, hakenStarten, SKRIPT_HINWEIS, skriptMit, skriptStelle } from './befehl-teile.mjs';
+import { anhalten, befehlLesen, DURCH, hakenStarten, SKRIPT_HINWEIS, skriptMit, skriptStelle, suchText } from './befehl-teile.mjs';
 
 const MINDESTFRIST = 3_600_000; // 1 Stunde
 const EMPFOHLEN = 7_200_000;
@@ -102,7 +102,7 @@ function runnerStelle(woerter) {
 
 export function pruefen(eingabe) {
   const befehl = eingabe?.tool_input?.command;
-  if (typeof befehl !== 'string' || !/\b(pnpm|npm|npx|yarn|node)\b/.test(befehl)) return DURCH;
+  if (typeof befehl !== 'string' || !/\b(pnpm|npm|npx|yarn|node)\b/.test(suchText(befehl))) return DURCH;
   let lang;
   try {
     const { teile, skripte } = befehlLesen(befehl);

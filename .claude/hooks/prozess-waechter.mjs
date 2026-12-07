@@ -8,7 +8,7 @@
 // Den Befehl zerlegt befehl-teile.mjs. Exit 2 hält den Aufruf an, der Grund geht an den Aufrufer.
 // Die Prüfung steckt in `pruefen` (Tests rufen sie direkt auf); den Hauptteil macht `hakenStarten`.
 import path from 'node:path';
-import { anhalten, befehlLesen, DURCH, hakenStarten, SKRIPT_HINWEIS, skriptMit, skriptStelle } from './befehl-teile.mjs';
+import { anhalten, befehlLesen, DURCH, hakenStarten, SKRIPT_HINWEIS, skriptMit, skriptStelle, suchText } from './befehl-teile.mjs';
 
 const NAMENSMUSTER = new Set(['pkill', 'killall', 'killall5', 'skill']);
 // Wer PIDs über einen Namen oder Port sucht und dann eine Variable beendet, trifft dieselben fremden Prozesse wie pkill:
@@ -24,7 +24,7 @@ function grund(woerter, pidSuche, befehl) {
   const rest = woerter.slice(1);
   // Das Programm steht erst zur Laufzeit fest ($(echo pkill) node), und der Befehl nennt ein gesperrtes Programm; feste
   // Werte wie P=pkill; $P node löst befehlTeile auf (Werkzeug-PR E, Schritt 3).
-  if (programm.includes('$') && /\b(pkill|killall5?|skill|fuser|kill-port)\b/.test(befehl)) return `ein Programm aus „${woerter[0]}“`;
+  if (programm.includes('$') && /\b(pkill|killall5?|skill|fuser|kill-port)\b/.test(suchText(befehl))) return `ein Programm aus „${woerter[0]}“`;
   if (NAMENSMUSTER.has(programm)) return programm;
   if (programm === 'fuser' && rest.some(w => /^-[a-z]*k/.test(w))) return 'fuser -k';
   if (programm === 'kill-port' || (PAKETSTARTER.has(programm) && rest.some(w => /^kill-port(@|$)/.test(w)))) return 'kill-port';

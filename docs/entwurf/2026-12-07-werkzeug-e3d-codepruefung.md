@@ -75,14 +75,15 @@ Stand 07.12.2026, Entscheidung Claude.
 
 | Vorschlag | Entscheidung |
 |---|---|
-| V1 | jetzt beheben (Nachtrag zu Schritt 3d), mit Fällen und Gegenprobe |
-| V2 | jetzt beheben (Nachtrag zu 3d), mit Fall und Gegenprobe |
-| V3 | jetzt beheben (Nachtrag zu 3d): `\_` trennt, `${` im Wert von `-S` hält an; Fälle und Gegenprobe |
+| V1 | behoben im Nachtrag zu Schritt 3d: Nach `&&`, `\|\|` und `\|` bleibt die Kette über Zeilenumbrüche, Leerzeilen und Kommentare offen (`lesen` in `befehl-teile.mjs`); Fälle in `tests/haken.test.mjs`, Gegenproben `e3d-v1-zeilenende-neue-kette` und `e3d-v1-offen-bleibt` |
+| V2 | behoben im Nachtrag zu 3d: `~` in Anführungszeichen oder nach `\` hält streng an (`wechseln` im Push-Wächter); Fall und Gegenprobe `e3d-v2-tilde-zitiert` |
+| V3 | behoben im Nachtrag zu 3d: `\_` trennt außerhalb von "…" wie ein Leerzeichen und ist in "…" ein Leerzeichen (`envTeilen`). `${VAR}` im Wert von `-S` hält nicht eigens an: Es zählt wie `$VAR` als Programm in der Shell (Push-Wächter streng, Prozess-Wächter nicht), als Grenze im Kommentar von `envTeilen` vermerkt. Fälle, Matrix-Zeile „env -S mit \_“, Gegenproben `e3d-v3-unterstrich-im-wort` und `e3d-v3-unterstrich-in-anfuehrungszeichen` |
+| Fund beim Beheben | Die Matrix-Zeile „env -S mit \_“ fand, dass vier der fünf Bash-Wächter im rohen Befehl mit `\b` suchten (Vorfilter von Push-Wächter und Wächter für lange Prüfungen, „Programm erst zur Laufzeit“ in Prozess- und Text-Wächter; der Beleg-Wächter sucht ohne `\b`): `git\_push`, `A=1\_pnpm`, `$(echo\_pkill)` und `\_title=` gingen an den Vorfiltern vorbei. Behoben mit `suchText` (`befehl-teile.mjs`) an jeder solchen Stelle, auch in `skriptMit`, wenn der Inhalt eines Skripts unbekannt ist und darum im ganzen Befehl gesucht wird; Gegenproben `e3d-v3-skript-unbekannt`, `e3d-v3-push-vorfilter`, `e3d-v3-lang-vorfilter`, `e3d-v3-prozess-programm-aus-text`, `e3d-v3-text-programm-aus-text`; Lehre in `docs/fehler-nicht-wiederholen.md` |
 | V4 | in Schritt 3f (dort stehen `su -c`, `flock`, `watch` ohnehin an), dazu `script -c`; Matrix bekommt „watch (zitiert)“ |
 | S1 | Schritt 3h: billige Halte vor dem Push (Shell-Optionen, HOME/PWD/OLDPWD/CDPATH, `\r`, `$` im Programmwort, Umleitungen am cd); `rm`/`mv` vor cd ins BACKLOG |
 | S2 | in Schritt 3f zusammen mit den neuen Vorsätzen, über Tabellen |
 | S3 | Schritt 3h (Meldungen; Pipe hinter dem Push erlauben, wenn kein cd danach kommt) |
-| S4 | Fälle jetzt im Nachtrag zu 3d (popd -n, `~` ohne HOME, Backslash in `env -S`, `--` vor dem Programm); die Tabellen-Mutationen deckt Idee 2 |
+| S4 | Fälle im Nachtrag zu 3d (popd -n, `~` ohne HOME, Backslash in `env -S`), Gegenproben `e3d-s4-popd-mit-angaben` und `e3d-s4-tilde-ohne-home`. `--` vor dem Programm bleibt ohne eigene Gegenprobe: Fehlt die Zeile, nimmt `schalterLesen` das `--` als unbekannten langen Schalter, und die Schleife endet am nächsten Wort wie vorher. Anders wird es nur bei `sudo -- -x git` (Programm „-x“): Dann gilt `git` als Programm, also strenger. Geprobt mit einer Kopie ohne die Zeile. Die Tabellen-Mutationen deckt Idee 2 |
 | Idee 1 | Schritt 3h: als Probe für den Push-Wächter prüfen, wenn sie schnell bleibt |
 | Idee 2 | Schritt 3f: Test leitet Werte-Schalter aus den getopt-Zeichenketten ab |
 | Anleitung 1 | übernommen in `.claude/agents/code-pruefer.md` „Shell-Proben“ |
