@@ -75,6 +75,10 @@ export const fehler = [
     alt: 'rest.some(wort => GH_TEXTBEFEHLE.has(wort))', neu: 'false', erwartet: [TEXT] },
   { kennung: 'a3-text-get-schreibt', name: 'GET mit Feldern gilt als schreibend', datei: TW,
     alt: "const LESEN = new Set(['GET', 'HEAD']);", neu: "const LESEN = new Set(['HEAD']);", erwartet: [TEXT] },
+  { kennung: 'a3-text-abschluss-ueberall', name: 'Abschlusszeile mit Modellnamen auch in PR-Texten erlaubt', datei: TW,
+    alt: "!(feld === 'commit_message' && ABSCHLUSSZEILE.test(zeile))", neu: '!ABSCHLUSSZEILE.test(zeile)', erwartet: [TEXT] },
+  { kennung: 'a3-text-abschluss-irgendwo', name: 'Abschlusszeile auch mitten in einer Zeile erlaubt', datei: TW,
+    alt: 'const ABSCHLUSSZEILE = /^Co-Authored-By: /;', neu: 'const ABSCHLUSSZEILE = /Co-Authored-By: /;', erwartet: [TEXT] },
   { kennung: 'a3-text-relativer-pfad', name: 'Relativer Pfad zur Textdatei geht durch', datei: TW,
     alt: "if (datei.includes('$') || !datei.startsWith('/')) stopp(", neu: "if (datei.includes('$')) stopp(", erwartet: [TEXT] },
 ];

@@ -399,6 +399,9 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
   const modellTitel = datei('modell-titel.txt', 'Sonnet-Helfer angepasst');
   const suiteFalsch = datei('suite-falsch.md', 'Lauf: `node tests/browser/run.mjs --suite full core text-geometry`\n');
   const suiteSatz = datei('suite-satz.md', 'Lauf: `node tests/browser/run.mjs --suite ci offline-cold-full`\n');
+  // Abschlusszeile eines Squash-Merge (nach-merge, Schritt 4): nur dort und nur als eigene Zeile am Zeilenanfang erlaubt.
+  const abschluss = datei('abschluss.md', 'Zusammenfassung\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_x\n');
+  const abschlussMitten = datei('abschluss-mitten.md', 'Zusammenfassung mit Opus. Co-Authored-By: niemand\n');
   const R = 'repos/Beispiel/projekt';
   const text = command => haken('text-waechter.mjs', { tool_input: { command }, cwd: LEER });
 
@@ -410,6 +413,7 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
     `gh api "${R}/pulls?base=test-live&state=open" --jq '.[]|.body'`,
     `gh api -X GET ${R}/pulls -f state=open -f title=egal`,
     `gh api -X PUT ${R}/pulls/5/merge -f merge_method=merge -f sha=abc`,
+    `gh api -X PUT ${R}/pulls/5/merge -f merge_method=squash -f sha=abc -F commit_title=@${titel} -F commit_message=@${abschluss}`,
     `gh api -X POST ${R}/releases -F body=@${modell}`,
     `echo "body=Fable title=Opus pulls"`,
   ]) assert.equal(text(frei).exit, 0, frei);
@@ -425,6 +429,8 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
   angehalten(`gh api ${R}/pulls/5/comments/7/replies -F body=@${modell}`, /Modellname/);
   angehalten(`gh api -X POST ${R}/pulls/5/reviews -f event=COMMENT -F 'comments[][body]=@${modell}' -f 'comments[][path]=a.txt'`, /Modellname/);
   angehalten(`gh api -X PUT ${R}/pulls/5/merge -f merge_method=squash -f sha=abc -F commit_title=@${titel} -F commit_message=@${modell}`, /commit_message, Zeile 3/);
+  angehalten(`gh api -X PUT ${R}/pulls/5/merge -f merge_method=squash -f sha=abc -F commit_title=@${titel} -F commit_message=@${abschlussMitten}`, /commit_message, Zeile 1/);
+  angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${abschluss}`, /body, Zeile 3: Modellname/);
   angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${suiteFalsch}`, /Unbekannte Suite für --suite full: text-geometry/);
   angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${suiteSatz}`, /Unbekannte Suite für --suite ci: offline-cold-full/);
   // Form: Text nur als Datei mit absolutem Pfad, die schon vor dem Aufruf fertig ist.

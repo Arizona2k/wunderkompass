@@ -9,6 +9,8 @@
 //      vorher geprüft hätte der Wächter den alten Inhalt).
 //   2. Inhalt: keine Modellnamen (fable, opus, sonnet, haiku als ganze Wörter, ohne Groß- und Kleinschreibung); jeder
 //      Suitenname in `--suite <satz> <namen>` muss dem Runner im Satz bekannt sein (scripts/suiten-im-text.mjs).
+//      Ausgenommen ist nur die vorgeschriebene Abschlusszeile „Co-Authored-By: …“ im Text eines Squash-Merge
+//      (commit_message): Sie gehört wie bei jedem Commit an sein Ende (nach-merge, Schritt 4).
 // gh pr|issue create|edit|comment|review halten an: Sie gehen hier nicht und liefen am Wächter vorbei.
 // Exit 2 hält an, der Grund geht an Claude. Ein unerwarteter Fehler hält an, wenn ein Text-Aufruf erkannt wurde;
 // sonst lässt der Wächter durch (er soll keine fremden Befehle stören). Den Befehl zerlegt befehl-teile.mjs.
@@ -23,6 +25,7 @@ const TEXT_ENDPUNKT = /^repos\/[^/]+\/[^/]+\/(pulls|issues)(\/|$)/;
 const TEXTFELD = /(^|\[)(title|body|commit_title|commit_message)\]?$/;
 const LESEN = new Set(['GET', 'HEAD']);
 const GH_TEXTBEFEHLE = new Set(['create', 'edit', 'comment', 'review']);
+const ABSCHLUSSZEILE = /^Co-Authored-By: /;
 
 function stopp(grund) {
   process.stderr.write(`Text-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“; Regel: keine Modellkennungen in PR-Titeln, PR-Texten und Kommentaren.)\n`);
@@ -70,7 +73,9 @@ function inhaltPruefen({ pfad, dateien }) {
   const funde = [];
   for (const { feld, datei } of dateien) {
     const text = readFileSync(datei, 'utf8');
-    const zeilen = text.split('\n').map((zeile, i) => [i + 1, zeile]).filter(([, zeile]) => MODELLNAMEN.test(zeile));
+    const zeilen = text.split('\n').map((zeile, i) => [i + 1, zeile])
+      .filter(([, zeile]) => !(feld === 'commit_message' && ABSCHLUSSZEILE.test(zeile)))
+      .filter(([, zeile]) => MODELLNAMEN.test(zeile));
     for (const [nr, zeile] of zeilen.slice(0, 5)) funde.push(`${feld}, Zeile ${nr}: Modellname („${zeile.trim().slice(0, 120)}“)`);
     for (const meldung of suitenPruefen(suitenAufrufe(text), WURZEL)) funde.push(`${feld}: ${meldung}`);
   }

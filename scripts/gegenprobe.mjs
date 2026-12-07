@@ -17,7 +17,8 @@
 // erst dreimal unverändert (muss grün sein), dann jeder Fehler einzeln. Gemeldet wird nur
 // „erkannt“, wenn mindestens ein erwarteter Test rot ist. Rot durch einen anderen Test zählt
 // nicht (W2 aus Werkzeug-PR A1: Exit 1 allein beweist nichts). Je Fehler laufen nur die erwarteten Tests
-// (--test-name-pattern; bei Lücken alle), das spart bei langen Testdateien viel Zeit. Exit 1 bei jeder Lücke,
+// (--test-name-pattern; bei Lücken alle), das spart bei langen Testdateien viel Zeit. Damit ein Test, der allein
+// schon rot ist, nicht als „erkannt“ zählt, läuft jede Auswahl vorher einmal unverändert. Exit 1 bei jeder Lücke,
 // jedem falschen Test, jeder Zeitüberschreitung und jedem Eintrag, der nicht mehr passt.
 // Nicht in `pnpm test` (34 Fehler brauchen rund 5 Minuten); die Kennungen und ob jeder
 // Eintrag noch passt, prüft `tests/gegenproben.test.mjs`.
@@ -132,6 +133,15 @@ async function listePruefen(liste, { kennung, frist_s }, melden) {
       }
     }
     const frist = frist_s ?? Math.max(120, Math.ceil(langsamste * 4));
+    const auswahlen = [...new Map(eintraege.filter(eintrag => !eintrag.luecke).map(eintrag => [JSON.stringify(eintrag.erwartet), eintrag.erwartet])).values()];
+    for (const erwartet of auswahlen) {
+      const ergebnis = await testLauf(ordner, liste.tests, frist, erwartet);
+      if (ergebnis.code !== 0 || ergebnis.zeit) {
+        melden(`  unverändert, nur ${erwartet.join(' + ')}: ${ergebnis.zeit ? 'ZEIT' : `ROT ${ergebnis.rot.join('; ')}`}; diese Tests hängen von anderen ab, die Gegenprobe gilt so nicht`);
+        return 1;
+      }
+    }
+    melden(`  unverändert je Auswahl: ${auswahlen.length} grün`);
     for (const eintrag of eintraege) {
       const pfad = join(ordner, eintrag.datei);
       const text = readFileSync(pfad, 'utf8');
