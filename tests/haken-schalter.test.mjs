@@ -73,8 +73,8 @@ const kurzLesen = kurz => {
 const programme = Object.entries(VORSATZ).map(([programm, eintrag]) => ({ programm, eintrag, pfad: EINGEBAUT.has(programm) ? '' : pfadVon(programm) }));
 const linux = process.platform === 'linux';
 
-// Maßstab ist der Container, in dem gebaut wird. Dem Runner der CI können Programme fehlen (belegt: parallel) oder
-// zusätzlich da sein (busybox liegt im Ubuntu-Abbild, im Container nicht): Fehlende meldet der Test dort nur, und
+// Maßstab ist der Container, in dem gebaut wird. Der Runner der CI hat Programme, die dem Container fehlen (parallel,
+// busybox aus dem Ubuntu-Abbild); fehlen kann ihm auch eines: Fehlende meldet der Test dort nur, und
 // Programme aus NICHT_INSTALLIERT vergleicht er dort nicht, ihre Zeile steht nach der Quelle, nicht nach dem Paket des
 // Runners (Code-Prüfung E, Paket B, B2; Schlussprüfung E, V1).
 const inCI = Boolean(process.env.CI);

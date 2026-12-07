@@ -56,6 +56,12 @@ Schalter-Test mit echtem `busybox`, `unbuffer` oder `parallel`; die CI; `haken-v
 1. Bei Haken-PRs zuerst die Alltags- und Grundformen gegen neu und alt fahren (Liste aus Kurzbefehlen, `CLAUDE.md`, Startnachricht, Shell-Grundformen), erst danach Umgehungen.
 2. Prüfliste 10 an die neue Regel anpassen: „Findest du eine Form, die die Matrix nicht kennt“ gilt für Alltagsformen und Fehlalarme; absichtliche Tricks kommen ins BACKLOG.
 
+## Nachprüfung (Kopf `7c813ea4`)
+
+V1 bis V4 richtig behoben (V1 im Job-Log des Pflicht-Checks bestätigt: der neue Zweig lief für `busybox`). Neu: (1) Pflicht-Check rot, 692 von 693, „Committer identity unknown“ in einem Wegwerf-Repository aus Schritt 3h, ein später Fund; die Korrektur lag schon im Arbeitsbaum. (2) Klein: „Dem Runner können Programme fehlen (belegt: `parallel`)“ ist falsch, `parallel` fehlt dem Container und liegt auf dem Runner. (3) Klein: In der Haken-Tabelle sind die Beispiele „`git fetch`, `git stash`, `git config`“ zu grob; `git fetch origin` und lesendes `git config` gehen durch.
+
+Für meine Anleitung (Nachprüfung): 3. Bei Tests mit Wegwerf-Repository vor dem PR einmal `CI=1 GIT_CONFIG_GLOBAL=/dev/null` setzen und die Testdatei laufen lassen.
+
 ## Was daraus wurde
 
 Alle vier Punkte „vor dem Merge beheben“ sind in Werkzeug-PR E behoben, dazu K1 bis K5 und K7; K6 und die Tricks stehen im BACKLOG.
@@ -66,4 +72,5 @@ Alle vier Punkte „vor dem Merge beheben“ sind in Werkzeug-PR E behoben, dazu
 - V4: behoben. Haken-Tabelle in `CLAUDE.md` („streng vor jedem `git push`“, „nur für PRs nach `test-live`“).
 - K1: behoben in `docs/fehler-nicht-wiederholen.md` („zusätzlich da sein“) und im CHANGELOG. K2, K3, K7: behoben im CHANGELOG und im PR-Text. K4: behoben in `BACKLOG.md` („D kommt schlank, ohne neue Messwerte“) und `docs/haken-proben.md` („ein absichtlicher Trick kommt mit Grund ins BACKLOG“). K5: Kopfkommentar in `.claude/hooks/lange-pruefung.mjs` berichtigt („erst zur Laufzeit fest“), das Verhalten bleibt (im BACKLOG). K6 und die Tricks: `BACKLOG.md` („git send-pack“).
 - Idee 1: als Fälle in `tests/haken.test.mjs` umgesetzt („Shell-Grundformen bleiben frei“: `case`, `if`/`elif`, `for`, `while read`, `[[ … ]]`); ein eigener Block in der Probenmatrix steht im BACKLOG (`BACKLOG.md`, „Shell-Grundformen“). Idee 2: keine.
-- Für meine Anleitung 1 und 2: übernommen in `.claude/agents/schluss-pruefer.md` („Alltags- und Grundformen gegen neu und alt“, „einen absichtlichen Trick meldest du unter BACKLOG“).
+- Für meine Anleitung 1 und 2: übernommen in `.claude/agents/schluss-pruefer.md` („Alltags- und Grundformen gegen neu und alt“, „einen absichtlichen Trick meldest du unter BACKLOG“). 3 (Nachprüfung): übernommen in `.claude/agents/schluss-pruefer.md` („Wegwerf-Repository“).
+- Nachprüfung (1): behoben in `tests/haken.test.mjs` („GIT_CONFIG_GLOBAL“), Fehlerliste und Gegenprobe `e6-git-identitaet`. (2): Wortlaut berichtigt in `tests/haken-schalter.test.mjs` („die dem Container fehlen“), CHANGELOG und Fehlerliste. (3): `CLAUDE.md` („ohne `origin`“).
