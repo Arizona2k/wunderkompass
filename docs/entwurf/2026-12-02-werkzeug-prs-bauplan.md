@@ -2,6 +2,20 @@
 
 Schritt 2 der Reihenfolge vom 01.12.2026 (`STATUS.md`, „Nächster Schritt“). Inhalt: BACKLOG, Abschnitt „Werkzeug-PR „Werkbank und Prüfwahl““, ganz (Nutzer, 02.12.2026: nicht kürzen). Kein neuer Entwurf nötig: Was hineinkommt, ist im BACKLOG beschlossen; hier steht, wie es gebaut und aufgeteilt wird. Geprüft von `technik-pruefer` ([Bericht](2026-12-02-werkzeug-bauplan-technik.md)) und `code-pruefer` ([Bericht](2026-12-02-werkzeug-bauplan-codepruefung.md)); was daraus wurde, steht unten unter „Prüfungen des Bauplans“. Den fertigen Code von A1 prüfte der `code-pruefer` noch einmal ([Bericht](2026-12-03-werkzeug-a1-codepruefung.md)); Entscheidungen unter „Code-Prüfung am Code von A1“. Nach dem Merge von A1 dachte der `technik-pruefer` voraus ([Bericht](2026-12-03-technik-vorausdenken-a1.md)); seine Vorschläge stehen unten in A2, B1 und D, die Entscheidungen im Bericht unter „Was daraus wurde“.
 
+## Gekürzt am 07.12.2026
+
+Auf Claudes Frage nach dem Nutzen überließ der Nutzer die Entscheidung (`STATUS.md`, Entscheidungen, 07.12.2026). Claude behält nur, was bei jedem weiteren PR Wartezeit, Wackler oder Limit spart; alles andere bleibt im BACKLOG („Werkbank und Prüfwahl“) zurückgestellt. Die Sätze „es kommt alles, nichts wird gekürzt“ weiter unten gelten nicht mehr.
+
+| Teil | Entscheidung | Grund |
+|---|---|---|
+| A1, A2, E | fertig | |
+| B1 | **schlank:** `--jobs 2` mit der längsten Suite zuerst; `tasteAuf` mit Sperrklinke und Tastenpause im Stresslauf; Rennen in `learning-tasks`; `fokusNachAntwort` mit Raum | `--jobs 2` spart Zeit in jeder Prüfkette; die Tastendruck-Rennen gaben am 02.12.2026 zwei späte Funde, und ein roter Lauf hält jeden Merge an |
+| B1, Rest | zurückgestellt: `passSchliessen` in allen Suiten (nachziehen, wenn eine Suite ohnehin geändert wird), `auditUiView` als eigene Suite (braucht vorher etwa 10 Läufe je Engine), Tastatur-Suche mit mehreren Treffern, Vollprüfung von Hand (kommt am Phasenende ohnehin) | kein Fehler, der zurzeit wiederkommt |
+| B2 „Prüfwahl“ | zurückgestellt | groß, und vor jedem Merge läuft ohnehin die ganze Prüfkette; wieder aufnehmen, wenn späte Funde durch eine vergessene Suite wiederkommen |
+| C „Fallen-Werkbank“ | kommt mit dem Lebensraum-Paket, nur so viel, wie es braucht | nützt erst bei der nächsten Textrunde mit Fallen |
+| D „Weniger Papier“ | **schlank:** `CLAUDE.md` auf etwa die Hälfte mit Liste „alte Regel → wo sie jetzt steht“, neue Regel nur mit Prüfung, Ideen nur mit konkretem Nutzen, Ideen-Sammlung mit Deckel; wartet vor dem Merge auf den Blick des Nutzers; die Frage zu alten Remote-Branches kommt mit | jeder Chat und jeder Helfer liest `CLAUDE.md`, kürzer spart bei jedem Schritt Limit; neue Messwerte und ein Berichts-Archiv entfallen, sie wären mehr Papier statt weniger |
+| Pakete | nur das Playwright-Update (stehender Wunsch, eigener kleiner Commit); andere Updates bei Bedarf | |
+
 ## Entscheidung: mehrere PRs nacheinander
 
 Nutzer, 02.12.2026, 23:42 Uhr: „wenn du willst können wir auch teilen“. Claude teilt, weil

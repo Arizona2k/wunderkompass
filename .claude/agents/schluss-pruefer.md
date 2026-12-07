@@ -51,7 +51,7 @@ Deine Stufe ist `high` (Kopfzeile). Am Phasenende prüfst du den ganzen Branch; 
 Auf Deutsch, kurz:
 
 1. **Ergebnis** in einem Satz: bereit / bereit mit kleinen Punkten / nicht bereit.
-2. **Befunde** nach Schwere (blockiert den Merge / vor dem Merge beheben / BACKLOG): Datei:Zeile, was passiert, konkreter Fall, Vorschlag.
+2. **Befunde** nach Schwere (blockiert den Merge / vor dem Merge beheben / BACKLOG): Datei:Zeile, was passiert, konkreter Fall, Vorschlag. Eine Umgehung eines Hakens, die nur ein absichtlicher Trick wäre (kein Befehl aus den Kurzbefehlen, aus `CLAUDE.md` oder aus einem bisherigen Vorfall), gehört unter BACKLOG (`CLAUDE.md`, Haken, 07.12.2026).
 3. **Fragen:** Vermutungen ohne Beleg, mit dem Weg, wie man sie klärt.
 4. **Geprüft und in Ordnung:** kurz, was du wirklich angesehen hast.
 5. **Nicht geprüft:** was offen blieb.

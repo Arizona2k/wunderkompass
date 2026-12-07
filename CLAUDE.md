@@ -182,7 +182,7 @@ Haken laufen von selbst, ohne dass Claude daran denken muss (Nutzer, 30.11.2026)
 
 Alle Haken prüft `tests/haken.test.mjs` (läuft in `pnpm test`) mit festen Fällen. Ein Fehlalarm oder eine Lücke kommt dort zuerst als neuer Fall hinein, dann wird der Haken geändert. Die fünf Bash-Wächter zerlegen Befehle gemeinsam in `befehl-teile.mjs`; dort liegen auch der Leser für `gh api` (Beleg- und Text-Wächter) und die Liste der Modellnamen.
 
-Neue Haken nur, wenn sie einen Fehler abfangen, der sonst wiederkommt (`docs/fehler-nicht-wiederholen.md`), und schnell sind. Ein Haken, der oft fälschlich anschlägt, wird verbessert oder entfernt.
+Neue Haken nur, wenn sie einen Fehler abfangen, der sonst wiederkommt (`docs/fehler-nicht-wiederholen.md`), und schnell sind. Das gilt auch für neue Fälle in bestehenden Haken (Entscheidung vom 07.12.2026): nur nach einem echten Vorfall oder für Befehle, die im Alltag vorkommen (Kurzbefehle, diese Datei); eine Umgehung, die nur ein absichtlicher Trick wäre, kommt mit Grund ins BACKLOG, nicht in den laufenden PR. Ein Haken, der oft fälschlich anschlägt, wird verbessert oder entfernt.
 
 ## Wo was liegt
 
