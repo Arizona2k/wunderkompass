@@ -37,9 +37,14 @@ export const PFLICHT_CHECK = 'Required quality checks';
 const ORDNERNAME = 'wk-beleg';
 
 // Übertrags-Pfade: Änderungen hier ändern nichts an dem, was die Browser-Prüfungen sehen. Typen, Lint und Unit-Tests
-// auf dem Kopf macht der Pflicht-Check der CI.
+// auf dem Kopf macht der Pflicht-Check der CI (seit A2 auch der Push-Wächter). Die Listen der Gegenprobe und ihre zwei
+// Fixtures liest nur `pnpm test` und `scripts/gegenprobe.mjs`, keine Browser-Suite (Vorausdenken nach A2, Vorschlag 2:
+// ohne sie lief nach jeder neuen Gegenprobe die ganze Prüfkette neu). Nicht ganz tests/fixtures/: Browser-Suiten lesen
+// dort z. B. welt-spiel-antworten.json.
+const UEBERTRAG_FIXTURES = new Set(['tests/fixtures/gegenproben-kennungen.json', 'tests/fixtures/unterlagen-altberichte.json']);
 export function uebertragbar(datei) {
-  return datei.startsWith('docs/') || datei.startsWith('.claude/') || /^tests\/[^/]+\.test\.mjs$/.test(datei) || /^[^/]+\.md$/.test(datei);
+  return datei.startsWith('docs/') || datei.startsWith('.claude/') || /^tests\/[^/]+\.test\.mjs$/.test(datei) || /^[^/]+\.md$/.test(datei)
+    || /^tests\/gegenproben\/[^/]+\.mjs$/.test(datei) || UEBERTRAG_FIXTURES.has(datei);
 }
 
 const gitIn = ordner => (...args) => execFileSync('git', args, { cwd: ordner, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

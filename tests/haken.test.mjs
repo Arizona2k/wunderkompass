@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { befehlTeile } from '../.claude/hooks/befehl-teile.mjs';
 import { FRIST_JE_SATZ_MS, SAETZE } from '../scripts/suiten-im-text.mjs';
+import { uebertragbar } from '../scripts/beleg.mjs';
 
 const HAKEN = fileURLToPath(new URL('../.claude/hooks/', import.meta.url));
 const LEER = mkdtempSync(path.join(tmpdir(), 'wk-haken-leer-'));
@@ -619,6 +620,16 @@ test('beleg.mjs: Beleg nur aus `pnpm run check` auf gesichertem Stand; Übertrag
   assert.equal(ohneGit.exit, 0);
   assert.match(ohneGit.text, /kein Git-Ordner/);
   assert.ok(arbeit);
+});
+
+test('beleg.mjs: Listen und Fixtures der Gegenprobe zählen als Übertrags-Pfade, andere Fixtures nicht (Vorausdenken A2, 2)', () => {
+  for (const datei of ['tests/gegenproben/haken.mjs', 'tests/gegenproben/neu.mjs', 'tests/fixtures/gegenproben-kennungen.json', 'tests/fixtures/unterlagen-altberichte.json']) {
+    assert.equal(uebertragbar(datei), true, datei);
+  }
+  // Browser-Suiten lesen Fixtures wie welt-spiel-antworten.json; Skripte und Unterordner der Gegenproben bleiben außen vor.
+  for (const datei of ['tests/fixtures/welt-spiel-antworten.json', 'tests/fixtures/gegenproben-kennungen.json.bak', 'tests/gegenproben/x/y.mjs', 'tests/gegenproben/x.json', 'scripts/gegenprobe.mjs', 'tests/browser/gegenproben/x.mjs']) {
+    assert.equal(uebertragbar(datei), false, datei);
+  }
 });
 
 test('beleg.mjs: grüner Pflicht-Check auf GitHub belegt genau diesen Commit', t => {
