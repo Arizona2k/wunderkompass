@@ -543,7 +543,9 @@ async function lintPruefen() {
 async function unitTestsPruefen() {
   const nodeOrdner = existsSync('/opt/node24/bin/node') ? '/opt/node24/bin' : path.dirname(process.execPath);
   // Ohne GIT_*: Eine geerbte Angabe wie GIT_DIR ließe git init, git add und die Tests im falschen Repository arbeiten.
-  const umgebung = Object.fromEntries(Object.entries(UMGEBUNG).filter(([name]) => !name.startsWith('GIT_')));
+  // Ohne NODE_TEST_CONTEXT: Läuft der Haken selbst in einem Testlauf, ließe ein geerbter Wert `node --test` alle Tests
+  // still aus, mit Exit 0, also falsch grün (so in scripts/gegenprobe.mjs gesehen, Werkzeug-PR E, Schritt 4).
+  const umgebung = Object.fromEntries(Object.entries(UMGEBUNG).filter(([name]) => !name.startsWith('GIT_') && name !== 'NODE_TEST_CONTEXT'));
   const erledigt = new Set();
   for (const auftrag of testAuftraege) {
     if (erledigt.has(auftrag.baum)) continue;
@@ -649,8 +651,12 @@ export async function pruefen(eingabe, umgebung = process.env) {
 // Als Programm: Notbremse, falls `pruefen` trotz Wecker nicht zurückkommt (ein Warten, das der Wecker nicht abbrechen
 // kann): eine Sekunde nach der Frist anhalten, lange vor der Frist aus .claude/settings.json, die den Push still
 // durchließe. Beim Ende räumt `aufraeumen` auf, auch nach process.exit.
+// Bricht Claude Code den Haken ab (Abbruch durch den Nutzer, eigene Frist aus .claude/settings.json), schickt es SIGTERM
+// (geprobt mit `claude -p` und einem Probe-Haken, Werkzeug-PR E, Schritt 4). Ohne eigene Handler endete Node dabei ohne
+// `exit`: Der Testlauf lief weiter, der Wegwerf-Ordner blieb liegen (Schlussprüfung A2, K-b).
 if (alsHauptprogramm(import.meta.url)) {
   process.on('exit', () => aufraeumen());
+  for (const [signal, code] of [['SIGTERM', 143], ['SIGINT', 130], ['SIGHUP', 129]]) process.on(signal, () => process.exit(code));
   setTimeout(() => {
     process.stderr.write(`Push-Wächter: Notbremse ${fristSekunden(process.env) + 1} s nach dem Start: Die Prüfung kam trotz Frist nicht zurück (${phase}), darum angehalten. Bitte den Wächter prüfen (Wecker in pruefen), dann neu pushen.\n`);
     process.exit(2);

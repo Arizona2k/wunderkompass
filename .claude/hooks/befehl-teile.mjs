@@ -897,9 +897,11 @@ export const skriptStelle = skript => {
 // Fehlalarm bei Skripten, die nur Text in Dateien schreiben (die Stichwörter stehen dann im Text).
 export const SKRIPT_HINWEIS = 'Schreibt das Skript nur Text in eine Datei, das Datei-Werkzeug (Edit, Write) nehmen.';
 
-// Modellnamen als ganze Wörter (Push-Wächter für Betreffzeilen, Text-Wächter für Texte an GitHub, Unit-Test für den
-// CHANGELOG; Werkzeug-PR A3). Regel: keine Modellkennungen in Commits, PR-Texten und anderem, was ins Repository geht.
-export const MODELLNAMEN = /\b(fable|opus|sonnet|haiku)\b/i;
+// Modellnamen (Push-Wächter für Betreffzeilen, Text-Wächter für Texte an GitHub, Unit-Test für den CHANGELOG; Werkzeug-PR
+// A3). Regel: keine Modellkennungen in Commits, PR-Texten und anderem, was ins Repository geht. Kein Buchstabe davor oder
+// danach, Ziffern und _ zählen nicht als Wortteil: „Fable5“ und „opus_5“ halten an (mit \b gingen sie durch; Schlussprüfung
+// A2, K-c), „Opusnummer“ und „Sonette“ nicht.
+export const MODELLNAMEN = /(?<!\p{L})(fable|opus|sonnet|haiku)(?!\p{L})/iu;
 
 // ---- gh api lesen (Beleg-Wächter und Text-Wächter, Werkzeug-PR A3) ----
 // Unterbefehle von gh (gh 2.89, `gh help`). Was davor steht, sind Schalter samt Wert (gh -R o/r pr merge 5).

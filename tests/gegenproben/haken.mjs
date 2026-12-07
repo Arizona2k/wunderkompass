@@ -6,6 +6,8 @@ const BT = '.claude/hooks/befehl-teile.mjs';
 const TW = '.claude/hooks/text-waechter.mjs';
 const SIT = 'scripts/suiten-im-text.mjs';
 const TEXT = 'Text-Wächter: PR-Titel';
+const START = 'Start-Haken: Node-Zeile einmal';
+const START_SH = '.claude/hooks/session-start.sh';
 const BW = '.claude/hooks/beleg-waechter.mjs';
 const PLATZ = 'Beleg-Wächter: Platzhalter #NNN';
 const LINT = 'Push-Wächter: Lint für geänderte Skripte';
@@ -62,7 +64,7 @@ export const fehler = [
   { kennung: 'a2-wegwerf-bleibt-bei-frist', name: 'Bei Fristablauf bleibt der Wegwerf-Ordner liegen', datei: PW,
     alt: '  for (const ort of wegwerf) rmSync(ort, { recursive: true, force: true });\n', neu: '', erwartet: [UNIT] },
   { kennung: 'a2-git-umgebung-geerbt', name: 'Geerbte GIT_*-Angaben erreichen git init und git add', datei: PW,
-    alt: "Object.entries(UMGEBUNG).filter(([name]) => !name.startsWith('GIT_'))", neu: 'Object.entries(UMGEBUNG)', erwartet: [UNIT] },
+    alt: "!name.startsWith('GIT_') && name !== 'NODE_TEST_CONTEXT'));", neu: "name !== 'NODE_TEST_CONTEXT'));", erwartet: [UNIT] },
   { kennung: 'a2-hinweise-verschluckt', name: 'Hinweise bei Exit 0 erreichen Claude nicht', datei: PW,
     alt: 'if (hinweise.length) return { exit: 0, stdout: JSON.stringify(', neu: 'if (false) return { exit: 0, stdout: JSON.stringify(', erwartet: [UNIT] },
   { kennung: 'a2-frist-in-den-einstellungen-fehlt', name: 'Frist des Push-Wächters in den Einstellungen fehlt', datei: '.claude/settings.json',
@@ -150,7 +152,7 @@ export const fehler = [
   { kennung: 'e3-beleg-programm-nur-vorn', name: 'Beleg-Wächter: $ nur am Anfang des Programms streng', datei: BW,
     alt: "if (programm.includes('$') && VERDAECHTIG.test(roh)) {", neu: "if (programm.startsWith('$') && VERDAECHTIG.test(roh)) {", erwartet: [BELEG] },
   { kennung: 'e3-text-programm-offen', name: 'Text-Wächter: $GH api … title= geht durch', datei: TW,
-    alt: "  if (programm.includes('$') && /", neu: '  if (false && /', erwartet: [PROBEN_U] },
+    alt: "  if (programm.includes('$') && TEXT_ORT", neu: '  if (false && TEXT_ORT', erwartet: [PROBEN_U] },
   { kennung: 'e3-prozess-programm-offen', name: 'Prozess-Wächter: $(echo pkill) node geht durch', datei: PRW,
     alt: "  if (programm.includes('$') && /", neu: '  if (false && /', erwartet: [PROBEN_U] },
   // Werkzeug-PR E, Schritt 3c: Shell-Eingaben (Heredoc, Here-String, Pipe), alias und Skripte anderer Sprachen.
@@ -578,14 +580,57 @@ export const fehler = [
     alt: "'rev-list', '--count', stand, '--not', '--remotes'", neu: "'rev-list', '--count', stand", erwartet: [SICH] },
   { kennung: 'e3i-nicht-nur-losgeloest', name: 'Nebenordner auf einem Branch zählt doppelt', datei: SW,
     alt: "if (kopf && /^detached$/m.test(block)) losgeloest(", neu: 'if (kopf) losgeloest(', erwartet: [SICH] },
+  // Werkzeug-PR E, Schritt 4: Aufräumen bei SIGTERM, SIGINT und SIGHUP (Schlussprüfung A2, K-b).
+  { kennung: 'e4-kb-ohne-signale', name: 'Push-Wächter räumt bei Signalen nicht auf', datei: PW,
+    alt: "  for (const [signal, code] of [['SIGTERM', 143], ['SIGINT', 130], ['SIGHUP', 129]]) process.on(signal, () => process.exit(code));\n", neu: '', erwartet: [UNIT] },
+  { kennung: 'e4-kb-ohne-sigterm', name: 'Push-Wächter räumt bei SIGTERM nicht auf (das schickt Claude Code)', datei: PW,
+    alt: "[['SIGTERM', 143], ['SIGINT', 130], ['SIGHUP', 129]]) process.on(", neu: "[['SIGINT', 130], ['SIGHUP', 129]]) process.on(", erwartet: [UNIT] },
+  { kennung: 'e4-kb-ohne-sighup', name: 'Push-Wächter räumt bei SIGHUP nicht auf', datei: PW,
+    alt: "[['SIGTERM', 143], ['SIGINT', 130], ['SIGHUP', 129]]) process.on(", neu: "[['SIGTERM', 143], ['SIGINT', 130]]) process.on(", erwartet: [UNIT] },
+  { kennung: 'e4-push-testkontext-geerbt', name: 'Unit-Tests im Push-Wächter erben NODE_TEST_CONTEXT und laufen nicht', datei: PW,
+    alt: "!name.startsWith('GIT_') && name !== 'NODE_TEST_CONTEXT'));", neu: "!name.startsWith('GIT_')));", erwartet: [UNIT] },
+  // Werkzeug-PR E, Schritt 4: Suiten mit einem Lauf je Satz für alle Texte (K-a).
+  { kennung: 'e4-ka-je-datei', name: 'Suiten je Datei geprüft (bis zu 90 s bei title und body)', datei: TW,
+    alt: '      if (gefunden.length) { suiten.push(...gefunden); felderMitSuiten.add(feld); }\n',
+    neu: '      for (const meldung of suitenPruefen(gefunden, WURZEL)) funde.push(`${feld}: ${meldung}`);\n', erwartet: [TEXT] },
+  { kennung: 'e4-ka-je-aufruf', name: 'Texte je Aufruf geprüft statt alle zusammen', datei: TW,
+    alt: '    inhaltPruefen(aufrufe);\n', neu: '    for (const aufruf of aufrufe) inhaltPruefen([aufruf]);\n', erwartet: [TEXT] },
+  // Werkzeug-PR E, Schritt 4: Commit-Kommentare, Releases und Modellnamen neben Ziffern (K-c).
+  { kennung: 'e4-kc-ohne-releases', name: 'Releases ungeprüft', datei: TW,
+    alt: '|comments|releases)(\\/|$)/;', neu: '|comments)(\\/|$)/;', erwartet: [TEXT] },
+  { kennung: 'e4-kc-ohne-commit-kommentare', name: 'Kommentare an Commits ungeprüft', datei: TW,
+    alt: '(pulls|issues|commits\\/[^/]+\\/comments|comments|releases)(\\/|$)/;', neu: '(pulls|issues|releases)(\\/|$)/;', erwartet: [TEXT] },
+  { kennung: 'e4-kc-ohne-release-name', name: 'Titel eines Release („name“) ungeprüft', datei: TW,
+    alt: "TEXTFELD.test(name) || (name === 'name' &&", neu: 'TEXTFELD.test(name) || (false &&', erwartet: [TEXT] },
+  { kennung: 'e4-kc-name-ueberall', name: '„name“ gilt an jedem Endpunkt als Text', datei: TW,
+    alt: "(name === 'name' && /^repos", neu: "(name === 'name' || /^repos", erwartet: [TEXT] },
+  { kennung: 'e4-kc-modell-wortgrenze', name: 'Modellnamen nur als ganze Wörter (Fable5 geht durch)', datei: BT,
+    alt: 'export const MODELLNAMEN = /(?<!\\p{L})(fable|opus|sonnet|haiku)(?!\\p{L})/iu;', neu: 'export const MODELLNAMEN = /\\b(fable|opus|sonnet|haiku)\\b/i;', erwartet: [GIT, TEXT] },
+  { kennung: 'e4-meldung-doppelter-pfad', name: 'Meldung beim doppelten Pfad nennt das bloße Lesen nicht', datei: TW,
+    alt: ' darum halte ich auch bei einem bloßen Lesen an.', neu: '', erwartet: [TEXT] },
+  // Werkzeug-PR E, Schritt 4: restliche Fälle des Start-Hakens (Schlussprüfung PR #132).
+  { kennung: 'e4-start-pnpm-im-chat', name: 'Start-Haken: Ausgabe von pnpm landet im Chat', datei: START_SH,
+    alt: '  pnpm install --frozen-lockfile >&2\n', neu: '  pnpm install --frozen-lockfile\n', erwartet: [START] },
+  { kennung: 'e4-start-ohne-frozen', name: 'Start-Haken: Installation ohne --frozen-lockfile', datei: START_SH,
+    alt: '  pnpm install --frozen-lockfile >&2\n', neu: '  pnpm install >&2\n', erwartet: [START] },
+  { kennung: 'e4-start-immer-installieren', name: 'Start-Haken: installiert bei jedem Start', datei: START_SH,
+    alt: 'if ! sha256sum --check --status "$hashes" 2>/dev/null; then', neu: 'if true; then', erwartet: [START] },
+  { kennung: 'e4-start-alte-summen-bleiben', name: 'Start-Haken: alte Prüfsummen bleiben nach gescheiterter Installation', datei: START_SH,
+    alt: '  rm -f "$hashes"\n', neu: '', erwartet: [START] },
+  { kennung: 'e4-start-installation-vor-hinweis', name: 'Start-Haken: Installation vor dem Hinweis, ein Fehler verschluckt ihn', datei: START_SH,
+    alt: '# Vor der Installation, damit ein Fehler beim Installieren den Hinweis nicht verschluckt.\n', neu: 'pnpm install --frozen-lockfile >&2\n', erwartet: [START] },
+  { kennung: 'e4-start-summe-ohne-paket', name: 'Start-Haken: package.json fehlt in den Prüfsummen', datei: START_SH,
+    alt: 'sha256sum .claude/hooks/session-start.sh package.json pnpm-lock.yaml', neu: 'sha256sum .claude/hooks/session-start.sh pnpm-lock.yaml', erwartet: [START] },
+  { kennung: 'e4-start-node-zeile-doppelt', name: 'Start-Haken: Node-Zeile bei jedem Start noch einmal in CLAUDE_ENV_FILE', datei: START_SH,
+    alt: 'if [ -n "${CLAUDE_ENV_FILE:-}" ] && ! grep -qxF "$zeile" "$CLAUDE_ENV_FILE" 2>/dev/null; then', neu: 'if [ -n "${CLAUDE_ENV_FILE:-}" ]; then', erwartet: [START] },
 
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,
     alt: '    if (mitModell.length) {\n', neu: '    if (false) {\n', erwartet: [GIT] },
   { kennung: 'a3-modellname-ohne-wortgrenze', name: 'Modellname auch mitten in einem Wort', datei: BT,
-    alt: 'export const MODELLNAMEN = /\\b(fable|opus|sonnet|haiku)\\b/i;', neu: 'export const MODELLNAMEN = /(fable|opus|sonnet|haiku)/i;', erwartet: [GIT, TEXT] },
+    alt: 'export const MODELLNAMEN = /(?<!\\p{L})(fable|opus|sonnet|haiku)(?!\\p{L})/iu;', neu: 'export const MODELLNAMEN = /(fable|opus|sonnet|haiku)/iu;', erwartet: [GIT, TEXT] },
   { kennung: 'a3-modellname-nur-klein', name: 'Modellname nur in Kleinbuchstaben erkannt', datei: BT,
-    alt: 'export const MODELLNAMEN = /\\b(fable|opus|sonnet|haiku)\\b/i;', neu: 'export const MODELLNAMEN = /\\b(fable|opus|sonnet|haiku)\\b/;', erwartet: [GIT, TEXT] },
+    alt: 'export const MODELLNAMEN = /(?<!\\p{L})(fable|opus|sonnet|haiku)(?!\\p{L})/iu;', neu: 'export const MODELLNAMEN = /(?<!\\p{L})(fable|opus|sonnet|haiku)(?!\\p{L})/u;', erwartet: [GIT, TEXT] },
 
   // Werkzeug-PR A3: Text-Wächter für PR-Titel, PR-Texte, Kommentare und Merge-Texte (07.12.2026).
   { kennung: 'a3-text-modellname-aus', name: 'Modellnamen im Text gehen durch', datei: TW,
@@ -595,9 +640,9 @@ export const fehler = [
   { kennung: 'a3-text-ohne-commit-message', name: 'Text eines Squash-Merge wird nicht geprüft', datei: TW,
     alt: 'const TEXTFELD = /(^|\\[)(title|body|commit_title|commit_message)\\]?$/;', neu: 'const TEXTFELD = /(^|\\[)(title|body|commit_title)\\]?$/;', erwartet: [TEXT] },
   { kennung: 'a3-text-ohne-issues', name: 'Kommentare (issues/…/comments) werden nicht geprüft', datei: TW,
-    alt: 'const TEXT_ENDPUNKT = /^repos\\/[^/]+\\/[^/]+\\/(pulls|issues)(\\/|$)/;', neu: 'const TEXT_ENDPUNKT = /^repos\\/[^/]+\\/[^/]+\\/(pulls)(\\/|$)/;', erwartet: [TEXT] },
+    alt: '(pulls|issues|commits\\/', neu: '(pulls|commits\\/', erwartet: [TEXT] },
   { kennung: 'a3-text-suiten-uebergangen', name: 'Suitennamen im Text werden nicht geprüft', datei: TW,
-    alt: "    for (const meldung of suitenPruefen(suitenAufrufe(text), WURZEL)) funde.push(`${feld}: ${meldung}`);\n", neu: '', erwartet: [TEXT] },
+    alt: "  for (const meldung of suitenPruefen(suiten, WURZEL)) funde.push(", neu: '  for (const meldung of [] /* suitenPruefen */) funde.push(', erwartet: [TEXT] },
   { kennung: 'a3-text-satz-egal', name: 'Suitennamen gelten für jeden Satz', datei: SIT,
     alt: "'--suite', satz, '--liste'", neu: "'--suite', 'full', '--liste'", erwartet: [TEXT] },
   { kennung: 'a3-text-fliesstext', name: 'Suitennamen auch im Fließtext statt nur im Code', datei: SIT,

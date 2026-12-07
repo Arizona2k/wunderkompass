@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +21,7 @@ const SYSTEMPAKETE = path.join(REPO, 'scripts/ci-systempakete.sh');
 const BROWSER = path.join(REPO, 'scripts/ci-browser.sh');
 const ECHTES_PLAYWRIGHT = path.join(REPO, 'node_modules/.bin/playwright');
 const ORDNER = mkdtempSync(path.join(tmpdir(), 'wk-systempakete-'));
+test.after(() => rmSync(ORDNER, { recursive: true, force: true }));
 const BIN = path.join(ORDNER, 'bin');
 mkdirSync(BIN);
 

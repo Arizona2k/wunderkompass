@@ -6,13 +6,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SPIEGEL = fileURLToPath(new URL('../scripts/ci-paketspiegel.sh', import.meta.url));
 const ORDNER = mkdtempSync(path.join(tmpdir(), 'wk-paketspiegel-'));
+test.after(() => rmSync(ORDNER, { recursive: true, force: true }));
 const BIN = path.join(ORDNER, 'bin');
 mkdirSync(BIN);
 writeFileSync(path.join(BIN, 'curl'), `#!/bin/sh

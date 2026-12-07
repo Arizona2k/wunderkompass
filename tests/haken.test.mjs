@@ -584,6 +584,11 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', async 
   assert.doesNotMatch(modell.text, /Kurz vorher/);
   zweig('claude/modell-bindestrich', () => commit('m.txt', 'x\n', 'Prüfung haiku-artig'));
   assert.equal((await push('git push origin claude/modell-bindestrich', arbeit)).exit, 2, 'Bindestrich trennt das Wort');
+  // Ziffern und _ machen den Namen nicht zu einem anderen Wort (Schlussprüfung A2, K-c: mit \b gingen sie durch).
+  zweig('claude/modell-ziffer', () => commit('m.txt', 'x\n', 'Schlussprüfung mit Fable5'));
+  assert.equal((await push('git push origin claude/modell-ziffer', arbeit)).exit, 2, 'Ziffer direkt danach');
+  zweig('claude/modell-unterstrich', () => commit('m.txt', 'x\n', 'Probe mit claude_sonnet_5'));
+  assert.equal((await push('git push origin claude/modell-unterstrich', arbeit)).exit, 2, 'Unterstrich davor und danach');
   zweig('claude/modell-frei', () => {
     commit('m.txt', 'x\n', 'Sonette und Opusnummer\n\nCo-Authored-By: Claude Sonnet <noreply@anthropic.com>');
     commit('n.txt', 'Im Inhalt darf ein Haiku stehen.\n', 'Kurzgedicht ergänzt');
@@ -1074,6 +1079,15 @@ test('Push-Wächter: Unit-Tests im Stand des Commits, Merker, Zwischenstand und 
   writeFileSync(path.join(arbeit, 'wert.txt'), 'schlecht\n');
   assert.equal((await pushMit('git push origin claude/gruen-arbeitskopie')).exit, 0, 'eine rote Arbeitskopie zählt nicht');
   git('checkout', '-q', '--', 'wert.txt');
+  // Läuft der Haken selbst in einem Testlauf, darf ein geerbtes NODE_TEST_CONTEXT `node --test` nicht still auslassen
+  // (Exit 0 ohne einen Test; so in scripts/gegenprobe.mjs gesehen, Werkzeug-PR E, Schritt 4).
+  zweig('claude/testkontext', () => {
+    commit('rot.test.mjs', "import test from 'node:test';\ntest('rot', () => { throw new Error('rot im Testkontext'); });\n");
+    commit('package.json', `${JSON.stringify({ scripts: { test: 'node --test rot.test.mjs' } })}\n`);
+  });
+  const kontext = await pushMit('git push origin claude/testkontext', { NODE_TEST_CONTEXT: 'child-v8' });
+  assert.equal(kontext.exit, 2, `geerbter Testkontext: ${kontext.text}`);
+  assert.match(kontext.text, /Unit-Tests rot im Stand von „claude\/testkontext“/);
   // Aus einem Unterordner packt `git archive` den ganzen Stand, nicht nur den Unterordner (Schlussprüfung A2, V2: vorher
   // fehlte test.mjs im Wegwerf-Ordner, Fehlalarm „Unit-Tests rot“).
   zweig('claude/unten', () => { mkdirSync(path.join(arbeit, 'unten'), { recursive: true }); commit('unten/notiz.txt', 'unten\n'); });
@@ -1116,9 +1130,29 @@ test('Push-Wächter: Unit-Tests im Stand des Commits, Merker, Zwischenstand und 
     await new Promise(fertig => setTimeout(fertig, 100));
   }
   assert.equal(enkel, '', 'keine Waisen aus dem Testlauf');
-  assert.deepEqual(readdirSync(tmpdir()).filter(n => n.startsWith('wk-push-tests-')).filter(n => {
+  const liegengeblieben = () => readdirSync(tmpdir()).filter(n => n.startsWith('wk-push-tests-')).filter(n => {
     try { return readFileSync(path.join(tmpdir(), n, 'package.json'), 'utf8').includes(kennung); } catch { return false; }
-  }), [], 'Wegwerf-Ordner aufgeräumt');
+  });
+  assert.deepEqual(liegengeblieben(), [], 'Wegwerf-Ordner aufgeräumt');
+
+  // Bricht Claude Code den Haken ab (Abbruch durch den Nutzer, Frist aus .claude/settings.json), schickt es SIGTERM
+  // (geprobt mit claude -p, Werkzeug-PR E, Schritt 4). Auch dann enden Testlauf und Enkel, und der Wegwerf-Ordner geht
+  // weg (Schlussprüfung A2, K-b: vorher lief der Test weiter, der Ordner blieb liegen).
+  const testLaeuft = () => execFileSync('ps', ['-eo', 'args'], { encoding: 'utf8' }).split('\n').filter(z => z.includes(kennung)).join('\n');
+  for (const [signal, code] of [['SIGTERM', 143], ['SIGINT', 130], ['SIGHUP', 129]]) {
+    const kind = spawn(process.execPath, [path.join(HAKEN, 'push-waechter.mjs')], {
+      env: { ...process.env, WK_PRIVAT: PRIVAT, WK_TESTLAUF: laeufe, WK_PUSH_FRIST_S: '60' }, stdio: ['pipe', 'ignore', 'ignore'],
+    });
+    const ende = new Promise(fertig => kind.on('close', (exitCode, beendet) => fertig({ exitCode, beendet })));
+    kind.stdin.end(JSON.stringify({ tool_input: { command: 'git push origin claude/haengt' }, cwd: arbeit }));
+    for (let i = 0; i < 300 && !testLaeuft(); i++) await new Promise(fertig => setTimeout(fertig, 100));
+    assert.notEqual(testLaeuft(), '', `${signal}: der Testlauf hat begonnen`);
+    kind.kill(signal);
+    assert.deepEqual(await ende, { exitCode: code, beendet: null }, `${signal}: Exit ${code}`);
+    for (let i = 0; i < 20 && testLaeuft(); i++) await new Promise(fertig => setTimeout(fertig, 100));
+    assert.equal(testLaeuft(), '', `${signal}: keine Waisen aus dem Testlauf`);
+    assert.deepEqual(liegengeblieben(), [], `${signal}: Wegwerf-Ordner aufgeräumt`);
+  }
 });
 
 // Text-Wächter (Werkzeug-PR A3): Texte an GitHub nur als Datei, ohne Modellnamen, mit Suitennamen, die der Runner
@@ -1133,6 +1167,9 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
   const modellTitel = datei('modell-titel.txt', 'Sonnet-Helfer angepasst');
   const suiteFalsch = datei('suite-falsch.md', 'Lauf: `node tests/browser/run.mjs --suite full core text-geometry`\n');
   const suiteSatz = datei('suite-satz.md', 'Lauf: `node tests/browser/run.mjs --suite ci offline-cold-full`\n');
+  const suiteTitel = datei('suite-titel.txt', 'Lauf `node tests/browser/run.mjs --suite full text-geometry`');
+  const suiteZwei = datei('suite-zwei.md', 'Noch einmal: `node tests/browser/run.mjs --suite full core text-geometry`\n');
+  const modellZiffer = datei('modell-ziffer.md', 'Zusammenfassung\n\nGeprüft mit Opus5.\n');
   // Abschlusszeile eines Squash-Merge (nach-merge, Schritt 4): nur dort und nur als eigene Zeile am Zeilenanfang erlaubt.
   const abschluss = datei('abschluss.md', 'Zusammenfassung\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_x\n');
   const abschlussMitten = datei('abschluss-mitten.md', 'Zusammenfassung mit Opus. Co-Authored-By: niemand\n');
@@ -1148,11 +1185,13 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
     `gh api -X GET ${R}/pulls -f state=open -f title=egal`,
     `gh api -X PUT ${R}/pulls/5/merge -f merge_method=merge -f sha=abc`,
     `gh api -X PUT ${R}/pulls/5/merge -f merge_method=squash -f sha=abc -F commit_title=@${titel} -F commit_message=@${abschluss}`,
-    `gh api -X POST ${R}/releases -F body=@${modell}`,
+    `gh api ${R}/releases`,
+    `gh api -X POST ${R}/releases -f tag_name=v1 -F name=@${titel} -F body=@${gut}`,
+    `gh api -X POST ${R}/labels -f name=Fable -f color=ff0000`,
+    `gh api ${R}/commits/abc123/comments`,
     `echo "body=Fable title=Opus pulls"`,
     // Jede Stelle, die ein Unterbefehl sein kann, zählt (Code-Prüfung A2, W2); mit gutem Text geht es durch.
     `gh -t api api -X POST ${R}/pulls -F title=@${titel} -F body=@${gut}`,
-    `curl -s https://api.github.com/${R}/releases`,
     `curl -s https://github.com/Beispiel/projekt/pulls`,
   ]) assert.equal(text(frei).exit, 0, frei);
 
@@ -1171,6 +1210,31 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
   angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${abschluss}`, /body, Zeile 3: Modellname/);
   angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${suiteFalsch}`, /Unbekannte Suite für --suite full: text-geometry/);
   angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${suiteSatz}`, /Unbekannte Suite für --suite ci: offline-cold-full/);
+  angehalten(`gh api ${R}/issues/5/comments -F body=@${modellZiffer}`, /body, Zeile 3: Modellname \(„Geprüft mit Opus5\.“\)/);
+  // Ein Lauf je Satz für alle Texte des Befehls (Schlussprüfung A2, K-a): je Datei geprüft stünde die Meldung zweimal da,
+  // und title und body brauchten bis zu 2 × 3 × 15 s, mehr als die Frist von 60 s.
+  for (const command of [
+    `gh api -X POST ${R}/pulls -F title=@${suiteTitel} -F body=@${suiteFalsch}`,
+    `gh api ${R}/issues/5/comments -F body=@${suiteFalsch}; gh api ${R}/issues/6/comments -F body=@${suiteZwei}`,
+  ]) {
+    const ergebnis = text(command);
+    assert.equal(ergebnis.exit, 2, command);
+    assert.equal(ergebnis.text.match(/Unbekannte Suite für --suite full/g)?.length, 1, `ein Lauf je Satz: ${ergebnis.text}`);
+  }
+  assert.match(text(`gh api -X POST ${R}/pulls -F title=@${suiteTitel} -F body=@${suiteFalsch}`).text, /title, body: Unbekannte Suite/);
+  // Zwei Aufrufe in einem Befehl: Die Meldung nennt beide, geprüft wurde also beides zusammen (je Aufruf hielte schon
+  // der erste an, und jeder brauchte seinen eigenen Lauf je Satz).
+  assert.match(text(`gh api ${R}/issues/5/comments -F body=@${suiteFalsch}; gh api ${R}/issues/6/comments -F body=@${suiteZwei}`).text,
+    /Text an „repos\/Beispiel\/projekt\/issues\/5\/comments“, „repos\/Beispiel\/projekt\/issues\/6\/comments“ angehalten/);
+  // Kommentare an Commits und Releases (Schlussprüfung A2, K-c); bei Releases heißt der Titel „name“.
+  angehalten(`gh api ${R}/commits/abc123/comments -F body=@${modell}`, /body, Zeile 3: Modellname/);
+  angehalten(`gh api -X PATCH ${R}/comments/7 -F body=@${modell}`, /body, Zeile 3: Modellname/);
+  angehalten(`gh api -X POST ${R}/releases -F body=@${modell}`, /body, Zeile 3: Modellname/);
+  angehalten(`gh api -X POST ${R}/releases -f tag_name=v1 -F name=@${modellTitel} -F body=@${gut}`, /name, Zeile 1: Modellname/);
+  angehalten(`gh api -X PATCH ${R}/releases/9 -f name=Probe`, /„name“ steht direkt auf der Befehlszeile/);
+  angehalten(`gh api ${R}/commits/abc123/comments -f body=Hallo`, /direkt auf der Befehlszeile/);
+  angehalten(`curl -s https://api.github.com/${R}/releases`, /curl an PRs, Issues, Kommentare oder Releases/);
+  angehalten(`curl -X POST https://api.github.com/${R}/commits/abc123/comments -d @${gut}`, /curl an PRs, Issues, Kommentare oder Releases/);
   // Form: Text nur als Datei mit absolutem Pfad, die schon vor dem Aufruf fertig ist.
   angehalten(`gh api -X POST ${R}/pulls -F title=@${titel} -f body=Hallo`, /direkt auf der Befehlszeile/);
   angehalten(`gh api ${R}/issues/5/comments -F body=Hallo`, /direkt auf der Befehlszeile/);
@@ -1178,7 +1242,10 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
   angehalten(`gh api ${R}/issues/5/comments -F body=@gut.md`, /nicht ausgeschrieben/);
   angehalten(`gh api ${R}/issues/5/comments -F body=@$D/gut.md`, /nicht ausgeschrieben/);
   angehalten(`gh api ${R}/issues/5/comments -F body=@${path.join(ordner, 'fehlt.md')}`, /fehlt/);
-  angehalten(`printf 'Fable' > ${path.join(ordner, 'neu.md')} && gh api ${R}/issues/5/comments -F body=@${path.join(ordner, 'neu.md')}`, /im selben Aufruf/);
+  angehalten(`printf 'Fable' > ${path.join(ordner, 'neu.md')} && gh api ${R}/issues/5/comments -F body=@${path.join(ordner, 'neu.md')}`, /steht noch einmal im Befehl.*geschrieben oder geändert/);
+  // Auch ein bloßes Lesen davor hält an, die Meldung sagt das (beim Anlegen des PR A2 gefunden: vorher hieß es nur
+  // „wird im selben Aufruf geschrieben oder geändert“).
+  angehalten(`tail -c1 ${titel} | od -c; gh api -X POST ${R}/pulls -F title=@${titel} -F body=@${gut}`, /„title“ \(\S+titel\.txt\) steht noch einmal im Befehl.*bloßen Lesen/);
   angehalten(`gh api -X POST ${R}/pulls --input ${gut}`, /--input/);
   angehalten(`gh api -X POST $ZIEL -F body=@${gut}`, /Endpunkt kann ich nicht lesen/);
   angehalten(`gh api -X POST ${R}/pulls -F "$FELD=@${gut}"`, /Laufzeit/);
@@ -1189,11 +1256,11 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
   angehalten(`gh -t api api -X POST ${R}/pulls -F title=@${titel} -F body=@${modell}`, /body, Zeile 3: Modellname/);
   angehalten(`gh --template api api -X POST ${R}/issues/5/comments -f body=OpusDirekt`, /direkt auf der Befehlszeile/);
   // curl und wget an PRs und Issues (Code-Prüfung A2, K1), auch mit der Adresse in einer Variable.
-  angehalten(`curl -X POST https://api.github.com/${R}/issues/5/comments -d @${gut}`, /curl an PRs oder Issues/);
-  angehalten(`wget --post-file=${gut} https://api.github.com/${R}/pulls`, /wget an PRs oder Issues/);
-  angehalten(`U=https://api.github.com/${R}/issues/5/comments; curl -X POST "$U" -d @${gut}`, /curl an PRs oder Issues/);
+  angehalten(`curl -X POST https://api.github.com/${R}/issues/5/comments -d @${gut}`, /curl an PRs, Issues/);
+  angehalten(`wget --post-file=${gut} https://api.github.com/${R}/pulls`, /wget an PRs, Issues/);
+  angehalten(`U=https://api.github.com/${R}/issues/5/comments; curl -X POST "$U" -d @${gut}`, /curl an PRs, Issues/);
   // Mit $R im Pfad sucht der Wächter im ganzen Befehl, ohne Anführungszeichen mitten im Wort (Werkzeug-PR E, Schritt 3f).
-  angehalten(`curl -X POST "https://api.git""hub.com/repos/$R/issues/5/comments" -d @${gut}`, /curl an PRs oder Issues/);
+  angehalten(`curl -X POST "https://api.git""hub.com/repos/$R/issues/5/comments" -d @${gut}`, /curl an PRs, Issues/);
   // Werkzeug-PR E, Schritt 3c: Shell-Eingabe gelesen, Skripte anderer Sprachen streng.
   angehalten(`bash <<'EOF'\ngh api ${R}/issues/5/comments -F body=@${modell}\nEOF`, /Modellname/);
   angehalten(`python3 -c "import subprocess; subprocess.run(['gh', 'api', '${R}/issues/5/comments', '-f', 'body=Hallo'])"`, /python3-Skript.*Datei-Werkzeug/);
@@ -1762,6 +1829,68 @@ test('Start-Haken: nach dem Zusammenfassen Hinweis auf neuen Chat, Deutsch und e
   } finally {
     rmSync(ordner, { recursive: true, force: true });
   }
+});
+
+test('Start-Haken: Node-Zeile einmal, Installation nur bei geänderter Prüfsumme, Hinweis auch bei scheiternder Installation', t => {
+  // Restliche Fälle aus der Schlussprüfung von PR #132 (BACKLOG; Werkzeug-PR E, Schritt 4). Ein Ersatz-pnpm im PATH
+  // schreibt jeden Aufruf mit. Der Haken stellt /opt/node24/bin nach vorn; läge dort einmal ein pnpm, verdeckte es den
+  // Ersatz, und der Test würde rot (kein Aufruf im Protokoll), statt echt zu installieren.
+  const ordner = mkdtempSync(path.join(tmpdir(), 'wk-start-haken-'));
+  t.after(() => rmSync(ordner, { recursive: true, force: true }));
+  const projekt = path.join(ordner, 'projekt');
+  const bin = path.join(ordner, 'bin');
+  const protokoll = path.join(ordner, 'pnpm.log');
+  const envDatei = path.join(ordner, 'env');
+  mkdirSync(path.join(projekt, '.claude/hooks'), { recursive: true });
+  mkdirSync(bin);
+  cpSync(path.join(HAKEN, 'session-start.sh'), path.join(projekt, '.claude/hooks/session-start.sh'));
+  for (const datei of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc']) writeFileSync(path.join(projekt, datei), `${datei}\n`);
+  writeFileSync(path.join(bin, 'pnpm'), `#!/bin/sh\necho "$*" >> "${protokoll}"\necho "Ausgabe von pnpm"\nmkdir -p node_modules\nexit "\${WK_PNPM_EXIT:-0}"\n`);
+  chmodSync(path.join(bin, 'pnpm'), 0o755);
+  writeFileSync(envDatei, 'export WK_ANDERES=1\n');
+  const start = (quelle, umgebung = {}) => spawnSync('bash', [path.join(HAKEN, 'session-start.sh')], {
+    input: JSON.stringify({ source: quelle }), encoding: 'utf8', cwd: LEER,
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_CODE_REMOTE: 'true', CLAUDE_PROJECT_DIR: projekt, CLAUDE_ENV_FILE: envDatei, ...umgebung },
+  });
+  const aufrufe = () => (existsSync(protokoll) ? readFileSync(protokoll, 'utf8').trim().split('\n') : []);
+  const summen = path.join(projekt, 'node_modules/.session-start.sha256');
+
+  // Erster Start: keine Prüfsummen, also Installation; pnpm schreibt nach stderr, im Chat steht nur der Hinweis.
+  const erster = start('compact');
+  assert.equal(erster.status, 0, erster.stderr);
+  assert.deepEqual(aufrufe(), ['install --frozen-lockfile']);
+  assert.doesNotMatch(erster.stdout, /Ausgabe von pnpm/, 'pnpm nicht im Chat');
+  assert.match(erster.stdout, /Weiterarbeiten, bis alles fertig ist/);
+  assert.match(erster.stderr, /Ausgabe von pnpm/);
+  assert.equal(readFileSync(summen, 'utf8').trim().split('\n').length, 5, 'Prüfsummen von Skript, package.json, Lockfile, Workspace und .npmrc');
+
+  // Nichts geändert: keine Installation. Die Node-Zeile steht nur einmal in CLAUDE_ENV_FILE, die andere Zeile bleibt.
+  const zweiter = start('startup');
+  assert.equal(zweiter.status, 0, zweiter.stderr);
+  assert.equal(zweiter.stdout, '');
+  assert.equal(aufrufe().length, 1, 'ohne Änderung keine zweite Installation');
+  const node24 = existsSync('/opt/node24/bin') ? ['export PATH="/opt/node24/bin:$PATH"'] : [];
+  assert.deepEqual(readFileSync(envDatei, 'utf8').trim().split('\n'), ['export WK_ANDERES=1', ...node24]);
+
+  // Jede der fünf Dateien löst eine neue Installation aus.
+  for (const datei of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc', '.claude/hooks/session-start.sh']) {
+    const vorher = aufrufe().length;
+    writeFileSync(path.join(projekt, datei), `${readFileSync(path.join(projekt, datei), 'utf8')}# geändert\n`);
+    assert.equal(start('resume').status, 0);
+    assert.equal(aufrufe().length, vorher + 1, `${datei} geändert: neue Installation`);
+  }
+
+  // Scheitert die Installation, steht der Hinweis trotzdem im Chat, und die alten Prüfsummen sind weg: Auch wenn die
+  // Datei danach wieder auf den alten Stand kommt, wird beim nächsten Start neu installiert.
+  writeFileSync(path.join(projekt, 'package.json'), 'package.json\nkaputt\n');
+  const kaputt = start('compact', { WK_PNPM_EXIT: '1' });
+  assert.notEqual(kaputt.status, 0);
+  assert.match(kaputt.stdout, /Weiterarbeiten, bis alles fertig ist/, 'Hinweis vor der Installation');
+  assert.equal(existsSync(summen), false, 'keine Prüfsummen nach gescheiterter Installation');
+  writeFileSync(path.join(projekt, 'package.json'), `package.json\n# geändert\n`);
+  const vorher = aufrufe().length;
+  assert.equal(start('startup').status, 0);
+  assert.equal(aufrufe().length, vorher + 1, 'nach gescheiterter Installation wieder installieren');
 });
 
 test.after(() => rmSync(LEER, { recursive: true, force: true }));
