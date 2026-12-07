@@ -582,6 +582,22 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', async 
   git('push', '-q', 'origin', 'claude/seite-pass');
   zweig('claude/merge-sauber', () => execFileSync('git', ['-c', 'commit.gpgsign=false', 'merge', '-q', '--no-ff', '--no-edit', 'claude/seite-pass'], { cwd: arbeit, env: { ...process.env, ...als('Claude', 'noreply@anthropic.com') } }));
   assert.equal((await push('git push origin claude/merge-sauber', arbeit)).exit, 0, 'sauberer Merge einer gepushten Gegenseite');
+  // Was nur der Merge-Commit selbst ändert, prüfen auch Schritt 3 und 4 (Schlussprüfung Fleisch-Paket 1, B5; Werkzeug-PR
+  // E, Schritt 3h): Ohne --diff-merges=remerge zeigt git log einen Merge ohne Änderungen, und beides ging durch.
+  const imMerge = (name, datei, inhalt) => zweig(name, () => { git('merge', '-q', '--no-ff', '--no-commit', 'claude/seite-pass'); commit(datei, inhalt, 'Merge mit eigener Änderung'); });
+  imMerge('claude/merge-leer', 'h.txt', 'Zeile mit Leerzeichen am Ende \n');
+  const mergeLeer = await push('git push origin claude/merge-leer', arbeit);
+  assert.equal(mergeLeer.exit, 2, mergeLeer.text);
+  assert.match(mergeLeer.text, /git diff --check meldet.*\n(.*\n)*h\.txt:1: trailing whitespace/);
+  imMerge('claude/merge-mail', 'i.txt', `Kontakt ${fremdeMail}\n`);
+  const mergeMail = await push('git push origin claude/merge-mail', arbeit);
+  assert.equal(mergeMail.exit, 2, mergeMail.text);
+  assert.match(mergeMail.text, /i\.txt: E-Mail-Adresse/);
+  // Eine neue Zeile, die mit „++ “ beginnt, steht im Diff als „+++ …“ wie ein Dateiname; geprüft wird sie trotzdem.
+  zweig('claude/plusplus', () => commit('j.txt', `++ Kontakt ${fremdeMail}\n`));
+  const plusplus = await push('git push origin claude/plusplus', arbeit);
+  assert.equal(plusplus.exit, 2, plusplus.text);
+  assert.match(plusplus.text, /j\.txt: E-Mail-Adresse/);
 
   // Name da, Objekt fehlt (falsches Objektverzeichnis, beschädigtes Repository): anhalten statt „Quelle gibt es nicht“.
   // Ein kaputtes Objekt (Exit 128) hält auch an; eine Quelle, die es nicht gibt, geht weiter durch (Code-Prüfung E2, V2).

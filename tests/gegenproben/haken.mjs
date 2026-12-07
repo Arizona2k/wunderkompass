@@ -499,6 +499,14 @@ export const fehler = [
   { kennung: 'e3g-branch-skript', name: 'Skript mit gh api … git/refs geht durch', datei: BW,
     alt: ' || BRANCH_TEXT.test(text) || GRAPHQL_BRANCH.test(text)', neu: '', erwartet: [BRANCH, PROBEN_U] },
 
+  // Werkzeug-PR E, Schritt 3h: Was nur ein Merge-Commit ändert, prüfen auch Leerzeichen und Daten (B5).
+  { kennung: 'e3h-merge-check', name: 'git log --check ohne remerge: Leerzeichen nur im Merge gehen durch', datei: PW,
+    alt: "git('log', '--check', merges, ", neu: "git('log', '--check', ", erwartet: [GIT] },
+  { kennung: 'e3h-merge-daten', name: 'git log -p ohne remerge: Adresse nur im Merge geht durch', datei: PW,
+    alt: "'--no-ext-diff', merges, ", neu: "'--no-ext-diff', ", erwartet: [GIT] },
+  { kennung: 'e3h-plusplus-kopf', name: 'Neue Zeile „++ …“ gilt als Dateiname und bleibt ungeprüft', datei: PW,
+    alt: "if (kopf && zeile.startsWith('+++ '))", neu: "if (zeile.startsWith('+++ '))", erwartet: [GIT] },
+
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,
     alt: '    if (mitModell.length) {\n', neu: '    if (false) {\n', erwartet: [GIT] },

@@ -11,10 +11,11 @@
 //   2. Für jede Quelle des Pushs alle Commits, die noch auf keinem Remote liegen: Autor und Committer nur
 //      „Claude <noreply@anthropic.com>“.
 //      Dazu keine Modellnamen (fable, opus, sonnet, haiku) in ihren Betreffzeilen (Werkzeug-PR A3).
-//   3. Keine Leerzeichen am Zeilenende und keine Konfliktmarken (wie `git diff --check`).
-//   4. Daten in Änderungen und Commit-Nachrichten: keine fremden E-Mail-Adressen, keine Schlüssel, keine echten
-//      Pass-Dateien. Wer mehr Muster prüfen will (z. B. den eigenen Namen), trägt sie in der Cloud-Umgebung als
-//      Variable WK_PRIVAT ein, getrennt durch „|“. Die Muster stehen so nie im Repository.
+//   3. Keine Leerzeichen am Zeilenende und keine Konfliktmarken (wie `git diff --check`), bei einem Merge-Commit in dem,
+//      was der Merge selbst ändert (Werkzeug-PR E, Schritt 3h).
+//   4. Daten in Änderungen (auch denen eines Merge-Commits) und Commit-Nachrichten: keine fremden E-Mail-Adressen,
+//      keine Schlüssel, keine echten Pass-Dateien. Wer mehr Muster prüfen will (z. B. den eigenen Namen), trägt sie in
+//      der Cloud-Umgebung als Variable WK_PRIVAT ein, getrennt durch „|“. Die Muster stehen so nie im Repository.
 //   5. Lint für JavaScript- und TypeScript-Dateien, die die ungepushten Commits ändern, im Stand des Commits (wie
 //      `pnpm run lint`, auch Warnungen). Zweimal vergessen bei Mess-Skripten in docs/entwurf/ (Tier-PR und
 //      Fleisch-Paket, 30.11.2026); der Pflicht-Check der CI wäre rot geworden. Ohne eigenes ESLint in node_modules oder
@@ -395,9 +396,14 @@ function gitPruefen(ordner, { optionen, quellen }) {
       stopp(`Modellname in der Betreffzeile ungepushter Commits auf „${quelle}“:\n${zeilen}\nBitte umschreiben, z. B. „Schlussprüfung“ oder „Helfer-Modelle“ statt des Namens; „Haiku“ als Gedichtform heißt im Betreff „Kurzgedicht“. Beim letzten Commit: git -c user.name=${NAME} -c user.email=${MAIL} commit --amend (Abschlusszeilen behalten). Bei älteren erst nachfragen.`);
     }
 
-    // 3. Leerzeichen am Zeilenende und Konfliktmarken. git log --check endet bei Funden mit einem Fehler.
+    // 3. Leerzeichen am Zeilenende und Konfliktmarken. git log --check endet bei Funden mit einem Fehler. Einen Merge-
+    // Commit zeigt git log sonst ohne Änderungen (auch mit -c oder --cc meldet --check dort nichts, geprobt mit Git 2.43).
+    // --diff-merges=remerge zeigt als gewöhnlichen Diff, was der Merge selbst gegenüber dem automatischen Zusammenführen
+    // seiner Eltern ändert (Konfliktlösung, zusätzliche Zeilen), nicht die schon gepushte Gegenseite (Schlussprüfung
+    // Fleisch-Paket 1, B5; Werkzeug-PR E, Schritt 3h). Merges mit mehr als zwei Eltern sind nicht geprobt.
+    const merges = '--diff-merges=remerge';
     let pruefung = '';
-    try { pruefung = git('log', '--check', '--format=Commit %h %s', ...bereich); } catch (fehler) { pruefung = String(fehler.stdout || ''); }
+    try { pruefung = git('log', '--check', merges, '--format=Commit %h %s', ...bereich); } catch (fehler) { pruefung = String(fehler.stdout || ''); }
     if (pruefung.split('\n').some(zeile => zeile.trim() && !zeile.startsWith('Commit '))) {
       stopp(`git diff --check meldet Probleme in ungepushten Commits auf „${quelle}“:\n${pruefung.trim().split('\n').slice(0, 15).join('\n')}`);
     }
@@ -413,11 +419,15 @@ function gitPruefen(ordner, { optionen, quellen }) {
       const klein = text.toLowerCase();
       if (privat.some(muster => klein.includes(muster))) funde.push(`${ort}: enthält ein Muster aus WK_PRIVAT`);
     };
-    let commit = '', datei = '';
-    for (const zeile of git('log', '-p', '--no-color', '--no-ext-diff', '--format=Commit %h', ...bereich).split('\n')) {
-      if (zeile.startsWith('Commit ')) { commit = zeile.slice(7); continue; }
-      if (zeile.startsWith('+++ ')) { datei = zeile.replace(/^\+\+\+ (b\/)?/, ''); continue; }
-      if (zeile.startsWith('+')) textPruefen(zeile.slice(1), `${commit} ${datei}`);
+    // „+++ “ ist nur im Kopf einer Datei (zwischen „diff --git“ und dem ersten @@) der Dateiname; im Abschnitt ist es eine
+    // neue Zeile, die mit „++ “ beginnt, und wird geprüft (vorher galt sie als Dateiname und blieb ungeprüft).
+    let commit = '', datei = '', kopf = false;
+    for (const zeile of git('log', '-p', '--no-color', '--no-ext-diff', merges, '--format=Commit %h', ...bereich).split('\n')) {
+      if (zeile.startsWith('Commit ')) { commit = zeile.slice(7); kopf = false; continue; }
+      if (zeile.startsWith('diff --git ')) { kopf = true; continue; }
+      if (kopf && zeile.startsWith('+++ ')) { datei = zeile.replace(/^\+\+\+ (b\/)?/, ''); continue; }
+      if (zeile.startsWith('@@')) { kopf = false; continue; }
+      if (!kopf && zeile.startsWith('+')) textPruefen(zeile.slice(1), `${commit} ${datei}`);
     }
     for (const eintrag of git('log', '--format=%h%x00%B%x01', ...bereich).split('\x01')) {
       const [h, nachricht] = eintrag.split('\x00');
