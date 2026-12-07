@@ -104,7 +104,14 @@ Geprüfter Stand: Kopf `8fd741d9` am Anfang und am Ende, der Branch lief in dies
 
 ## Was daraus wurde
 
-- **V1** und **V2:** offen (Unterlagen nach den Läufen).
-- **S1** bis **S5:** offen.
-- Idee 1 und 2: offen.
-- „Für meine Anleitung“ 1 und 2: offen.
+- **V1:** umgesetzt. `CHANGELOG.md` hat Punkte zu `tasteAuf`, Sperrklinke, Tastenpause, `learning-tasks` und `fokusNachAntwort`, mit der Browser-Gegenprobe; STATUS und die beiden BACKLOG-Punkte sind nachgeführt.
+- **V2:** umgesetzt. Die Zahl heißt jetzt 12, weil mit S1 drei Gegenproben dazukamen (`tests/gegenproben/reihenfolge.mjs`).
+- **S1:** umgesetzt. `tests/browser/reihenfolge.mjs` nimmt Ersatzdauern aus CI-Lauf 262 (`ERSATZ`, nur Suiten, die parallel laufen) und zählt eine Suite ohne Dauer als 300 s statt zuerst; sonst liefen im frischen Container die vielen kleinen Suiten vor `journeys`. Test für Ersatz, Namen und Ordnen, drei neue Gegenproben.
+- **S2:** umgesetzt als Grenzsatz im Kommentar von `tests/browser-tasten.test.mjs` („Ein Diff dieser Liste darf nur sinken.“) und als Satz für beide Prüfer (unten).
+- **S3:** umgesetzt. Kommentare und `}` gelten als Trenner; die übrigen Formen stehen als Grenze im Kommentar. Zwei neue Gegenproben; im Repository bleiben es 206 Stellen.
+- **S4:** umgesetzt (Kommentar in `scripts/test-runtime.mjs`).
+- **S5:** umgesetzt (`fokusLage` in `tests/browser/harness.mjs`); belegt mit der Prüfung aus Idee 1.
+- Idee 1: umgesetzt. `tasteAufSelbst` in `tests/browser/spiel-fokus.mjs` prüft ruhiges Ziel, wandernden Fokus und verschwundenes Ziel; grün in Chromium, Firefox und WebKit (auch gebremst), ohne die Prüfung in der Hilfe rot.
+- Idee 2: umgesetzt mit S1.
+- „Für meine Anleitung“ 1: übernommen in `.claude/agents/code-pruefer.md` („wie alt der Verlauf im Container ist“).
+- „Für meine Anleitung“ 2: übernommen in `.claude/agents/code-pruefer.md` („Tausch in derselben Datei“) und für S2 in `.claude/agents/schluss-pruefer.md` („darf im Diff nur sinken“).
