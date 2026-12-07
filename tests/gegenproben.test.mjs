@@ -11,7 +11,8 @@ const listen = await listenLaden();
 const festeKennungen = JSON.parse(readFileSync(new URL('./fixtures/gegenproben-kennungen.json', import.meta.url), 'utf8'));
 // Fehler, die bewusst keinen Test mehr erwarten (`luecke`) oder nicht mehr gelten (`entfallen`). Ein neuer Eintrag hier
 // schwächt einen Schutz ab und fällt so im Diff auf (Code-Prüfung A2, K3: sonst blieb der Unit-Test still grün).
-const ABGESCHWAECHT = ['a1-tausch-ohne-return-0'];
+// a4-platzhalter-im-unterordner: `:(top)` im Beleg-Wächter entfiel als doppelte Sicherung neben gitOrt (Werkzeug-PR E).
+const ABGESCHWAECHT = ['a1-tausch-ohne-return-0', 'a4-platzhalter-im-unterordner'];
 
 test('Gegenproben: jede Kennung ist eindeutig, steht in der festen Liste und keine geht verloren', () => {
   const kennungen = listen.flatMap(liste => liste.fehler.map(eintrag => eintrag.kennung));

@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, realpathSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, realpathSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -89,6 +89,9 @@ test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen
     'find . -name x -exec /usr/bin/git push origin main \\;', 'find . -name x -exec /usr/bin/git push --force origin claude/x \\;',
     // Werkzeug-PR E, Schritt 3: Programm erst von der Shell eingesetzt (in find und mitten im Aufruf streng, offen streng).
     'P=git; find . -execdir $P push -u origin claude/x \\;', 'strace $(which git) push -u origin claude/x', '"$GIT" push -u origin claude/x',
+    // Code-Prüfung E2, S1: GIT_*-Angaben, deren Name Anführungszeichen oder Backslashes zerteilen.
+    'export GI""T_DIR=arbeit/.git; git push -u origin claude/x', `env "GI""T_DIR=arbeit/.git" git push -u origin claude/x`,
+    "GIT_OBJECT_DIRECTOR''Y=objs git push -u origin claude/x", 'GI\\T_INDEX_FILE=idx git push -u origin claude/x',
   ];
   for (const befehl of verboten) assert.equal((await push(befehl)).exit, 2, befehl);
 });
@@ -215,10 +218,31 @@ test('gitOrt: Repository und Wurzel absolut, Aufrufe ab der Wurzel, ohne Pfadspe
   const aussen = gitOrt(basis, { optionen: ['--git-dir=arbeit/.git', '--work-tree=arbeit'], umgebung: ohneGit });
   assert.deepEqual([aussen.wurzel, aussen.gitDir, aussen.gemeinsam], [wurzel, gitDir, gitDir]);
   assert.equal(aussen.git('ls-files', '--', ':(top)a/x.txt').trim(), 'a/x.txt');
-  // Relative GIT_*-Pfade gelten ab dem Ordner nach allen -C (der Reihe nach), so wie Git sie liest.
+  // Relative GIT_*-Pfade nennt Git selbst, absolut (Code-Prüfung E2, V1). GIT_DIR gilt ab dem Ordner nach allen -C;
+  // ohne Arbeitsbaum ist der Ordner nach den -C die Wurzel, der Index liegt dann dort.
   const ort = gitOrt(basis, { optionen: ['-C', 'arbeit', '-C', 'a'], umgebung: { ...ohneGit, GIT_DIR: '../.git', GIT_INDEX_FILE: 'idx' } });
   assert.equal(ort.gitDir, gitDir);
-  assert.deepEqual([ort.umgebung.GIT_DIR, ort.umgebung.GIT_INDEX_FILE], [path.join(arbeit, '.git'), path.join(arbeit, 'a', 'idx')]);
+  assert.deepEqual([ort.umgebung.GIT_DIR, ort.umgebung.GIT_INDEX_FILE], [gitDir, path.join(wurzel, 'a', 'idx')]);
+  // Aus einem Unterordner ohne GIT_DIR: Objekte und Index liest Git ab der Wurzel, GIT_WORK_TREE ab dem Unterordner.
+  // Nachgerechnet ab dem Unterordner zeigten Objekte und Index auf tief/objs und tief/idx (ein gleichnamiger leerer
+  // Ordner dort machte den Commit „unbekannt“). Bei der Suche nach dem Repository prüft Git die Objekte aber ab dem
+  // Unterordner: Ohne tief/objs gäbe es kein Repository, auch nicht für den Befehl selbst.
+  mkdirSync(path.join(tief, 'objs'));
+  const unten = gitOrt(tief, { umgebung: { ...ohneGit, GIT_OBJECT_DIRECTORY: 'objs', GIT_INDEX_FILE: 'idx', GIT_WORK_TREE: '../..' } });
+  assert.deepEqual([unten.umgebung.GIT_OBJECT_DIRECTORY, unten.umgebung.GIT_INDEX_FILE, unten.umgebung.GIT_WORK_TREE, unten.wurzel],
+    [path.join(wurzel, 'objs'), path.join(wurzel, 'idx'), wurzel, wurzel]);
+  assert.ok(!('GIT_COMMON_DIR' in unten.umgebung), 'nur gesetzte Variablen bekommen einen Pfad');
+  const gemeinsamRelativ = gitOrt(basis, { optionen: ['-C', 'arbeit'], umgebung: { ...ohneGit, GIT_COMMON_DIR: '.git' } });
+  assert.deepEqual([gemeinsamRelativ.gemeinsam, gemeinsamRelativ.umgebung.GIT_COMMON_DIR], [gitDir, gitDir]);
+  // Aus einem Symlink wechselt Git mit -C .. in den echten Elternordner (arbeit/a), nicht in den des Symlinks.
+  const verweis = path.join(basis, 'verweis');
+  symlinkSync(tief, verweis);
+  const ueberVerweis = gitOrt(verweis, { optionen: ['-C', '..'], umgebung: { ...ohneGit, GIT_DIR: '../.git' } });
+  assert.deepEqual([ueberVerweis?.gitDir, ueberVerweis?.umgebung.GIT_DIR], [gitDir, gitDir]);
+  // Für Alternates hat rev-parse keine Frage: relative halten an, absolute bleiben.
+  assert.throws(() => gitOrt(tief, { umgebung: { ...ohneGit, GIT_ALTERNATE_OBJECT_DIRECTORIES: 'alt' } }), /GIT_ALTERNATE_OBJECT_DIRECTORIES enthält relative Pfade/);
+  const fremdeObjekte = path.join(gitDir, 'objects');
+  assert.equal(gitOrt(tief, { umgebung: { ...ohneGit, GIT_ALTERNATE_OBJECT_DIRECTORIES: fremdeObjekte } }).umgebung.GIT_ALTERNATE_OBJECT_DIRECTORIES, fremdeObjekte);
   // Pfadspec-Angaben aus Umgebung und Optionen fallen weg; mit ihnen fände :(top) nichts (A2, N3).
   const literal = gitOrt(tief, { optionen: ['--literal-pathspecs', '--icase-pathspecs'], umgebung: { ...ohneGit, GIT_LITERAL_PATHSPECS: '1', GIT_ICASE_PATHSPECS: '1' } });
   assert.ok(!('GIT_LITERAL_PATHSPECS' in literal.umgebung) && !('GIT_ICASE_PATHSPECS' in literal.umgebung));
@@ -261,6 +285,16 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', async 
   const knapp = await push('git push -u origin claude/sauber', arbeit, { WK_PUSH_FRIST_S: '0.001' });
   assert.equal(knapp.exit, 2, knapp.text);
   assert.match(knapp.text, /Frist von 0\.001 s überschritten/);
+  // Frist läuft in einem Git-Aufruf ab, dessen Fehler der Wächter mit Absicht übergeht (`git show <quelle>:package.json`
+  // heißt dort „keine package.json“): Dann hält nur die Prüfung am Ende von `pruefen` an. Ein gebremstes git im Pfad
+  // hängt genau dort (Gegenprobe e1-frist-verschluckt; vorher hielt jeder Testfall schon beim ersten Git-Aufruf an).
+  const bremse = path.join(basis, 'bremse');
+  mkdirSync(bremse);
+  const echtesGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  writeFileSync(path.join(bremse, 'git'), `#!/bin/sh\ncase "$*" in *' show '*:package.json*) exec sleep 20;; esac\nexec ${echtesGit} "$@"\n`, { mode: 0o755 });
+  const gebremst = await push('git push -u origin claude/sauber', arbeit, { PATH: `${bremse}:${process.env.PATH}`, WK_PUSH_FRIST_S: '3' });
+  assert.equal(gebremst.exit, 2, gebremst.text);
+  assert.match(gebremst.text, /Frist von 3 s überschritten \(Git-Prüfungen, git show\)/);
   // Zustand je Aufruf: Ein zweiter Aufruf, während der erste noch läuft, hält an, statt dessen Zustand zu überschreiben.
   const [erster, zweiter] = await Promise.all([push('git push origin claude/sauber', arbeit), push('git push origin claude/sauber', arbeit)]);
   assert.equal(erster.exit, 0, erster.text);
@@ -283,6 +317,17 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', async 
   rmSync(path.join(basis, '.git'), { recursive: true, force: true });
   assert.equal(anderes.exit, 2, `relatives --git-dir mit absolutem --work-tree: ${anderes.text}`);
   assert.match(anderes.text, /„claude\/fremd“ mit falschem Autor/);
+  // GIT_OBJECT_DIRECTORY relativ in der Umgebung des Hakens, Befehl aus einem Unterordner: Git liest die Objekte ab der
+  // Wurzel. Nachgerechnet ab dem Unterordner suchte der Wächter im gleichnamigen leeren unten/objs, der Commit galt als
+  // „gibt es nicht“, und der fremde Commit ging durch (Code-Prüfung E2, V1). Erwartet ist die Meldung zum Autor, nicht
+  // nur Exit 2: Die Härtung „Objekt fehlt“ hielte sonst auch an und verdeckte den Fehler.
+  cpSync(path.join(arbeit, '.git', 'objects'), path.join(arbeit, 'objs'), { recursive: true });
+  mkdirSync(path.join(arbeit, 'unten', 'objs'));
+  const objekte = await push('git push origin claude/fremd', path.join(arbeit, 'unten'), { GIT_OBJECT_DIRECTORY: 'objs' });
+  rmSync(path.join(arbeit, 'objs'), { recursive: true, force: true });
+  rmSync(path.join(arbeit, 'unten', 'objs'), { recursive: true, force: true });
+  assert.equal(objekte.exit, 2, `GIT_OBJECT_DIRECTORY relativ aus einem Unterordner: ${objekte.text}`);
+  assert.match(objekte.text, /„claude\/fremd“ mit falschem Autor/);
 
   zweig('claude/leer', () => commit('c.txt', 'Zeile mit Leerzeichen am Ende \n'));
   assert.equal((await push('git push origin claude/leer', arbeit)).exit, 2);
@@ -321,6 +366,27 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', async 
   git('push', '-q', 'origin', 'claude/seite-pass');
   zweig('claude/merge-sauber', () => execFileSync('git', ['-c', 'commit.gpgsign=false', 'merge', '-q', '--no-ff', '--no-edit', 'claude/seite-pass'], { cwd: arbeit, env: { ...process.env, ...als('Claude', 'noreply@anthropic.com') } }));
   assert.equal((await push('git push origin claude/merge-sauber', arbeit)).exit, 0, 'sauberer Merge einer gepushten Gegenseite');
+
+  // Name da, Objekt fehlt (falsches Objektverzeichnis, beschädigtes Repository): anhalten statt „Quelle gibt es nicht“.
+  // Ein kaputtes Objekt (Exit 128) hält auch an; eine Quelle, die es nicht gibt, geht weiter durch (Code-Prüfung E2, V2).
+  zweig('claude/ohne-objekt', () => commit('o.txt', 'ohne\n'));
+  zweig('claude/kaputtes-objekt', () => commit('k.txt', 'kaputt\n'));
+  git('checkout', '-q', 'claude/sauber');
+  const objektDatei = name => { const sha = git('rev-parse', name).trim(); return path.join(arbeit, '.git', 'objects', sha.slice(0, 2), sha.slice(2)); };
+  const kaputteDatei = objektDatei('claude/kaputtes-objekt');
+  rmSync(objektDatei('claude/ohne-objekt'));
+  chmodSync(kaputteDatei, 0o644);
+  writeFileSync(kaputteDatei, 'kaputt');
+  const ohneObjekt = await push('git push origin claude/ohne-objekt', arbeit);
+  assert.equal(ohneObjekt.exit, 2, ohneObjekt.text);
+  assert.match(ohneObjekt.text, /Git kennt „claude\/ohne-objekt“, findet den Commit dazu aber nicht \(Objekt fehlt\)/);
+  const kaputtesObjekt = await push('git push origin claude/kaputtes-objekt', arbeit);
+  assert.equal(kaputtesObjekt.exit, 2, kaputtesObjekt.text);
+  assert.match(kaputtesObjekt.text, /Git kann die Quelle „claude\/kaputtes-objekt“ nicht lesen/);
+  const gibtEsNicht = await push('git push origin claude/gibt-es-nicht', arbeit);
+  assert.equal(gibtEsNicht.exit, 0, `Quelle gibt es nicht, git push scheitert selbst: ${gibtEsNicht.text}`);
+  for (const name of ['claude/ohne-objekt', 'claude/kaputtes-objekt']) git('update-ref', '-d', `refs/heads/${name}`);
+  rmSync(kaputteDatei);
 
   git('checkout', '-q', '--detach', 'claude/fremd');
   assert.equal((await push('git push origin HEAD:refs/heads/claude/neu', arbeit)).exit, 2, 'losgelöster HEAD mit fremdem Commit');
@@ -977,6 +1043,15 @@ test('Beleg-Wächter: Platzhalter #NNN in einer neuen Zeile von CHANGELOG, STATU
   assert.equal(auto.exit, 2);
   assert.match(auto.text, /Vor dem Einschalten von Auto-Merge für PR #7: .*STATUS\.md, Zeile 4/);
   assert.equal((await pruefe(ersetzt, B, `gh api -X PUT ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`)).exit, 0, 'Auto-Merge ohne Platzhalter');
+
+  // Kann Git das Repository nicht lesen (kaputte Konfiguration), hält der Wächter an, statt still nicht zu vergleichen
+  // (Code-Prüfung E2, V2: mit `return null` blieb jeder Test grün).
+  const kaputt = path.join(arbeit, '..', 'kaputt');
+  execFileSync('git', ['init', '-q', kaputt]);
+  writeFileSync(path.join(kaputt, '.git', 'config'), '[kaputt\n', { flag: 'a' });
+  const unlesbar = await pruefe(ersetzt, B, undefined, kaputt);
+  assert.equal(unlesbar.exit, 2, unlesbar.text);
+  assert.match(unlesbar.text, /Git kann das Repository in .* nicht lesen.*Im Zweifel halte ich an/);
 });
 
 test('Beleg-Wächter: Alltagsaufrufe bleiben frei und fragen GitHub nicht', async t => {

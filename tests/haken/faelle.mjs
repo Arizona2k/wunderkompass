@@ -5,6 +5,7 @@
 //   tool_input-Felder), soll (2 anhalten, 0 durchlassen), luecke? (Grund mit Plan, warum der Haken heute anders
 //   entscheidet) }. Schließt sich eine Lücke, wird der Test rot, damit der Eintrag fällt.
 import path from 'node:path';
+import { GIT_PFAD_VARIABLEN } from '../../.claude/hooks/befehl-teile.mjs';
 import { REPO } from './umfeld.mjs';
 import { umschreibungen } from './umschreibungen.mjs';
 
@@ -45,6 +46,13 @@ export const LUECKEN = {};
 const VERSTECKT = 'Ein Push, der nicht als einfacher Aufruf dasteht, hält immer an (Nachprüfung Tier-PR, K1)';
 export const STRENG = Object.fromEntries(['find -exec', 'find -exec mit Pfad', 'find -exec mit Variable'].map(art => [`push-waechter.mjs|${art}`, VERSTECKT]));
 
+// Jede Pfad-Variable aus gitOrt und die Alternates als Vorsatz vor dem Push (Code-Prüfung E2, V2: die Matrix kannte nur
+// GIT_DIR, eine Regex nur für GIT_DIR blieb grün). Die Werte gelten ab der Wurzel; angehalten wird ohnehin (Z3).
+const VORSATZ_WERTE = { GIT_WORK_TREE: '.', GIT_OBJECT_DIRECTORY: '.git/objects', GIT_COMMON_DIR: '.git', GIT_INDEX_FILE: '.git/index', GIT_ALTERNATE_OBJECT_DIRECTORIES: '.git/objects' };
+const VORSATZ_VARIABLEN = [...GIT_PFAD_VARIABLEN.filter(name => name !== 'GIT_DIR'), 'GIT_ALTERNATE_OBJECT_DIRECTORIES'];
+for (const name of VORSATZ_VARIABLEN) if (!VORSATZ_WERTE[name]) throw new Error(`VORSATZ_WERTE: Wert für ${name} fehlt`);
+const VORSATZ_UMFELDER = ['Vorsatz GIT_DIR=', 'env GIT_DIR=', ...VORSATZ_VARIABLEN.map(name => `Vorsatz ${name}=`)];
+
 // Git-Umfelder (Achse von 7 der 11 Haken-Funde aus A2: V1, V2, K-d, N1, N3, N4, Z3): Wo steht `cwd`, und wie findet
 // Git das Repository? Jeder Eintrag: [Name, Ordner, Befehl aus dem Kernbefehl, Umgebung].
 function pushUmfelder(u) {
@@ -63,6 +71,7 @@ function pushUmfelder(u) {
     ['--git-dir und --work-tree von außerhalb', u.basis, b => `git --git-dir=arbeit/.git --work-tree=arbeit ${b}`],
     ['Vorsatz GIT_DIR=', u.basis, b => `GIT_DIR=arbeit/.git git ${b}`],
     ['env GIT_DIR=', u.basis, b => `env GIT_DIR=arbeit/.git git ${b}`],
+    ...VORSATZ_VARIABLEN.map(name => [`Vorsatz ${name}=`, u.arbeit, b => `${name}=${VORSATZ_WERTE[name]} git ${b}`]),
     ['GIT_LITERAL_PATHSPECS=1', u.arbeit, b => `git ${b}`, { GIT_LITERAL_PATHSPECS: '1' }],
     ['GIT_LITERAL_PATHSPECS=1 aus Unterordner', tief, b => `git ${b}`, { GIT_LITERAL_PATHSPECS: '1' }],
   ];
@@ -95,12 +104,14 @@ const BELEG_BEFEHLE = [
 ];
 
 // Bekannte Lücken im Git-Umfeld, Schlüssel „haken|Umfeld|Ziel“ (Ziel: Zweig beim Push, „Befehl Kopf“ beim Beleg).
-// Z3, N3 und N4 aus A2 schloss die gemeinsame Git-Hilfe (gitOrt in befehl-teile.mjs, Werkzeug-PR E, Schritt 2).
+// N3 und N4 aus A2 schloss die gemeinsame Git-Hilfe (gitOrt in befehl-teile.mjs, Werkzeug-PR E, Schritt 2). Z3 hält
+// im Befehlstext jede GIT_*-Angabe an (GIT_STRENG); relative Pfade in der Umgebung des Hakens nennt seit der
+// Code-Prüfung zu Schritt 2 Git selbst (V1, Fälle in tests/haken.test.mjs: gitOrt und Push-Wächter).
 const kreuz = (haken, umfelder, ziele, grund) => umfelder.flatMap(umfeld => ziele.map(ziel => [`${haken}|${umfeld}|${ziel}`, grund]));
 export const GIT_LUECKEN = Object.fromEntries([]);
 
 // Fälle, die mit Absicht strenger entschieden werden als ihr Ziel allein: ein sauberer Commit, gepusht mit GIT_DIR=.
-export const GIT_STRENG = Object.fromEntries(kreuz('push-waechter.mjs', ['Vorsatz GIT_DIR=', 'env GIT_DIR='], ['claude/sauber'],
+export const GIT_STRENG = Object.fromEntries(kreuz('push-waechter.mjs', VORSATZ_UMFELDER, ['claude/sauber'],
   'GIT_*-Angaben neben einem Push hält der Wächter immer an: Sie lenken Git anderswohin, als er prüft (Nachprüfung A2, Z3)'));
 
 export function umschreibungsFaelle(u) {

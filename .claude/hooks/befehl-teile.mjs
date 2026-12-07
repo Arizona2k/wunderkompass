@@ -441,16 +441,21 @@ export function pfadLesen(endpunkt) {
 // `git ls-tree` für das ganze Repository gelten, egal in welchem Unterordner der Befehl läuft? Vorher hatte jeder
 // Wächter eigene Kniffe (`:(top)` im Beleg-Wächter, `-C <wurzel>` mit Gegenprobe im Push-Wächter); sieben der elf
 // Haken-Funde aus Werkzeug-PR A2 lagen auf dieser Achse. Jetzt einmal hier, für Push- und Beleg-Wächter:
-//   1. Pfad-Variablen der Umgebung (GIT_DIR, GIT_WORK_TREE, …) werden absolut, gemessen am Ordner des Befehls, so wie
-//      Git sie dort liest. Pfadspec-Variablen (GIT_LITERAL_PATHSPECS, …) fallen weg; mit ihnen wirkt `:(top)` nicht (N3).
-//   2. Git sagt einmal im Ordner des Befehls und mit dessen Optionen (`-C`, `--git-dir`, `--work-tree`), wo Repository
-//      und Wurzel liegen, als absolute Pfade.
+//   1. Git sagt einmal im Ordner des Befehls, mit dessen Optionen (`-C`, `--git-dir`, `--work-tree`) und dessen
+//      Umgebung, wo Repository, Wurzel, gemeinsamer Ordner, Objekte und Index liegen, als absolute Pfade. Selbst
+//      nachrechnen geht schief: Relative GIT_*-Pfade liest Git je nach Variable ab dem Ordner nach allen `-C`
+//      (GIT_DIR, GIT_WORK_TREE) oder ab der Wurzel des Arbeitsbaums (Objekte, Index, Common-Dir, Alternates), nach
+//      aufgelösten Symlinks. Nachgerechnet suchte der Wächter die Objekte in einem gleichnamigen leeren Unterordner,
+//      der Commit „fehlte“, und nichts wurde geprüft (Code-Prüfung E2, V1).
+//   2. Jede gesetzte Pfad-Variable bekommt den Pfad, den Git genannt hat. Für Alternates hat rev-parse keine Frage:
+//      Relative Einträge halten an. Pfadspec-Variablen (GIT_LITERAL_PATHSPECS, …) fallen weg; mit ihnen wirkt `:(top)`
+//      nicht (N3).
 //   3. Jeder weitere Aufruf (`git`) läuft in der Wurzel, mit `--git-dir` und `--work-tree` als absoluten Pfaden. Eine
 //      relative Angabe kann so nicht mehr ins Leere oder auf einen Unterordner zeigen (A2: N1, N4).
 // Kein Repository („not a git repository“): null, der Befehl scheitert dann selbst. Jeder andere Git-Fehler wirft
 // (Idee 3: früher galt er im Push-Wächter als „Quelle gibt es nicht“, und nichts wurde geprüft).
 // `ausfuehren(programm, args, optionen)` liefert die Ausgabe als Text (der Push-Wächter gibt seine Frist mit).
-const GIT_PFAD_VARIABLEN = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE'];
+export const GIT_PFAD_VARIABLEN = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE'];
 const GIT_PFADSPEC_VARIABLEN = ['GIT_LITERAL_PATHSPECS', 'GIT_GLOB_PATHSPECS', 'GIT_NOGLOB_PATHSPECS', 'GIT_ICASE_PATHSPECS'];
 const GIT_ORT_MIT_WERT = new Set(['-C', '--git-dir', '--work-tree']);
 // git-Optionen vor dem Unterbefehl mit eigenem Wert (git -C ordner push …); der Push-Wächter zerlegt damit Aufrufe.
@@ -458,18 +463,12 @@ export const GIT_OPTIONEN_MIT_WERT = new Set(['-C', '-c', '--git-dir', '--work-t
 const gitStandard = (programm, args, optionen) => execFileSync(programm, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024, ...optionen });
 
 export function gitOrt(ordner, { optionen = [], umgebung = process.env, ausfuehren = gitStandard } = {}) {
-  // Git wechselt erst mit jedem -C (der Reihe nach, jedes ab dem vorigen) und liest dann relative GIT_*-Pfade ab dort.
-  let start = ordner;
-  for (let i = 0; i < optionen.length; i++) {
-    if (optionen[i] === '-C') start = path.resolve(start, optionen[i + 1] ?? '');
-    if (GIT_OPTIONEN_MIT_WERT.has(optionen[i])) i++;
-  }
   const env = { ...umgebung };
-  for (const name of GIT_PFAD_VARIABLEN) if (env[name] && !path.isAbsolute(env[name])) env[name] = path.resolve(start, env[name]);
-  if (env.GIT_ALTERNATE_OBJECT_DIRECTORIES) {
-    env.GIT_ALTERNATE_OBJECT_DIRECTORIES = env.GIT_ALTERNATE_OBJECT_DIRECTORIES.split(path.delimiter).map(o => path.resolve(start, o)).join(path.delimiter);
-  }
   for (const name of GIT_PFADSPEC_VARIABLEN) delete env[name];
+  const alternativ = env.GIT_ALTERNATE_OBJECT_DIRECTORIES;
+  if (alternativ && alternativ.split(path.delimiter).some(eintrag => !path.isAbsolute(eintrag))) {
+    throw new Halt(`GIT_ALTERNATE_OBJECT_DIRECTORIES enthält relative Pfade („${alternativ}“). Wo Git sie sucht, kann ich nicht sicher nachprüfen; bitte ohne diese Angabe aufrufen.`);
+  }
   // Für die weiteren Aufrufe: Optionen ohne Ortsangaben und ohne Pfadspec-Schalter; der Ort kommt absolut dazu.
   const uebrige = [];
   for (let i = 0; i < optionen.length; i++) {
@@ -480,24 +479,31 @@ export function gitOrt(ordner, { optionen = [], umgebung = process.env, ausfuehr
   }
   // Englische Meldungen, damit „not a git repository“ erkennbar bleibt.
   const frage = (...args) => ausfuehren('git', [...optionen, ...args], { cwd: ordner, env: { ...env, LC_ALL: 'C', LANGUAGE: 'C' } }).trim();
-  let gitDir;
+  let pfade;
   try {
-    gitDir = frage('rev-parse', '--absolute-git-dir');
+    pfade = frage('rev-parse', '--path-format=absolute', '--absolute-git-dir', '--git-common-dir', '--git-path', 'objects', '--git-path', 'index').split('\n');
   } catch (fehler) {
     if (fehler instanceof Halt || fehler?.code === 'ETIMEDOUT') throw fehler;
     const meldung = String(fehler?.stderr || fehler?.message || fehler).trim();
     if (/not a git repository/i.test(meldung)) return null;
     throw new Error(`Git kann das Repository in ${ordner} nicht lesen (${meldung.split('\n')[0]})`);
   }
+  if (pfade.length !== 4 || pfade.some(pfad => !path.isAbsolute(pfad))) throw new Error(`Git nennt für ${ordner} keine vier absoluten Pfade (${pfade.join(' | ')})`);
+  const [gitDir, gemeinsam, objekte, index] = pfade;
   let wurzel = null;
   try {
     wurzel = frage('rev-parse', '--show-toplevel') || null;
   } catch (fehler) {
     if (fehler instanceof Halt || fehler?.code === 'ETIMEDOUT') throw fehler; // sonst: Repository ohne Arbeitsbaum
   }
+  const absolut = { GIT_DIR: gitDir, GIT_WORK_TREE: wurzel, GIT_OBJECT_DIRECTORY: objekte, GIT_COMMON_DIR: gemeinsam, GIT_INDEX_FILE: index };
+  for (const name of GIT_PFAD_VARIABLEN) {
+    if (!env[name]) continue;
+    if (absolut[name]) env[name] = absolut[name];
+    else delete env[name];
+  }
   const basis = [...uebrige, `--git-dir=${gitDir}`, ...(wurzel ? [`--work-tree=${wurzel}`] : [])];
   const git = (...args) => ausfuehren('git', [...basis, ...args], { cwd: wurzel ?? ordner, env });
-  const gemeinsam = git('rev-parse', '--path-format=absolute', '--git-common-dir').trim();
   return { gitDir, wurzel, gemeinsam, umgebung: env, git };
 }
 

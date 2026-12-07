@@ -64,6 +64,7 @@ const wegwerf = []; // Ordner und Dateien, die beim Ende verschwinden
 let laufenderTest = null; // Kindprozess mit eigener Gruppe
 let warteAbbrechen = null; // bricht das Warten auf den laufenden Test ab (Wecker)
 let fristAus = false; // Frist überschritten, auch wenn der Halt dabei übergangen wurde
+let fristBei = null; // wo sie zuerst ablief: Die Prüfung am Ende von `pruefen` nennt sonst nur die letzte Phase
 let phase = 'Git-Prüfungen'; // für die Meldung bei Fristablauf
 let aktiv = false;
 
@@ -77,6 +78,7 @@ function laufBeginnen(umgebung) {
   laufenderTest = null;
   warteAbbrechen = null;
   fristAus = false;
+  fristBei = null;
   phase = 'Git-Prüfungen';
 }
 
@@ -108,19 +110,31 @@ function stopp(grund) {
 
 function fristStopp(wobei = phase) {
   fristAus = true;
-  stopp(`Frist von ${FRIST_S} s überschritten (${wobei}), darum angehalten. Ein Haken, der seine Frist aus .claude/settings.json überschreitet, ließe den Push still durch; darum hält der Wächter vorher selbst an. Bitte die Ursache klären (z. B. ein hängender Test: \`pnpm test\`), dann neu pushen.`);
+  fristBei ??= wobei;
+  stopp(`Frist von ${FRIST_S} s überschritten (${fristBei}), darum angehalten. Ein Haken, der seine Frist aus .claude/settings.json überschreitet, ließe den Push still durch; darum hält der Wächter vorher selbst an. Bitte die Ursache klären (z. B. ein hängender Test: \`pnpm test\`), dann neu pushen.`);
 }
 
 // execFileSync mit der Restzeit der Frist (ganze Millisekunden, mindestens 1: 0 hieße „ohne Grenze“). Ein Zeitablauf
 // hält an; wo ein Fehler übergangen wird, hält `pruefen` am Ende an (fristAus).
 function ausfuehren(programm, args, optionen = {}) {
-  if (rest() <= 0) fristStopp(`${phase}, ${programm} ${args[0] ?? ''}`.trim());
+  const wobei = `${phase}, ${programm} ${unterbefehl(args)}`.trim();
+  if (rest() <= 0) fristStopp(wobei);
   try {
     return execFileSync(programm, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024, env: UMGEBUNG, ...optionen, timeout: Math.max(1, Math.ceil(rest())) });
   } catch (fehler) {
-    if (fehler?.code === 'ETIMEDOUT') fristStopp(`${phase}, ${programm} ${args[0] ?? ''}`.trim());
+    if (fehler?.code === 'ETIMEDOUT') fristStopp(wobei);
     throw fehler;
   }
+}
+
+// Erstes Wort nach den Optionen (bei git mit -c samt Wert), für die Meldung bei Fristablauf: „git show“ statt
+// „git --git-dir=…“.
+function unterbefehl(args) {
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '-c') i++;
+    else if (!args[i].startsWith('-')) return args[i];
+  }
+  return '';
 }
 
 // Zerlegt einen git-Aufruf in globale Optionen, Unterbefehl und Rest.
@@ -156,8 +170,10 @@ function befehlPruefen(befehl) {
   if (offen) stopp(`In „${offen.join(' ')}“ steht das Programm erst zur Laufzeit fest, danach kommt push. Das kann der Wächter nicht prüfen. Bitte ausschreiben: git push -u origin claude/<name>.`);
   if (pushes.length === 0) return [];
   // Streng: GIT_*-Angaben neben einem Push (`GIT_DIR=… git push`, `env GIT_DIR=…`, `export GIT_INDEX_FILE=…`) lenken
-  // Git in ein anderes Repository, als der Wächter prüft; befehlTeile wirft Vorsätze weg (Nachprüfung A2, Z3).
-  const angabe = befehl.match(/(?:^|[^\w/.-])(GIT_[A-Z0-9_]+)/);
+  // Git in ein anderes Repository, als der Wächter prüft; befehlTeile wirft Vorsätze weg (Nachprüfung A2, Z3). Gesucht
+  // wird im Text ohne Anführungszeichen und Backslashes (`export GI""T_DIR=…`, Code-Prüfung E2, S1). Bewusste Grenze:
+  // Ein Name, den erst die Shell zusammensetzt (`${G}_DIR`), steht nicht im Text.
+  const angabe = befehl.replace(/["'\\]/g, '').match(/(?:^|[^\w/.-])(GIT_[A-Z0-9_]+)/);
   if (angabe) stopp(`Neben dem Push steht „${angabe[1]}“. GIT_*-Angaben lenken Git in ein anderes Repository oder einen anderen Index, als ich prüfe. Bitte ohne sie pushen: git push -u origin claude/<name>.`);
   return pushes.map(pushPruefen);
 }
@@ -196,6 +212,17 @@ function pushPruefen({ optionen, rest }) {
   return { optionen: optionen.filter((_, i, a) => a[i] !== '-c' && a[i - 1] !== '-c'), quellen };
 }
 
+// Steht die Quelle als Name oder SHA da, auch wenn das Objekt fehlt? Jeder andere Fehler als Exit 1 zählt als „ja“.
+function nameBekannt(git, quelle) {
+  try {
+    git('rev-parse', '--verify', '--quiet', quelle);
+    return true;
+  } catch (fehler) {
+    if (fehler instanceof Halt) throw fehler;
+    return fehler?.status !== 1;
+  }
+}
+
 function gitPruefen(ordner, { optionen, quellen }) {
   // Alles ab der Wurzel des Arbeitsbaums: Pfadangaben (`ls-tree <quelle> -- <pfad>`) und `git archive` gälten sonst nur
   // für den Unterordner, in dem der Befehl läuft (Schlussprüfung A2, V2: Fehlalarm „Unit-Tests rot“; K-d: Symlink nicht
@@ -208,7 +235,10 @@ function gitPruefen(ordner, { optionen, quellen }) {
     ort = gitOrt(ordner, { optionen, umgebung: UMGEBUNG, ausfuehren });
   } catch (fehler) {
     if (fehler instanceof Halt) throw fehler;
-    stopp(`${String(fehler.message).split('\n')[0]}. So kann ich die ungepushten Commits nicht prüfen. Bitte die Ursache klären, dann neu pushen.`);
+    const meldung = String(fehler.message).split('\n')[0];
+    // `-c` aus dem Push (etwa `-c safe.directory=*`) übernimmt der Wächter nicht (Code-Prüfung E2, S2).
+    const besitz = /dubious ownership/i.test(meldung) ? ' Angaben mit -c aus dem Push (etwa safe.directory) übernehme ich nicht.' : '';
+    stopp(`${meldung}. So kann ich die ungepushten Commits nicht prüfen.${besitz} Bitte die Ursache klären, dann neu pushen.`);
   }
   if (!ort) return;
   const { git } = ort;
@@ -217,7 +247,11 @@ function gitPruefen(ordner, { optionen, quellen }) {
       git('rev-parse', '--verify', '--quiet', `${quelle}^{commit}`);
     } catch (fehler) {
       if (fehler instanceof Halt) throw fehler;
-      if (fehler?.status === 1) continue; // Quelle gibt es nicht: git push scheitert selbst, es geht nichts hinaus
+      // Exit 1: Quelle gibt es nicht, git push scheitert selbst, es geht nichts hinaus. Kennt Git den Namen aber ohne
+      // ^{commit}, fehlt nur das Objekt (falsches Objektverzeichnis, beschädigtes Repository): anhalten, statt nichts
+      // zu prüfen (Code-Prüfung E2, V2).
+      if (fehler?.status === 1 && !nameBekannt(git, quelle)) continue;
+      if (fehler?.status === 1) stopp(`Git kennt „${quelle}“, findet den Commit dazu aber nicht (Objekt fehlt). So kann ich die ungepushten Commits nicht prüfen. Bitte das Repository prüfen (git fsck), dann neu pushen.`);
       stopp(`Git kann die Quelle „${quelle}“ nicht lesen (${String(fehler?.stderr || fehler?.message).trim().split('\n')[0]}). Bitte die Ursache klären, dann neu pushen.`);
     }
     const bereich = [quelle, '--not', '--remotes'];

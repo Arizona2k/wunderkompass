@@ -60,11 +60,22 @@ Ganzer Unit-Satz, `haken-vergleich` und Gegenproben nicht wiederholt; Stand `1de
 
 ## Was daraus wurde
 
-Stand 07.12.2026, nach Schritt 3b. Umgesetzt wird im nächsten Commit; dann kommen hier Datei und Stichwort dazu.
+Stand 07.12.2026, Commit nach Schritt 3b.
 
 | Vorschlag | Stand |
 |---|---|
-| Idee 1 (Git nach allen Pfaden fragen) | angenommen als Weg für V1, noch nicht eingebaut |
-| Idee 2 (Achse „Umgebung des Hakens“ aus `GIT_PFAD_VARIABLEN`) | angenommen mit V2, noch nicht eingebaut |
-| Anleitung 1 (Git-Proben als Skriptdatei) | angenommen, noch nicht in der Anleitung |
-| Anleitung 2 (jede `GIT_*`-Variable einzeln proben, Mutationsprobe je Zweig) | angenommen, noch nicht in der Anleitung |
+| V1 | behoben: `gitOrt` fragt Git im Ordner des Befehls nach Repository, gemeinsamem Ordner, Objekten und Index (absolut) und setzt jede gesetzte Pfad-Variable auf den Pfad, den Git nennt; relative Alternates halten an. Neue Fälle im `gitOrt`-Test: Unterordner ohne `GIT_DIR`, Common-Dir mit `-C`, Symlink mit `-C ..`, Alternates. Push-Fall: Objekte nur in `arbeit/objs`, Haken aus `arbeit/unten` hält wieder mit „falscher Autor“ an. |
+| V2 | behoben: Vorsätze für jede weitere Pfad-Variable und die Alternates in der Matrix (strenger Fall), Fall „Repository nicht lesbar“ im Beleg-Wächter, kaputtes Commit-Objekt (Exit 128) und „Ref da, Objekt fehlt“ im Push-Wächter. Gegenproben zu den Mutationen 1 bis 5 (Kennungen `e2-v1-…`, `e2-v2-…`, dazu die beiden alten `e2-…` mit neuem Ziel). Mutationen 6 bis 8 (`--bare` bleibt, `ETIMEDOUT` im ersten Block, Halt „kein Arbeitsbaum“) bekommen keine Gegenprobe: Der Prüfer las sie als harmlos, gemessen ist das nicht; die Wächter halten dort über andere Wege oder einen Absturz mit Exit 2 an. |
+| S1 | behoben: Z3 sucht im Text ohne Anführungszeichen und Backslashes; vier neue verbotene Pushes, Gegenprobe `e2-s1-anfuehrungszeichen`. Grenze `${G}_DIR` steht im Kommentar. |
+| S2 | behoben ohne Test: Die Meldung bei „dubious ownership“ sagt, dass `-c` nicht übernommen wird. Ein fremder Besitzer lässt sich im Container als root nicht nachstellen. |
+| S3 | kein Handlungsbedarf |
+| S4 | gehört zu B4 (Schritt 3h) |
+| Idee 1 (Git nach allen Pfaden fragen) | übernommen in `.claude/hooks/befehl-teile.mjs` „--git-path“ |
+| Idee 2 (Achse „Umgebung des Hakens“) | teilweise übernommen: Vorsätze je Variable in `tests/haken/faelle.mjs` „VORSATZ_UMFELDER“; die Umgebung selbst prüfen der `gitOrt`-Test und der Push-Fall in `tests/haken.test.mjs` „GIT_OBJECT_DIRECTORY: 'objs'“, nicht die Matrix (ein Umfeld je Variable bräuchte ein eigenes Wegwerf-Repository je Fall) |
+| Anleitung 1 (Git-Proben als Skriptdatei) | übernommen in `.claude/agents/code-pruefer.md` „Git-Proben“ und `docs/haken-proben.md` „Merge-, Handstart- oder Push-Befehle“ |
+| Anleitung 2 (jede `GIT_*`-Variable einzeln proben, Mutationsprobe je Zweig) | übernommen in `.claude/agents/code-pruefer.md` „auch aus einem Unterordner ohne“ und `docs/haken-proben.md` „Git-Variablen in der Umgebung des Hakens“ |
+
+Zwei Lücken fand der volle Gegenproben-Lauf danach (86 von 88 erkannt), beide eingebaut:
+
+- `e1-frist-verschluckt`: Keine Probe erreichte den Weg „Frist läuft in einem Git-Aufruf ab, dessen Fehler der Push-Wächter mit Absicht übergeht“; die Prüfung am Ende von `pruefen` war ungedeckt (schon vor diesem Schritt, im alten Stand nachgemessen). Neuer Fall in `tests/haken.test.mjs` „gebremstes git“: Ein `git` im Pfad hängt nur bei `git show …:package.json`. Die Meldung nennt jetzt die Stelle, an der die Frist zuerst ablief (`fristBei`), nicht die letzte Phase.
+- `a4-platzhalter-im-unterordner`: `:(top)` im Beleg-Wächter war neben `gitOrt` (Git läuft ab der Wurzel) eine doppelte Sicherung, die kein Test einzeln sehen konnte. Gestrichen; die Probe steht als `entfallen` mit Grund in der Liste und in `ABGESCHWAECHT` (`tests/gegenproben.test.mjs`).
