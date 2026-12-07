@@ -52,9 +52,8 @@ jobs:
           node-version: '24'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      # Playwright nennt die fehlenden Systempakete (install-deps --dry-run).
-      - name: Install with frozen lockfile
-        run: pnpm install --frozen-lockfile
+      # Erst nachsehen, dann installieren: Gibt es den Schlüssel schon, braucht der Lauf keine Pakete (Messung
+      # code-pruefer xhigh, A6). Der Schlüssel braucht nur Node, nicht node_modules.
       - name: Schlüssel des Paketcaches
         id: schluessel
         run: bash scripts/ci-systempakete.sh --schluessel >> "$GITHUB_OUTPUT"
@@ -65,6 +64,10 @@ jobs:
           path: ~/.cache/wk-apt
           key: ${{ steps.schluessel.outputs.schluessel }}
           lookup-only: true
+      # Playwright nennt die fehlenden Systempakete (install-deps --dry-run).
+      - name: Install with frozen lockfile
+        if: steps.nachsehen.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
       - name: Paketlisten und Pakete holen, Gegenprobe ohne Netz
         if: steps.nachsehen.outputs.cache-hit != 'true'
         timeout-minutes: 20

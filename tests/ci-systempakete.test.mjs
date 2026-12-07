@@ -56,6 +56,13 @@ case "$adresse" in
   *) printf '500000' ;;
 esac
 `);
+// Ersatz für zstd (fehlt im Container): reicht das tar-Archiv durch. WK_TEST_ARCHIV_BYTES setzt die Größe des
+// Archivs, WK_TEST_ZSTD=kaputt lässt zstd scheitern. Schreibt nichts mit, damit die Aufruflisten gleich bleiben.
+programm('zstd', `#!/bin/sh
+if [ "\${WK_TEST_ZSTD:-}" = kaputt ]; then cat > /dev/null; exit 127; fi
+if [ -n "\${WK_TEST_ARCHIV_BYTES:-}" ]; then cat > /dev/null; head -c "$WK_TEST_ARCHIV_BYTES" /dev/zero; exit 0; fi
+exec cat
+`);
 // lo wächst bei jedem Abruf um 10 MB: Zählte der Wächter lo mit, wäre nie etwas langsam.
 programm('apt-get', `#!/bin/sh
 ${NAECHSTES}
@@ -128,7 +135,7 @@ const NACH_RENNEN = 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:2\nhttps:
 const GETAUSCHT = 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:13\n';
 
 let nummer = 0;
-function lauf(args, { umgebung = {}, cache = false, alt = [], skript = SYSTEMPAKETE } = {}) {
+function lauf(args, { umgebung = {}, cache = false, alt = [], dateien = {}, skript = SYSTEMPAKETE } = {}) {
   nummer += 1;
   const dir = path.join(ORDNER, `lauf-${nummer}`);
   mkdirSync(dir);
@@ -143,6 +150,7 @@ function lauf(args, { umgebung = {}, cache = false, alt = [], skript = SYSTEMPAK
     mkdirSync(path.dirname(path.join(cacheOrdner, name)), { recursive: true });
     writeFileSync(path.join(cacheOrdner, name), 'alt');
   }
+  for (const [name, inhalt] of Object.entries(dateien)) writeFileSync(path.join(cacheOrdner, name), inhalt);
   const env = {
     ...process.env,
     PATH: `${BIN}:${process.env.PATH}`,
@@ -164,6 +172,7 @@ function lauf(args, { umgebung = {}, cache = false, alt = [], skript = SYSTEMPAK
   return {
     exit: ergebnis.status,
     text: `${ergebnis.stdout}${ergebnis.stderr}`,
+    stdout: ergebnis.stdout,
     aufrufe: readFileSync(env.WK_TEST_LOG, 'utf8').trim().split('\n').filter(Boolean),
     liste: readFileSync(env.WK_SPIEGELLISTE, 'utf8'),
     zusammenfassung: readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'),
@@ -206,6 +215,26 @@ test('Schlüssel des Paketcaches: ändert sich paketcache.yml, ändert sich der 
   assert.notEqual(nachher.text, vorher.text);
 });
 
+// Scheitert node oder steht in package.json keine exakte Version, wurde der Schritt früher rot und mit ihm der
+// Pflicht-Check. Jetzt ein Schlüssel, den anlegen nie speichert, und der Job installiert über das Netz (A6).
+test('Schlüssel des Paketcaches: ohne exakt lesbare Playwright-Version ein Rückfall-Schlüssel, Warnung, nicht rot', () => {
+  const image = { ImageOS: 'ubuntu24', ImageVersion: '20261130.1.0', RUNNER_ARCH: 'X64' };
+  for (const [fall, node] of [['node scheitert', 'exit 1'], ['Version fehlt', 'echo undefined'], ['Bereich statt Version', "echo '^1.65.2'"]]) {
+    const ordner = mkdtempSync(path.join(ORDNER, 'node-'));
+    writeFileSync(path.join(ordner, 'node'), `#!/bin/sh\n${node}\n`);
+    chmodSync(path.join(ordner, 'node'), 0o755);
+    const pfad = `${ordner}:${BIN}:${process.env.PATH}`;
+    const r = lauf(['--schluessel'], { umgebung: { ...image, PATH: pfad } });
+    assert.equal(r.exit, 0, `${fall}: ${r.text}`);
+    assert.equal(r.stdout, 'schluessel=wk-apt-ohne-version\n', `${fall}: nur der Schlüssel nach stdout (landet in $GITHUB_OUTPUT)`);
+    assert.match(r.text, /::warning title=Paketcache::Playwright-Version in package\.json nicht exakt lesbar: kein Paketcache, Systempakete über das Netz\./, fall);
+    const anlegen = lauf(['--anlegen', 'webkit'], { umgebung: { ...image, PATH: pfad } });
+    assert.equal(anlegen.exit, 1, `${fall}: unter dem Rückfall-Schlüssel wird nie ein Cache gespeichert`);
+    assert.match(anlegen.text, /::warning title=Paketcache::Playwright-Version in package\.json nicht exakt lesbar: kein Paketcache\./, fall);
+    assert.deepEqual(anlegen.aufrufe, [], `${fall}: weder apt noch Netz`);
+  }
+});
+
 test('Tempo-Wächter: ein schneller Schritt wartet keinen ganzen Takt (echte Probe: jeder Schritt dauerte 10 s)', () => {
   const beginn = Date.now();
   const r = lauf(['webkit'], { umgebung: { WK_TAKT_S: '5' } });
@@ -218,7 +247,7 @@ test('Tempo-Wächter: ein schneller Schritt wartet keinen ganzen Takt (echte Pro
 });
 
 test('Paketcache geholt: Installation ohne Netz aus dem Cache-Ordner, dann die Probe', () => {
-  const r = lauf(['chromium', 'webkit'], { cache: true, umgebung: { WK_PAKETCACHE_TREFFER: 'true' } });
+  const r = lauf(['chromium', 'webkit'], { cache: true, dateien: { 'archiv-mb': '183\n' }, umgebung: { WK_PAKETCACHE_TREFFER: 'true', ImageVersion: '20261130.1.0' } });
   assert.equal(r.exit, 0, r.text);
   assert.deepEqual(kurz(r.aufrufe), [
     'playwright install-deps --dry-run chromium webkit [cache]',
@@ -232,6 +261,26 @@ test('Paketcache geholt: Installation ohne Netz aus dem Cache-Ordner, dann die P
   assert.equal(r.liste, LISTE, 'kein Rennen, die Spiegelliste bleibt');
   assert.match(r.zusammenfassung, /- Systempakete für chromium webkit aus dem Paketcache: 2 Pakete, ohne Netz\./);
   assert.doesNotMatch(r.text, /::warning/);
+  // Ein Hinweis je Job: Image, Weg und Größe des Archivs (zählen über die Hinweise aller Jobs, A6).
+  assert.deepEqual(r.text.match(/^::notice.*$/gm), ['::notice title=Paketcache::20261130.1.0: aus dem Cache (Archiv 183 MB)']);
+});
+
+// Die Grenze von 5 Minuten für „Paketcache holen“ reicht bis 256 MiB; die Warnung kommt vorher (A6). Ohne die Datei
+// archiv-mb (oder mit Unsinn darin) ist die Größe unbekannt, und es gibt keine Warnung.
+test('Paketcache geholt: ab 230 MB eine Warnung zur Größe des Archivs', () => {
+  const treffer = { WK_PAKETCACHE_TREFFER: 'true', ImageVersion: '20261130.1.0' };
+  const gross = lauf(['webkit'], { cache: true, dateien: { 'archiv-mb': '230\n' }, umgebung: treffer });
+  assert.equal(gross.exit, 0, gross.text);
+  assert.match(gross.text, /::warning title=Paketcache::Archiv des Paketcaches 230 MB: Ab 256 MiB reichen die 5 Minuten für „Paketcache holen“/);
+  assert.match(gross.zusammenfassung, /- Warnung: Archiv des Paketcaches 230 MB/);
+  const knapp = lauf(['webkit'], { cache: true, dateien: { 'archiv-mb': '229\n' }, umgebung: treffer });
+  assert.doesNotMatch(knapp.text, /::warning/);
+  for (const dateien of [{}, { 'archiv-mb': 'viel\n' }]) {
+    const ohne = lauf(['webkit'], { cache: true, dateien, umgebung: treffer });
+    assert.equal(ohne.exit, 0, ohne.text);
+    assert.match(ohne.text, /^::notice title=Paketcache::20261130\.1\.0: aus dem Cache \(Archivgröße unbekannt\)$/m);
+    assert.doesNotMatch(ohne.text, /::warning/);
+  }
 });
 
 test('Paketcache geholt, aber unvollständig: Warnung, dann der Weg über das Netz ohne den Cache-Ordner', () => {
@@ -247,6 +296,7 @@ test('Paketcache geholt, aber unvollständig: Warnung, dann der Weg über das Ne
     'apt-get install -y --no-install-recommends --no-download libbar2 libfoo1',
     'playwright install-deps --dry-run firefox',
   ]);
+  assert.deepEqual(r.text.match(/^::notice.*$/gm), ['::notice title=Paketcache::Runner-Image unbekannt: Cache half nicht, über das Netz']);
 });
 
 test('ohne Paketcache: Rennen, Listen holen und Herunterladen mit kurzer Grenze für stehende Abrufe, dann ohne Netz installieren', () => {
@@ -269,6 +319,7 @@ test('ohne Paketcache: Rennen, Listen holen und Herunterladen mit kurzer Grenze 
     assert.match(r.text, /Einstellungen von apt: Acquire::Retries "3"; Acquire::http::Pipeline-Depth "0"; \n/);
     assert.match(r.zusammenfassung, /- Systempakete für webkit über das Netz: 2 Pakete in 0:0\d min\./);
     assert.doesNotMatch(r.text, /::warning/);
+    assert.deepEqual(r.text.match(/^::notice.*$/gm), ['::notice title=Paketcache::Runner-Image unbekannt: über das Netz']);
   }
 });
 
@@ -324,6 +375,8 @@ test('dreimal Fehler: Abbruch mit dem Fehler von apt; Probe rot, wenn danach noc
   const probe = lauf(['webkit'], { umgebung: { WK_TEST_PW_BLEIBT: '1' } });
   assert.equal(probe.exit, 1);
   assert.match(probe.text, /Nach der Installation fehlen noch: libbar2 libfoo1/);
+  // Den Weg meldet nur, wer ihn zu Ende ging; sonst meldet ci-browser.sh den alten Weg (ein Hinweis je Job).
+  for (const r of [kaputt, probe]) assert.doesNotMatch(r.text, /::notice/);
 });
 
 test('Ausgabe von Playwright nicht verstanden: Exit 3, nichts installiert', () => {
@@ -381,10 +434,22 @@ test('Paketcache anlegen: erst alle Sätze herunterladen, dann jeden ohne Netz a
     'playwright install-deps --dry-run firefox [cache]',
     'playwright install-deps --dry-run firefox [cache]',
   ]);
-  assert.deepEqual(readdirSync(r.cacheOrdner).sort(), ['listen', 'pakete']);
+  assert.deepEqual(readdirSync(r.cacheOrdner).sort(), ['archiv-mb', 'listen', 'pakete']);
   assert.deepEqual(readdirSync(path.join(r.cacheOrdner, 'pakete')), [], 'alte Pakete, partial/ und lock sind weg');
   assert.deepEqual(readdirSync(path.join(r.cacheOrdner, 'listen')), [], 'alte Paketlisten sind weg');
-  assert.match(r.zusammenfassung, /- Paketcache angelegt: 0 Pakete, \d+ MB\./);
+  // Größe des Archivs wie actions/cache es packt (hier reicht der zstd-Ersatz das kleine tar-Archiv durch): Sie
+  // liegt im Cache, und jeder Job, der ihn bekommt, meldet sie.
+  assert.equal(readFileSync(path.join(r.cacheOrdner, 'archiv-mb'), 'utf8'), '0\n');
+  assert.match(r.zusammenfassung, /- Paketcache angelegt: 0 Pakete, Archiv 0 MB, Ordner \d+ MB\./);
+  assert.doesNotMatch(r.text, /::warning/);
+  const gross = lauf(['--anlegen', 'webkit'], { umgebung: { ImageVersion: '20261130.1.0', WK_TEST_ARCHIV_BYTES: '230400000' } });
+  assert.equal(gross.exit, 0, gross.text);
+  assert.equal(readFileSync(path.join(gross.cacheOrdner, 'archiv-mb'), 'utf8'), '230\n', 'gerundet auf ganze MB');
+  assert.match(gross.text, /::warning title=Paketcache::Archiv des Paketcaches 230 MB/);
+  const ohneZstd = lauf(['--anlegen', 'webkit'], { umgebung: { ImageVersion: '20261130.1.0', WK_TEST_ZSTD: 'kaputt' } });
+  assert.equal(ohneZstd.exit, 0, `ohne Messung trotzdem ein Cache: ${ohneZstd.text}`);
+  assert.ok(!existsSync(path.join(ohneZstd.cacheOrdner, 'archiv-mb')), 'keine erfundene Größe');
+  assert.match(ohneZstd.zusammenfassung, /- Paketcache angelegt: 0 Pakete, Archivgröße unbekannt, Ordner \d+ MB\./);
   const gegenprobe = lauf(['--anlegen', 'webkit'], { umgebung: { ImageVersion: '20261130.1.0', WK_TEST_INSTALL: '100' } });
   assert.equal(gegenprobe.exit, 100, 'scheitert die Gegenprobe, endet das Skript mit Fehler und paketcache.yml speichert nicht');
   assert.doesNotMatch(gegenprobe.zusammenfassung, /Paketcache angelegt/);
@@ -419,6 +484,77 @@ test('ci-browser.sh: scheitert der eigene Weg, installiert Playwright die System
   assert.equal(r.aufrufe.at(-1), 'pnpm exec playwright install --with-deps webkit');
   assert.match(r.text, /::warning title=Paketspiegel::Eigener Weg für die Systempakete scheiterte \(Exit 3\), jetzt wie früher mit playwright install --with-deps\./);
   assert.match(r.zusammenfassung, /- Warnung: Eigener Weg/);
+  assert.deepEqual(r.text.match(/^::notice.*$/gm), ['::notice title=Paketcache::Runner-Image unbekannt: alter Weg (playwright install --with-deps)']);
+  const image = lauf(['webkit'], { skript: BROWSER, umgebung: { WK_TEST_PW_KAPUTT: '1', ImageVersion: '20261130.1.0' } });
+  assert.deepEqual(image.text.match(/^::notice.*$/gm), ['::notice title=Paketcache::20261130.1.0: alter Weg (playwright install --with-deps)']);
+});
+
+test('ci-browser.sh: genau ein Hinweis zum Weg je Job', () => {
+  const netz = lauf(['webkit'], { skript: BROWSER, umgebung: { ImageVersion: '20261130.1.0' } });
+  assert.equal(netz.exit, 0, netz.text);
+  assert.deepEqual(netz.text.match(/^::notice.*$/gm), ['::notice title=Paketcache::20261130.1.0: über das Netz']);
+  const cache = lauf(['webkit'], { skript: BROWSER, cache: true, dateien: { 'archiv-mb': '183\n' }, umgebung: { ImageVersion: '20261130.1.0', WK_PAKETCACHE_TREFFER: 'true' } });
+  assert.equal(cache.exit, 0, cache.text);
+  assert.deepEqual(cache.text.match(/^::notice.*$/gm), ['::notice title=Paketcache::20261130.1.0: aus dem Cache (Archiv 183 MB)']);
+});
+
+// Die Rechnung des Tempo-Wächters ohne Uhr: die Funktion aus dem Skript mit festen Zählerständen, einer je Takt
+// (Schlussprüfung des Nachführ-PR zu A1, Idee 1). Takt 10 s, Fenster 6 Takte (60 s), Grenze 200 kB/s wie im Skript.
+// Vorher blieb die ganze Datei grün, wenn die Rechnung nur den letzten Takt maß und durch das ganze Fenster teilte
+// (Messung code-pruefer xhigh, K6).
+function bashFunktion(name) {
+  const treffer = readFileSync(SYSTEMPAKETE, 'utf8').match(new RegExp(`^${name}\\(\\) \\{\\n[\\s\\S]*?\\n\\}\\n`, 'm'));
+  assert.ok(treffer, `Funktion ${name} in ci-systempakete.sh`);
+  return treffer[0];
+}
+test('Tempo-Wächter: Tempo über genau die letzten 6 Takte, unter 200 kB/s zu langsam', () => {
+  const tempo = (...stand) => {
+    const r = spawnSync('bash', ['-c', `set -euo pipefail\nFENSTER=6 FENSTER_S=60 MIN_KBS=200\n${bashFunktion('tempo_zu_niedrig')}tempo_zu_niedrig "$@"`, 'tempo', ...stand.map(String)], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout;
+  };
+  const gleichmaessig = kbs => Array.from({ length: 7 }, (_, i) => i * kbs * 10_000);
+  assert.equal(tempo(...gleichmaessig(100).slice(0, 6)), '', 'erst nach mehr als 6 Ständen wird gemessen');
+  assert.equal(tempo(...gleichmaessig(100)), '100', '100 kB/s: zu langsam, in kB/s');
+  assert.equal(tempo(...gleichmaessig(199)), '199');
+  assert.equal(tempo(...gleichmaessig(200)), '', 'genau an der Grenze: nicht zu langsam');
+  assert.equal(tempo(...gleichmaessig(300)), '', '300 kB/s: gut');
+  // Nur das Fenster zählt: erst 4 schnelle Takte (je 10 MB), dann 6 langsame zu 100 kB/s.
+  const schnellDannLangsam = [0, 1e7, 2e7, 3e7, 4e7];
+  for (let i = 1; i <= 6; i++) schnellDannLangsam.push(4e7 + i * 1e6);
+  assert.equal(tempo(...schnellDannLangsam), '100', 'schnelle Takte vor dem Fenster zählen nicht mit');
+  // Ein langsamer letzter Takt in einem sonst schnellen Fenster ist kein Abbruch.
+  assert.equal(tempo(0, 3e6, 6e6, 9e6, 12e6, 15e6, 15e6 + 1e5), '', '6 Takte mit zusammen 15,1 MB: rund 252 kB/s');
+});
+
+// stoppen beendet apt-get wirklich: mit TERM, und wer TERM übergeht, mit KILL. Im Skript wartet stoppen bis zu
+// 50 × 0,2 s auf TERM, hier bis zu 10 Takte (2 s); wer auf TERM hört, ist nach einem Takt weg. Die Grenze von 1,5 s
+// lässt Luft für einen ausgelasteten Rechner (Fehlerliste, „Shell-Fallen in CI-Skripten“: Zeiten in Tests mit Luft).
+test('stoppen: beendet den Prozess mit TERM, und wer TERM übergeht, nach den Takten mit KILL', () => {
+  const r = spawnSync('bash', ['-c', `set -euo pipefail
+${bashFunktion('stoppen')}
+bash -c 'while :; do sleep 0.05; done' &
+p=$!
+beginn=$(date +%s%N)
+stoppen "$p"
+if kill -0 "$p" 2>/dev/null; then echo "TERM: lebt"; else echo "TERM: weg in $(( ($(date +%s%N) - beginn) / 1000000 )) ms"; fi
+bereit="$(mktemp -u)"
+bash -c 'trap "" TERM; touch "$1"; while :; do sleep 0.05; done' kind "$bereit" &
+p=$!
+while [ ! -e "$bereit" ]; do sleep 0.01; done
+rm -f "$bereit"
+beginn=$(date +%s%N)
+stoppen "$p"
+if kill -0 "$p" 2>/dev/null; then echo "KILL: lebt"; else echo "KILL: weg nach $(( ($(date +%s%N) - beginn) / 1000000 )) ms"; fi
+`], { encoding: 'utf8', env: { ...process.env, WK_STOPP_TAKTE: '10' }, timeout: 20_000 });
+  assert.equal(r.status, 0, r.stderr);
+  const [term, kill] = r.stdout.trim().split('\n');
+  assert.match(term, /^TERM: weg in \d+ ms$/, r.stdout);
+  assert.ok(Number(term.match(/\d+/)[0]) < 1500, `wer auf TERM hört, wartet nicht alle 10 Takte: ${term}`);
+  // Erst wenn das Kind TERM übergeht (es meldet sich bereit), kommt der KILL-Weg dran; vorher starb es an TERM, und
+  // der Test war grün, ohne KILL je zu prüfen (eigener Fund beim Bau, 07.12.2026).
+  assert.match(kill, /^KILL: weg nach \d+ ms$/, r.stdout);
+  assert.ok(Number(kill.match(/\d+/)[0]) >= 1800, `KILL erst nach den 10 Takten zu 0,2 s: ${kill}`);
 });
 
 // Liest einen Workflow in der Form, die unsere Workflows haben: Jobs mit 2, Job-Schlüssel mit 4, Schritte („- …“) und
@@ -542,13 +678,16 @@ test('Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 St
   const schluessel = schritt(anlegen, 'Schlüssel', s => s.run === SCHLUESSEL_RUN);
   const key = `\${{ steps.${schluessel.id}.outputs.schluessel }}`;
   const nachsehen = schritt(anlegen, 'Schon angelegt?', s => s.uses?.startsWith('actions/cache/restore@'));
+  const pakete = schritt(anlegen, 'pnpm install', s => s.run?.startsWith('pnpm install'));
   const holen = schritt(anlegen, 'anlegen', s => s.run?.includes('--anlegen'));
   const speichern = schritt(anlegen, 'speichern', s => s.uses?.startsWith('actions/cache/save@'));
-  assert.ok(schluessel.stelle < nachsehen.stelle && nachsehen.stelle < holen.stelle && holen.stelle < speichern.stelle, 'Reihenfolge');
+  assert.ok(schluessel.stelle < nachsehen.stelle && nachsehen.stelle < pakete.stelle && pakete.stelle < holen.stelle && holen.stelle < speichern.stelle,
+    'Reihenfolge: erst nachsehen, dann die Pakete, die nur das Anlegen braucht (A6)');
   assert.equal(nachsehen.with['lookup-only'], 'true', 'nachsehen lädt nichts herunter');
   assert.equal(nachsehen.with.key, key);
   assert.equal(speichern.with.key, key, 'gespeichert wird unter dem Schlüssel dieses Rechners');
   const nurNeu = `steps.${nachsehen.id}.outputs.cache-hit != 'true'`;
+  assert.equal(pakete.if, nurNeu, 'bei einem Treffer keine Paketinstallation');
   assert.equal(holen.if, nurNeu, 'ein vorhandener Schlüssel wird nicht neu angelegt');
   assert.equal(speichern.if, nurNeu, 'ein vorhandener Schlüssel wird nie überschrieben');
   assert.equal(anlegen.ausgaben.schluessel, key);

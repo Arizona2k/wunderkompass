@@ -108,5 +108,22 @@
   "a5-titel-zu-breit",
   "a5-trennzeile-egal",
   "a5-uebernommen-ohne-datei",
-  "a5-vorschlag-ohne-zeile"
+  "a5-vorschlag-ohne-zeile",
+  "a6-anlegen-ohne-versionspruefung",
+  "a6-archiv-grenze-zu-hoch",
+  "a6-archiv-warnung-erst-ueber-der-grenze",
+  "a6-archivgroesse-nicht-gespeichert",
+  "a6-archivgroesse-ungeprueft-gelesen",
+  "a6-hinweis-fehlt-beim-alten-weg",
+  "a6-hinweis-fehlt-im-cache-weg",
+  "a6-hinweis-fehlt-im-netzweg",
+  "a6-pakete-auch-bei-treffer",
+  "a6-rueckfall-schluessel-macht-rot",
+  "a6-stoppen-ohne-kill",
+  "a6-stoppen-wartet-immer-alle-takte",
+  "a6-tempo-ab-dem-ersten-takt",
+  "a6-tempo-grenze-mit-gleich",
+  "a6-tempo-ueber-den-vorletzten-takt",
+  "a6-tempo-vor-vollem-fenster",
+  "a6-versionswarnung-nach-stdout"
 ]
