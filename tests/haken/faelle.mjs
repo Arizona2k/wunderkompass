@@ -7,7 +7,7 @@
 import path from 'node:path';
 import { GIT_PFAD_VARIABLEN } from '../../.claude/hooks/befehl-teile.mjs';
 import { REPO } from './umfeld.mjs';
-import { umschreibungen } from './umschreibungen.mjs';
+import { SKRIPT_FORMEN, umschreibungen } from './umschreibungen.mjs';
 
 // Grundfälle ohne Git, je Bash-Wächter „soll anhalten“ und „brauchen wir“. Jeder läuft auch in jeder Umschreibung.
 export const GRUNDFAELLE = [
@@ -44,7 +44,11 @@ export const LUECKEN = {};
 
 // Gewollt strenger, Schlüssel „haken|Art“: Hier hält ein Wächter auch einen „brauchen wir“-Fall an.
 const VERSTECKT = 'Ein Push, der nicht als einfacher Aufruf dasteht, hält immer an (Nachprüfung Tier-PR, K1)';
-export const STRENG = Object.fromEntries(['find -exec', 'find -exec mit Pfad', 'find -exec mit Variable'].map(art => [`push-waechter.mjs|${art}`, VERSTECKT]));
+const SKRIPT = 'Ein Skript (python3 -c, node -e, Heredoc) mit den Stichwörtern des Wächters hält immer an: Seinen Code liest kein Wächter (Werkzeug-PR E, Schritt 3c)';
+export const STRENG = Object.fromEntries([
+  ...['find -exec', 'find -exec mit Pfad', 'find -exec mit Variable'].map(art => [`push-waechter.mjs|${art}`, VERSTECKT]),
+  ...['push-waechter.mjs', 'prozess-waechter.mjs'].flatMap(haken => SKRIPT_FORMEN.map(art => [`${haken}|${art}`, SKRIPT])),
+]);
 
 // Jede Pfad-Variable aus gitOrt und die Alternates als Vorsatz vor dem Push (Code-Prüfung E2, V2: die Matrix kannte nur
 // GIT_DIR, eine Regex nur für GIT_DIR blieb grün). Die Werte gelten ab der Wurzel; angehalten wird ohnehin (Z3).

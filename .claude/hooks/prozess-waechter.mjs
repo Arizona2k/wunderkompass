@@ -8,7 +8,7 @@
 // Den Befehl zerlegt befehl-teile.mjs. Exit 2 hält den Aufruf an, der Grund geht an den Aufrufer.
 // Die Prüfung steckt in `pruefen` (Tests rufen sie direkt auf); den Hauptteil macht `hakenStarten`.
 import path from 'node:path';
-import { anhalten, befehlTeile, DURCH, hakenStarten } from './befehl-teile.mjs';
+import { anhalten, befehlLesen, DURCH, hakenStarten, SKRIPT_HINWEIS, skriptMit, skriptStelle } from './befehl-teile.mjs';
 
 const NAMENSMUSTER = new Set(['pkill', 'killall', 'killall5', 'skill']);
 // Wer PIDs über einen Namen oder Port sucht und dann eine Variable beendet, trifft dieselben fremden Prozesse wie pkill:
@@ -57,9 +57,12 @@ export function pruefen(eingabe) {
   if (typeof befehl !== 'string' || !/(pkill|killall|kill|fuser)/.test(befehl)) return DURCH;
   let funde;
   try {
-    const teile = befehlTeile(befehl);
+    const { teile, skripte } = befehlLesen(befehl);
     const pidSuche = teile.some(PID_SUCHE);
     funde = teile.map(t => grund(t, pidSuche, befehl)).filter(Boolean);
+    // Streng: kill, pkill und Verwandte in einem Skript (node -e "process.kill(…)", python3 -c; Werkzeug-PR E, 3c).
+    const skript = skriptMit(skripte, befehl, text => /\b(p?kill|killall5?|killpg|skill|fuser|kill-port)\b/.test(text));
+    if (skript) funde.push(`kill, pkill oder fuser ${skriptStelle(skript).replace(/^Im/, 'im')} (dort nicht prüfbar; ${SKRIPT_HINWEIS.replace(/\.$/, '')})`);
   } catch {
     funde = ['Befehl nicht lesbar'];
   }

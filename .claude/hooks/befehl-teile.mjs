@@ -7,7 +7,19 @@
 //     zurück, wie die Shell sie weitergibt ("":x wird zu :x).
 //   - $( … ) und ` … ` sind eigene Aufrufe; im Wort steht dafür „$(…)“. bash -c "…", sh -c '…' und eval werden
 //     ebenfalls als eigene Aufrufe gelesen, ebenso der Befehl hinter find … -exec (der find-Teil bleibt dazu stehen).
+//     In einem Heredoc ohne Anführungszeichen an der Marke (<<EOF) setzt die Shell $( … ) und ` … ` ein: Auch die sind
+//     eigene Aufrufe.
 //   - Umleitungen (2>&1, > datei, &> datei, <<< text) fallen weg.
+//   - Shell-Eingaben (Werkzeug-PR E, Schritt 3c): Liest eine Shell ihre Befehle von der Standardeingabe (bash ohne -c
+//     und ohne Skriptdatei, sh -s, bash -, source /dev/stdin), werden sie als eigene Aufrufe gelesen, wenn der Text
+//     feststeht: aus einem Heredoc (bash <<'EOF'), einem Here-String (bash <<< '…') oder einer Pipe von echo, printf,
+//     cat oder tee (echo '…' | bash, cat <<'EOF' | sh). alias NAME=WERT wird wie eine Variable eingesetzt.
+//   - Skripte für python, node, perl, ruby, php, awk, bun, deno und tsx (-c, -e, Code von der Standardeingabe) liest
+//     der Leser nicht als Befehl; befehlLesen liefert ihren Text als `skripte`, die Wächter prüfen ihn streng nach
+//     Stichwörtern. Steht der Text nicht fest (Pipe von einem anderen Programm, etwa curl … | bash), ist `text` null:
+//     Dann prüfen die Wächter die Stichwörter im ganzen Befehl.
+//   - Grenzen: Skripte aus Dateien (bash x.sh, python3 x.py, < datei, <(…)), Text, den erst ein Programm erzeugt
+//     (base64 -d | bash), und Wörter, die xargs von der Standardeingabe anhängt, liest kein Wächter.
 //   - Vorn stehende Hilfen fallen weg: NAME=wert, time, nohup, exec, command, builtin, sudo, nice, timeout, env, xargs,
 //     setsid, stdbuf, ionice, busybox, watch, dazu if, then, else, elif, do, while, until und !.
 //   - Programme mit Pfad kommen ohne Pfad zurück (/usr/bin/pkill wird zu pkill), auch bei Vorsätzen und Shells.
@@ -32,37 +44,207 @@ const MAX_TIEFE = 6;
 // `variablen` (Name → Wert) gilt für den ganzen Befehl, auch in bash -c, eval und $( … ): lieber einmal zu viel
 // aufgelöst (dann prüft der Wächter den Aufruf) als zu wenig.
 export function befehlTeile(befehl, tiefe = 0, variablen = new Map()) {
+  return zerlegen(String(befehl ?? ''), tiefe, variablen, []);
+}
+
+// Wie befehlTeile, dazu die Skripttexte: { teile, skripte: [{ programm, text }] } (text null: nicht feststellbar).
+export function befehlLesen(befehl) {
+  const skripte = [];
+  const teile = zerlegen(String(befehl ?? ''), 0, new Map(), skripte);
+  return { teile, skripte };
+}
+
+function zerlegen(text, tiefe, variablen, skripte) {
   const roh = [];
-  lesen(String(befehl ?? ''), roh, tiefe);
+  lesen(text, roh, tiefe);
   const teile = [];
-  for (const woerter of roh) aufrufAufnehmen(woerter, teile, tiefe, variablen);
+  for (const woerter of roh) aufrufAufnehmen(woerter, teile, tiefe, variablen, skripte, eingabeVon(woerter, variablen));
   return teile;
 }
 
 const ZUWEISUNG = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s;
+const ALIAS = /^([^\s=/$`'"]+)=(.*)$/s;
+// Woher ein Aufruf (die Wortliste aus `lesen`) seine Standardeingabe hat: { eingabe } aus Heredoc oder Here-String,
+// { pipeVon } mit der Wortliste vor dem |. Eine WeakMap, damit die Wortlisten selbst bleiben, wie sie sind.
+const HERKUNFT = new WeakMap();
+const herkunftSetzen = (woerter, angabe) => HERKUNFT.set(woerter, { ...HERKUNFT.get(woerter), ...angabe });
 const ZUWEISER = new Set(['export', 'declare', 'typeset', 'local', 'readonly']);
 const VARIABLE = /^\$(?:([A-Za-z_][A-Za-z0-9_]*)|\{([A-Za-z_][A-Za-z0-9_]*)\})$/;
 
-function aufrufAufnehmen(woerter, teile, tiefe, variablen) {
+// `stdin`: was der Aufruf von der Standardeingabe liest. Text, null (eine Eingabe, deren Text nicht feststeht) oder
+// undefined (keine Umleitung und keine Pipe).
+function aufrufAufnehmen(woerter, teile, tiefe, variablen, skripte, stdin) {
   // G=git allein (ohne Programm) merkt sich G für die folgenden Aufrufe.
   if (woerter.length && woerter.every(wort => ZUWEISUNG.test(wort))) { merken(woerter, variablen); return; }
   const rest = vorsaetzeAb(woerter);
   if (rest.length === 0) return;
   if (ZUWEISER.has(rest[0])) merken(rest.slice(1), variablen);
+  // alias g='git push': g wird wie eine Variable eingesetzt (in jeder Shell, auch ohne expand_aliases: strenger).
+  if (rest[0] === 'alias') for (const wort of rest.slice(1)) { const t = ALIAS.exec(wort); if (t) variablen.set(`alias:${t[1]}`, t[2]); }
   // $G oder ${G} als Programm: Wert einsetzen und noch einmal lesen (der Wert kann /usr/bin/git, sudo git oder $(which
   // git) sein). Ohne Anführungszeichen teilt die Shell den Wert an Leerzeichen; hier immer, das ist strenger.
   const name = VARIABLE.exec(rest[0]);
   const wert = name && variablen.get(name[1] ?? name[2]);
   if (wert !== undefined && wert !== null && tiefe < MAX_TIEFE) {
-    aufrufAufnehmen([...wert.split(/\s+/).filter(Boolean), ...rest.slice(1)], teile, tiefe + 1, variablen);
+    aufrufAufnehmen([...wert.split(/\s+/).filter(Boolean), ...rest.slice(1)], teile, tiefe + 1, variablen, skripte, stdin);
+    return;
+  }
+  // Ein Alias liest die Shell als Text: Der Wert kann mehrere Aufrufe enthalten; die Wörter danach gehören zum letzten.
+  const alias = variablen.get(`alias:${rest[0]}`);
+  if (alias !== undefined && tiefe < MAX_TIEFE) {
+    const roh = [];
+    lesen(alias, roh, tiefe + 1);
+    if (roh.length === 0) roh.push([]);
+    roh[roh.length - 1] = [...roh[roh.length - 1], ...rest.slice(1)];
+    roh.forEach((teil, i) => aufrufAufnehmen(teil, teile, tiefe + 1, variablen, skripte, i === roh.length - 1 ? stdin : eingabeVon(teil, variablen)));
     return;
   }
   const innen = innererBefehl(rest);
-  if (innen !== null && tiefe < MAX_TIEFE) { teile.push(...befehlTeile(innen, tiefe + 1, variablen)); return; }
+  if (innen !== null && tiefe < MAX_TIEFE) { teile.push(...zerlegen(innen, tiefe + 1, variablen, skripte)); return; }
+  // Die Shell liest ihre Befehle von der Standardeingabe: Steht der Text fest, wird er gelesen wie bash -c "…".
+  if (shellLiestEingabe(rest)) {
+    if (typeof stdin === 'string' && tiefe < MAX_TIEFE) { teile.push(...zerlegen(stdin, tiefe + 1, variablen, skripte)); return; }
+    if (stdin === null) skripte.push({ programm: rest[0], text: null });
+  }
+  const skript = skriptCode(rest);
+  if (skript) {
+    const text = skript.stdin ? stdin : skript.code;
+    // Variablen mit festem Wert aus demselben Befehl kommen in den Text (C='…'; python3 -c "$C"). Andere $ bleiben
+    // stehen: In '…' setzt die Shell nichts ein ($1 in awk), und was sie aus der Umgebung einsetzt, sieht kein Wächter.
+    if (text !== undefined) skripte.push({ programm: rest[0], text: text === null ? null : variablenEinsetzen(text, variablen) });
+  }
   teile.push(rest);
   // find bleibt als eigener Teil stehen (der Push-Wächter hält einen Push darin streng an); die Befehle hinter -exec
   // kommen dazu, als stünden sie allein (Werkzeug-PR E, Schritt 3; vorher las sie nur der Prozess-Wächter selbst).
-  if (rest[0] === 'find' && tiefe < MAX_TIEFE) for (const befehl of findBefehle(rest)) aufrufAufnehmen(befehl, teile, tiefe + 1, variablen);
+  if (rest[0] === 'find' && tiefe < MAX_TIEFE) for (const befehl of findBefehle(rest)) aufrufAufnehmen(befehl, teile, tiefe + 1, variablen, skripte, undefined);
+}
+
+// Was ein Aufruf von der Standardeingabe liest (Heredoc, Here-String oder Pipe), siehe aufrufAufnehmen. Eine Umleitung
+// gilt vor der Pipe, wie in der Shell.
+function eingabeVon(woerter, variablen) {
+  const herkunft = HERKUNFT.get(woerter);
+  if (!herkunft) return undefined;
+  if (herkunft.eingabe !== undefined) return herkunft.eingabe;
+  return herkunft.pipeVon ? ausgabeVon(herkunft.pipeVon, variablen) : undefined;
+}
+
+// Die Ausgabe einer Pipe-Quelle, wenn sie feststeht: echo, printf, cat und tee ohne Datei (geben die eigene Eingabe
+// weiter). Sonst null. Variablen mit festem Wert setzt die Ausgabe ein ($C in echo "$C" | bash).
+function ausgabeVon(woerter, variablen) {
+  const w = vorsaetzeAb(woerter).map(wort => variablenEinsetzen(wort, variablen));
+  if (w[0] === 'echo') {
+    let i = 1;
+    while (/^-[neE]+$/.test(w[i] ?? '')) i++;
+    return `${maskenAus(w.slice(i).join(' '))}\n`;
+  }
+  if (w[0] === 'printf') return printfAusgabe(w.slice(1));
+  if (w[0] === 'cat' || w[0] === 'tee') {
+    const dateien = w.slice(1).filter(wort => !wort.startsWith('-') || wort === '-');
+    if (w[0] === 'cat' && dateien.some(datei => datei !== '-')) return null;
+    const eingabe = eingabeVon(woerter, variablen);
+    return eingabe === undefined ? null : eingabe;
+  }
+  return null;
+}
+
+const variablenEinsetzen = (text, variablen) => text.replace(/\$(?:([A-Za-z_][A-Za-z0-9_]*)|\{([A-Za-z_][A-Za-z0-9_]*)\})/g,
+  (ganz, name, klammer) => { const wert = variablen.get(name ?? klammer); return typeof wert === 'string' ? wert : ganz; });
+
+// \n, \t und \\ wie echo -e und printf (strenger als bash-echo ohne -e: mehr Zeilen heißt mehr gelesene Aufrufe).
+const maskenAus = text => text.replace(/\\([nt\\])/g, (_, z) => ({ n: '\n', t: '\t', '\\': '\\' })[z]);
+
+// printf FORMAT ARG…: %s, %b, %d, %i, %q, %c der Reihe nach; das Format wiederholt sich, solange Argumente übrig sind.
+function printfAusgabe([format = '', ...args]) {
+  let ausgabe = '';
+  let i = 0;
+  for (let runde = 0; runde < 100; runde++) {
+    let verbraucht = false;
+    ausgabe += maskenAus(format.replace(/%(%|[-+ #0-9.]*[sbdiqcxXuoeEfgG])/g, (_, art) => {
+      if (art === '%') return '%';
+      verbraucht = true;
+      return args[i++] ?? '';
+    }));
+    if (!verbraucht || i >= args.length) break;
+  }
+  return ausgabe;
+}
+
+// Liest eine Shell (oder source) ihre Befehle von der Standardeingabe? bash -c steht vorher (innererBefehl).
+const STDIN_PFADE = new Set(['-', '/dev/stdin', '/proc/self/fd/0', '/dev/fd/0']);
+const SHELL_OPTIONEN_MIT_WERT = new Set(['-o', '+o', '-O', '+O', '--rcfile', '--init-file']);
+function shellLiestEingabe(w) {
+  if (w[0] === 'source' || w[0] === '.') return STDIN_PFADE.has(w[1]);
+  if (!SHELLS.has(w[0])) return false;
+  for (let i = 1; i < w.length; i++) {
+    if (SHELL_OPTIONEN_MIT_WERT.has(w[i])) { i++; continue; }
+    if (w[i] === '--' || w[i] === '-') return w[i + 1] === undefined || STDIN_PFADE.has(w[i + 1]);
+    if (/^-[A-Za-z]*s[A-Za-z]*$/.test(w[i])) return true;
+    if (/^[-+]/.test(w[i])) continue;
+    return STDIN_PFADE.has(w[i]); // sonst eine Skriptdatei
+  }
+  return true;
+}
+
+// Code eines Interpreters: { code } aus -c, -e und Ähnlichem, { stdin: true } wenn er den Code von der Standardeingabe
+// liest, sonst null (Skriptdatei, Modul). Mehrere -e (perl, ruby, node) gelten zusammen. node, bun und tsx: Ein -e
+// irgendwo im Aufruf zählt, auch hinter einem Schalter mit Wert, den die Liste nicht kennt (strenger).
+const PYTHON = /^python(\d+(\.\d+)*)?$/;
+const NODE_ARTIG = new Set(['node', 'nodejs', 'tsx', 'bun']);
+const NODE_MIT_WERT = new Set(['-r', '--require', '--import', '--loader', '--experimental-loader', '--input-type', '-C', '--conditions', '--env-file', '--title']);
+const NODE_OHNE_SKRIPT = new Set(['--test', '--run', '-v', '--version', '-h', '--help']);
+const AWK = new Set(['awk', 'gawk', 'mawk', 'nawk']);
+const ersteDatei = (w, mitWert = new Set()) => {
+  for (let i = 1; i < w.length; i++) {
+    if (mitWert.has(w[i])) { i++; continue; }
+    if (w[i] === '-') return { stdin: true };
+    if (!w[i].startsWith('-')) return null;
+  }
+  return { stdin: true };
+};
+function skriptCode(w) {
+  const programm = w[0];
+  if (PYTHON.test(programm)) {
+    for (let i = 1; i < w.length; i++) {
+      const t = /^-([bBdEhiIOPqsSuvVx]*)([cmWX])(.*)$/s.exec(w[i]);
+      if (t) {
+        const wert = t[3] || w[++i];
+        if (t[2] === 'c') return { code: wert ?? '' };
+        if (t[2] === 'm') return null;
+        continue;
+      }
+      if (w[i] === '-') return { stdin: true };
+      if (!w[i].startsWith('-')) return null;
+    }
+    return { stdin: true };
+  }
+  if (NODE_ARTIG.has(programm)) {
+    const codes = [];
+    for (let i = 1; i < w.length; i++) {
+      const lang = /^--(eval|print)(?:=(.*))?$/s.exec(w[i]);
+      if (lang) codes.push(lang[2] ?? w[++i] ?? '');
+      else if (/^-[pe]+$/.test(w[i])) codes.push(w[++i] ?? '');
+    }
+    if (codes.length) return { code: codes.join('\n') };
+    if (programm === 'bun' || w.some(wort => NODE_OHNE_SKRIPT.has(wort))) return null;
+    return ersteDatei(w, NODE_MIT_WERT);
+  }
+  if (programm === 'deno') return w[1] === 'eval' ? { code: w.slice(2).find(wort => !wort.startsWith('-')) ?? '' } : null;
+  if (programm === 'perl' || programm === 'ruby' || programm === 'php') {
+    const schalter = { perl: /^-[a-zA-Z]*[eE]$/, ruby: /^-[a-zA-Z]*e$/, php: /^-r$/ }[programm];
+    const codes = [];
+    for (let i = 1; i < w.length; i++) if (schalter.test(w[i])) codes.push(w[++i] ?? '');
+    return codes.length ? { code: codes.join('\n') } : ersteDatei(w);
+  }
+  if (AWK.has(programm)) {
+    for (let i = 1; i < w.length; i++) {
+      if (w[i] === '-f' || w[i] === '--file') return null;
+      if (['-F', '-v', '--assign', '--field-separator'].includes(w[i])) { i++; continue; }
+      if (w[i] === '-e' || w[i] === '--source' || w[i] === '--') return { code: w[i + 1] ?? '' };
+      if (w[i].startsWith('-') && w[i] !== '-') continue;
+      return { code: w[i] };
+    }
+  }
+  return null;
 }
 
 function merken(woerter, variablen) {
@@ -92,12 +274,15 @@ function findBefehle(woerter) {
 }
 
 // bash -c "…", sh -lc '…', eval …: der Text ist selbst ein Befehl.
+// Schalter mit Wert (bash -o pipefail -c …, +O extglob) überspringt die Suche nach -c (Werkzeug-PR E, Schritt 3c:
+// vorher endete sie am Wert, und bash -o pipefail -c 'git push origin main' ging durch).
 function innererBefehl(woerter) {
   if (woerter[0] === 'eval') return woerter.slice(1).join(' ');
   if (!SHELLS.has(woerter[0])) return null;
   for (let i = 1; i < woerter.length; i++) {
-    if (/^-[a-z]*c[a-z]*$/.test(woerter[i])) return woerter[i + 1] ?? '';
-    if (!woerter[i].startsWith('-')) return null;
+    if (SHELL_OPTIONEN_MIT_WERT.has(woerter[i])) { i++; continue; }
+    if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(woerter[i])) return woerter[i + 1] ?? '';
+    if (!/^[-+]/.test(woerter[i]) || woerter[i] === '--' || woerter[i] === '-') return null;
   }
   return null;
 }
@@ -167,17 +352,22 @@ function lesen(text, teile, tiefe) {
   let woerter = [];
   let wort = null;
   let zielWeg = false; // das nächste Wort ist das Ziel einer Umleitung
+  let hereString = false; // … und zwar der Text eines Here-Strings (<<<)
   let heredocs = [];
 
   const wortEnde = () => {
     if (wort === null) return;
-    if (zielWeg) zielWeg = false;
-    else woerter.push(wort);
+    if (zielWeg) {
+      if (hereString) herkunftSetzen(woerter, { eingabe: `${wort}\n` });
+      zielWeg = false;
+      hereString = false;
+    } else woerter.push(wort);
     wort = null;
   };
   const teilEnde = () => {
     wortEnde();
     zielWeg = false;
+    hereString = false;
     if (woerter.length) teile.push(woerter);
     woerter = [];
   };
@@ -242,7 +432,12 @@ function lesen(text, teile, tiefe) {
     }
     if (c === '\n') {
       teilEnde();
-      i = heredocsUeberspringen(text, i + 1, heredocs);
+      const [weiter, koerper] = heredocsLesen(text, i + 1, heredocs);
+      heredocs.forEach((heredoc, k) => {
+        herkunftSetzen(heredoc.teil, { eingabe: koerper[k] });
+        if (!heredoc.zitiert) for (const inhalt of ersetzungenImKoerper(koerper[k])) unterbefehl(inhalt);
+      });
+      i = weiter;
       heredocs = [];
       continue;
     }
@@ -259,17 +454,21 @@ function lesen(text, teile, tiefe) {
       continue;
     }
     if (c === '&' || c === '|' || c === ';' || c === '(' || c === ')') {
+      wortEnde();
+      const quelle = woerter;
       teilEnde();
+      // | und |& geben die Ausgabe an den nächsten Aufruf weiter, || nicht.
+      if (c === '|' && text[i + 1] !== '|') herkunftSetzen(woerter, { pipeVon: quelle });
       i += (c !== '(' && c !== ')' && (text[i + 1] === c || (c === '|' && text[i + 1] === '&'))) ? 2 : 1;
       continue;
     }
     if (c === '<' || c === '>') {
       if (wort !== null && /^\d+$/.test(wort)) wort = null; // 2>…: die Nummer gehört zur Umleitung
       else wortEnde();
-      if (text.startsWith('<<<', i)) { i += 3; zielWeg = true; continue; }
+      if (text.startsWith('<<<', i)) { i += 3; zielWeg = true; hereString = true; continue; }
       if (c === '<' && text[i + 1] === '<') {
         const [heredoc, weiter] = heredocMarke(text, i + 2);
-        if (heredoc.marke) heredocs.push(heredoc);
+        if (heredoc.marke) heredocs.push({ ...heredoc, teil: woerter });
         i = weiter;
         continue;
       }
@@ -289,18 +488,59 @@ function lesen(text, teile, tiefe) {
   teilEnde();
 }
 
-// Liest die Endmarke nach << oder <<- (mit oder ohne Anführungszeichen).
+// Liest die Endmarke nach << oder <<- (mit oder ohne Anführungszeichen). `zitiert`: Die Marke enthält ', " oder \;
+// dann setzt die Shell im Körper nichts ein.
 function heredocMarke(text, start) {
   let i = start;
   let tabs = false;
+  let zitiert = false;
   if (text[i] === '-') { tabs = true; i++; }
   while (text[i] === ' ' || text[i] === '\t') i++;
   let marke = '';
   while (i < text.length && !/[\s;&|<>()]/.test(text[i])) {
-    if (!['"', "'", '\\'].includes(text[i])) marke += text[i];
+    if (['"', "'", '\\'].includes(text[i])) zitiert = true;
+    else marke += text[i];
     i++;
   }
-  return [{ marke, tabs }, i];
+  return [{ marke, tabs, zitiert }, i];
+}
+
+// Wie heredocsUeberspringen, liefert dazu die Körper (bei <<- ohne Tabs am Zeilenanfang, wie die Shell sie weitergibt).
+function heredocsLesen(text, start, heredocs) {
+  let i = start;
+  const koerper = [];
+  for (const { marke, tabs } of heredocs) {
+    const zeilen = [];
+    while (i < text.length) {
+      const ende = text.indexOf('\n', i);
+      const bis = ende < 0 ? text.length : ende;
+      const zeile = tabs ? text.slice(i, bis).replace(/^\t+/, '') : text.slice(i, bis);
+      i = ende < 0 ? text.length : ende + 1;
+      if (zeile.trimEnd() === marke) break;
+      zeilen.push(zeile);
+    }
+    koerper.push(zeilen.map(zeile => `${zeile}\n`).join(''));
+  }
+  return [i, koerper];
+}
+
+// $( … ) und ` … ` in einem Heredoc-Körper ohne zitierte Marke. Anführungszeichen zählen dort nicht, \ maskiert.
+function ersetzungenImKoerper(koerper) {
+  const inhalte = [];
+  for (let i = 0; i < koerper.length; i++) {
+    if (koerper[i] === '\\') { i++; continue; }
+    if (koerper[i] === '$' && koerper[i + 1] === '(') {
+      const [inhalt, weiter] = klammerInhalt(koerper, i + 2);
+      inhalte.push(inhalt);
+      i = weiter - 1;
+    } else if (koerper[i] === '`') {
+      const ende = koerper.indexOf('`', i + 1);
+      const bis = ende < 0 ? koerper.length : ende;
+      inhalte.push(koerper.slice(i + 1, bis));
+      i = bis;
+    }
+  }
+  return inhalte;
 }
 
 // Überspringt die Körper offener Heredocs ab dem Zeilenanfang `start`, jeweils bis zur Zeile mit der Endmarke.
@@ -354,6 +594,13 @@ function klammerInhalt(text, start) {
   }
   return [text.slice(start), text.length];
 }
+
+// Der erste Skripttext, auf den `passt` zutrifft, sonst null (Werkzeug-PR E, Schritt 3c). Steht der Text nicht fest,
+// prüft `passt` den ganzen Befehl. Jeder Wächter gibt seine Stichwörter mit: Code im Skript liest kein Wächter.
+export const skriptMit = (skripte, befehl, passt) => skripte.find(skript => passt(skript.text ?? befehl)) ?? null;
+export const skriptStelle = skript => (skript.text === null ? `Im ${skript.programm}-Skript (Inhalt unbekannt, darum der ganze Befehl)` : `Im ${skript.programm}-Skript`);
+// Fehlalarm bei Skripten, die nur Text in Dateien schreiben (die Stichwörter stehen dann im Text).
+export const SKRIPT_HINWEIS = 'Schreibt das Skript nur Text in eine Datei, das Datei-Werkzeug (Edit, Write) nehmen.';
 
 // Modellnamen als ganze Wörter (Push-Wächter für Betreffzeilen, Text-Wächter für Texte an GitHub, Unit-Test für den
 // CHANGELOG; Werkzeug-PR A3). Regel: keine Modellkennungen in Commits, PR-Texten und anderem, was ins Repository geht.

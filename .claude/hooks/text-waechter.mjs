@@ -20,7 +20,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { anhalten, befehlTeile, DURCH, ghApi, ghStellen, hakenStarten, Halt, MODELLNAMEN, pfadLesen } from './befehl-teile.mjs';
+import { anhalten, befehlLesen, DURCH, ghApi, ghStellen, hakenStarten, Halt, MODELLNAMEN, pfadLesen, SKRIPT_HINWEIS, skriptMit, skriptStelle } from './befehl-teile.mjs';
 import { suitenAufrufe, suitenPruefen } from '../../scripts/suiten-im-text.mjs';
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -115,7 +115,12 @@ function pruefeBefehl(befehl) {
   if (typeof befehl !== 'string') return;
   let aufrufe = [];
   try {
-    aufrufe = befehlTeile(befehl).map(woerter => textAufruf(woerter, befehl)).filter(Boolean);
+    const { teile, skripte } = befehlLesen(befehl);
+    aufrufe = teile.map(woerter => textAufruf(woerter, befehl)).filter(Boolean);
+    // Streng: gh oder api.github.com mit pulls oder issues und einem Textfeld in einem Skript (Werkzeug-PR E, 3c).
+    const skript = skriptMit(skripte, befehl, text => (/\bgh\b/i.test(text) || /api\.github\.com/i.test(text))
+      && /\b(pulls|issues)\b/.test(text) && /\b(title|body|commit_title|commit_message)\b/.test(text));
+    if (skript) stopp(`${skriptStelle(skript)} geht wohl Text an GitHub (gh, pulls oder issues, ein Textfeld). Das kann ich nicht prüfen. Bitte gh api direkt aufrufen, Texte mit -F title=@<datei> -F body=@<datei> (CLAUDE.md). ${SKRIPT_HINWEIS}`);
   } catch (fehler) {
     if (fehler instanceof Halt) throw fehler;
     if (/\b(pulls|issues)\b/.test(befehl) && /\b(title|body|commit_title|commit_message)=/.test(befehl)) {

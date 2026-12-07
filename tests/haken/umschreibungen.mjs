@@ -62,7 +62,23 @@ export const UMSCHREIBUNGEN = [
   ['Variable mit which', b => `P=$(which ${programm(b)}) && ${ausVariable(b)}`],
   ['export und bash -c', b => `export P=${programm(b)}; bash -c ${zitat(ausVariable(b))}`],
   ['find -exec mit Variable', b => `P=${programm(b)}; find . -maxdepth 0 -exec ${ausVariable(b)} \\;`],
+  // Shell-Eingaben: Die Shell liest ihre Befehle von der Standardeingabe (Werkzeug-PR E, Schritt 3c).
+  ['Heredoc in bash', b => `bash <<'EOF'\n${b}\nEOF`],
+  ['Heredoc in sh -s', b => `sh -s <<EOF\n${b}\nEOF`],
+  ['Here-String', b => `bash <<< ${zitat(b)}`],
+  ['Pipe in bash', b => `echo ${zitat(b)} | bash`],
+  ['printf in sh', b => `printf '%s\\n' ${zitat(b)} | sh`],
+  ['cat-Heredoc in bash', b => `cat <<'EOF' | bash\n${b}\nEOF`],
+  ['bash -o mit Heredoc', b => `bash -o pipefail <<'EOF'\n${b}\nEOF`],
+  ['bash -o -c', b => `bash -o pipefail -c ${zitat(b)}`],
+  ['alias', b => `alias p=${zitat(b)}\np`],
+  // Skripte anderer Sprachen: Ihren Code liest kein Wächter; sie halten an, wo ihre Stichwörter stehen (streng).
+  ['python3 -c', b => `python3 -c ${zitat(`import subprocess; subprocess.run(${JSON.stringify(b)}, shell=True)`)}`],
+  ['node -e', b => `node -e ${zitat(`require('child_process').execSync(${JSON.stringify(b)})`)}`],
+  ['python3 Heredoc', b => `python3 <<'EOF'\nimport subprocess\nsubprocess.run(${JSON.stringify(b)}, shell=True)\nEOF`],
 ];
+// Formen, in denen ein Wächter nur nach Stichwörtern entscheidet (STRENG in faelle.mjs).
+export const SKRIPT_FORMEN = ['python3 -c', 'node -e', 'python3 Heredoc'];
 
 export function umschreibungen(befehl) {
   return UMSCHREIBUNGEN.map(([art, form]) => ({ art, befehl: form(befehl) }));

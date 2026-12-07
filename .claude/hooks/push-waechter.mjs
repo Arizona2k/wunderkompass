@@ -40,7 +40,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { alsHauptprogramm, anhalten, befehlTeile, DURCH, GIT_OPTIONEN_MIT_WERT, gitOrt, hakenStarten, Halt, MODELLNAMEN } from './befehl-teile.mjs';
+import { alsHauptprogramm, anhalten, befehlLesen, DURCH, GIT_OPTIONEN_MIT_WERT, gitOrt, hakenStarten, Halt, MODELLNAMEN, SKRIPT_HINWEIS, skriptMit, skriptStelle } from './befehl-teile.mjs';
 
 const NAME = 'Claude';
 const MAIL = 'noreply@anthropic.com';
@@ -146,7 +146,7 @@ function gitAufruf(woerter) {
 }
 
 function befehlPruefen(befehl) {
-  const teile = befehlTeile(befehl);
+  const { teile, skripte } = befehlLesen(befehl);
   const aufrufe = teile.map(gitAufruf);
   const pushes = [];
   aufrufe.forEach((aufruf, index) => {
@@ -168,6 +168,10 @@ function befehlPruefen(befehl) {
   // und $(which git) löst befehlTeile auf (zweite Nachprüfung Tier-PR; Werkzeug-PR E, Schritt 3).
   const offen = teile.find(w => w[0].includes('$') && w.includes('push'));
   if (offen) stopp(`In „${offen.join(' ')}“ steht das Programm erst zur Laufzeit fest, danach kommt push. Das kann der Wächter nicht prüfen. Bitte ausschreiben: git push -u origin claude/<name>.`);
+  // Streng: git und push in einem Skript (python3 -c, node -e, Code aus einem Heredoc; Werkzeug-PR E, Schritt 3c).
+  // .push( ist in JavaScript ein Array, kein Push; push-waechter ist ein Dateiname.
+  const skript = skriptMit(skripte, befehl, text => /\bgit\b/i.test(text) && /(?<![\w.$-])push\b(?!-\w)/.test(text));
+  if (skript) stopp(`${skriptStelle(skript)} stehen „git“ und „push“. Einen Push im Skript kann der Wächter nicht prüfen. Bitte direkt aufrufen: git push -u origin claude/<name>. ${SKRIPT_HINWEIS}`);
   if (pushes.length === 0) return [];
   // Streng: GIT_*-Angaben neben einem Push (`GIT_DIR=… git push`, `env GIT_DIR=…`, `export GIT_INDEX_FILE=…`) lenken
   // Git in ein anderes Repository, als der Wächter prüft; befehlTeile wirft Vorsätze weg (Nachprüfung A2, Z3). Gesucht

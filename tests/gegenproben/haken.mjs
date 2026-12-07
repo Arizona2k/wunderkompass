@@ -127,7 +127,7 @@ export const fehler = [
   { kennung: 'e3-export-nicht-gemerkt', name: 'export G=git wird nicht gemerkt', datei: BT,
     alt: '  if (ZUWEISER.has(rest[0])) merken(rest.slice(1), variablen);\n', neu: '', erwartet: [ZERLEGUNG, PROBEN_U] },
   { kennung: 'e3-variablen-nicht-in-bash-c', name: 'Variablen gelten nicht in bash -c', datei: BT,
-    alt: 'teile.push(...befehlTeile(innen, tiefe + 1, variablen));', neu: 'teile.push(...befehlTeile(innen, tiefe + 1));', erwartet: [ZERLEGUNG, PROBEN_U] },
+    alt: 'teile.push(...zerlegen(innen, tiefe + 1, variablen, skripte));', neu: 'teile.push(...zerlegen(innen, tiefe + 1, new Map(), skripte));', erwartet: [ZERLEGUNG, PROBEN_U] },
   { kennung: 'e3-command-v-fuehrt-aus', name: 'command -v pkill zählt als pkill (alter Fehlalarm)', datei: BT,
     alt: '      if (w.slice(1, ende).some(schalter => /[vV]/.test(schalter))) return w;\n', neu: '', erwartet: [ZERLEGUNG, PROBEN_U] },
   { kennung: 'e3-offen-durch', name: 'Push mit offenem Programm ("$GIT" push) geht durch', datei: PW,

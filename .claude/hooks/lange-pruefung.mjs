@@ -8,13 +8,14 @@
 // Den Befehl zerlegt befehl-teile.mjs: Text in Anführungszeichen und Heredocs zählt nicht (z. B. „pnpm run check grün“
 // in einer Commit-Nachricht), env, nice, timeout, bash -c und if … then werden durchschaut.
 // Exit 2 hält den Aufruf an, der Grund geht an Claude. Die Prüfung steckt in `pruefen` (Tests rufen sie direkt auf).
-import { anhalten, befehlTeile, DURCH, hakenStarten } from './befehl-teile.mjs';
+import { anhalten, befehlLesen, DURCH, hakenStarten, SKRIPT_HINWEIS, skriptMit, skriptStelle } from './befehl-teile.mjs';
 
 const MINDESTFRIST = 3_600_000; // 1 Stunde
 const EMPFOHLEN = 7_200_000;
 const LANGE_SKRIPTE = new Set(['check', 'test:full', 'test:browser']);
 const PAKET_OPTIONEN_MIT_WERT = new Set(['-C', '--dir', '--filter', '-F', '--prefix', '--workspace']);
 const RUNNER_OPTIONEN_MIT_WERT = new Set(['--suite', '--browser', '--jobs', '--base', '--shard']);
+const SKRIPT_LANG = /\b(pnpm|npm|yarn)\b[^\n]*?\b(check|test:full|test:browser)\b(?!:)|(?:^|[\s'"[(,])node['"\s,][^\n]*\brun\.mjs\b(?![^\n]*--liste)/;
 
 function langerAufruf(woerter) {
   const [programm] = woerter;
@@ -58,7 +59,12 @@ export function pruefen(eingabe) {
   if (typeof befehl !== 'string' || !/\b(pnpm|npm|npx|yarn|node)\b/.test(befehl)) return DURCH;
   let lang;
   try {
-    lang = befehlTeile(befehl).map(langerAufruf).filter(Boolean);
+    const { teile, skripte } = befehlLesen(befehl);
+    lang = teile.map(langerAufruf).filter(Boolean);
+    // Eine lange Prüfung, die ein Skript startet (subprocess.run(['pnpm', 'run', 'check']); Werkzeug-PR E, Schritt 3c),
+    // gilt als lang. run.mjs zählt nur hinter node und ohne --liste; test:browser:webkit ist kurz.
+    const skript = skriptMit(skripte, befehl, text => SKRIPT_LANG.test(text));
+    if (skript) lang.push(`eine lange Prüfung ${skriptStelle(skript).replace(/^Im/, 'im')} (${SKRIPT_HINWEIS.replace(/\.$/, '')})`);
   } catch {
     return DURCH; // Zerlegung gescheitert: dieser Wächter schützt nur vor Abbrüchen, nicht vor Datenverlust
   }
