@@ -34,7 +34,7 @@
 // wurde oder der Befehl verdächtig aussieht; sonst lässt der Wächter alles durch. Den Befehl zerlegt befehl-teile.mjs.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { befehlTeile, GH_BEFEHLE, ghApi, pfadLesen } from './befehl-teile.mjs';
+import { befehlTeile, ghApi, ghStellen, pfadLesen } from './befehl-teile.mjs';
 
 const PFLICHT_CHECK = 'Required quality checks';
 const SCHNELLPRUEFUNG = 'Engine-Schnellprüfung';
@@ -73,8 +73,7 @@ function erkennen(woerter, roh) {
   if (programm !== 'gh') return null;
   // Jedes Wort, das ein Unterbefehl sein kann, einmal als Unterbefehl lesen: In gh -t api api … ist das erste „api“
   // der Wert von -t (Schlussprüfung, K1). Eine Lesart, die einen Fund liefert oder anhält, gilt.
-  for (let stelle = 1; stelle < woerter.length; stelle++) {
-    if (!GH_BEFEHLE.has(woerter[stelle])) continue;
+  for (const stelle of ghStellen(woerter)) {
     const fund = lesart(woerter, stelle);
     if (fund) return fund;
   }

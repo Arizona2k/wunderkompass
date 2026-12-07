@@ -7,7 +7,10 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
-const SAETZE = new Set(['smoke', 'ci', 'full']);
+export const SAETZE = new Set(['smoke', 'ci', 'full']);
+// Höchstens ein Lauf je Satz: zusammen bleibt das unter der Frist des Text-Wächters in .claude/settings.json (60 s), sonst
+// ließe Claude Code ihn still durch (Code-Prüfung A2, K2; tests/haken.test.mjs rechnet nach).
+export const FRIST_JE_SATZ_MS = 15_000;
 const MIT_WERT = new Set(['--browser', '--jobs', '--base', '--shard']);
 const OHNE_WERT = new Set(['--liste', '--']);
 const NAME = /^[a-z0-9][a-z0-9._-]*$/i;
@@ -49,7 +52,7 @@ export function suitenAufrufe(text) {
 }
 
 // Prüft alle Aufrufe mit dem Runner; liefert die Meldungen zu unbekannten Namen (leer, wenn alles passt).
-export function suitenPruefen(aufrufe, wurzel, zeit_ms = 20_000) {
+export function suitenPruefen(aufrufe, wurzel, zeit_ms = FRIST_JE_SATZ_MS) {
   const jeSatz = new Map();
   for (const { satz, namen } of aufrufe) jeSatz.set(satz, new Set([...(jeSatz.get(satz) ?? []), ...namen]));
   const meldungen = [];

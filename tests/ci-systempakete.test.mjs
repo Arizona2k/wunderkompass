@@ -617,6 +617,23 @@ test('Workflows: jede Ausgabe, auf die ein Schritt sich bezieht, gibt es im selb
   }
 });
 
+test('Workflows: eine Paketinstallation mit Bedingung verträgt kein `cache:` bei setup-node im selben Job', () => {
+  // Läuft `pnpm install` nur manchmal, fehlt sonst der pnpm-Store, und das Speichern im Abschlussschritt von setup-node
+  // macht den Job rot (Code-Prüfung A2, W1: „Path Validation Error“ vor dem try in @actions/cache).
+  let bedingt = 0;
+  for (const [datei, { jobs }] of [['quality.yml', QUALITY], ['paketcache.yml', PAKETCACHE]]) {
+    for (const [name, job] of Object.entries(jobs)) {
+      const installieren = job.schritte.filter(s => /\bpnpm install\b/.test(s.run ?? ''));
+      if (!installieren.some(s => 'if' in s)) continue;
+      bedingt += 1;
+      for (const s of job.schritte.filter(s => s.uses?.startsWith('actions/setup-node@'))) {
+        assert.ok(!('cache' in s.with), `${datei}, Job ${name}: setup-node mit cache: ${s.with.cache}, die Installation läuft aber nur mit Bedingung`);
+      }
+    }
+  }
+  assert.ok(bedingt >= 1, 'paketcache.yml installiert im Job anlegen nur mit Bedingung; findet der Test das nicht mehr, ist er blind');
+});
+
 test('Workflows: Paketcache passt zu den Browser-Jobs (Sätze, Fassung von actions/cache, Ordner)', () => {
   const quality = readFileSync(path.join(REPO, '.github/workflows/quality.yml'), 'utf8');
   const saetze = new Set();

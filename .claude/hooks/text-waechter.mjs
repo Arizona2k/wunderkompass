@@ -11,13 +11,15 @@
 //      Suitenname in `--suite <satz> <namen>` muss dem Runner im Satz bekannt sein (scripts/suiten-im-text.mjs).
 //      Ausgenommen ist nur die vorgeschriebene Abschlusszeile „Co-Authored-By: …“ im Text eines Squash-Merge
 //      (commit_message): Sie gehört wie bei jedem Commit an sein Ende (nach-merge, Schritt 4).
-// gh pr|issue create|edit|comment|review halten an: Sie gehen hier nicht und liefen am Wächter vorbei.
+// gh pr|issue create|edit|comment|review halten an: Sie gehen hier nicht und liefen am Wächter vorbei. Ebenso curl und
+// wget an api.github.com/repos/<besitzer>/<name>/(pulls|issues): GitHub nur über gh api (Code-Prüfung A2, K1; der
+// Beleg-Wächter hält sie bei merge und dispatch an).
 // Exit 2 hält an, der Grund geht an Claude. Ein unerwarteter Fehler hält an, wenn ein Text-Aufruf erkannt wurde;
 // sonst lässt der Wächter durch (er soll keine fremden Befehle stören). Den Befehl zerlegt befehl-teile.mjs.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { befehlTeile, ghApi, MODELLNAMEN, pfadLesen } from './befehl-teile.mjs';
+import { befehlTeile, ghApi, ghStellen, MODELLNAMEN, pfadLesen } from './befehl-teile.mjs';
 import { suitenAufrufe, suitenPruefen } from '../../scripts/suiten-im-text.mjs';
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -33,16 +35,27 @@ function stopp(grund) {
 }
 
 // Liefert die Textdateien eines Aufrufs ({ feld, datei }) oder hält an; null, wenn der Aufruf keine Texte schreibt.
+// Jede Stelle, die ein Unterbefehl sein kann, wird einmal als solcher gelesen (ghStellen); eine Lesart mit Fund gilt.
 function textAufruf(woerter, befehl) {
-  if (woerter[0] !== 'gh') return null;
-  for (let stelle = 1; stelle < woerter.length; stelle++) {
-    const rest = woerter.slice(stelle + 1);
-    if ((woerter[stelle] === 'pr' || woerter[stelle] === 'issue') && rest.some(wort => GH_TEXTBEFEHLE.has(wort))) {
+  const programm = woerter[0] ?? '';
+  if ((programm === 'curl' || programm === 'wget') && (woerter.some(wort => /github\.com/i.test(wort) && TEXT_ENDPUNKT.test(pfadLesen(wort) ?? ''))
+    || (woerter.some(wort => wort.includes('$')) && /github\.com/i.test(befehl) && /\/(pulls|issues)\b/.test(befehl)))) {
+    stopp(`${programm} an PRs oder Issues auf GitHub kann ich nicht prüfen. GitHub nur über gh api, Texte mit -F title=@<datei> -F body=@<datei> (CLAUDE.md).`);
+  }
+  const stellen = ghStellen(woerter);
+  for (const stelle of stellen) {
+    if ((woerter[stelle] === 'pr' || woerter[stelle] === 'issue') && woerter.slice(stelle + 1).some(wort => GH_TEXTBEFEHLE.has(wort))) {
       stopp(`„gh ${woerter[stelle]} …“ geht hier nicht und umgeht die Prüfung. Texte an GitHub nur mit gh api und -F title=@<datei> -F body=@<datei> (CLAUDE.md).`);
     }
   }
-  const stelle = woerter.indexOf('api');
-  if (stelle < 1) return null;
+  for (const stelle of stellen.filter(stelle => woerter[stelle] === 'api')) {
+    const fund = apiLesart(woerter, stelle, befehl);
+    if (fund) return fund;
+  }
+  return null;
+}
+
+function apiLesart(woerter, stelle, befehl) {
   const { methode, endpunkt, felder, dateiFelder, eingabe, unbekannt } = ghApi(woerter, stelle);
   if (endpunkt === null || LESEN.has(methode)) return null;
   const pfad = pfadLesen(endpunkt);

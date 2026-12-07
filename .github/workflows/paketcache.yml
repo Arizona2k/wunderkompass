@@ -47,11 +47,12 @@ jobs:
         with:
           version: 11.25.0
           run_install: false
+      # Ohne `cache: pnpm`: Die Installation unten läuft nur, wenn es etwas anzulegen gibt. Ohne Installation fehlt der
+      # pnpm-Store, und das Speichern im Abschlussschritt von setup-node machte den Job rot („Path Validation Error“,
+      # Code-Prüfung A2, W1; tests/ci-systempakete.test.mjs prüft das für jeden Job).
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0; Node 24
         with:
           node-version: '24'
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
       # Erst nachsehen, dann installieren: Gibt es den Schlüssel schon, braucht der Lauf keine Pakete (Messung
       # code-pruefer xhigh, A6). Der Schlüssel braucht nur Node, nicht node_modules.
       - name: Schlüssel des Paketcaches

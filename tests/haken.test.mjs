@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { befehlTeile } from '../.claude/hooks/befehl-teile.mjs';
+import { FRIST_JE_SATZ_MS, SAETZE } from '../scripts/suiten-im-text.mjs';
 
 const HAKEN = fileURLToPath(new URL('../.claude/hooks/', import.meta.url));
 const LEER = mkdtempSync(path.join(tmpdir(), 'wk-haken-leer-'));
@@ -416,6 +417,10 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
     `gh api -X PUT ${R}/pulls/5/merge -f merge_method=squash -f sha=abc -F commit_title=@${titel} -F commit_message=@${abschluss}`,
     `gh api -X POST ${R}/releases -F body=@${modell}`,
     `echo "body=Fable title=Opus pulls"`,
+    // Jede Stelle, die ein Unterbefehl sein kann, zählt (Code-Prüfung A2, W2); mit gutem Text geht es durch.
+    `gh -t api api -X POST ${R}/pulls -F title=@${titel} -F body=@${gut}`,
+    `curl -s https://api.github.com/${R}/releases`,
+    `curl -s https://github.com/Beispiel/projekt/pulls`,
   ]) assert.equal(text(frei).exit, 0, frei);
 
   const angehalten = (command, muster) => {
@@ -447,6 +452,13 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
   angehalten('gh pr create --title Probe --body Text', /gh pr/);
   angehalten('gh issue comment 5 --body Text', /gh issue/);
   angehalten(`bash -c "gh api ${R}/issues/5/comments -F body=@${modell}"`, /Modellname/);
+  // In gh -t api api … ist das erste „api“ der Wert von -t; gh sendet trotzdem (Code-Prüfung A2, W2, mit GH_DEBUG=api belegt).
+  angehalten(`gh -t api api -X POST ${R}/pulls -F title=@${titel} -F body=@${modell}`, /body, Zeile 3: Modellname/);
+  angehalten(`gh --template api api -X POST ${R}/issues/5/comments -f body=OpusDirekt`, /direkt auf der Befehlszeile/);
+  // curl und wget an PRs und Issues (Code-Prüfung A2, K1), auch mit der Adresse in einer Variable.
+  angehalten(`curl -X POST https://api.github.com/${R}/issues/5/comments -d @${gut}`, /curl an PRs oder Issues/);
+  angehalten(`wget --post-file=${gut} https://api.github.com/${R}/pulls`, /wget an PRs oder Issues/);
+  angehalten(`U=https://api.github.com/${R}/issues/5/comments; curl -X POST "$U" -d @${gut}`, /curl an PRs oder Issues/);
 });
 
 // Beleg-Wächter und scripts/beleg.mjs (Technik-Prüfung Schriften, 01.12.2026, D1; Fälle aus der Code-Prüfung
@@ -878,6 +890,9 @@ test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 
   // Pakete. Ohne Eintrag gälte die Standardgrenze von Claude Code; sie hängt von der Version ab (nicht nachgesehen,
   // Nachprüfung, Frage 2), darum steht bei beiden eine feste Zahl.
   assert.deepEqual(zeitgrenzen, { 'session-start.sh': 600, 'push-waechter.mjs': 240, 'beleg-waechter.mjs': 120, 'text-waechter.mjs': 60 });
+  // Der Text-Wächter fragt den Runner höchstens einmal je Satz; mit Puffer für den Rest bleibt er unter seiner Grenze
+  // (Code-Prüfung A2, K2: 3 × 20 s waren genau die 60 s).
+  assert.ok(SAETZE.size * FRIST_JE_SATZ_MS / 1000 + 10 <= zeitgrenzen['text-waechter.mjs'], `Text-Wächter: ${SAETZE.size} × ${FRIST_JE_SATZ_MS} ms passen nicht in ${zeitgrenzen['text-waechter.mjs']} s`);
   assert.deepEqual(readdirSync(HAKEN).filter(n => n !== 'befehl-teile.mjs').sort(), Object.keys(SOLL).sort(),
     'Dateien in .claude/hooks/ und Einträge in .claude/settings.json decken sich');
 });

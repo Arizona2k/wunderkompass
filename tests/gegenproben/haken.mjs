@@ -74,7 +74,7 @@ export const fehler = [
   { kennung: 'a3-text-input-durch', name: '--input an pulls geht ungeprüft durch', datei: TW,
     alt: '  if (eingabe) stopp(', neu: '  if (false) stopp(', erwartet: [TEXT] },
   { kennung: 'a3-text-gh-pr-durch', name: 'gh pr create und gh issue comment gehen am Wächter vorbei', datei: TW,
-    alt: 'rest.some(wort => GH_TEXTBEFEHLE.has(wort))', neu: 'false', erwartet: [TEXT] },
+    alt: 'woerter.slice(stelle + 1).some(wort => GH_TEXTBEFEHLE.has(wort))', neu: 'false', erwartet: [TEXT] },
   { kennung: 'a3-text-get-schreibt', name: 'GET mit Feldern gilt als schreibend', datei: TW,
     alt: "const LESEN = new Set(['GET', 'HEAD']);", neu: "const LESEN = new Set(['HEAD']);", erwartet: [TEXT] },
   { kennung: 'a3-text-abschluss-ueberall', name: 'Abschlusszeile mit Modellnamen auch in PR-Texten erlaubt', datei: TW,
@@ -83,6 +83,13 @@ export const fehler = [
     alt: 'const ABSCHLUSSZEILE = /^Co-Authored-By: /;', neu: 'const ABSCHLUSSZEILE = /Co-Authored-By: /;', erwartet: [TEXT] },
   { kennung: 'a3-text-relativer-pfad', name: 'Relativer Pfad zur Textdatei geht durch', datei: TW,
     alt: "if (datei.includes('$') || !datei.startsWith('/')) stopp(", neu: "if (datei.includes('$')) stopp(", erwartet: [TEXT] },
+  // Code-Prüfung A2 (07.12.2026): W2 und K1.
+  { kennung: 'a2-gh-nur-erste-stelle', name: 'Nur das erste Wort, das ein Unterbefehl sein kann, zählt (gh -t api api …)', datei: BT,
+    alt: 'return woerter.flatMap((wort, stelle) => (stelle > 0 && GH_BEFEHLE.has(wort) ? [stelle] : []));',
+    neu: 'return [woerter.findIndex((wort, stelle) => stelle > 0 && GH_BEFEHLE.has(wort))].filter(stelle => stelle > 0);',
+    erwartet: [TEXT, 'Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen'] },
+  { kennung: 'a2-text-curl-durch', name: 'curl und wget an PRs und Issues gehen am Text-Wächter vorbei', datei: TW,
+    alt: "  if ((programm === 'curl' || programm === 'wget') && (", neu: "  if (false && (", erwartet: [TEXT] },
   // Werkzeug-PR A4: Platzhalter für die PR-Nummer im Beleg-Wächter (07.12.2026).
   { kennung: 'a4-merge-ungeprueft', name: 'Merge prüft den Platzhalter nicht', datei: BW,
     alt: '    platzhalterPruefen(was, prLesen(fund.repo, fund.nummer, was), fund.sha, ordner, fund.nummer);\n', neu: '', erwartet: [PLATZ] },

@@ -299,6 +299,13 @@ export const MODELLNAMEN = /\b(fable|opus|sonnet|haiku)\b/i;
 export const GH_BEFEHLE = new Set(['accessibility', 'agent-task', 'alias', 'api', 'attestation', 'auth', 'browse', 'cache', 'co', 'codespace',
   'completion', 'config', 'copilot', 'extension', 'gist', 'gpg-key', 'help', 'issue', 'label', 'licenses', 'org', 'pr', 'preview',
   'project', 'release', 'repo', 'ruleset', 'run', 'search', 'secret', 'ssh-key', 'status', 'variable', 'version', 'workflow']);
+// Jede Stelle, an der ein Unterbefehl von gh stehen kann. In `gh -t api api …` ist das erste „api“ der Wert von -t;
+// darum liest jeder Wächter jede dieser Stellen einmal als Unterbefehl (Schlussprüfung A1, K1; Code-Prüfung A2, W2:
+// der Text-Wächter las nur das erste „api“ und ließ die zweite Lesart durch).
+export function ghStellen(woerter) {
+  if (woerter[0] !== 'gh') return [];
+  return woerter.flatMap((wort, stelle) => (stelle > 0 && GH_BEFEHLE.has(wort) ? [stelle] : []));
+}
 // Schalter von gh api (`gh api --help`).
 const KURZ_MIT_WERT = new Set(['X', 'F', 'f', 'H', 'q', 'p', 't']);
 const KURZ_OHNE_WERT = new Set(['i', 'h']);

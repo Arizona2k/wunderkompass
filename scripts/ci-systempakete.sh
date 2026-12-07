@@ -348,6 +348,9 @@ anlegen() {
     warnen "Runner-Image unbekannt (ImageVersion fehlt): kein Paketcache."
     return 1
   fi
+  # Rot ist hier Absicht: Ohne exakte Version passt kein Cache sicher zu den Paketen, und der rote Job „Paketcache
+  # anlegen“ zeigt das. „Nie Rot“ gilt nur für die Browser-Jobs in quality.yml; dort geht es über das Netz weiter
+  # (Bauplan A6; Code-Prüfung A2, K4).
   if [ -z "$(playwright_version)" ]; then
     warnen "Playwright-Version in package.json nicht exakt lesbar: kein Paketcache." Paketcache
     return 1

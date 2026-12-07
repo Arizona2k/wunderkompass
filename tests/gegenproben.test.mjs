@@ -9,6 +9,9 @@ import { listenLaden, musterFuer, roteTests, urteil } from '../scripts/gegenprob
 
 const listen = await listenLaden();
 const festeKennungen = JSON.parse(readFileSync(new URL('./fixtures/gegenproben-kennungen.json', import.meta.url), 'utf8'));
+// Fehler, die bewusst keinen Test mehr erwarten (`luecke`) oder nicht mehr gelten (`entfallen`). Ein neuer Eintrag hier
+// schwächt einen Schutz ab und fällt so im Diff auf (Code-Prüfung A2, K3: sonst blieb der Unit-Test still grün).
+const ABGESCHWAECHT = ['a1-tausch-ohne-return-0'];
 
 test('Gegenproben: jede Kennung ist eindeutig, steht in der festen Liste und keine geht verloren', () => {
   const kennungen = listen.flatMap(liste => liste.fehler.map(eintrag => eintrag.kennung));
@@ -19,6 +22,8 @@ test('Gegenproben: jede Kennung ist eindeutig, steht in der festen Liste und kei
   const weg = festeKennungen.filter(kennung => !kennungen.includes(kennung));
   assert.deepEqual(weg, [], 'Kennungen nie löschen; gilt ein Fehler nicht mehr, bekommt er `entfallen: „Grund“`');
   assert.deepEqual(festeKennungen, [...festeKennungen].sort(), 'feste Liste sortiert halten');
+  const abgeschwaecht = listen.flatMap(liste => liste.fehler.filter(eintrag => eintrag.luecke || eintrag.entfallen).map(eintrag => eintrag.kennung));
+  assert.deepEqual(abgeschwaecht.sort(), [...ABGESCHWAECHT].sort(), '`luecke` oder `entfallen` nur mit Eintrag in ABGESCHWAECHT (tests/gegenproben.test.mjs) und Grund im Eintrag');
 });
 
 test('Gegenproben: jeder Fehler passt noch auf den Code, jeder erwartete Test steht in der Liste', () => {
