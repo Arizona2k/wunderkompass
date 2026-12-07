@@ -220,7 +220,7 @@ test('BACKLOG: Erkennen der Entscheidungstabelle (feste Fälle)', () => {
   assert.equal(schiebtInsBacklog(tabelle('| Befund | Entscheidung |', '| W3 | ins BACKLOG |')), true);
   assert.equal(schiebtInsBacklog(tabelle('| Befund | Entscheidung |', '| W3 | gleich behoben |')), false, 'keine Zeile mit BACKLOG');
   assert.equal(schiebtInsBacklog(tabelle('| Befund | Bewertung |', '| W3 | ins BACKLOG |')), false, 'keine Spalte „Entscheidung“');
-  assert.equal(schiebtInsBacklog('| Befund | Entscheidung |\n| W3 | ins BACKLOG |\n'), false, 'ohne Trennzeile keine Tabelle');
+  assert.equal(schiebtInsBacklog('| Befund | Entscheidung |\n| W1 | behoben |\n| W3 | ins BACKLOG |\n'), false, 'ohne Trennzeile keine Tabelle');
   assert.equal(schiebtInsBacklog(`${tabelle('| Befund | Entscheidung |', '| W3 | behoben |')}\nDanach ins BACKLOG.\n`), false, 'BACKLOG nach der Tabelle zählt nicht');
 });
 
@@ -346,6 +346,7 @@ test('Berichte: Erkennen von Vorschlägen und „Was daraus wurde“ (feste Fäl
   assert.deepEqual(pruefe('\n## Was daraus wurde\n- Ideen 1, 2 und Anleitung 1: nicht übernommen, weil …\n'), []);
   assert.deepEqual(pruefe('\n## Was daraus wurde\n| B1 Zeitgrenze | übernommen |\n| Ideen 1 bis 2, Anleitung 1 | BACKLOG |\n'), [], 'Zeilen zu Befunden und „bis“');
   assert.deepEqual(berichtFunde('x.md', '## Ideen\nKeine.\n\n### Für meine Anleitung\n- keine\n', lies), [], '„keine“ braucht nichts');
+  assert.deepEqual(berichtFunde('x.md', '## Ideen\n1. A\n2. B\n3. C\n\n## Was daraus wurde\n- Ideen 1–3: offen\n', lies), [], 'ein Bereich deckt die Mitte');
   assert.deepEqual(berichtFunde('x.md', '## Ideen-Scout: Richtungen\n1. A\n\n## Ideen für Länder-Spiele\n1. B\n', lies), [], 'andere Überschriften zählen nicht');
   assert.equal(berichtFunde('x.md', '## 10. Ideen (höchstens zwei)\nErster Absatz.\n\nZweiter Absatz.\n\n## Was daraus wurde\nIdee 1: offen\n', lies).length, 1, 'Absätze ohne Liste zählen einzeln');
 });

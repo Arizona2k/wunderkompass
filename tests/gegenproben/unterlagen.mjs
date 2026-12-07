@@ -1,10 +1,22 @@
 // Gegenproben zu den Unterlagen-Tests (tests/unterlagen.test.mjs). Lauf: node scripts/gegenprobe.mjs unterlagen
 const CL = 'Unterlagen: CHANGELOG ohne Modellnamen';
 const KOPF = 'Helfer: Modell und Stufe in jeder Anleitung';
+const PNPM = 'Unterlagen: jedes `pnpm run';
+const SUITE = 'Unterlagen: jeder Suitenname';
+const PFAD = 'Unterlagen: Pfade, Dateinamen und Kurzbefehle';
+const PFADREGEL = 'Unterlagen: die Pfadregeln selbst';
+const LINK = 'BACKLOG: jeder Link auf eine Datei';
+const VERLINKT = 'BACKLOG: jeder Bericht, dessen Entscheidungstabelle';
+const TABELLE = 'BACKLOG: Erkennen der Entscheidungstabelle';
+const VORSCHLAG = 'Berichte: jeder Vorschlag';
+const ERKENNEN = 'Berichte: Erkennen von Vorschlägen';
+const TEST = 'tests/unterlagen.test.mjs';
+const MODELL_BERICHT = 'docs/entwurf/2026-12-07-modell-pruefung-helfer.md';
+const ALTLISTE = 'tests/fixtures/unterlagen-altberichte.json';
 
 export const tests = ['tests/unterlagen.test.mjs'];
 
-// Werkzeug-PR A3: Modellnamen im CHANGELOG, Kopfzeilen der Helfer (07.12.2026).
+// Werkzeug-PR A3: Modellnamen im CHANGELOG, Kopfzeilen der Helfer (07.12.2026); A5: siehe unten.
 export const fehler = [
   { kennung: 'a3-changelog-modellname', name: 'Modellname im sichtbaren Text des CHANGELOG', datei: 'CHANGELOG.md',
     alt: '# CHANGELOG\n', neu: '# CHANGELOG\n\n- Schlussprüfung mit Opus nachgeholt.\n', erwartet: [CL] },
@@ -16,4 +28,60 @@ export const fehler = [
     alt: '| sonnet / medium |', neu: '| sonnet / high |', erwartet: [KOPF] },
   { kennung: 'a3-kopf-einsatzplan-anders', name: 'Einsatzplan nennt ein anderes Modell als die Anleitung', datei: 'docs/helfer-einsatzplan.md',
     alt: '| sonnet / medium |', neu: '| opus / medium |', erwartet: [KOPF] },
+
+  // Werkzeug-PR A5, Teil 1: Skripte, Suiten, Pfade und Kurzbefehle in den Unterlagen (07.12.2026).
+  { kennung: 'a5-pnpm-run-unbekannt', name: 'CLAUDE.md nennt ein Skript, das package.json nicht hat', datei: 'CLAUDE.md',
+    alt: '`pnpm run typecheck` / `pnpm run lint`', neu: '`pnpm run typecheck` / `pnpm run linting`', erwartet: [PNPM] },
+  { kennung: 'a5-suite-im-aufruf', name: 'Unbekannte Suite in einem Aufruf von run.mjs', datei: 'CLAUDE.md',
+    alt: 'firefox umbruch umbruch-karten umbruch-reisen`', neu: 'firefox umbruch umbruch-karten umbruch-reise`', erwartet: [SUITE] },
+  { kennung: 'a5-suite-in-prosa', name: 'Unbekannte Suite in Backticks nach „Suiten“', datei: 'STATUS.md',
+    alt: 'CI-Suiten `umbruch`, `umbruch-karten`', neu: 'CI-Suiten `umbruch`, `umbruch-karte`', erwartet: [SUITE] },
+  { kennung: 'a5-pfad-fehlt', name: 'Pfad unter einem Ordner des Repositorys gibt es nicht', datei: 'CLAUDE.md',
+    alt: '`scripts/lauf-sperre.mjs`', neu: '`scripts/lauf-sperren.mjs`', erwartet: [PFAD] },
+  { kennung: 'a5-kurzbefehl-fehlt', name: 'Kurzbefehl ohne Ordner in .claude/skills/', datei: 'CLAUDE.md',
+    alt: '- `/weiter` – Wiedereinstieg', neu: '- `/weitermachen` – Wiedereinstieg', erwartet: [PFAD] },
+  { kennung: 'a5-dateiname-fehlt', name: 'Dateiname ohne Ordner, den es in Git nicht gibt', datei: 'CLAUDE.md',
+    alt: '`stable-ids.json`', neu: '`stabile-ids.json`', erwartet: [PFAD] },
+  { kennung: 'a5-regex-ausnahme-zu-breit', name: 'Ausnahme für reguläre Ausdrücke schluckt jeden Kurzbefehl', datei: TEST,
+    alt: String.raw`if (/^\/.+\/[a-z]*$/.test(code)) continue;`, neu: String.raw`if (/^\//.test(code)) continue;`, erwartet: [PFADREGEL] },
+  { kennung: 'a5-anfang-ungeprueft', name: 'Unbekannter erster Teil eines Pfads wird nicht gemeldet', datei: TEST,
+    alt: '} else if (!FREIE_ANFAENGE.has(erster)) funde.push', neu: '} else if (false) funde.push', erwartet: [PFADREGEL] },
+  { kennung: 'a5-freie-anfaenge-erweitert', name: 'Liste der freien Anfänge um einen Tippfehler-Ordner erweitert', datei: TEST,
+    alt: "'actions']);", neu: "'actions', 'test']);", erwartet: [PFADREGEL] },
+  { kennung: 'a5-dateiname-ungeprueft', name: 'Dateinamen ohne Ordner werden nicht geprüft', datei: TEST,
+    alt: 'if (DATEINAME.test(wort) && !git.namen.has(wort)', neu: 'if (false && !git.namen.has(wort)', erwartet: [PFADREGEL] },
+  // Teil 2: BACKLOG-Links und verlinkte Berichte.
+  { kennung: 'a5-backlog-link-kaputt', name: 'Link im BACKLOG führt ins Leere', datei: 'BACKLOG.md',
+    alt: 'docs/entwurf/2026-12-07-modell-pruefung-helfer.md', neu: 'docs/entwurf/2026-12-07-modell-pruefung.md', erwartet: [LINK] },
+  { kennung: 'a5-backlog-bericht-fehlt', name: 'Bericht mit „BACKLOG“ in der Entscheidungstabelle ist nicht mehr verlinkt', datei: 'BACKLOG.md',
+    alt: 'docs/entwurf/2026-11-30-tier-pr-code-pruefung.md', neu: 'docs/entwurf/2026-11-30-tier-pr-schlusspruefung.md', anzahl: 2, erwartet: [VERLINKT] },
+  { kennung: 'a5-trennzeile-egal', name: 'Tabelle ohne Trennzeile zählt als Entscheidungstabelle', datei: TEST,
+    alt: String.raw` || !/^\|[\s:|-]+$/.test(zeilen[i + 1].trim())) continue;`, neu: ') continue;', erwartet: [TABELLE] },
+  { kennung: 'a5-tabellenende-egal', name: 'Text nach der Tabelle zählt noch zur Tabelle', datei: TEST,
+    alt: "j < zeilen.length && zeilen[j].startsWith('|'); j++", neu: 'j < zeilen.length; j++', erwartet: [TABELLE] },
+  // Teil 3: Vorschläge der Helfer in „Was daraus wurde“.
+  { kennung: 'a5-vorschlag-ohne-zeile', name: '„Was daraus wurde“ nennt eine Idee nicht', datei: 'docs/entwurf/2026-12-07-messung-code-pruefer-xhigh-a1.md',
+    alt: '| Idee 2: Schlüssel über alles, was den Inhalt bestimmt |', neu: '| Schlüssel über alles, was den Inhalt bestimmt |', erwartet: [VORSCHLAG] },
+  { kennung: 'a5-abschnitt-fehlt', name: 'Bericht mit Vorschlägen ohne Abschnitt „Was daraus wurde“', datei: MODELL_BERICHT,
+    alt: '## Was daraus wurde\n\nEntschieden von Claude', neu: '## Entscheidungen\n\nEntschieden von Claude', erwartet: [VORSCHLAG] },
+  { kennung: 'a5-uebernommen-ohne-datei', name: '„übernommen“ ohne Datei', datei: MODELL_BERICHT,
+    alt: '**übernommen** in `.claude/agents/technik-pruefer.md`, Punkt 11: „git merge-base --is-ancestor“.', neu: '**übernommen**, Punkt 11.', erwartet: [VORSCHLAG] },
+  { kennung: 'a5-stichwort-umformuliert', name: 'Der übernommene Satz steht nicht mehr in der Anleitung', datei: '.claude/agents/code-pruefer.md',
+    alt: 'Quelle der Aktion in der gepinnten Fassung lesen', neu: 'Quelle der Aktion in der festen Fassung lesen', erwartet: [VORSCHLAG] },
+  { kennung: 'a5-altliste-zu-jung', name: 'Altliste mit Berichten jünger als ihr Stand', datei: ALTLISTE,
+    alt: '"stand": "2026-12-06"', neu: '"stand": "2026-11-29"', erwartet: [VORSCHLAG] },
+  { kennung: 'a5-altliste-waechst', name: 'Ein fertiger Bericht kommt auf die Altliste', datei: ALTLISTE,
+    alt: '"berichte": [\n', neu: '"berichte": [\n    "docs/entwurf/2026-12-02-werkzeug-prs-bauplan.md",\n', erwartet: [VORSCHLAG] },
+  { kennung: 'a5-bereich-ohne-mitte', name: '„Ideen 1–3“ deckt die Idee 2 nicht', datei: TEST,
+    alt: '      if (bereich) for (let n = Number(teile[i - 2]) + 1; n <= zahl; n++) ziel.add(n);\n', neu: '', erwartet: [ERKENNEN] },
+  { kennung: 'a5-keine-zaehlt', name: '„Keine.“ zählt als Vorschlag', datei: TEST,
+    alt: String.raw` || /^(?:[-*]|\d+[.)])?\s*(?:\*\*)?(keine|nichts)\b/i.test(text)) return 0;`, neu: ') return 0;', erwartet: [ERKENNEN] },
+  { kennung: 'a5-befundzeilen-geprueft', name: 'Zeilen zu Befunden brauchen Datei und Stichwort', datei: TEST,
+    alt: '    if (!v.Idee.size && !v.Anleitung.size) return; // Zeilen zu Befunden (B1, V2 …) prüft der Test nicht\n', neu: '', erwartet: [ERKENNEN] },
+  { kennung: 'a5-nicht-uebernommen-geprueft', name: '„nicht übernommen“ zählt als „übernommen“', datei: TEST,
+    alt: ' || /nicht übernommen/i.test(zeile)) return;', neu: ') return;', erwartet: [ERKENNEN] },
+  { kennung: 'a5-titel-zu-breit', name: 'Jede Überschrift, die mit „Ideen“ anfängt, zählt', datei: TEST,
+    alt: String.raw`(Ideen|Für meine Anleitung)(?:\s+(?:des|der|und)\b.*|\s*\(.*\))?$/;`, neu: '(Ideen|Für meine Anleitung)/;', erwartet: [ERKENNEN] },
+  { kennung: 'a5-absaetze-als-einer', name: 'Vorschläge ohne Liste zählen nur einmal', datei: TEST,
+    alt: String.raw`  return punkte || text.split(/\n\s*\n/).filter(teil => teil.trim()).length;`, neu: '  return punkte || 1;', erwartet: [ERKENNEN] },
 ];
