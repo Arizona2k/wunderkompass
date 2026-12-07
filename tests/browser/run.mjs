@@ -1,7 +1,8 @@
 // Startet die Browser-Suiten gegen einen gebauten Stand.
 // Aufruf: node tests/browser/run.mjs --suite smoke|ci|full [--browser chromium|firefox|webkit|all] [--jobs N] [--base URL] [--shard NAME] [--liste] [name …]
 //   --suite   smoke = nur Rauchtest; ci = smoke + ci; full = smoke + ci + full
-//   --jobs    so viele Suiten laufen gleichzeitig im selben Browser; solo-Suiten danach allein
+//   --jobs    so viele Suiten laufen gleichzeitig im selben Browser; solo-Suiten danach allein. Ab 2 startet die
+//             längste zuerst (Dauern aus zeiten-verlauf.jsonl, reihenfolge.mjs)
 //   --base    nur mit --suite smoke: eine schon laufende Adresse prüfen, kein eigener Server
 //   --shard   nur mit --suite full und einem Browser: eine Gruppe aus shards.mjs (CI-Job „Vollprüfung“)
 //   --liste   startet nichts: prüft die Namen und zeigt, welche Suiten liefen (Exit 2 bei einem unbekannten Namen).
@@ -20,6 +21,7 @@ if (!process.env.LC_ALL && !process.env.LANG) process.env.LANG = 'C.UTF-8';
 await import('../../scripts/test-runtime.mjs');
 const {SUITES} = await import('./suites.mjs');
 const {shardsOf, suitesInShard} = await import('./shards.mjs');
+const {dauernAusVerlauf, laengsteZuerst} = await import('./reihenfolge.mjs');
 const {PROJECT, newReport, ready, startPreview} = await import('./harness.mjs');
 const {browserErrorsComplete, browserErrorsSettled, BROWSER_ERROR_FIELDS, meldeBildabbrueche, monitorBrowserErrors} = await import('../../scripts/browser-errors.mjs');
 const {installiereSeitenwechsel, WARTEZEITEN} = await import('../../scripts/seitenwechsel.mjs');
@@ -62,6 +64,8 @@ if (process.env.QA_FRAME_DELAY_MS !== undefined) {
   bremseBilder(playwright, bildVerzoegerungMs);
   console.log(`Stresslauf: Jedes Bild der Seite kommt ${bildVerzoegerungMs} ms später.`);
 }
+// Vor dem Lauf lesen: Am Ende hängt dieser Lauf selbst eine Zeile an.
+const verlauf = await fs.readFile(path.join(PROJECT, '.qa-output', 'browser', 'zeiten-verlauf.jsonl'), 'utf8').catch(() => '');
 const server = options.base ? null : await startPreview();
 const base = options.base ?? server.base;
 const times = [];
@@ -122,7 +126,7 @@ async function runEngine(engine) {
     // Neuladen, goto und Schließen warten ab jetzt, bis die Seite ruhig ist (scripts/seitenwechsel.mjs).
     await installiereSeitenwechsel(browser);
     const run = suite => runSuite(suite, {engine, browser, browserType, launchOptions});
-    const parallel = await inLanes(runnable.filter(suite => !suite.solo), options.jobs, run);
+    const parallel = await inLanes(reihenfolge(runnable.filter(suite => !suite.solo), engine), options.jobs, run);
     const solo = await inLanes(runnable.filter(suite => suite.solo), 1, run);
     return [...parallel, ...solo].filter(passed => !passed).length;
   } finally {
@@ -201,6 +205,16 @@ function gitStand() {
   } catch {
     return 'unbekannt';
   }
+}
+
+// Bei --jobs > 1 die längste Suite zuerst; ohne bekannte Dauern bleibt die Reihenfolge aus suites.mjs.
+function reihenfolge(liste, engine) {
+  if (options.jobs < 2) return liste;
+  const dauern = dauernAusVerlauf(verlauf, engine);
+  if (!liste.some(suite => dauern.has(suite.name))) return liste;
+  const sortiert = laengsteZuerst(liste, dauern);
+  console.log(`Reihenfolge [${engine}], längste zuerst: ` + sortiert.map(suite => `${suite.name} ${dauern.has(suite.name) ? Math.round(dauern.get(suite.name)) + ' s' : '(neu)'}`).join(', '));
+  return sortiert;
 }
 
 // Führt `work` für alle Einträge aus, höchstens `limit` gleichzeitig. Ergebnisse in Eingabereihenfolge.
