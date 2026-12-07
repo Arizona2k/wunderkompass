@@ -46,6 +46,12 @@ export const UMSCHREIBUNGEN = [
   ['exec', b => `exec ${b}`],
   ['command', b => `command ${b}`],
   ['sudo', b => `sudo -E ${b}`],
+  // Schalter mit Wert und Ordnerwechsel (Werkzeug-PR E, Schritt 3d).
+  ['sudo -u', b => `sudo -u root ${b}`],
+  ['env -S', b => `env -S ${zitat(b)}`],
+  ['cd davor', b => `cd . && ${b}`],
+  ['cd in Klammern', b => `(cd . && ${b})`],
+  ['env -C', b => `env -C . ${b}`],
   ['setsid', b => `setsid ${b}`],
   ['nice', b => `nice -n 5 ${b}`],
   ['timeout', b => `timeout -s KILL 60 ${b}`],

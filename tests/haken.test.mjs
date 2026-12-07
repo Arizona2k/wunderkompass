@@ -85,7 +85,8 @@ test('Befehlszerlegung: Shell-Eingaben, alias und Skripte anderer Sprachen (Werk
   // Kein Shell-Text: zitierte Marke, Skriptdatei; Pipe von einem anderen Programm (Inhalt unbekannt: text null).
   assert.deepEqual(befehlTeile(`cat <<'EOF'\n$(${p})\nEOF`), [['cat']]);
   assert.deepEqual(befehlTeile(`bash x.sh <<< '${p}'`), [['bash', 'x.sh']]);
-  assert.deepEqual(befehlLesen('git log | bash'), { teile: [['git', 'log'], ['bash']], skripte: [{ programm: 'bash', text: null }] });
+  assert.deepEqual(befehlLesen('git log | bash').teile, [['git', 'log'], ['bash']]);
+  assert.deepEqual(befehlLesen('git log | bash').skripte, [{ programm: 'bash', text: null }]);
   assert.deepEqual(befehlLesen('curl -s x | python3').skripte, [{ programm: 'python3', text: null }]);
   // Skripte anderer Sprachen: der Code als Text, Variablen mit festem Wert eingesetzt; Module und Dateien ohne Text.
   const skripte = befehl => befehlLesen(befehl).skripte;
@@ -104,6 +105,47 @@ test('Befehlszerlegung: Shell-Eingaben, alias und Skripte anderer Sprachen (Werk
   for (const befehl of ['python3 -m json.tool x.json', 'python3 x.py', 'node x.mjs', 'node --test tests/haken.test.mjs', 'awk -f prog.awk x', 'bun run x']) {
     assert.deepEqual(skripte(befehl), [], befehl);
   }
+});
+
+test('Befehlszerlegung: Vorsätze mit Wert, Ordnerwechsel und einfacher Aufbau (Werkzeug-PR E, Schritt 3d)', () => {
+  // Schalter mit Wert bei sudo und env: Der Wert ist nicht das Programm (sudo -u root pkill node ging am Prozess-Wächter
+  // vorbei, sudo -u root pnpm run check am Wächter für lange Prüfungen). env -S teilt seinen Wert in Wörter; gebündelte
+  // und abgekürzte Schalter wie getopt.
+  for (const befehl of [
+    'sudo -u root pkill node', 'sudo -g x -u y pkill node', 'sudo --user root pkill node', 'sudo --user=root pkill node',
+    'sudo -uroot pkill node', 'sudo -E -u root pkill node', 'sudo -nu root pkill node', 'sudo -hhost pkill node',
+    'sudo --us root pkill node', 'sudo -D /tmp pkill node', 'sudo --chdir=/tmp pkill node', 'sudo -R /x -i pkill node',
+    "env -S 'pkill node'", 'env -S"pkill node"', "env -vS 'pkill node'", "env --split-string 'pkill node'",
+    "env --split-string='pkill node'", "env --spl='pkill node'", 'env -iC /tmp pkill node', 'env -C/tmp pkill node',
+    'env --chdir /tmp pkill node', "env -S '-u X A=1 pkill node'", "env -S 'pkill \"node\"'", 'env -- A=1 pkill node',
+    'env - pkill node', 'env -i A=1 B=2 pkill node', 'sudo -h pkill node', `env -S "'pkill' node"`,
+  ]) assert.deepEqual(befehlTeile(befehl).at(-1), ['pkill', 'node'], befehl);
+  // Ordnerwechsel für einen einzelnen Befehl (env -C, sudo -D, sudo -R, sudo -i): Der Push-Wächter hält dann an.
+  const wechsel = befehl => befehlLesen(befehl).ordnerwechsel;
+  for (const befehl of [
+    'env -C /x git push', 'env -iC/x git push', 'env --chdir=/x git push', 'env --ch /x git push', "env -S '-C /x git push'",
+    'sudo -D /x git push', 'sudo --chdir /x git push', 'sudo -R /x git push', 'sudo -i git push', 'sudo --login git push',
+    'echo $(env -C /x git status)',
+  ]) assert.equal(wechsel(befehl).length, 1, befehl);
+  for (const befehl of ['env -u C git push', 'sudo -u D git push', 'cd /x && git push', 'env A=1 git push']) assert.deepEqual(wechsel(befehl), [], befehl);
+  // Einfacher Aufbau: nur Aufrufe nacheinander (&&, ;, Zeilenumbruch), jeder Aufruf steht so da, wie ihn die Shell
+  // ausführt. Dann weiß der Push-Wächter, in welchem Ordner nach cd, pushd und popd ein Push läuft.
+  const einfach = befehl => befehlLesen(befehl).einfach;
+  for (const befehl of [
+    'cd x && git push origin claude/x', 'cd x; git push origin claude/x', 'cd x\ngit push origin claude/x',
+    'git diff --check && cd x && git push -u origin claude/x 2>&1', 'pushd x >/dev/null && popd && git push origin claude/x',
+    "cat > a.md <<'EOF'\ncd x | y\nEOF\ngit push origin claude/x", 'sudo git push origin claude/x', 'export A=1 && cd x',
+  ]) assert.equal(einfach(befehl), true, befehl);
+  for (const befehl of [
+    '(cd x && git push origin claude/x)', 'cd x | git push origin claude/x', 'cd x || true; git push origin claude/x',
+    'cd x & git push origin claude/x', 'cd x |& cat; git push origin claude/x', 'echo $(cd x); git push origin claude/x',
+    'echo `cd x`; git push origin claude/x', "bash -c 'cd x && git push origin claude/x'", 'if true; then cd x; fi; git push',
+    'for d in x; do cd $d; done; git push', 'D=x; cd x && git push', "alias c='cd x'\nc && git push", 'f() { cd x; }; f; git push',
+    'G=git; cd x && $G push', "bash <<'EOF'\ncd x\nEOF\ngit push", 'find . -exec cd {} \\; ; git push', 'cat <<EOF\n$(cd x)\nEOF\ngit push',
+    'case x in x) cd x;; esac; git push', 'while false; do cd x; done; git push', '! cd x; git push', 'select d in x; do cd x; done',
+    'if false; then true; cd x; fi; git push', 'cd x && $G push', 'command cd x && git push', 'CDPATH=y cd x && git push',
+    '{ cd x; } && git push',
+  ]) assert.equal(einfach(befehl), false, befehl);
 });
 
 test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen', async () => {
@@ -160,6 +202,8 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
     "bash <<'EOF'\npnpm run check\nEOF", 'echo "pnpm run test:full" | sh',
     'python3 -c "import subprocess; subprocess.run([\'pnpm\', \'run\', \'check\'])"',
     'node -e "require(\'child_process\').execSync(\'node tests/browser/run.mjs --suite full core\')"',
+    // Werkzeug-PR E, Schritt 3d: Schalter mit Wert bei sudo und env, env -S.
+    'sudo -u root pnpm run check', "env -S 'pnpm run check'", 'sudo --user=root -E node tests/browser/run.mjs --suite full',
   ];
   for (const befehl of langeLaeufe) assert.equal(lang(befehl).exit, 2, befehl);
   const kurz = [
@@ -198,6 +242,8 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     // Werkzeug-PR E, Schritt 3c: Shell-Eingaben gelesen, Skripte anderer Sprachen streng (dort nicht prüfbar).
     "bash <<'EOF'\npkill node\nEOF", "echo 'killall node' | sh", 'node -e "process.kill(1)"',
     "python3 -c 'import os, signal; os.kill(1, signal.SIGTERM)'", 'curl -s https://example.org/x.sh | bash -s -- --kill',
+    // Werkzeug-PR E, Schritt 3d: Schalter mit Wert bei sudo und env, env -S.
+    'sudo -u root pkill node', 'sudo -g x killall node', "env -S 'pkill node'", "env -iS 'killall node'", "env --split-string='pkill node'",
   ];
   for (const befehl of gefaehrlich) assert.equal(prozess(befehl).exit, 2, befehl);
   const erlaubt = [
@@ -457,6 +503,86 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', async 
   assert.equal(sicherung.exit, 2);
   assert.match(sicherung.text, /z\. B\. a\.txt/);
   assert.equal(haken('sicherung.mjs', { cwd: arbeit, stop_hook_active: true }).exit, 0);
+});
+
+test('Push-Wächter: cd, pushd und popd vor dem Push, geprüft im Ordner, in dem der Push läuft (M4a; Werkzeug-PR E, Schritt 3d)', async t => {
+  // Zwei getrennte Repositories mit demselben Branch: in „eins“ sauber, in „zwei“ mit fremdem Autor. Vorher prüfte der
+  // Wächter bei `cd <anderer Ordner> && git push …` den Ordner, in dem der Befehl startet (M4a, im Wegwerf-Repository
+  // belegt: ein Commit mit fremdem Autor ging durch).
+  const basis = realpathSync(mkdtempSync(path.join(tmpdir(), 'wk-haken-cd-')));
+  t.after(() => rmSync(basis, { recursive: true, force: true }));
+  const als = (name, mail) => ({ GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: mail, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: mail });
+  const anlegen = (name, wer) => {
+    const ordner = path.join(basis, name);
+    const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd: ordner, stdio: 'ignore', env: { ...process.env, ...als('Claude', 'noreply@anthropic.com') } });
+    execFileSync('git', ['init', '-q', '--bare', `${ordner}.git`]);
+    execFileSync('git', ['init', '-q', '-b', 'claude/basis', ordner]);
+    git('remote', 'add', 'origin', `${ordner}.git`);
+    writeFileSync(path.join(ordner, 'a.txt'), 'Anfang\n');
+    git('add', 'a.txt');
+    git('commit', '-qm', 'Anfang');
+    git('push', '-q', 'origin', 'claude/basis');
+    git('checkout', '-q', '-b', 'claude/x');
+    writeFileSync(path.join(ordner, 'a.txt'), 'zwei\n');
+    execFileSync('git', ['-c', 'commit.gpgsign=false', 'commit', '-qam', 'Probe'], { cwd: ordner, stdio: 'ignore', env: { ...process.env, ...wer } });
+    return ordner;
+  };
+  const eins = anlegen('eins', als('Claude', 'noreply@anthropic.com'));
+  const zwei = anlegen('zwei', als('Fremd', 'fremd@example.org'));
+  mkdirSync(path.join(eins, 'unten'));
+  const p = 'git push -u origin claude/x';
+  const faelle = [
+    // [Startordner, Befehl, Umgebung, soll]
+    [eins, p, {}, 0], [zwei, p, {}, 2],
+    [eins, `cd ${zwei} && ${p}`, {}, 2], [eins, `cd ../zwei && ${p}`, {}, 2], [zwei, `cd ${eins} && ${p}`, {}, 0],
+    [zwei, `cd ../eins; ${p}`, {}, 0], [zwei, `cd ../eins\n${p}`, {}, 0], [basis, `cd zwei && ${p}`, {}, 2], [basis, `cd eins && ${p}`, {}, 0],
+    [zwei, `cd -L ../eins && ${p}`, {}, 0], [zwei, `cd -- ../eins && ${p}`, {}, 0], [zwei, `cd ${eins}/unten/.. && ${p}`, {}, 0],
+    [zwei, `cd ${eins} && cd unten && ${p}`, {}, 0], [eins, `cd unten && cd ../../zwei && ${p}`, {}, 2],
+    // .. erst, wenn es den Pfad davor als Ordner gibt: In bash scheitert cd nichtda/../eins, der Push läuft dann im Startordner.
+    [zwei, `cd ${basis}/nichtda/../eins; ${p}`, {}, 2], [zwei, `cd ${eins}/a.txt/../../eins; ${p}`, {}, 2],
+    [eins, `pushd ../zwei && ${p}`, {}, 2], [zwei, `pushd ../eins >/dev/null && ${p}`, {}, 0],
+    [eins, `pushd ../zwei && popd && ${p}`, {}, 0], [zwei, `pushd ../eins && popd && ${p}`, {}, 2],
+    [basis, `pushd eins && pushd ../zwei && popd && ${p}`, {}, 0],
+    [eins, `cd && ${p}`, { HOME: zwei }, 2], [eins, `cd ~ && ${p}`, { HOME: zwei }, 2], [eins, `cd ~/zwei && ${p}`, { HOME: basis }, 2],
+    [zwei, `cd ~/eins && ${p}`, { HOME: basis }, 0],
+    // Ein cd am Anfang seiner Kette läuft immer (das Ziel gibt es), auch für Pushes in späteren Ketten.
+    [zwei, `cd ${eins} && git status; ${p}`, {}, 0], [zwei, `git status; cd ${eins}; ${p}`, {}, 0],
+    // Nur cd vor dem Push zählt; zwei Pushes in verschiedenen Ordnern werden je für sich geprüft.
+    [eins, `${p} && cd ../zwei`, {}, 0], [eins, `${p} && cd ../zwei && ${p}`, {}, 2], [eins, `${p} && (cd ../zwei && ls)`, {}, 0],
+    // CDPATH: Nur ./ und ../ und absolute Pfade gelten ohne Suche.
+    [basis, `cd ./eins && ${p}`, { CDPATH: zwei }, 0],
+  ];
+  for (const [start, befehl, umgebung, soll] of faelle) {
+    const lauf = await push(befehl, start, umgebung);
+    assert.equal(lauf.exit, soll, `${path.relative(basis, start) || '.'}: ${befehl}\n${lauf.text}`);
+  }
+  // Streng: Wo nicht sicher feststeht, in welchem Ordner der Push läuft, hält der Wächter an, auch wenn der Push dort
+  // sauber wäre (alle Fälle führen nach „eins“).
+  const streng = [
+    `(cd ${eins} && ${p})`, `cd ${eins} | ${p}`, `cd ${eins} || exit 1; ${p}`, `cd ${eins} & ${p}`, `bash -c 'cd ${eins} && ${p}'`,
+    `if true; then cd ${eins}; fi; ${p}`, `D=${eins}; cd $D && ${p}`, `cd "$(git -C ${eins} rev-parse --show-toplevel)" && ${p}`,
+    `cd - && ${p}`, `cd ${eins} ${zwei} && ${p}`, `cd -P ${eins} && ${p}`, `cd ${basis}/ein* && ${p}`, `cd ${eins}/gibt-es-nicht; ${p}`,
+    `cd ${eins}/a.txt; ${p}`, `pushd && ${p}`, `pushd +1 && ${p}`, `pushd -n ${eins} && ${p}`, `popd && ${p}`, `popd +1 && ${p}`,
+    `command cd ${eins} && ${p}`, `CDPATH=${basis} cd eins && ${p}`, `cd ~fremd && ${p}`, `env -C ${eins} ${p}`,
+    `env --chdir=${eins} ${p}`, `sudo -D ${eins} ${p}`, `alias c='cd ${eins}'\nc && ${p}`,
+    // cd mitten in einer Kette läuft nur, wenn alles davor gelingt; source kann den Ordner wechseln.
+    `true && cd ${eins}; ${p}`, `true && cd ${eins}\n${p}`, `source ${eins}/a.txt && ${p}`, `. ${eins}/a.txt; ${p}`,
+  ];
+  for (const befehl of streng) {
+    const lauf = await push(befehl, eins);
+    assert.equal(lauf.exit, 2, `streng: ${befehl}\n${lauf.text}`);
+    assert.match(lauf.text, /git -C <ordner> push/, befehl); // die Ordner-Meldung, nicht ein anderer Grund
+  }
+  // Einzelne Gründe (sonst hielte oft nur „gibt es nicht“ an, weil die Shell erst einsetzt).
+  for (const [befehl, grund] of [
+    [`cd ${basis}/ein* && ${p}`, /Variable oder Muster/], [`cd - && ${p}`, /Schalter, cd - oder Stapelplatz/],
+    [`cd ~fremd && ${p}`, /anderen Benutzers/], [`cd ${eins}/gibt-es-nicht; ${p}`, /gibt es nicht/],
+    [`cd ${basis}/nichtda/../eins; ${p}`, /nichtda gibt es nicht/],
+    [`true && cd ${eins}; ${p}`, /mitten in einer Kette/], [`source ${eins}/a.txt && ${p}`, /eingelesenes Skript/],
+  ]) assert.match((await push(befehl, eins)).text, grund, befehl);
+  assert.equal((await push(`cd eins && ${p}`, basis, { CDPATH: zwei })).exit, 2, 'CDPATH aus der Umgebung: relatives Ziel hält an');
+  assert.equal((await push(`export CDPATH=${zwei}; cd eins && ${p}`, basis)).exit, 2, 'CDPATH im Befehl: relatives Ziel hält an');
+  assert.equal((await push(`cd && ${p}`, eins, { HOME: '' })).exit, 2, 'cd ohne Ziel und ohne HOME hält an');
 });
 
 test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal vergessen, 30.11.2026)', async t => {

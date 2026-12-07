@@ -5,6 +5,8 @@
 //      claude/... oder vorschau. Commit und Push nicht im selben Aufruf (der neue Commit ließe sich vorher nicht prüfen).
 //      Keine GIT_*-Angaben neben dem Push (GIT_DIR=… lenkt Git anderswohin, als der Wächter prüft). Wo Repository und
 //      Wurzel liegen, bestimmt gitOrt (befehl-teile.mjs) mit den Optionen des Pushs; alle Prüfungen laufen ab der Wurzel.
+//      Stehen cd, pushd oder popd vor dem Push, rechnet der Wächter den Ordner des Pushs nach (ordnerJePush); wo das
+//      nicht sicher geht, hält er an (Werkzeug-PR E, Schritt 3d; vorher prüfte er den Startordner, M4a).
 //   2. Für jede Quelle des Pushs alle Commits, die noch auf keinem Remote liegen: Autor und Committer nur
 //      „Claude <noreply@anthropic.com>“.
 //      Dazu keine Modellnamen (fable, opus, sonnet, haiku) in ihren Betreffzeilen (Werkzeug-PR A3).
@@ -35,12 +37,12 @@
 // Die Prüfung steckt in `pruefen(eingabe, umgebung)` (Tests rufen sie im selben Prozess auf, nie zwei gleichzeitig);
 // den Hauptteil macht `hakenStarten` (befehl-teile.mjs).
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { alsHauptprogramm, anhalten, befehlLesen, DURCH, GIT_OPTIONEN_MIT_WERT, gitOrt, hakenStarten, Halt, MODELLNAMEN, SKRIPT_HINWEIS, skriptMit, skriptStelle } from './befehl-teile.mjs';
+import { alsHauptprogramm, anhalten, befehlLesen, DURCH, GIT_OPTIONEN_MIT_WERT, gitOrt, hakenStarten, Halt, MODELLNAMEN, ORDNER_BEFEHLE, SKRIPT_HINWEIS, skriptMit, skriptStelle } from './befehl-teile.mjs';
 
 const NAME = 'Claude';
 const MAIL = 'noreply@anthropic.com';
@@ -145,15 +147,17 @@ function gitAufruf(woerter) {
   return { optionen: woerter.slice(1, i), unterbefehl: woerter[i], rest: woerter.slice(i + 1) };
 }
 
-function befehlPruefen(befehl) {
-  const { teile, skripte } = befehlLesen(befehl);
+// `start`: der Ordner, in dem der Befehl startet. Liefert je Push { optionen, quellen, ordner }.
+function befehlPruefen(befehl, start) {
+  const gelesen = befehlLesen(befehl);
+  const { teile, skripte } = gelesen;
   const aufrufe = teile.map(gitAufruf);
   const pushes = [];
   aufrufe.forEach((aufruf, index) => {
     if (aufruf?.unterbefehl !== 'push') return;
     const vorher = aufrufe.slice(0, index).find(a => COMMIT_BEFEHLE.has(a?.unterbefehl));
     if (vorher) stopp(`„git ${vorher.unterbefehl}“ und „git push“ stehen im selben Aufruf. Bitte getrennt aufrufen: erst committen, dann pushen. Sonst kann der Wächter den neuen Commit nicht prüfen. (git commit-tree für die Vorschau ist erlaubt.)`);
-    pushes.push(aufruf);
+    pushes.push({ aufruf, stelle: index });
   });
   // Streng: ein `git … push` mitten in einem anderen Aufruf, auch mit Pfad (find -exec /usr/bin/git push; Nachprüfung
   // Tier-PR, K1). befehlTeile liefert den Push hinter find -exec zwar auch einzeln, aber -execdir liefe in jedem
@@ -179,7 +183,101 @@ function befehlPruefen(befehl) {
   // Ein Name, den erst die Shell zusammensetzt (`${G}_DIR`), steht nicht im Text.
   const angabe = befehl.replace(/["'\\]/g, '').match(/(?:^|[^\w/.-])(GIT_[A-Z0-9_]+)/);
   if (angabe) stopp(`Neben dem Push steht „${angabe[1]}“. GIT_*-Angaben lenken Git in ein anderes Repository oder einen anderen Index, als ich prüfe. Bitte ohne sie pushen: git push -u origin claude/<name>.`);
-  return pushes.map(pushPruefen);
+  const geprueft = pushes.map(({ aufruf }) => pushPruefen(aufruf));
+  const ordner = ordnerJePush(gelesen, start, pushes.map(({ stelle }) => stelle), /\bCDPATH\b/.test(befehl));
+  return geprueft.map((pruefung, k) => ({ ...pruefung, ordner: ordner.get(pushes[k].stelle) }));
+}
+
+// ---- Ordner des Pushs (M4a; Werkzeug-PR E, Schritt 3d) ----
+// Vorher prüfte der Wächter immer den Ordner, in dem der Befehl startet; bei `cd <anderes Repository> && git push …`
+// lief der Push woanders, und ein Commit mit fremdem Autor ging durch (im Wegwerf-Repository belegt). Jetzt rechnet er
+// nach: Stehen vor dem letzten Push cd, pushd oder popd, muss der Befehl einfach sein (befehlLesen: nur Aufrufe mit &&,
+// ; und Zeilenumbruch, jeder so, wie die Shell ihn ausführt). Dann geht er die Aufrufe der Reihe nach durch, mit dem
+// Startordner, HOME und einem eigenen Stapel für pushd und popd. Alles, was sich so nicht sicher nachrechnen lässt,
+// hält an, auch wenn der Push im Ziel sauber wäre: Klammern, Pipes, ||, &, $( … ), Variablen, Muster, cd -, cd -P,
+// mehrere Ziele, ~name, CDPATH bei relativen Zielen, Ordner, die es nicht gibt, pushd ohne Ziel oder mit +N/-n, popd
+// ohne eigenes pushd, source und . vor dem Push, Ordnerwechsel nur für einen Befehl (env -C, sudo -D, sudo -i).
+// Ein cd, das nicht am Anfang seiner Kette steht (git push A && cd x; git push B), läuft nur, wenn alles davor
+// gelingt: Für Pushes in späteren Ketten steht der Ordner dann nicht fest.
+const ORDNER_HINWEIS = 'Bitte den Ordner im Push selbst nennen: git -C <ordner> push -u origin claude/<name>.';
+
+// Liefert eine Map: Stelle des Pushs in `teile` → Ordner, in dem er läuft.
+function ordnerJePush({ teile, ordnerwechsel, einfach, ketten }, start, stellen, cdpathImBefehl) {
+  if (ordnerwechsel.length) stopp(`„${ordnerwechsel[0]}“ wechselt den Ordner für einen einzelnen Befehl. In welchem Ordner ein Push dann läuft, rechne ich nicht nach. ${ORDNER_HINWEIS}`);
+  const letzter = Math.max(...stellen);
+  const wechselt = w => ORDNER_BEFEHLE.has(w[0]) || w[0] === 'source' || w[0] === '.';
+  if (!teile.slice(0, letzter).some(wechselt)) return new Map(stellen.map(stelle => [stelle, start]));
+  if (!einfach) stopp(`Vor dem Push wechselt der Befehl den Ordner (cd, pushd, popd oder source), aber nicht in einer einfachen Folge mit && oder ; (hier stehen Klammern, eine Pipe, ||, &, $( … ), if, eine Schleife, eine Variable, ein alias oder ein Vorsatz vor cd). In welchem Ordner der Push läuft, kann ich so nicht sicher nachrechnen. ${ORDNER_HINWEIS}`);
+  const ordner = new Map();
+  const stapel = [];
+  let hier = start;
+  let unsicher = null; // { kette, befehl }: cd mitten in einer Kette
+  for (let i = 0; i <= letzter; i++) {
+    const w = teile[i];
+    if (stellen.includes(i)) {
+      if (unsicher && ketten[i] > unsicher.kette) stopp(`„${unsicher.befehl}“ steht mitten in einer Kette mit &&: Es läuft nur, wenn alles davor gelingt. In welchem Ordner der Push danach läuft, steht darum nicht fest. ${ORDNER_HINWEIS}`);
+      ordner.set(i, hier);
+    } else if (w[0] === 'source' || w[0] === '.') {
+      stopp(`Vor dem Push steht „${w.join(' ')}“: Ein eingelesenes Skript kann den Ordner wechseln. ${ORDNER_HINWEIS}`);
+    } else if (ORDNER_BEFEHLE.has(w[0])) {
+      hier = wechseln(w, hier, stapel, cdpathImBefehl);
+      if (i > 0 && ketten[i - 1] === ketten[i]) unsicher ??= { kette: ketten[i], befehl: w.join(' ') };
+    }
+  }
+  return ordner;
+}
+
+const istOrdner = ort => {
+  try {
+    return statSync(ort).isDirectory();
+  } catch {
+    return false; // gibt es nicht
+  }
+};
+
+// Ein cd, pushd oder popd wie die Shell (ohne -P: logisch, .. nimmt den letzten Teil des Pfads weg). Liefert den neuen
+// Ordner; `stapel` ist der Stapel von pushd und popd in diesem Befehl.
+function wechseln(woerter, hier, stapel, cdpathImBefehl) {
+  const [befehl, ...args] = woerter;
+  const text = woerter.join(' ');
+  const halt = grund => stopp(`„${text}“: ${grund} ${ORDNER_HINWEIS}`);
+  let i = 0;
+  if (befehl === 'cd' && args[i] === '-L') i++;
+  if (args[i] === '--') i++;
+  const ziele = args.slice(i);
+  if (befehl === 'popd') {
+    if (ziele.length) halt('popd mit Angaben rechne ich nicht nach.');
+    if (stapel.length === 0) halt('popd ohne pushd davor im selben Befehl nimmt einen Ordner vom Stapel der Shell, den ich nicht kenne.');
+    return stapel.pop();
+  }
+  if (ziele.length > 1) halt('Mehr als ein Ziel.');
+  let ziel = ziele[0];
+  if (ziel === undefined) {
+    if (befehl === 'pushd') halt('pushd ohne Ziel tauscht Ordner auf dem Stapel der Shell, den ich nicht kenne.');
+    if (!UMGEBUNG.HOME) halt('cd ohne Ziel führt in den Heimatordner, aber HOME ist nicht gesetzt.');
+    ziel = UMGEBUNG.HOME;
+  } else if (/^[-+]/.test(ziel)) {
+    halt(`„${ziel}“ (Schalter, cd - oder Stapelplatz) rechne ich nicht nach.`);
+  } else if (/[$`*?[{]/.test(ziel)) {
+    halt(`Im Ziel „${ziel}“ setzt erst die Shell etwas ein (Variable oder Muster).`);
+  } else if (ziel === '~' || ziel.startsWith('~/')) {
+    if (!UMGEBUNG.HOME) halt('~ steht für den Heimatordner, aber HOME ist nicht gesetzt.');
+    ziel = UMGEBUNG.HOME + ziel.slice(1);
+  } else if (ziel.startsWith('~')) {
+    halt(`„${ziel}“ ist der Heimatordner eines anderen Benutzers.`);
+  } else if (!path.isAbsolute(ziel) && !/^\.\.?(\/|$)/.test(ziel) && (UMGEBUNG.CDPATH || cdpathImBefehl)) {
+    halt(`Mit CDPATH sucht die Shell „${ziel}“ auch in anderen Ordnern. Bitte mit ./ oder als absoluten Pfad schreiben.`);
+  }
+  // Wie bash (cd -L): .. nimmt den letzten Teil weg, aber nur, wenn es den Pfad bis dahin als Ordner gibt. In bash
+  // scheitert cd nichtda/../x; mit ; danach liefe der Push im alten Ordner (path.resolve allein rechnete x).
+  let neu = path.isAbsolute(ziel) ? path.parse(hier).root : hier;
+  for (const teil of ziel.split('/')) {
+    if (teil === '..' && !istOrdner(neu)) halt(`Den Ordner ${neu} gibt es nicht.`);
+    neu = path.join(neu, teil);
+  }
+  if (!istOrdner(neu)) halt(`Den Ordner ${neu} gibt es nicht.`);
+  if (befehl === 'pushd') stapel.push(hier);
+  return neu;
 }
 
 // Prüft Optionen und Ziele eines Pushs und liefert, was danach in Git zu prüfen ist.
@@ -449,9 +547,8 @@ export async function pruefen(eingabe, umgebung = process.env) {
   const wecker = setTimeout(() => weckerKlingelt(), rest());
   try {
     try {
-      const pruefungen = befehlPruefen(befehl);
-      const ordner = eingabe.cwd || UMGEBUNG.CLAUDE_PROJECT_DIR || process.cwd();
-      for (const pruefung of pruefungen) gitPruefen(ordner, pruefung);
+      const start = eingabe.cwd || UMGEBUNG.CLAUDE_PROJECT_DIR || process.cwd();
+      for (const pruefung of befehlPruefen(befehl, start)) gitPruefen(pruefung.ordner, pruefung);
       await lintPruefen();
       await unitTestsPruefen();
       if (fristAus || rest() <= 0) fristStopp();

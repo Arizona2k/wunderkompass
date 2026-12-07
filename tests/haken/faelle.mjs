@@ -44,9 +44,11 @@ export const LUECKEN = {};
 
 // Gewollt strenger, Schlüssel „haken|Art“: Hier hält ein Wächter auch einen „brauchen wir“-Fall an.
 const VERSTECKT = 'Ein Push, der nicht als einfacher Aufruf dasteht, hält immer an (Nachprüfung Tier-PR, K1)';
+const ORDNER = 'Ein Ordnerwechsel vor dem Push, den der Wächter nicht sicher nachrechnen kann (Klammern, env -C), hält immer an (M4a; Werkzeug-PR E, Schritt 3d)';
 const SKRIPT = 'Ein Skript (python3 -c, node -e, Heredoc) mit den Stichwörtern des Wächters hält immer an: Seinen Code liest kein Wächter (Werkzeug-PR E, Schritt 3c)';
 export const STRENG = Object.fromEntries([
   ...['find -exec', 'find -exec mit Pfad', 'find -exec mit Variable'].map(art => [`push-waechter.mjs|${art}`, VERSTECKT]),
+  ...['cd in Klammern', 'env -C'].map(art => [`push-waechter.mjs|${art}`, ORDNER]),
   ...['push-waechter.mjs', 'prozess-waechter.mjs'].flatMap(haken => SKRIPT_FORMEN.map(art => [`${haken}|${art}`, SKRIPT])),
 ]);
 
@@ -78,6 +80,19 @@ function pushUmfelder(u) {
     ...VORSATZ_VARIABLEN.map(name => [`Vorsatz ${name}=`, u.arbeit, b => `${name}=${VORSATZ_WERTE[name]} git ${b}`]),
     ['GIT_LITERAL_PATHSPECS=1', u.arbeit, b => `git ${b}`, { GIT_LITERAL_PATHSPECS: '1' }],
     ['GIT_LITERAL_PATHSPECS=1 aus Unterordner', tief, b => `git ${b}`, { GIT_LITERAL_PATHSPECS: '1' }],
+    // cd, pushd und popd vor dem Push (M4a; Werkzeug-PR E, Schritt 3d): Start außerhalb des Repositorys, damit ein
+    // übergangenes cd auffällt (dann gäbe es kein Repository, und alles ginge durch).
+    ['cd vom Basisordner', u.basis, b => `cd arbeit && git ${b}`],
+    ['cd mit Semikolon', u.basis, b => `cd arbeit; git ${b}`],
+    ['pushd vom Basisordner', u.basis, b => `pushd arbeit >/dev/null && git ${b}`],
+    ['pushd und popd', u.basis, b => `pushd arbeit && pushd unten && popd && git ${b}`],
+    ['cd ~', u.basis, b => `cd ~ && git ${b}`, { HOME: u.arbeit }],
+    ['cd in den Unterordner', u.basis, b => `cd arbeit/unten/tief && git ${b}`],
+    ['cd zurück aus dem Unterordner', tief, b => `cd ../.. && git ${b}`],
+    ['cd in den Nebenordner', u.basis, b => `cd neben && git ${b}`],
+    ['cd über den Symlink', u.basis, b => `cd verweis/unten/.. && git ${b}`],
+    ['cd in Klammern', u.arbeit, b => `(cd . && git ${b})`],
+    ['env -C', u.basis, b => `env -C arbeit git ${b}`],
   ];
 }
 
@@ -115,8 +130,11 @@ const kreuz = (haken, umfelder, ziele, grund) => umfelder.flatMap(umfeld => ziel
 export const GIT_LUECKEN = Object.fromEntries([]);
 
 // Fälle, die mit Absicht strenger entschieden werden als ihr Ziel allein: ein sauberer Commit, gepusht mit GIT_DIR=.
-export const GIT_STRENG = Object.fromEntries(kreuz('push-waechter.mjs', VORSATZ_UMFELDER, ['claude/sauber'],
-  'GIT_*-Angaben neben einem Push hält der Wächter immer an: Sie lenken Git anderswohin, als er prüft (Nachprüfung A2, Z3)'));
+export const GIT_STRENG = Object.fromEntries([
+  ...kreuz('push-waechter.mjs', VORSATZ_UMFELDER, ['claude/sauber'],
+    'GIT_*-Angaben neben einem Push hält der Wächter immer an: Sie lenken Git anderswohin, als er prüft (Nachprüfung A2, Z3)'),
+  ...kreuz('push-waechter.mjs', ['cd in Klammern', 'env -C'], ['claude/sauber'], ORDNER),
+]);
 
 export function umschreibungsFaelle(u) {
   const faelle = [];
