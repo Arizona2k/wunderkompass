@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,9 +17,10 @@ const LEER = mkdtempSync(path.join(tmpdir(), 'wk-haken-leer-'));
 const PRIVAT = 'erfundenername';
 const fremdeMail = ['jemand', 'firma.de'].join('@');
 
-function haken(name, eingabe, umgebung = {}) {
-  const lauf = spawnSync(process.execPath, [path.join(HAKEN, name)], {
-    input: JSON.stringify(eingabe), encoding: 'utf8', env: { ...process.env, WK_PRIVAT: PRIVAT, ...umgebung },
+// Mit Zeitgrenze: Ein hängender Haken (z. B. in einer Gegenprobe ohne eigene Frist) macht den Fall rot statt den Lauf endlos.
+function haken(name, eingabe, umgebung = {}, programm = process.execPath) {
+  const lauf = spawnSync(programm, [path.join(HAKEN, name)], {
+    input: JSON.stringify(eingabe), encoding: 'utf8', env: { ...process.env, WK_PRIVAT: PRIVAT, ...umgebung }, timeout: 60000,
   });
   return { exit: lauf.status, text: `${lauf.stdout}${lauf.stderr}` };
 }
@@ -249,6 +250,114 @@ test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal 
   git('push', '-q', 'origin', 'claude/lint-seite-warnung');
   zweig('claude/lint-merge-sauber', () => git('merge', '-q', '--no-ff', '--no-edit', 'claude/lint-seite-warnung'));
   assert.equal(push('git push origin claude/lint-merge-sauber', arbeit).exit, 0, 'sauberer Merge: gepushte Gegenseite zählt nicht (Nachprüfung, N5)');
+});
+
+// Unit-Tests vor dem Push (Bauplan A2, 07.12.2026). Ein ausgedachtes Testskript liest wert.txt im Stand des Commits:
+// „gut“ ist grün, „schlecht“ rot, „haengt“ startet einen Enkel mit Kennung und wartet, bis die Frist greift.
+test('Push-Wächter: Unit-Tests im Stand des Commits, Merker, Zwischenstand und eigene Frist', async t => {
+  const basis = mkdtempSync(path.join(tmpdir(), 'wk-haken-tests-'));
+  t.after(() => rmSync(basis, { recursive: true, force: true }));
+  const arbeit = path.join(basis, 'arbeit');
+  const laeufe = path.join(basis, 'laeufe.txt');
+  const kennung = `wk-enkel-${process.pid}-${Date.now()}`;
+  const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', ...args], { cwd: arbeit, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const commit = (datei, inhalt, nachricht = 'Probe') => { writeFileSync(path.join(arbeit, datei), inhalt); git('add', datei); git('commit', '-qm', nachricht); };
+  const pushMit = (command, umgebung = {}, programm = undefined, cwd = arbeit) => haken('push-waechter.mjs', { tool_input: { command }, cwd }, { WK_TESTLAUF: laeufe, ...umgebung }, programm);
+  const zahlLaeufe = () => { try { return readFileSync(laeufe, 'utf8').split('\n').filter(Boolean).length; } catch { return 0; } };
+  execFileSync('git', ['init', '-q', '--bare', path.join(basis, 'remote.git')]);
+  execFileSync('git', ['init', '-q', '-b', 'claude/basis', arbeit]);
+  git('remote', 'add', 'origin', path.join(basis, 'remote.git'));
+  commit('test.mjs', [
+    "import { appendFileSync, readFileSync } from 'node:fs';",
+    "import { spawn } from 'node:child_process';",
+    "appendFileSync(process.env.WK_TESTLAUF, `${process.version}\\n`);",
+    "const wert = readFileSync('wert.txt', 'utf8').trim();",
+    "if (wert === 'haengt') { spawn(process.execPath, ['-e', 'setTimeout(() => {}, 300000)', process.argv[2]], { stdio: 'ignore' }); setTimeout(() => {}, 300000); }",
+    "else if (wert !== 'gut') { console.log(`✖ wert ist ${wert}`); console.log('ℹ fail 1'); process.exit(1); }",
+    "else console.log('✔ wert ist gut');",
+  ].join('\n') + '\n');
+  commit('package.json', `${JSON.stringify({ scripts: { test: `node test.mjs ${kennung}` } })}\n`);
+  commit('wert.txt', 'gut\n');
+  git('push', '-q', 'origin', 'claude/basis');
+  writeFileSync(path.join(arbeit, '.git', 'info', 'exclude'), 'node_modules\n.qa-output\n');
+  const zweig = (name, ...schritte) => { git('checkout', '-q', '-b', name, 'claude/basis'); for (const s of schritte) s(); };
+
+  // Ohne node_modules entfällt der Schritt mit Hinweis, wie beim Lint.
+  zweig('claude/ohne-module', () => commit('notiz.txt', 'eins\n'));
+  const ohne = pushMit('git push origin claude/ohne-module');
+  assert.equal(ohne.exit, 0);
+  assert.match(ohne.text, /additionalContext.*übersprungen: kein node_modules/);
+  assert.equal(zahlLaeufe(), 0);
+  mkdirSync(path.join(arbeit, 'node_modules'));
+
+  // Grün: Lauf mit Node aus /opt/node24/bin, wenn es ihn gibt (wie in der CI), auch wenn der Haken selbst mit einem
+  // anderen Node läuft (im Container liegt Node 22 daneben); Merker je Baum. Derselbe Baum läuft nicht noch einmal.
+  zweig('claude/gruen', () => commit('notiz.txt', 'zwei\n'));
+  const node24 = '/opt/node24/bin/node';
+  const anderes = existsSync(node24) && existsSync('/opt/node22/bin/node') ? '/opt/node22/bin/node' : undefined;
+  const gruen = pushMit('git push origin claude/gruen', { WK_PUSH_FRIST_S: '1000' }, anderes);
+  assert.equal(gruen.exit, 0, gruen.text);
+  assert.equal(gruen.text, '', 'grün ohne Hinweis');
+  assert.equal(zahlLaeufe(), 1);
+  const erwartet = execFileSync(existsSync(node24) ? node24 : process.execPath, ['--version'], { encoding: 'utf8' }).trim();
+  assert.equal(readFileSync(laeufe, 'utf8').trim(), erwartet, 'Node wie in der CI');
+  const baum = git('rev-parse', 'claude/gruen^{tree}').trim();
+  const merker = JSON.parse(readFileSync(path.join(arbeit, '.qa-output', 'unit-tests', `${baum}-${erwartet}.json`), 'utf8'));
+  assert.equal(merker.frist_s, 150, 'WK_PUSH_FRIST_S kann die Frist nur verkürzen');
+  git('commit', '-q', '--allow-empty', '-m', 'gleicher Baum');
+  assert.equal(pushMit('git push origin claude/gruen').exit, 0);
+  assert.equal(zahlLaeufe(), 1, 'Merker: derselbe Baum läuft nicht noch einmal');
+  // Nebenordner ohne eigenes node_modules nimmt das des Hauptordners.
+  const neben = path.join(basis, 'neben');
+  git('worktree', 'add', '-q', '-b', 'claude/neben', neben, 'claude/basis');
+  writeFileSync(path.join(neben, 'notiz.txt'), 'neben\n');
+  execFileSync('git', ['add', 'notiz.txt'], { cwd: neben });
+  execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'commit', '-qm', 'Nebenordner'], { cwd: neben });
+  const nebenPush = pushMit('git push origin claude/neben', {}, undefined, neben);
+  assert.equal(nebenPush.exit, 0, nebenPush.text);
+  assert.equal(nebenPush.text, '', 'Nebenordner: kein Hinweis „übersprungen“');
+  assert.equal(zahlLaeufe(), 2, 'Nebenordner: Tests liefen mit dem node_modules des Hauptordners');
+
+  // Rot hält an, geprüft wird der Commit, nicht die Arbeitskopie; rote Läufe merkt er sich nicht.
+  zweig('claude/rot', () => commit('wert.txt', 'schlecht\n'));
+  writeFileSync(path.join(arbeit, 'wert.txt'), 'gut\n');
+  const rot = pushMit('git push origin claude/rot');
+  assert.equal(rot.exit, 2);
+  assert.match(rot.text, /Unit-Tests rot im Stand von „claude\/rot“.*fail 1/);
+  assert.match(rot.text, /✖ wert ist schlecht/);
+  assert.equal(pushMit('git push origin claude/rot').exit, 2);
+  assert.equal(zahlLaeufe(), 4, 'rote Läufe werden nicht gemerkt');
+  git('checkout', '-q', '--', 'wert.txt');
+  zweig('claude/gruen-arbeitskopie', () => commit('notiz.txt', 'drei\n'));
+  writeFileSync(path.join(arbeit, 'wert.txt'), 'schlecht\n');
+  assert.equal(pushMit('git push origin claude/gruen-arbeitskopie').exit, 0, 'eine rote Arbeitskopie zählt nicht');
+  git('checkout', '-q', '--', 'wert.txt');
+
+  // Ehrlicher Zwischenstand: geht mit Hinweis durch.
+  zweig('claude/zwischenstand', () => commit('wert.txt', 'kaputt\n', 'Halbe Arbeit (Zwischenstand, Tests rot)'));
+  const zwischen = pushMit('git push origin claude/zwischenstand');
+  assert.equal(zwischen.exit, 0);
+  assert.match(zwischen.text, /additionalContext.*✖ wert ist kaputt.*Zwischenstand, Tests rot/s);
+  zweig('claude/zwischenstand-mitte', () => commit('wert.txt', 'kaputt\n', '(Zwischenstand, Tests rot) steht nicht am Ende'));
+  assert.equal(pushMit('git push origin claude/zwischenstand-mitte').exit, 2, 'nur am Ende der Betreffzeile');
+
+  // Eigene Frist: hält an, statt die Frist aus .claude/settings.json reißen zu lassen; der Enkel endet mit.
+  zweig('claude/haengt', () => commit('wert.txt', 'haengt\n'));
+  const beginn = Date.now();
+  const haengt = pushMit('git push origin claude/haengt', { WK_PUSH_FRIST_S: '3' });
+  assert.equal(haengt.exit, 2);
+  assert.match(haengt.text, /Frist von 3 s überschritten \(Unit-Tests für „claude\/haengt“\)/);
+  assert.ok(Date.now() - beginn < 20000, `angehalten nach ${Date.now() - beginn} ms`);
+  let enkel = '';
+  for (let i = 0; i < 20; i++) {
+    enkel = execFileSync('ps', ['-eo', 'args'], { encoding: 'utf8' }).split('\n').filter(z => z.includes(kennung)).join('\n');
+    if (!enkel) break;
+    await new Promise(fertig => setTimeout(fertig, 100));
+  }
+  assert.equal(enkel, '', 'keine Waisen aus dem Testlauf');
+  assert.deepEqual(readdirSync(tmpdir()).filter(n => n.startsWith('wk-push-tests-')).filter(n => {
+    try { return readFileSync(path.join(tmpdir(), n, 'package.json'), 'utf8').includes(kennung); } catch { return false; }
+  }), [], 'Wegwerf-Ordner aufgeräumt');
 });
 
 // Beleg-Wächter und scripts/beleg.mjs (Technik-Prüfung Schriften, 01.12.2026, D1; Fälle aus der Code-Prüfung
@@ -607,7 +716,7 @@ test('Einstellungen: gültig, jeder Haken am richtigen Ereignis, Fenster 300000 
   // Zeitgrenzen (Schlussprüfung, K2): Der Beleg-Wächter fragt GitHub bis zu dreimal je 15 s, der Start-Haken installiert
   // Pakete. Ohne Eintrag gälte die Standardgrenze von Claude Code; sie hängt von der Version ab (nicht nachgesehen,
   // Nachprüfung, Frage 2), darum steht bei beiden eine feste Zahl.
-  assert.deepEqual(zeitgrenzen, { 'session-start.sh': 600, 'beleg-waechter.mjs': 120 });
+  assert.deepEqual(zeitgrenzen, { 'session-start.sh': 600, 'push-waechter.mjs': 240, 'beleg-waechter.mjs': 120 });
   assert.deepEqual(readdirSync(HAKEN).filter(n => n !== 'befehl-teile.mjs').sort(), Object.keys(SOLL).sort(),
     'Dateien in .claude/hooks/ und Einträge in .claude/settings.json decken sich');
 });

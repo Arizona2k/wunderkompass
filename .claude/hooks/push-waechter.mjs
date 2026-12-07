@@ -13,10 +13,22 @@
 //      `pnpm run lint`, auch Warnungen). Zweimal vergessen bei Mess-Skripten in docs/entwurf/ (Tier-PR und
 //      Fleisch-Paket, 30.11.2026); der Pflicht-Check der CI wäre rot geworden. Ohne eigenes ESLint in node_modules oder
 //      ohne eslint.config.* im Ordner entfällt nur dieser Schritt, die CI prüft dann.
+//   6. Unit-Tests (`scripts.test` aus package.json) im Stand des Commits, nicht der Arbeitskopie, immer, auch bei
+//      reinen Unterlagen (Tests lesen auch Markdown). Der Stand kommt per git archive in einen Wegwerf-Ordner (dort
+//      git init und add, weil Tests git ls-files brauchen), node_modules wird verlinkt (aus dem Ordner oder, im
+//      Nebenordner, aus dem Hauptordner), Node wie in der CI (/opt/node24/bin, wenn es ihn gibt). Grüne Läufe merkt
+//      er sich je Baum und Node-Version in .qa-output/unit-tests/. Rote Tests halten an, außer die Betreffzeile endet
+//      mit „(Zwischenstand, Tests rot)“: Dann geht der Push mit Hinweis durch, damit Zwischenstände sicherbar bleiben.
+//      Ohne package.json mit scripts.test entfällt der Schritt, ohne node_modules ebenfalls (mit Hinweis).
+// Frist: Ein Haken, der seine Frist aus .claude/settings.json (240 s) überschreitet, lässt den Befehl still durch
+// (geprobt, Bauplan A2). Darum hält der Wächter nach 150 s selbst an, beendet dabei die Tests mit allen Enkeln
+// (eigene Prozessgruppe) und räumt den Wegwerf-Ordner weg. WK_PUSH_FRIST_S kann die Frist für Tests nur verkürzen.
 // Exit 2 hält den Befehl an, der Grund geht an Claude. Ein unerwarteter Fehler hält ebenfalls an (nie still durchlassen).
-import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+// Hinweise bei Exit 0 gehen als additionalContext an Claude (geprobt mit Claude Code 2.1.337, 07.12.2026).
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { befehlTeile } from './befehl-teile.mjs';
@@ -31,10 +43,42 @@ const GIT_OPTIONEN_MIT_WERT = new Set(['-C', '-c', '--git-dir', '--work-tree', '
 const PUSH_OPTIONEN_MIT_WERT = new Set(['-o', '--push-option', '--receive-pack', '--exec', '--repo']);
 const LINT_DATEIEN = /\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$/;
 const lintAuftraege = []; // { wurzel, quelle, pfad, text } aus gitPruefen, geprüft in lintPruefen
+const testAuftraege = []; // { wurzel, hauptordner, quelle, baum, betreff, skript } aus gitPruefen, geprüft in unitTestsPruefen
+const ZWISCHENSTAND = /\(Zwischenstand, Tests rot\)\s*$/;
+const FRIST_S = (wert => (wert > 0 ? Math.min(150, wert) : 150))(Number(process.env.WK_PUSH_FRIST_S));
+const START = Date.now();
+const rest = () => FRIST_S * 1000 - (Date.now() - START);
+const hinweise = [];
+const wegwerf = []; // Ordner und Dateien, die beim Ende verschwinden
+let laufenderTest = null; // Kindprozess mit eigener Gruppe
+let phase = 'Git-Prüfungen'; // für die Meldung bei Fristablauf
+
+// Läuft bei jedem Ende, auch bei process.exit aus stopp(): Tests samt Enkeln beenden, Wegwerf-Ordner löschen.
+process.on('exit', () => {
+  if (laufenderTest) {
+    try { process.kill(-laufenderTest.pid, 'SIGKILL'); } catch { /* schon beendet */ }
+  }
+  for (const ort of wegwerf) rmSync(ort, { recursive: true, force: true });
+});
 
 function stopp(grund) {
   process.stderr.write(`Push-Wächter: ${grund}\n(Regeln: CLAUDE.md, „Feste Regeln“, Punkte Git, Daten und Datenschutz.)\n`);
   process.exit(2);
+}
+
+function fristStopp(wobei = phase) {
+  stopp(`Frist von ${FRIST_S} s überschritten (${wobei}), darum angehalten. Ein Haken, der seine Frist aus .claude/settings.json überschreitet, ließe den Push still durch; darum hält der Wächter vorher selbst an. Bitte die Ursache klären (z. B. ein hängender Test: \`pnpm test\`), dann neu pushen.`);
+}
+
+// execFileSync mit der Restzeit der Frist; ein Zeitablauf hält sofort an (auch dort, wo Fehler sonst übergangen werden).
+function ausfuehren(programm, args, optionen = {}) {
+  if (rest() <= 0) fristStopp(`${phase}, ${programm} ${args[0] ?? ''}`.trim());
+  try {
+    return execFileSync(programm, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024, ...optionen, timeout: rest() });
+  } catch (fehler) {
+    if (fehler?.code === 'ETIMEDOUT') fristStopp(`${phase}, ${programm} ${args[0] ?? ''}`.trim());
+    throw fehler;
+  }
 }
 
 // Zerlegt einen git-Aufruf in globale Optionen, Unterbefehl und Rest.
@@ -100,7 +144,7 @@ function pushPruefen({ optionen, rest }) {
 }
 
 function gitPruefen(ordner, { optionen, quellen }) {
-  const git = (...args) => execFileSync('git', [...optionen, ...args], { cwd: ordner, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 });
+  const git = (...args) => ausfuehren('git', [...optionen, ...args], { cwd: ordner });
   for (const quelle of new Set(quellen)) {
     try {
       git('rev-parse', '--verify', '--quiet', `${quelle}^{commit}`);
@@ -166,6 +210,19 @@ function gitPruefen(ordner, { optionen, quellen }) {
         lintAuftraege.push({ wurzel, quelle, pfad, text: git('show', `${quelle}:${pfad}`) });
       } catch { /* später wieder gelöscht */ }
     }
+    // 6. Unit-Tests vormerken, wenn der Stand der Quelle eine package.json mit scripts.test hat.
+    let paket = null;
+    try { paket = git('show', `${quelle}:package.json`); } catch { /* keine package.json: kein Testlauf */ }
+    const skript = paket === null ? '' : JSON.parse(paket)?.scripts?.test;
+    if (typeof skript === 'string' && skript.trim()) {
+      const gemeinsam = path.resolve(ordner, git('rev-parse', '--path-format=absolute', '--git-common-dir').trim());
+      testAuftraege.push({
+        wurzel, hauptordner: path.dirname(gemeinsam), quelle, skript,
+        baum: git('rev-parse', `${quelle}^{tree}`).trim(),
+        betreff: git('log', '-1', '--format=%s', quelle).trim(),
+        archiv: ziel => git('archive', '--format=tar', `--output=${ziel}`, quelle),
+      });
+    }
     if (funde.length) {
       stopp(`Möglicherweise private Daten in ungepushten Commits auf „${quelle}“:\n${[...new Set(funde)].slice(0, 12).map(f => '  ' + f).join('\n')}\nNur ausgedachte Testdaten ins Repository (CLAUDE.md, „Daten“). Bei einem Fehlalarm: Muster im Wächter ergänzen, nicht umgehen.`);
     }
@@ -174,6 +231,7 @@ function gitPruefen(ordner, { optionen, quellen }) {
 
 // 5. Lint mit dem ESLint des Repositorys (eine Instanz je Ordner, Texte aus Git).
 async function lintPruefen() {
+  phase = 'Lint';
   const funde = [];
   for (const wurzel of new Set(lintAuftraege.map(a => a.wurzel))) {
     // Nur das ESLint und die Einstellungen dieses Ordners, nie ein globales (Node sucht sonst auch weiter oben).
@@ -194,17 +252,90 @@ async function lintPruefen() {
   }
 }
 
+// 6. Unit-Tests im Stand des Commits, je Baum einmal.
+async function unitTestsPruefen() {
+  const nodeOrdner = existsSync('/opt/node24/bin/node') ? '/opt/node24/bin' : path.dirname(process.execPath);
+  // Ohne GIT_*: Eine geerbte Angabe wie GIT_DIR ließe git init, git add und die Tests im falschen Repository arbeiten.
+  const umgebung = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+  const erledigt = new Set();
+  for (const auftrag of testAuftraege) {
+    if (erledigt.has(auftrag.baum)) continue;
+    erledigt.add(auftrag.baum);
+    phase = `Unit-Tests für „${auftrag.quelle}“`;
+    const module = [auftrag.wurzel, auftrag.hauptordner].map(o => path.join(o, 'node_modules')).find(o => existsSync(o));
+    if (!module) {
+      hinweise.push(`Unit-Tests für „${auftrag.quelle}“ übersprungen: kein node_modules im Ordner oder im Hauptordner (\`pnpm install --frozen-lockfile\`). Die CI prüft sie.`);
+      continue;
+    }
+    const version = ausfuehren(path.join(nodeOrdner, 'node'), ['--version']).trim();
+    const merker = path.join(auftrag.wurzel, '.qa-output', 'unit-tests', `${auftrag.baum}-${version}.json`);
+    if (existsSync(merker)) continue;
+
+    const ordner = mkdtempSync(path.join(tmpdir(), 'wk-push-tests-'));
+    wegwerf.push(ordner, `${ordner}.tar`);
+    auftrag.archiv(`${ordner}.tar`);
+    ausfuehren('tar', ['-xf', `${ordner}.tar`, '-C', ordner]);
+    rmSync(`${ordner}.tar`, { force: true });
+    ausfuehren('git', ['init', '-q'], { cwd: ordner, env: umgebung });
+    ausfuehren('git', ['add', '-A'], { cwd: ordner, env: umgebung });
+    symlinkSync(module, path.join(ordner, 'node_modules'));
+
+    const beginn = Date.now();
+    const ausgabe = [];
+    let laenge = 0;
+    const merke = stueck => { ausgabe.push(stueck); laenge += stueck.length; while (laenge > 512 * 1024 && ausgabe.length > 1) laenge -= ausgabe.shift().length; };
+    const ende = await new Promise((fertig, fehler) => {
+      if (rest() <= 0) fristStopp();
+      laufenderTest = spawn('sh', ['-c', auftrag.skript], {
+        cwd: ordner, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...umgebung, PATH: [nodeOrdner, path.join(ordner, 'node_modules', '.bin'), process.env.PATH].join(path.delimiter) },
+      });
+      laufenderTest.stdout.setEncoding('utf8').on('data', merke);
+      laufenderTest.stderr.setEncoding('utf8').on('data', merke);
+      laufenderTest.on('error', fehler);
+      // Endet der Testlauf, gehen übrige Enkel gleich mit (die Gruppe gehört nur ihm); sonst hielten sie die Ausgabe
+      // offen, und „close“ käme erst mit der Frist.
+      laufenderTest.on('exit', () => { try { process.kill(-laufenderTest.pid, 'SIGKILL'); } catch { /* keine mehr da */ } });
+      laufenderTest.on('close', (code, signal) => fertig({ code, signal }));
+    });
+    laufenderTest = null;
+    rmSync(ordner, { recursive: true, force: true });
+
+    const sekunden = Math.round((Date.now() - beginn) / 100) / 10;
+    if (ende.code === 0) {
+      mkdirSync(path.dirname(merker), { recursive: true });
+      writeFileSync(merker, `${JSON.stringify({ baum: auftrag.baum, node: version, quelle: auftrag.quelle, sekunden, frist_s: FRIST_S, zeit: new Date().toISOString() })}\n`);
+      continue;
+    }
+    const text = ausgabe.join('');
+    const rote = [...new Set(text.split('\n').filter(z => /^\s*(✖|not ok\b)/.test(z)).map(z => z.trim()))];
+    const summe = text.split('\n').find(z => /^ℹ fail \d+/.test(z.trim()))?.trim();
+    const zeilen = (rote.length ? rote.slice(0, 10) : text.trim().split('\n').slice(-15)).map(z => `  ${z}`).join('\n');
+    const kopf = `Unit-Tests rot im Stand von „${auftrag.quelle}“ (Baum ${auftrag.baum.slice(0, 7)}, Exit ${ende.code ?? ende.signal}, ${sekunden} s${summe ? `, ${summe.replace(/^ℹ /, '')}` : ''}):\n${zeilen}`;
+    if (ZWISCHENSTAND.test(auftrag.betreff)) {
+      hinweise.push(`${kopf}\nDurchgelassen, weil die Betreffzeile mit „(Zwischenstand, Tests rot)“ endet. Vor dem PR muss der Stand grün sein.`);
+      continue;
+    }
+    stopp(`${kopf}\nBitte beheben und neu committen; \`pnpm test\` zeigt alles. Einen ehrlichen Zwischenstand mit roten Tests lässt der Wächter nur durch, wenn die Betreffzeile mit „(Zwischenstand, Tests rot)“ endet (CLAUDE.md, „Laufend sichern“).`);
+  }
+}
+
 let eingabe;
 try { eingabe = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
 const befehl = eingabe?.tool_input?.command;
 if (typeof befehl !== 'string' || !/\bpush\b/.test(befehl)) process.exit(0);
 
+// Wecker für die ganze Prüfung; er greift, sobald die Ereignisschleife frei ist (Lint, Tests). Synchrone Aufrufe
+// (git, tar) haben dazu die Restzeit als eigene Grenze (ausfuehren).
+setTimeout(() => fristStopp(), rest()).unref();
 try {
   const pruefungen = befehlPruefen(befehl);
   const ordner = eingabe.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
   for (const pruefung of pruefungen) gitPruefen(ordner, pruefung);
   await lintPruefen();
+  await unitTestsPruefen();
 } catch (fehler) {
   stopp(`Unerwarteter Fehler im Wächter, darum angehalten: ${String(fehler?.message || fehler).split('\n')[0]}\nBitte die Ursache beheben (z. B. Ordner prüfen), nicht umgehen.`);
 }
+if (hinweise.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: `Push-Wächter: ${hinweise.join('\n')}` } }));
 process.exit(0);
