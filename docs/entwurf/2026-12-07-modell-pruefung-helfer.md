@@ -78,10 +78,15 @@ Entschieden von Claude (`CLAUDE.md`: „Modelle und Einsätze entscheidet Claude
 | `design-pruefer` fehlte bei #135 | **Eintrag in der Fehlerliste.** Der `schluss-pruefer` meldet künftig, wenn bei einer sichtbaren Änderung der `design-pruefer` in der Liste der Prüfungen fehlt (seine Anleitung, Punkt 1). |
 | `general-purpose`-Hinweis | **übernommen** in `/pruefen` Schritt 5: Parameter `model` und `effort` aus der Datei des Helfers. `/weiter` startet Helfer über „Helfer beim Einstieg“ und verweist auf `CLAUDE.md`; dort steht es schon. |
 | Kein Test für die Kopfzeilen; Idee 2 | **übernommen** in den Bauplan, A3: Unit-Test der Kopfzeilen gegen die Tabelle in `CLAUDE.md`, mit Gegenprobe. „Helferaufträge nach Modell“ in den Messwerten gilt jetzt für alle PRs (BACKLOG und Bauplan D). |
-| Idee 1: Nachlauf an bekannten Funden | **zur Hälfte gemacht:** der Fall A1, sauber in einem Nebenordner auf `60e4b59`, mit der alten Anleitung, der alten Fehlerliste und dem damaligen Auftrag. Ergebnis unten unter „Messung“. Den Fall #135 lasse ich weg: Sein Auftrag stammt aus einem früheren Chat und ist nicht mehr da, der Vergleich wäre also nicht fair. |
+| Idee 1: Nachlauf an bekannten Funden | **zur Hälfte gemacht:** der Fall A1, sauber in einem Nebenordner auf `60e4b59`, mit der alten Anleitung, der alten Fehlerliste und dem damaligen Auftrag. Ergebnis unten unter „Messung“: `xhigh` fand den gesuchten Befund nicht, der `code-pruefer` bleibt bei `high`. Den Fall #135 lasse ich weg: Sein Auftrag stammt aus einem früheren Chat und ist nicht mehr da, der Vergleich wäre also nicht fair. |
 | Für meine Anleitung 1 (Punkt 5) | **übernommen**, mit dem Wunsch des Nutzers vom 07.12.2026. |
 | Für meine Anleitung 2 (Punkt 11) | **übernommen.** |
 
 ## Messung: `code-pruefer` mit `xhigh` am Fall A1
 
-Folgt, sobald der Lauf fertig ist.
+Lief am 07.12.2026 mit Opus und `xhigh` (im Protokoll jede der 67 Antworten mit `"effort":"xhigh"`). Bericht, Vergleich und Folgen: [Messung](2026-12-07-messung-code-pruefer-xhigh-a1.md). Das ist eine Teilmessung mit einer einzigen Probe.
+
+- **Gesucht:** der schwache Workflow-Test, den `high` übersehen hatte und erst der `schluss-pruefer` fand (#137 B2). **`xhigh` fand ihn auch nicht** und hielt den Test sogar für gut.
+- **Gleich gefunden:** die drei wichtigen Punkte von `high` (wackeliger Zeittest, Schlüssel ohne Workflow, Zeitgrenze des Cache-Schritts). Dazu mehr Abweichungen zwischen Bauplan und Code und sieben kleine Punkte. Drei kleine Funde von `high` fehlten.
+- **Entscheidung:** Der `code-pruefer` bleibt bei Opus und `high`. Bei A1 half die Anleitung (Satz „Workflow-Tests prüfen Wirkung“ und die Gegenprobe), nicht die Stufe. Neu gemessen wird, wenn er wieder etwas übersieht, das schon in seinem Prüfstand steckte.
+- **Nebenbei:** Das Archiv des Paketcaches ist 183 MB groß. Die Zeitgrenze des Cache-Schritts (5 Minuten) reicht bis 256 MB. Was daraus folgt, steht im Bauplan unter A6.

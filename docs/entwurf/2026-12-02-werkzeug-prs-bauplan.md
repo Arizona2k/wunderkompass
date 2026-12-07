@@ -108,6 +108,12 @@ Neue Schreibweise `PR #NNN` in CHANGELOG, STATUS und BACKLOG, solange es den PR 
 
 - `scripts/gegenprobe.mjs` mit Listen `tests/gegenproben/<testdatei>.mjs` (Datei, alt, neu, erwarteter Test): erst dreimal der unveränderte Stand, dann jede Fehlerzeile; gemeldet wird nur „vom erwarteten Test erkannt“. Vorlage: die Gegenprobe aus A1 ([Skript und Ergebnis](2026-12-03-werkzeug-a1-gegenproben/README.md)). Prüfer tragen ihre Fehler dort ein; die Liste wächst nur, ein Unit-Test hält die Kennungen fest. Nicht in `pnpm test` (34 Fehler brauchen rund 5 Minuten). A2 bis A5 nutzen es gleich für ihre eigenen Gegenproben (Vorausdenken A1, 3).
 - `scripts/ci-browser.sh` meldet den Weg als Hinweis: `::notice title=Paketcache::<ImageVersion>: aus dem Cache` oder `… über das Netz`, mit Testfall. Die Datei geht nicht in den Schlüssel ein, also kein neuer Cache und kein neuer Wettlauf. Dann zeigt ein Aufruf über die Hinweise aller Jobs eines Commits Image und Weg, und das Zählen der Treffer (`STATUS.md`) geht in Sekunden (Vorausdenken A1, 4).
+- **Nachlese aus der Messung** ([`code-pruefer` mit `xhigh` am alten Stand von A1](2026-12-07-messung-code-pruefer-xhigh-a1.md), am Stand `f8f27ff` nachgesehen), klein und im selben PR:
+  - Größe des Cache-Archivs im Job melden und ab 230 MB warnen. Heute sind es 183 MB (zwei Teilstücke zu 128 MB, je bis zu 2 Minuten). Über 256 MB reicht die Zeitgrenze von 5 Minuten (`quality.yml`, drei Cache-Schritte) nicht mehr, und ein langsamer Cache-Dienst macht dann den Pflicht-Check rot. Wird die Warnung nicht gebaut: Grenze auf 7 Minuten.
+  - Scheitert `node -p` beim Schlüssel (`scripts/ci-systempakete.sh:44`), weiter über das Netz statt rot (Rückfall-Schlüssel, der nie trifft), mit Testfall.
+  - In `paketcache.yml` Schlüssel und „Schon angelegt?“ vor `pnpm install` stellen; bei einem Treffer spart das je Lauf die Paketinstallation.
+  - Testfall: `stoppen` beendet den Prozess wirklich.
+  - Kommentare nachführen: Gegenprobe (`scripts/ci-systempakete.sh:289`; den Beweis für jeden Satz liefert die Probe-Matrix auf frischen Rechnern) und `tests/browser-suites.test.mjs:397`.
 
 ### Was prüft wer
 
