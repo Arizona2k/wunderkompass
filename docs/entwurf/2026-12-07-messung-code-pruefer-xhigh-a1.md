@@ -2,7 +2,7 @@
 
 Teil der [Modell-Prüfung der Helfer](2026-12-07-modell-pruefung-helfer.md) (Idee 1: „Nachlauf an bekannten Funden, bevor eine Stufe steigt“). Gemessen wurde nur ein Fall, darum ist das eine Teilmessung.
 
-**Aufbau:** Nebenordner auf `60e4b59` (Prüfstand der ersten Code-Prüfung von A1), darin die damalige Anleitung des `code-pruefer`, die damalige Fehlerliste und der damalige Auftrag. Basis `566ba78`. Modell Opus, Stufe `xhigh` über den Parameter `effort`. Laut Protokoll lief jede der 67 Antworten mit `"effort":"xhigh"`. Der Lauf wurde einmal durch einen Neustart des Containers unterbrochen und danach fortgesetzt.
+**Aufbau:** Nebenordner auf `60e4b59` (Prüfstand der ersten Code-Prüfung von A1), darin die damalige Anleitung des `code-pruefer`, die damalige Fehlerliste und der damalige Auftrag. Basis `566ba78`. Modell Opus, Stufe `xhigh` über den Parameter `effort`. Gelaufen ist ein `general-purpose`-Auftrag mit der damaligen Anleitung des `code-pruefer` als Auftrag, kein Lauf der Helferart selbst; das kann den Vergleich mit `high` mitbestimmen (Schlussprüfung des Nachführ-PR, K5). Laut Protokoll lief jede der 67 Antworten mit `"effort":"xhigh"`. Der Lauf wurde einmal durch einen Neustart des Containers unterbrochen und danach fortgesetzt.
 
 **Gesucht:** der Befund, den die Stufe `high` am selben Stand übersehen hatte, nämlich der schwache Workflow-Test (`tests/ci-systempakete.test.mjs`, damals Z. 373 bis 438: Er zählte Zeichenketten statt die Wirkung zu prüfen; 15 von 16 absichtlichen Fehlern blieben grün, gefunden erst vom `schluss-pruefer`, B2). Ebenfalls erst später gefunden: Der Trefferweg in `quality.yml` lief nie (`schluss-pruefer`, B1).
 
@@ -156,8 +156,8 @@ Geprüft habe ich im Nebenordner messung-a1. Gemessen habe ich nur in einer Kopi
 
 | Vorschlag | Was daraus wurde |
 |---|---|
-| Idee 1: Muster wie „fertig in 0:00 min“ melden oder Zeittests mehrfach laufen lassen | **Teils schon da, teils neu:** `SECONDS` mit einer Sekunde Spiel steht seit A1 in der Fehlerliste und in der Anleitung (Punkt 4). Neu seit heute: Ein Test, der keinen Abbruch erwartet, misst über mindestens 0,5 s. Ein eigener Unit-Wächter dafür lohnt nicht, es gibt nur eine Datei mit Zeittests. |
+| Idee 1: Muster wie „fertig in 0:00 min“ melden oder Zeittests mehrfach laufen lassen | **Teils schon da, teils neu:** `SECONDS` mit einer Sekunde Spiel steht seit A1 in der Fehlerliste und in der Anleitung (Punkt 4). Neu seit heute: Jeder Test, der keinen Abbruch erwartet, misst über mindestens 0,5 s, in der ganzen Datei. Ein eigener Unit-Wächter dafür lohnt nicht, es gibt nur eine Datei mit Zeittests. |
 | Idee 2: Schlüssel über alles, was den Inhalt bestimmt | **erledigt in A1** (Prüfsumme über Skript und Workflow, Test „Schlüssel ändert sich, wenn sich der Workflow ändert“). |
 | Anleitung 1: Zeittests rund 20-mal | **übernommen, abgewandelt:** „mehrmals“ steht schon da; neu ist das Mindestfenster von 0,5 s (Punkt 4). 20 Läufe je Zeittest wären bei rund 12 s je Lauf zu teuer, das Fenster schützt besser. |
-| Anleitung 2: Fehler der Aktion gegen Schrittgrenze unterscheiden, Quelle der Aktion lesen | **übernommen** (Punkt 4 der Anleitung, Satz zu Caches in GitHub Actions). |
+| Anleitung 2: Fehler der Aktion gegen Schrittgrenze unterscheiden, Quelle der Aktion lesen | **übernommen** (Punkt 4 der Anleitung, letzter Satz). Erst nach der Schlussprüfung des Nachführ-PR wirklich eingetragen: Die Zeile sagte „übernommen“, bevor der Satz dastand (V2). |
 | Anleitung 3: Cache-Schlüssel gegen Kommentare nachrechnen | **schon da** („jede Datei, die bestimmt, was in den Cache kommt, gehört in den Schlüssel“, Punkt 4). |

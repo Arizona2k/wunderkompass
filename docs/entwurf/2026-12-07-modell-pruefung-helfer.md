@@ -1,6 +1,6 @@
 # Modelle und Stufen der Helfer (technik-pruefer, 07.12.2026)
 
-Auftrag auf Wunsch des Nutzers (07.12.2026, wörtlich: „und wenn der technik prüfer alles anschaut schau auch pb die modelle alle richtig eingestellt ist also oppus sonnet extra hoch oder nur hoch usw“). Geprüft hat der `technik-pruefer` (opus / high) auf Stand `f8f27ff`, Maßstab waren die Empfehlungen zu Modellen und Stufen (Stand 03.11.2026). Der Bericht ist wörtlich gesichert. Was daraus wurde, steht unten unter „Was daraus wurde“.
+Auftrag auf Wunsch des Nutzers (07.12.2026, wörtlich: „und wenn der technik prüfer alles anschaut schau auch pb die modelle alle richtig eingestellt ist also oppus sonnet extra hoch oder nur hoch usw“). Geprüft hat der `technik-pruefer` (opus / high) auf Stand `f8f27ff`, Maßstab waren die Empfehlungen zu Modellen und Stufen (aus der Claude-API-Referenz, gelesen am 07.12.2026; „Stand 03.11.2026“ im Auftrag war ein Schreibfehler, Schlussprüfung des Nachführ-PR). Der Bericht ist wörtlich gesichert. Was daraus wurde, steht unten unter „Was daraus wurde“.
 
 **Ergebnis:** Alle 11 Kopfzeilen stimmen mit der Tabelle in `CLAUDE.md` und mit dem Einsatzplan überein, und keine Stufe ist nachweislich falsch. Zwei Dinge fehlen: Wie die Stufe `xhigh` für den `schluss-pruefer` am Phasenende gesetzt wird, steht nirgends, und für diese Stufe gibt es bisher keinen Beleg. Der Hinweis auf `haiku` ist tot.
 
@@ -77,7 +77,7 @@ Entschieden von Claude (`CLAUDE.md`: „Modelle und Einsätze entscheidet Claude
 | `design-pruefer` nach Umbau-Schritt 7 (A5) | **Wiedervorlage** im Einsatzplan („Läuft wieder“). |
 | `design-pruefer` fehlte bei #135 | **Eintrag in der Fehlerliste.** Der `schluss-pruefer` meldet künftig, wenn bei einer sichtbaren Änderung der `design-pruefer` in der Liste der Prüfungen fehlt (seine Anleitung, Punkt 1). |
 | `general-purpose`-Hinweis | **übernommen** in `/pruefen` Schritt 5: Parameter `model` und `effort` aus der Datei des Helfers. `/weiter` startet Helfer über „Helfer beim Einstieg“ und verweist auf `CLAUDE.md`; dort steht es schon. |
-| Kein Test für die Kopfzeilen; Idee 2 | **übernommen** in den Bauplan, A3: Unit-Test der Kopfzeilen gegen die Tabelle in `CLAUDE.md`, mit Gegenprobe. „Helferaufträge nach Modell“ in den Messwerten gilt jetzt für alle PRs (BACKLOG und Bauplan D). |
+| Kein Test für die Kopfzeilen; Idee 2 | **übernommen** in den Bauplan, A3: Unit-Test der Kopfzeilen gegen die Tabelle in `CLAUDE.md`, mit Gegenprobe. „Helferaufträge nach Modell“ in den Messwerten kommt mit PR D (BACKLOG und Bauplan D). |
 | Idee 1: Nachlauf an bekannten Funden | **zur Hälfte gemacht:** der Fall A1, sauber in einem Nebenordner auf `60e4b59`, mit der alten Anleitung, der alten Fehlerliste und dem damaligen Auftrag. Ergebnis unten unter „Messung“: `xhigh` fand den gesuchten Befund nicht, der `code-pruefer` bleibt bei `high`. Den Fall #135 lasse ich weg: Sein Auftrag stammt aus einem früheren Chat und ist nicht mehr da, der Vergleich wäre also nicht fair. |
 | Für meine Anleitung 1 (Punkt 5) | **übernommen**, mit dem Wunsch des Nutzers vom 07.12.2026. |
 | Für meine Anleitung 2 (Punkt 11) | **übernommen.** |

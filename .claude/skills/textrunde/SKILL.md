@@ -9,7 +9,7 @@ Für Karten (Häppchen, „Stimmt das?“, Fragen je Stufe, Fallen, Tipps, Hinwe
 
 1. **Vorher lesen:**
    - Gibt es in `docs/entwurf/` schon Entwürfe oder Prüfberichte zum Thema? Darauf aufbauen.
-   - `docs/fehler-nicht-wiederholen.md`, besonders „Texte“.
+   - `docs/fehler-nicht-wiederholen.md` bis zur letzten Zeile (bricht das Lesen ab, mit Zeilenbereichen weiter), besonders „Texte“.
    - Den Ort der Texte (z. B. `app/world-catalog.json`, `app/animal-inquiries.json`) und die Tests, die sie lesen (Schritt 7).
 2. **Entwurf:** `karten-autor` im Hintergrund, höchstens 8 Karten oder Einheiten je Auftrag. Mehrere Pakete laufen gleichzeitig. Jeder Auftrag nennt Ort, IDs, Ziel und Stufe und enthält diese Pflichtsätze:
    - Jede Aussage hat eine Quelle.

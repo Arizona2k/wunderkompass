@@ -13,7 +13,7 @@ Nach beiden Prüfungen (Technik-Prüfung H2 und H7) wurde feiner geteilt. Es kom
 
 | PR | Inhalt (BACKLOG-Punkte) | Wartet auf den Nutzer? |
 |---|---|---|
-| **A1 „Browser-Pakete aus dem eigenen Cache“** | Installation in der CI (langsamer Spiegel mitten im Lauf, „Paketspiegel: hängende Einzelpakete“); Messwerte des Nachtrags zu PR #135 (A6) | nein (stehendes „ok“) |
+| **A1 „Browser-Pakete aus dem eigenen Cache“** | Installation in der CI (langsamer Spiegel mitten im Lauf, „Paketspiegel: hängende Einzelpakete“); Messwerte des Nachtrags zu PR #135 (früher A6, mit A1 erledigt) | nein (stehendes „ok“) |
 | **A2 „Wächter“** | Unit-Tests vor dem Push; Wächter für Modell- und Suitennamen; Platzhalter `#NNN`; Unterlagen-Wächter als Unit-Test; Gegenproben im Repository und Weg im Job sichtbar (A2 bis A6 unten, mit den Korrekturen) | nein |
 | **E „Arbeitssystem-Paket“** | BACKLOG, „Arbeitssystem-Paket nach dem Tier-PR“: Lücken des Push-Wächters (`cd`, `$(which git)`, Heredoc, Leerzeichen nur im Merge, Lint im Nebenordner), `git/refs`, D4 (PID-Suche über `ps`, `ss`, `lsof`), Haken-Tests im selben Prozess | nein |
 | **B1 „Testhilfen“** | `--jobs 2` mit längster Suite zuerst (gleich am Anfang, spart in B selbst Zeit); `tasteAuf` mit Sperrklinke und `QA_TASTEN_PAUSE_MS` (Gegenprobe mit dem alten Stand von `spielAusDialog` und Bremse, Pause im Stresslauf von `/pruefen`, Liste der Fokuswege als Kommentar, Satz in `CLAUDE.md`; ändert sich die App bei `event.repeat`, gilt „alle Wege prüfen“), Rennen in `learning-tasks`, `fokusNachAntwort` mit Raum, Probe „Enter gedrückt halten“; `passSchliessen` in allen Suiten mit `oeffner` und Unit-Test; `auditUiView` als eigene Suite im Satz `ci`; Tastatur-Suche mit mehreren Treffern; einmal die Vollprüfung von Hand (`workflow_dispatch`), weil ihre neuen Cache-Schritte noch nie liefen und B1 viele Suiten ändert (Vorausdenken A1, 7) | nein |
@@ -102,7 +102,7 @@ Neue Schreibweise `PR #NNN` in CHANGELOG, STATUS und BACKLOG, solange es den PR 
 - jedes `--suite <satz> <namen>` und jeder Name in Backticks direkt nach „Suite“ oder „Suiten“ ist im Satz bekannt;
 - Pfade in Backticks nach den gemessenen Regeln des `code-pruefer` (V9): Pfad mit `/`, dessen erster Teil oben in Git liegt, muss es geben, sonst nur mit festem erstem Teil (ignorierte Ordner, `claude`, `origin`, `vorschau`, `#…` und vier Einzelfälle); `/name` braucht `.claude/skills/<name>/` (eingebaute Befehle auf einer Liste); ein Dateiname ohne Ordner muss in `git ls-files` vorkommen; Platzhalter und Zeilen mit „(geplant)“ oder „(Scratchpad)“ zählen nicht. Die vier heutigen Funde werden im selben PR behoben.
 - Teil 2: Jeder Bericht in `docs/entwurf/` mit einer Tabelle mit Spalte „Entscheidung“ und einer Zeile mit „BACKLOG“ ist in `BACKLOG.md` verlinkt, und Links aus `BACKLOG.md` führen zu vorhandenen Dateien; fehlende Links werden im selben PR ergänzt.
-- Teil 3: Jeder Bericht in `docs/entwurf/` mit einem Abschnitt „Für meine Anleitung“ oder „Ideen“, der nicht „keine“ sagt, hat einen Abschnitt „Was daraus wurde“, und darin steht zu jedem dieser Vorschläge eine Zeile (Vorausdenken A1, 5: zwei Vorschläge des `technik-pruefer` waren nicht angekommen). Ältere Berichte ohne diesen Abschnitt stehen auf einer festen Liste, die nur schrumpft.
+- Teil 3: Jeder Bericht in `docs/entwurf/` mit einem Abschnitt „Für meine Anleitung“ oder „Ideen“, der nicht „keine“ sagt, hat einen Abschnitt „Was daraus wurde“, und darin steht zu jedem dieser Vorschläge eine Zeile (Vorausdenken A1, 5: zwei Vorschläge des `technik-pruefer` waren nicht angekommen). Ältere Berichte ohne diesen Abschnitt stehen auf einer festen Liste, die nur schrumpft. Jede Zeile „übernommen“ nennt Datei und ein suchbares Stichwort, und der Test sucht es dort (Schlussprüfung des Nachführ-PR, Idee 2: Eine Zeile sagte „übernommen“, der Satz fehlte).
 
 ### A6 Gegenproben im Repository und Weg im Job sichtbar
 
@@ -113,6 +113,7 @@ Neue Schreibweise `PR #NNN` in CHANGELOG, STATUS und BACKLOG, solange es den PR 
   - Scheitert `node -p` beim Schlüssel (`scripts/ci-systempakete.sh:44`), weiter über das Netz statt rot (Rückfall-Schlüssel, der nie trifft), mit Testfall.
   - In `paketcache.yml` Schlüssel und „Schon angelegt?“ vor `pnpm install` stellen; bei einem Treffer spart das je Lauf die Paketinstallation.
   - Testfall: `stoppen` beendet den Prozess wirklich.
+  - Rechnung des Tempo-Wächters ohne Uhr testen: Tempo und Fenster-Versatz als kleine Funktion mit festen Zählerständen (Schlussprüfung des Nachführ-PR, Idee 1). Erster Eintrag der Gegenproben-Liste: `stand[n - 2]` statt `stand[n - 1 - FENSTER]` (misst einen Takt, teilt durch das ganze Fenster); heute bleibt damit die ganze Datei grün (K6).
   - Kommentare nachführen: Gegenprobe (`scripts/ci-systempakete.sh:289`; den Beweis für jeden Satz liefert die Probe-Matrix auf frischen Rechnern) und `tests/browser-suites.test.mjs:397`.
 
 ### Was prüft wer
