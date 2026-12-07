@@ -145,5 +145,9 @@
   "e2-git-angabe-geht-durch",
   "e2-pfade-nicht-absolut",
   "e2-pfadspec-schalter-bleiben",
-  "e2-pfadspec-variablen-bleiben"
+  "e2-pfadspec-variablen-bleiben",
+  "e3-find-ende-nur-semikolon",
+  "e3-find-exec-ungelesen",
+  "e3-find-execdir-fehlt",
+  "e3-versteckt-nur-ohne-push"
 ]

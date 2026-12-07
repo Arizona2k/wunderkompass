@@ -25,12 +25,6 @@ function grund(woerter, pidSuche) {
   if (NAMENSMUSTER.has(programm)) return programm;
   if (programm === 'fuser' && rest.some(w => /^-[a-z]*k/.test(w))) return 'fuser -k';
   if (programm === 'kill-port' || (PAKETSTARTER.has(programm) && rest.some(w => /^kill-port(@|$)/.test(w)))) return 'kill-port';
-  if (programm === 'find') {
-    // find … -exec pkill node \; führt den Befehl hinter -exec aus.
-    const i = rest.findIndex(w => w === '-exec' || w === '-execdir' || w === '-ok');
-    if (i >= 0) return grund(rest.slice(i + 1).filter(w => w !== ';' && w !== '+' && w !== '{}'), pidSuche);
-    return '';
-  }
   if (programm !== 'kill') return '';
   // Signal 0 schickt nichts, es prüft nur, ob ein Prozess noch läuft (kill -0 $P, kill -s 0 $P).
   if (rest[0] === '-0' || (['-s', '-n'].includes(rest[0]) && rest[1] === '0')) return '';

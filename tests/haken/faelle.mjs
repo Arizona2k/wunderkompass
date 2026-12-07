@@ -31,10 +31,8 @@ export const GRUNDFAELLE = [
 ];
 
 // Bekannte Lücken der Umschreibungen, Schlüssel „haken|Art“: gilt für alle „soll anhalten“-Fälle dieses Wächters.
-const FIND_EXEC = 'find … -exec liest bisher nur der Prozess-Wächter selbst (der Push-Wächter hält jeden versteckten Push an); '
-  + 'gehört in befehl-teile.mjs (Werkzeug-PR E, Schritt 3)';
-export const LUECKEN = Object.fromEntries(['lange-pruefung.mjs', 'text-waechter.mjs', 'beleg-waechter.mjs']
-  .flatMap(haken => ['find -exec', 'find -exec mit Pfad'].map(art => [`${haken}|${art}`, FIND_EXEC])));
+// find -exec liest seit Werkzeug-PR E, Schritt 3, befehl-teile.mjs für alle Wächter.
+export const LUECKEN = {};
 
 // Gewollt strenger, Schlüssel „haken|Art“: Hier hält ein Wächter auch einen „brauchen wir“-Fall an.
 const VERSTECKT = 'Ein Push, der nicht als einfacher Aufruf dasteht, hält immer an (Nachprüfung Tier-PR, K1)';

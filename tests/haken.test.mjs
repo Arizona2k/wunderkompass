@@ -55,6 +55,12 @@ test('Befehlszerlegung: Umleitungen, Klammern, Vorsätze, bash -c, Anführungsze
   assert.deepEqual(befehlTeile('setsid stdbuf -o0 ionice -c 3 watch -n 1 git push origin main'), [['git', 'push', 'origin', 'main']]);
   // Programme mit Pfad zählen wie ohne (Nachprüfung Tier-PR, D3 und D4): auch bei Vorsätzen und Shells.
   assert.deepEqual(befehlTeile('/usr/bin/env A=1 /usr/bin/timeout 5 /usr/bin/pkill node'), [['pkill', 'node']]);
+  // find -exec: der find-Teil bleibt, jeder Befehl dahinter kommt einzeln dazu (Werkzeug-PR E, Schritt 3).
+  assert.deepEqual(befehlTeile("find . -name '*.log' -exec rm {} + -execdir /usr/bin/gh pr merge 5 ';' -ok bash -c 'pkill node' \\; -print"), [
+    ['find', '.', '-name', '*.log', '-exec', 'rm', '{}', '+', '-execdir', '/usr/bin/gh', 'pr', 'merge', '5', ';', '-ok', 'bash', '-c', 'pkill node', ';', '-print'],
+    ['rm', '{}'], ['gh', 'pr', 'merge', '5'], ['pkill', 'node'],
+  ]);
+  assert.deepEqual(befehlTeile('find . -exec echo a + b {} +'), [['find', '.', '-exec', 'echo', 'a', '+', 'b', '{}', '+'], ['echo', 'a', '+', 'b', '{}']]);
   assert.deepEqual(befehlTeile('/bin/bash -c "/usr/bin/git push origin main"'), [['git', 'push', 'origin', 'main']]);
   assert.deepEqual(befehlTeile('./node_modules/.bin/eslint . && A=/tmp/x node y.mjs'), [['eslint', '.'], ['node', 'y.mjs']]);
 });

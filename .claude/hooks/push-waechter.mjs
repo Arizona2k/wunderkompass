@@ -141,13 +141,12 @@ function befehlPruefen(befehl) {
     if (vorher) stopp(`„git ${vorher.unterbefehl}“ und „git push“ stehen im selben Aufruf. Bitte getrennt aufrufen: erst committen, dann pushen. Sonst kann der Wächter den neuen Commit nicht prüfen. (git commit-tree für die Vorschau ist erlaubt.)`);
     pushes.push(aufruf);
   });
-  if (pushes.length === 0) {
-    // Streng: ein `git … push`, das nicht als einfacher Aufruf erkannt wurde (z. B. find -exec git push), auch mit Pfad
-    // (find -exec /usr/bin/git push; Nachprüfung Tier-PR, K1).
-    const versteckt = teile.find(w => { const g = w.findIndex((x, i) => i > 0 && x.split('/').pop() === 'git'); return g > 0 && w.indexOf('push', g) > g; });
-    if (versteckt) stopp(`„${versteckt.join(' ')}“ enthält einen Push, den der Wächter nicht prüfen kann. Bitte als einfachen Befehl schreiben: git push -u origin claude/<name>.`);
-    return [];
-  }
+  // Streng: ein `git … push` mitten in einem anderen Aufruf, auch mit Pfad (find -exec /usr/bin/git push; Nachprüfung
+  // Tier-PR, K1). befehlTeile liefert den Push hinter find -exec zwar auch einzeln, aber -execdir liefe in jedem
+  // Fundordner, und find wiederholt ihn je Fund.
+  const versteckt = teile.find(w => { const g = w.findIndex((x, i) => i > 0 && x.split('/').pop() === 'git'); return g > 0 && w.indexOf('push', g) > g; });
+  if (versteckt) stopp(`„${versteckt.join(' ')}“ enthält einen Push, den der Wächter nicht prüfen kann. Bitte als einfachen Befehl schreiben: git push -u origin claude/<name>.`);
+  if (pushes.length === 0) return [];
   // Streng: GIT_*-Angaben neben einem Push (`GIT_DIR=… git push`, `env GIT_DIR=…`, `export GIT_INDEX_FILE=…`) lenken
   // Git in ein anderes Repository, als der Wächter prüft; befehlTeile wirft Vorsätze weg (Nachprüfung A2, Z3).
   const angabe = befehl.match(/(?:^|[^\w/.-])(GIT_[A-Z0-9_]+)/);

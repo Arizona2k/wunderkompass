@@ -6,7 +6,7 @@
 //   - Text in Anführungszeichen und Heredoc-Körper sind Inhalt, kein Befehl. Die Wörter kommen ohne Anführungszeichen
 //     zurück, wie die Shell sie weitergibt ("":x wird zu :x).
 //   - $( … ) und ` … ` sind eigene Aufrufe; im Wort steht dafür „$(…)“. bash -c "…", sh -c '…' und eval werden
-//     ebenfalls als eigene Aufrufe gelesen.
+//     ebenfalls als eigene Aufrufe gelesen, ebenso der Befehl hinter find … -exec (der find-Teil bleibt dazu stehen).
 //   - Umleitungen (2>&1, > datei, &> datei, <<< text) fallen weg.
 //   - Vorn stehende Hilfen fallen weg: NAME=wert, time, nohup, exec, command, builtin, sudo, nice, timeout, env, xargs,
 //     setsid, stdbuf, ionice, busybox, watch, dazu if, then, else, elif, do, while, until und !.
@@ -30,14 +30,33 @@ export function befehlTeile(befehl, tiefe = 0) {
   const roh = [];
   lesen(String(befehl ?? ''), roh, tiefe);
   const teile = [];
-  for (const woerter of roh) {
-    const rest = vorsaetzeAb(woerter);
-    if (rest.length === 0) continue;
-    const innen = innererBefehl(rest);
-    if (innen !== null && tiefe < MAX_TIEFE) teile.push(...befehlTeile(innen, tiefe + 1));
-    else teile.push(rest);
-  }
+  for (const woerter of roh) aufrufAufnehmen(woerter, teile, tiefe);
   return teile;
+}
+
+function aufrufAufnehmen(woerter, teile, tiefe) {
+  const rest = vorsaetzeAb(woerter);
+  if (rest.length === 0) return;
+  const innen = innererBefehl(rest);
+  if (innen !== null && tiefe < MAX_TIEFE) { teile.push(...befehlTeile(innen, tiefe + 1)); return; }
+  teile.push(rest);
+  // find bleibt als eigener Teil stehen (der Push-Wächter hält einen Push darin streng an); die Befehle hinter -exec
+  // kommen dazu, als stünden sie allein (Werkzeug-PR E, Schritt 3; vorher las sie nur der Prozess-Wächter selbst).
+  if (rest[0] === 'find' && tiefe < MAX_TIEFE) for (const befehl of findBefehle(rest)) aufrufAufnehmen(befehl, teile, tiefe + 1);
+}
+
+// find … -exec BEFEHL ; führt BEFEHL aus, ebenso -execdir, -ok und -okdir; das Ende ist „;“ oder „{} +“.
+const FIND_AUSFUEHREN = new Set(['-exec', '-execdir', '-ok', '-okdir']);
+function findBefehle(woerter) {
+  const befehle = [];
+  for (let i = 1; i < woerter.length; i++) {
+    if (!FIND_AUSFUEHREN.has(woerter[i])) continue;
+    let ende = i + 1;
+    while (ende < woerter.length && woerter[ende] !== ';' && !(woerter[ende] === '+' && woerter[ende - 1] === '{}')) ende++;
+    befehle.push(woerter.slice(i + 1, ende));
+    i = ende;
+  }
+  return befehle;
 }
 
 // bash -c "…", sh -lc '…', eval …: der Text ist selbst ein Befehl.

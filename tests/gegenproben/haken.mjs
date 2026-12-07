@@ -14,6 +14,9 @@ const FEHLER = 'hakenPruefen: unerwarteter Fehler wie im Programm';
 const PROBEN_U = 'Haken-Proben: jeder Grundfall jedes Bash-Wächters in jeder Umschreibung';
 const PROBEN_G = 'Haken-Proben: Push- und Beleg-Wächter in jedem Git-Umfeld';
 const GITORT = 'gitOrt: Repository und Wurzel absolut';
+const ZERLEGUNG = 'Befehlszerlegung: Umleitungen, Klammern';
+const PROZESS = 'Prozess-Wächter: Beenden nur mit fester PID';
+const PW_VERBOTEN = 'Push-Wächter hält verbotene Pushes an';
 
 export const tests = ['tests/haken.test.mjs', 'tests/haken-proben.test.mjs'];
 
@@ -83,6 +86,16 @@ export const fehler = [
     alt: '    if (/not a git repository/i.test(meldung)) return null;\n', neu: '    return null;\n', erwartet: [GITORT] },
   { kennung: 'e2-git-angabe-geht-durch', name: 'GIT_DIR= neben einem Push geht durch (Z3)', datei: PW,
     alt: '  if (angabe) stopp(', neu: '  if (false) stopp(', erwartet: [PROBEN_G] },
+
+  // Werkzeug-PR E, Schritt 3: Lücken im Leser (07.12.2026).
+  { kennung: 'e3-find-exec-ungelesen', name: 'Befehle hinter find -exec bleiben ungelesen', datei: BT,
+    alt: "  if (rest[0] === 'find' && tiefe < MAX_TIEFE) for", neu: "  if (false && rest[0] === 'find' && tiefe < MAX_TIEFE) for", erwartet: [ZERLEGUNG, PROZESS, PROBEN_U] },
+  { kennung: 'e3-find-ende-nur-semikolon', name: 'find -exec … {} + wird nicht als Ende erkannt', datei: BT,
+    alt: " && !(woerter[ende] === '+' && woerter[ende - 1] === '{}')) ende++;", neu: ') ende++;', erwartet: [ZERLEGUNG] },
+  { kennung: 'e3-find-execdir-fehlt', name: 'find -execdir fehlt in der Liste', datei: BT,
+    alt: "new Set(['-exec', '-execdir', '-ok', '-okdir'])", neu: "new Set(['-exec', '-ok', '-okdir'])", erwartet: [ZERLEGUNG] },
+  { kennung: 'e3-versteckt-nur-ohne-push', name: 'Push in find -exec geht durch, weil er nun auch einzeln dasteht', datei: PW,
+    alt: '  if (versteckt) stopp(', neu: '  if (versteckt && pushes.length === 0) stopp(', erwartet: [PW_VERBOTEN, PROBEN_U] },
 
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,
