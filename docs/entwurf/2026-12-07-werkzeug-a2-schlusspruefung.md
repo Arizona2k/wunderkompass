@@ -170,3 +170,50 @@ Proben im Scratchpad der Sitzung, Ordner `sp-a2-nach/`: `pw/probe.mjs` und `pw/p
 - **Fragen:** Der `technik-pruefer` startet „Vorausdenken“ nach A2, sobald der PR offen ist und die CI läuft; die Zeile in `STATUS.md` stimmt damit beim Merge. Die Platzhalter ersetzt Claude gleich nach dem Anlegen des PR.
 - **Idee 3:** ins BACKLOG für PR E (selber Eintrag).
 - **Für meine Anleitung 3:** übernommen in `.claude/agents/schluss-pruefer.md`: „probst du jede dieser Optionen mit relativem Wert aus einem Unterordner“.
+
+## Nachprüfung 2 (Kopf `f21803ad`, 07.12.2026)
+
+Gleicher Helfer, gleiche Stufe, nur der Diff `0044a433..f21803ad` (N1, N2 und Unterlagen). Ergebnis: **bereit mit kleinen Punkten.** N1 und N2 sind behoben, nichts blockiert den Merge, nichts muss vorher behoben werden.
+
+### BACKLOG (Nachprüfung 2)
+
+- **Z1 – Die strengere Hälfte von N1 hat keinen Test** (`.claude/hooks/push-waechter.mjs`, `tests/haken.test.mjs`). Mutation in einer Kopie: `--absolute-git-dir` gestrichen (der alte Vorschlag). Der Test und die Gegenprobe `a2-wurzel-ungeprueft` bleiben grün. Fall: `cwd` = `arbeit/unten`, fremder Autor, `git --git-dir=../.git --work-tree=<arbeit absolut> push origin claude/fremd`, über der Wurzel liegt ein zweites Repository; Kopf Exit 2, ohne `--absolute-git-dir` Exit 0. Zusatzfall geprobt (rot mit der Mutation, grün mit dem Haken); eine eigene Gegenprobe bräuchte eine neue Prüfkette, darum PR E.
+- **Z2 – Zwei neue Sätze sind ungenau.** Fehlerliste und Kommentar im Push-Wächter sagen, ein relatives `--git-dir` *oder `--work-tree`* lenke ins Leere; das gilt nur für `--git-dir` (mit `--work-tree=..` allein hielt auch der Haken von `0044a433` bei fremdem Autor an). Im BACKLOG heißt es bei N4 „wie vor A2“; richtig ist „wie vor der Korrektur zu V2“, dazu der Fehlalarm bei einem sauberen Commit mit `--git-dir=../.git --work-tree=..` aus einem Unterordner.
+- **Z3 – Zwei alte Durchlässe, beide gleich auf `test-live`.** `GIT_DIR=<anderes Repository>/.git git push origin claude/x` (auch mit `env`) aus einem anderen Ordner: Exit 0 bei fremdem Autor, weil `befehl-teile.mjs` den Vorsatz wegwirft. Relatives `GIT_OBJECT_DIRECTORY` oder `GIT_COMMON_DIR` in der Umgebung des Hakens, `cwd` im Unterordner: ebenso Exit 0 (hier nicht gesetzt). Idee 3 fängt das allein nicht: `rev-parse --verify --quiet` endet dort mit Exit 1 wie bei „Quelle fehlt“.
+
+### Fragen (Nachprüfung 2)
+
+- Der Lauf auf `0044a433` trägt im Laufprotokoll `commitAmEnde: …+geändert`, weil während des Laufs Dateien geändert wurden; im PR-Text bitte nur den Lauf auf dem Endstand nennen und bis zu dessen Ende nichts im Ordner ändern.
+- Das Log der Gegenprobe `a2-wurzel-ungeprueft` ist eine Minute älter als der Commit; der eigene Lauf mit dem alten Haken bestätigt das Ergebnis.
+
+### Geprüft und in Ordnung (Nachprüfung 2)
+
+- Die 22 Fälle alt gegen neu: beide `--git-dir`-Fälle alt Exit 0, neu Exit 2; die übrigen 20 und das Bare-Repository gleich.
+- 23 Grenzfälle, ob die zweite Abfrage abschwächt: kein Fall, in dem neu durchlässt, wo `test-live` anhält; fünf Fälle hält neu an, wo alt durchließ (`-C unten --git-dir=../.git …`, Symlink auf den Unterordner, Nebenordner, `GIT_DIR=../.git GIT_WORK_TREE=..` in der Umgebung des Hakens); „strenger als der Vorschlag“ stimmt.
+- Testfall mit dem Haken aus `0044a433` rot, mit dem Kopf grün; Gegenprobe erkannt.
+- Messwerte (12 von 13 Punkten, K-f mit Grund), 134 an allen Stellen, BACKLOG und `STATUS.md`, Abschnitt „Nachprüfung“ treu wiedergegeben, Satz in der Anleitung, PR-Text ohne Modellnamen.
+
+### Nicht geprüft (Nachprüfung 2)
+
+Ende der Prüfkette auf `f21803ad`, CI auf GitHub, Abschnitt „Prüfung“ im PR-Text, ganzes `tests/haken.test.mjs` und `pnpm run lint` (belegt die Prüfkette), der Rest des PR außerhalb dieses Diffs.
+
+### Ideen (Nachprüfung 2)
+
+4. **PR E, Wächter und `GIT_*`:** Der Push-Wächter hält einen Push mit Vorsatz `GIT_DIR=`, `GIT_WORK_TREE=`, `GIT_OBJECT_DIRECTORY=` oder `GIT_COMMON_DIR=` an (im Rohtext suchen) und startet seine eigenen Git-Aufrufe ohne relative `GIT_*` der Umgebung oder hält bei ihnen an. Das schließt Z3 und macht Idee 3 vollständig. Nicht geprobt.
+
+### Für meine Anleitung (Nachprüfung 2)
+
+4. Punkt 10: Wird ein eigener Vorschlag strenger umgesetzt, die Mutation „zurück auf den Vorschlag“ gegen den neuen Testfall proben; bleibt er grün, fehlt ein Fall für den strengeren Teil.
+5. Punkt 10: Bei Wächtern mit Git-Aufrufen Vorsätze `GIT_*=` vor dem Befehl und relative `GIT_*` in der Umgebung des Hakens mitproben, immer auch gegen `test-live`.
+
+Proben im Scratchpad der Sitzung, Ordner `sp-a2-nach2/`: `pw/probe.mjs` (22 Fälle), `pw/probe3.mjs` mit Varianten gegen `test-live` und den alten Vorschlag, `mut.patch` und `test.patch` (Z1).
+
+### Was daraus wurde (Nachprüfung 2)
+
+- **Z1** behoben: Zusatzfall im Test „Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository“ (relatives `--git-dir` mit absolutem `--work-tree`, Repository über der Wurzel), vor dem Einbau gegen die Mutation ohne `--absolute-git-dir` geprobt. Eine eigene Gegenprobe kommt mit PR E.
+- **Z2** behoben: Kommentar in `.claude/hooks/push-waechter.mjs`, Satz in der Fehlerliste und N4 im BACKLOG berichtigt.
+- **Z3:** ins BACKLOG für PR E (selber Eintrag wie K-a) und in `STATUS.md` unter „Als Nächstes“.
+- **Fragen:** Der PR-Text nennt nur die Prüfkette auf dem Endstand; während ihres Laufs blieb der Ordner unverändert. Die Gegenprobe lief auf demselben Stand von Haken, Test und Gegenprobenliste, der danach committet wurde; geändert wurden währenddessen nur Unterlagen.
+- **Idee 4:** ins BACKLOG für PR E (selber Eintrag).
+- **Für meine Anleitung 4:** übernommen in `.claude/agents/schluss-pruefer.md`: „zurück auf den Vorschlag“.
+- **Für meine Anleitung 5:** übernommen in `.claude/agents/schluss-pruefer.md`: „in der Umgebung des Hakens in die Probe“.

@@ -148,9 +148,10 @@ function gitPruefen(ordner, { optionen, quellen }) {
   // Alles ab der Wurzel des Arbeitsbaums: Pfadangaben (`ls-tree <quelle> -- <pfad>`) und `git archive` gelten sonst nur
   // für den Unterordner, in dem der Befehl läuft (Schlussprüfung A2, V2: Fehlalarm „Unit-Tests rot“; K-d: Symlink nicht
   // erkannt). Ein absolutes -C nach den Optionen des Push-Befehls (z. B. `git -C <nebenordner> push`) führt sie fort.
-  // Ein relatives --git-dir oder --work-tree gälte nach diesem -C aber ab der Wurzel: Dann scheiterte jeder Aufruf, die
-  // Quelle gälte unten als „gibt es nicht“, und nichts würde geprüft (Nachprüfung A2, N1). Darum -C nur, wenn Git von
-  // der Wurzel aus dieselbe Wurzel und dasselbe Repository sieht; sonst im Ordner wie bisher.
+  // Ein relatives --git-dir oder --work-tree gälte nach diesem -C aber ab der Wurzel. Ein relatives --git-dir zeigte
+  // dann ins Leere: Jeder Aufruf scheiterte, die Quelle gälte unten als „gibt es nicht“, und nichts würde geprüft
+  // (Nachprüfung A2, N1). Darum -C nur, wenn Git von der Wurzel aus dieselbe Wurzel und dasselbe Repository sieht
+  // (auch ein --git-dir, das von dort auf ein anderes Repository zeigt, fällt so auf; Z1); sonst im Ordner wie bisher.
   let oben = [];
   try {
     const ort = args => ausfuehren('git', [...optionen, ...args, 'rev-parse', '--show-toplevel', '--absolute-git-dir'], { cwd: ordner }).trim();

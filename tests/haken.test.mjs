@@ -159,6 +159,14 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', t => {
     assert.equal(relativ.exit, 2, `${optionen} aus einem Unterordner: ${relativ.text}`);
     assert.match(relativ.text, /„claude\/fremd“ mit falschem Autor/);
   }
+  // Zeigt das relative --git-dir von der Wurzel aus auf ein anderes Repository (hier eines über der Wurzel), sieht Git
+  // dort dieselbe Wurzel, aber ein anderes Repository: auch dann kein -C (Nachprüfung 2 A2, Z1: ohne
+  // --absolute-git-dir ging der fremde Commit durch).
+  execFileSync('git', ['init', '-q', basis]);
+  const anderes = push(`git --git-dir=../.git --work-tree=${arbeit} push origin claude/fremd`, path.join(arbeit, 'unten'));
+  rmSync(path.join(basis, '.git'), { recursive: true, force: true });
+  assert.equal(anderes.exit, 2, `relatives --git-dir mit absolutem --work-tree: ${anderes.text}`);
+  assert.match(anderes.text, /„claude\/fremd“ mit falschem Autor/);
 
   zweig('claude/leer', () => commit('c.txt', 'Zeile mit Leerzeichen am Ende \n'));
   assert.equal(push('git push origin claude/leer', arbeit).exit, 2);
