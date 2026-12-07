@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prozess-Wächter (PreToolUse, Bash). Beenden nur mit fester PID: pkill, killall und kill ohne Zahl treffen über ein
 // Namensmuster auch fremde Prozesse. Am 30.11.2026 beendete ein Spieltester mit `pkill -f server.mjs` seinen eigenen
-// Treiber und dabei den Server der laufenden Prüfkette (docs/fehler-nicht-wiederholen.md, „Tests und Abläufe“).
+// Treiber und dabei den Server der laufenden Prüfkette (docs/fehler-nicht-wiederholen.md, „Fremden Server beendet“).
 // Erlaubt: kill 1234, kill -9 1234, kill -s TERM 1234, kill %1, kill %%, kill $!, kill -0 (prüft nur) und kill $P, wenn
 // derselbe Befehl P nur auf $! oder eine feste Zahl setzt (P=$!, export P=4387) und P sonst nicht ändert (read P,
 // for P in, P+=1; BACKLOG D4, Werkzeug-PR E, Schritt 3f: vorher galt jedes $P als eigene PID, auch $PPID).

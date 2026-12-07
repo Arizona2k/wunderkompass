@@ -384,5 +384,12 @@
   "e4-start-node-zeile-doppelt",
   "e4-start-ohne-frozen",
   "e4-start-pnpm-im-chat",
-  "e4-start-summe-ohne-paket"
+  "e4-start-summe-ohne-paket",
+  "e5-fehlerliste-pfad-falsch",
+  "e5-fehlerliste-unterpunkt",
+  "e5-fehlerliste-zeile-zu-lang",
+  "e5-fehlerliste-zu-gross",
+  "e5-kopf-nicht-frei",
+  "e5-suite-mit-zusatz-unbekannt",
+  "e5-zeichen-statt-bytes"
 ]

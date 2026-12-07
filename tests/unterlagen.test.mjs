@@ -12,6 +12,14 @@ import { suitenAufrufe, suitenPruefen } from '../scripts/suiten-im-text.mjs';
 const WURZEL = fileURLToPath(new URL('..', import.meta.url));
 const lesen = pfad => readFileSync(new URL(`../${pfad}`, import.meta.url), 'utf8');
 
+// Werkzeug-PR E, Schritt 5: Die Fehlerliste liest jeder Chat und jeder Helfer vor jedem Schritt ganz. Bei über 50 kB brach
+// das Lese-Werkzeug mittendrin ab, dahinter standen die neuesten Lehren (docs/fehler-nicht-wiederholen.md, „Lange Liste
+// nur halb gelesen“). Darum ein Deckel: höchstens 40 000 Bytes, je Eintrag genau eine Zeile von höchstens 1000 Bytes,
+// keine Folgezeilen und keine Unterpunkte (die wuchsen früher unbemerkt). Der Verlauf liegt in docs/archiv/.
+const FEHLERLISTE = 'docs/fehler-nicht-wiederholen.md';
+const FEHLERLISTE_BYTES = 40000;
+const ZEILE_BYTES = 1000;
+
 // Regel (Systemvorgabe, CLAUDE.md „Ehrlichkeit“ und Abschlusszeilen): keine Modellnamen im CHANGELOG. Linkziele
 // zählen nicht, weil alte Berichte so heißen (z. B. …-schlusspruefung-fable.md); der sichtbare Text zählt.
 test('Unterlagen: CHANGELOG ohne Modellnamen (Linkziele ausgenommen)', () => {
@@ -72,7 +80,7 @@ test('Helfer: Modell und Stufe in jeder Anleitung gleich der Tabelle in CLAUDE.m
 function unterlagenDateien() {
   const agents = readdirSync(new URL('../.claude/agents/', import.meta.url)).filter(datei => datei.endsWith('.md')).sort();
   const skills = readdirSync(new URL('../.claude/skills/', import.meta.url)).filter(name => existsSync(new URL(`../.claude/skills/${name}/SKILL.md`, import.meta.url))).sort();
-  return ['CLAUDE.md', 'STATUS.md', ...agents.map(datei => `.claude/agents/${datei}`), ...skills.map(name => `.claude/skills/${name}/SKILL.md`)];
+  return ['CLAUDE.md', 'STATUS.md', FEHLERLISTE, ...agents.map(datei => `.claude/agents/${datei}`), ...skills.map(name => `.claude/skills/${name}/SKILL.md`)];
 }
 
 test('Unterlagen: jedes `pnpm run <skript>` steht in package.json', () => {
@@ -88,11 +96,12 @@ test('Unterlagen: jedes `pnpm run <skript>` steht in package.json', () => {
 
 // Suitennamen gelten je Satz (smoke, ci, full). Aufrufe im Code (`--suite <satz> <namen>`) prüft der Runner selbst wie
 // beim Text-Wächter; ein Name in Backticks direkt nach „Suite“ oder „Suiten“ im Fließtext muss in irgendeinem Satz
-// bekannt sein (`run.mjs --suite full --liste` nennt alle Suiten mit ihrem Satz).
+// bekannt sein (`run.mjs --suite full --liste` nennt alle Suiten mit ihrem Satz, manche mit Zusatz wie „(ci, nur Chromium)“;
+// ohne den Zusatz im Muster galt `kontrast` als unbekannt, gefunden in Werkzeug-PR E, Schritt 5).
 test('Unterlagen: jeder Suitenname in Aufrufen und nach „Suite“ oder „Suiten“ ist bekannt', () => {
   const funde = [];
   const bekannt = new Set(execFileSync(process.execPath, ['tests/browser/run.mjs', '--suite', 'full', '--liste'], { cwd: WURZEL, encoding: 'utf8', timeout: 20_000 })
-    .split('\n').map(zeile => zeile.match(/^([a-z0-9][a-z0-9._-]*) \((smoke|ci|full)\)$/i)?.[1]).filter(Boolean));
+    .split('\n').map(zeile => zeile.match(/^([a-z0-9][a-z0-9._-]*) \((?:smoke|ci|full)(?:, [^)]+)?\)$/i)?.[1]).filter(Boolean));
   assert.ok(bekannt.size > 20, `run.mjs --liste nannte nur ${bekannt.size} Suiten`);
   for (const datei of unterlagenDateien()) {
     const text = lesen(datei);
@@ -160,6 +169,33 @@ test('Unterlagen: Pfade, Dateinamen und Kurzbefehle in Backticks gibt es', () =>
   for (const [name, skript] of ERZEUGTE_DATEIEN) assert.ok(lesen(skript).includes(name), `${skript} schreibt ${name} nicht mehr; Eintrag in ERZEUGTE_DATEIEN streichen`);
   const funde = unterlagenDateien().flatMap(datei => pfadFunde(lesen(datei), datei, git));
   assert.deepEqual(funde, [], 'Pfad berichtigen, als Platzhalter schreiben (<name>) oder die Zeile mit „(geplant)“ kennzeichnen');
+});
+
+function fehlerlisteFunde(text) {
+  const funde = [];
+  const bytes = Buffer.byteLength(text, 'utf8');
+  if (bytes > FEHLERLISTE_BYTES) funde.push(`${bytes} Bytes, erlaubt sind ${FEHLERLISTE_BYTES}: ältere Zeilen verdichten, kein Gegenmittel und kein Test fällt weg`);
+  let inAbschnitt = false;
+  text.split('\n').forEach((zeile, i) => {
+    const zeileBytes = Buffer.byteLength(zeile, 'utf8');
+    if (zeileBytes > ZEILE_BYTES) funde.push(`Zeile ${i + 1}: ${zeileBytes} Bytes, erlaubt sind ${ZEILE_BYTES}`);
+    if (zeile.startsWith('## ')) inAbschnitt = true;
+    else if (inAbschnitt && zeile !== '' && !zeile.startsWith('- **')) funde.push(`Zeile ${i + 1}: kein Eintrag („- **Titel** (Anlass): …“); Folgezeilen und Unterpunkte gehören in dieselbe Zeile`);
+  });
+  return funde;
+}
+
+test('Fehlerliste: höchstens 40 000 Bytes, je Eintrag eine Zeile von höchstens 1000 Bytes', () => {
+  assert.deepEqual(fehlerlisteFunde(lesen(FEHLERLISTE)), []);
+});
+
+test('Fehlerliste: der Deckel selbst (feste Fälle)', () => {
+  const kopf = '# Fehler nicht wiederholen\n\nKopftext darf frei sein.\n- auch Punkte im Kopf\n\n## Fach\n\n';
+  assert.deepEqual(fehlerlisteFunde(`${kopf}- **Titel** (Anlass, 07.12.2026): Gegenmittel.\n`), []);
+  assert.equal(fehlerlisteFunde(`${kopf}- **Titel**: ${'ä'.repeat(500)}\n`).length, 1, 'Bytes zählen, nicht Zeichen');
+  assert.match(fehlerlisteFunde(`${kopf}- **Titel**: a\n  Folgezeile\n`)[0], /Zeile 9: kein Eintrag/);
+  assert.match(fehlerlisteFunde(`${kopf}- **Titel**: a\n  - Unterpunkt\n`)[0], /kein Eintrag/);
+  assert.match(fehlerlisteFunde(`${kopf}${'- **T**: x\n'.repeat(4000)}`)[0], /^\d+ Bytes, erlaubt sind 40000/);
 });
 
 test('Unterlagen: die Pfadregeln selbst (feste Fälle)', () => {
