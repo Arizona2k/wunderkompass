@@ -26,6 +26,7 @@ const LANG = 'Wächter für lange Prüfungen';
 const D3 = 'Befehlszerlegung: Vorsätze mit Wert';
 const PW_CD = 'Push-Wächter: cd, pushd und popd';
 const TAB = 'Befehlszerlegung: Vorsätze nach Tabellen';
+const BRANCH = 'Beleg-Wächter: Branches, ihr Schutz und ihre Regeln';
 
 export const tests = ['tests/haken.test.mjs', 'tests/haken-proben.test.mjs', 'tests/haken-schalter.test.mjs'];
 
@@ -470,6 +471,34 @@ export const fehler = [
     neu: "exec: { kurz: '+cla' }",
     erwartet: ['Schaltertabelle: eingebaute Befehle'],
   },
+  // Werkzeug-PR E, Schritt 3g: Branches ändern sich nicht über die GitHub-API, nur mit git push.
+  { kennung: 'e3g-branch-pfad', name: 'gh api -X PATCH …/git/refs/heads/test-live geht durch', datei: BW,
+    alt: '  if (BRANCH_PFAD.test(pfad)) stopp(', neu: '  if (false) stopp(', erwartet: [BRANCH, PROBEN_U] },
+  { kennung: 'e3g-branch-lesen', name: 'Lesen eines Branch-Ziels hält an', datei: BW,
+    alt: '  if (lesen) return null;', neu: '  if (lesen && !BRANCH_PFAD.test(pfad)) return null;', erwartet: [BRANCH] },
+  { kennung: 'e3g-branch-ref-einzahl', name: 'git/ref/… (Einzahl) gilt nicht als Branch-Ziel', datei: BW,
+    alt: '(git\\/refs?|branches', neu: '(git\\/refs|branches', erwartet: [BRANCH] },
+  { kennung: 'e3g-branch-repo-wurzel', name: 'Das Repository selbst (Standardbranch, Löschen) gilt nicht als Branch-Ziel', datei: BW,
+    alt: 'update-branch)?$/i;', neu: 'update-branch)$/i;', erwartet: [BRANCH] },
+  { kennung: 'e3g-branch-update-branch', name: 'pulls/<n>/update-branch gilt nicht als Branch-Ziel', datei: BW,
+    alt: '|\\/pulls\\/[^/]+\\/update-branch', neu: '', erwartet: [BRANCH] },
+  { kennung: 'e3g-branch-laufzeit-bereich', name: 'git/$X mit Endpunkt erst zur Laufzeit geht durch', datei: BW,
+    alt: "'git', 'branches',", neu: "'branches',", erwartet: [BRANCH] },
+  { kennung: 'e3g-branch-programm-laufzeit', name: '$GH api … git/refs geht durch: Branch-Ziele fehlen in VERDAECHTIG', datei: BW,
+    alt: '|${BRANCH_TEXT.source}', neu: '', erwartet: [BRANCH] },
+  { kennung: 'e3g-branch-graphql', name: 'GraphQL updateRef geht durch', datei: BW,
+    alt: '    if (GRAPHQL_BRANCH.test(text)) stopp(', neu: '    if (false) stopp(', erwartet: [BRANCH] },
+  { kennung: 'e3g-branch-gh-unterbefehl', name: 'gh repo edit, rename, delete, sync und gh pr update-branch gehen durch', datei: BW,
+    alt: '  if (aendern) stopp(', neu: '  if (false) stopp(', erwartet: [BRANCH] },
+  { kennung: 'e3g-branch-gh-sync', name: 'gh repo sync --force geht durch', datei: BW,
+    alt: "'delete', 'sync',", neu: "'delete',", erwartet: [BRANCH] },
+  { kennung: 'e3g-branch-curl', name: 'curl und wget an git/refs, contents oder GraphQL gehen durch', datei: BW,
+    alt: '    if (trifft(BRANCH_TEXT)', neu: '    if (false && trifft(BRANCH_TEXT)', erwartet: [BRANCH] },
+  { kennung: 'e3g-branch-curl-standardbranch', name: 'curl -X PATCH …/repos/<o>/<r> mit default_branch geht durch', datei: BW,
+    alt: ' || /default_branch/i.test(inhalt)', neu: '', erwartet: [BRANCH] },
+  { kennung: 'e3g-branch-skript', name: 'Skript mit gh api … git/refs geht durch', datei: BW,
+    alt: ' || BRANCH_TEXT.test(text) || GRAPHQL_BRANCH.test(text)', neu: '', erwartet: [BRANCH, PROBEN_U] },
+
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,
     alt: '    if (mitModell.length) {\n', neu: '    if (false) {\n', erwartet: [GIT] },

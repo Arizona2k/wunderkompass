@@ -1373,6 +1373,62 @@ test('Beleg-Wächter: Platzhalter #NNN in einer neuen Zeile von CHANGELOG, STATU
   assert.match(unlesbar.text, /Git kann das Repository in .* nicht lesen.*Im Zweifel halte ich an/);
 });
 
+// Werkzeug-PR E, Schritt 3g (BACKLOG, Nebenfund der Code-Prüfung Beleg-Wächter, 01.12.2026): Branches ändern sich nur
+// mit git push, den der Push-Wächter prüft. Schreibende API-Aufrufe, die einen Branch anlegen, verschieben, löschen,
+// umbenennen, einen Commit darauf legen, seinen Schutz, die Regeln oder den Standardbranch ändern, halten an; Lesen bleibt frei.
+test('Beleg-Wächter: Branches, ihr Schutz und ihre Regeln ändern sich nicht über die GitHub-API', async t => {
+  const { waechter, ghAufrufe } = belegUmgebung(t);
+  const W = 'repos/Arizona2k/wunderkompass';
+  const S = 'a'.repeat(40);
+  for (const befehl of [
+    // git/refs: verschieben, anlegen, löschen; Methode aus Feldern (POST), gebündelt, in anderer Schreibweise.
+    `gh api -X PATCH ${W}/git/refs/heads/test-live -f sha=${S}`, `gh api -X PATCH ${W}/git/refs/heads/main -f sha=${S} -F force=true`,
+    `gh api -X POST ${W}/git/refs -f ref=refs/heads/vorschau -f sha=${S}`, `gh api ${W}/git/refs -f ref=refs/heads/x -f sha=${S}`,
+    `gh api -X DELETE ${W}/git/refs/heads/claude/x`, `gh api -XPATCH ${W}/git/refs/heads/test-live -fsha=${S}`,
+    `gh api --method=patch /${W}/git/refs/heads/test-live/ -f sha=${S}`, `gh -X PATCH api ${W}/git/refs/heads/test-live -f sha=${S}`,
+    `gh api -X PATCH https://api.github.com/${W}/git/refs/heads/test-live -f sha=${S}`, `gh api -X PATCH ${W}/git/refs%2Fheads%2Ftest-live -f sha=${S}`,
+    `gh api -X PATCH ${W}/GIT/REFS/heads/test-live -f sha=${S}`, `gh api -X PATCH ${W}/git/ref/heads/test-live -f sha=${S}`,
+    `gh api -X PATCH ${W}/git/refs/heads/test-live --input /tmp/ref.json`, `gh api -X $M ${W}/git/refs/heads/test-live -f sha=${S}`,
+    `gh api -X PATCH ${W}/git/refs/heads/$B -f sha=${S}`, `gh api -X PATCH ${W}/git/$R -f sha=${S}`,
+    `gh -t api api -X PATCH ${W}/git/refs/heads/test-live -f sha=${S}`, `G=gh; $G api -X PATCH ${W}/git/refs/heads/test-live -f sha=${S}`,
+    `$GH api -X PATCH ${W}/git/refs/heads/test-live -f sha=${S}`, `gh api -X PATCH ${W}/git/refs/heads/test-live -f sha=$(git rev-parse HEAD)`,
+    // Andere Wege zum selben Ziel: umbenennen, Schutz, Commit über contents, Regeln, update-branch, Standardbranch.
+    `gh api -X POST ${W}/branches/claude/x/rename -f new_name=test-live`, `gh api -X DELETE ${W}/branches/test-live/protection`,
+    `gh api -X PUT ${W}/branches/test-live/protection --input /tmp/schutz.json`, `gh api -X PUT ${W}/contents/STATUS.md -f message=x -f content=eA== -f branch=test-live`,
+    `gh api -X DELETE ${W}/contents/STATUS.md -f message=x -f sha=${S} -f branch=main`, `gh api -X POST ${W}/rulesets --input /tmp/regel.json`,
+    `gh api -X DELETE ${W}/rulesets/123`, `gh api -X PUT ${W}/pulls/7/update-branch`, `gh api -X PATCH ${W} -f default_branch=main`,
+    `gh api -X DELETE ${W}`, `gh api -X PATCH /${W}/ -f default_branch=main`,
+    // GraphQL, gh-Unterbefehle, curl und wget, Skripte.
+    `gh api graphql -f query='mutation { updateRef(input: {refId: "x", oid: "${S}"}) { clientMutationId } }'`,
+    `gh api graphql -f query='mutation { createCommitOnBranch(input: {}) { clientMutationId } }'`, `gh api graphql -f query='mutation { deleteRef(input: {refId: "x"}) { clientMutationId } }'`,
+    'gh repo sync Arizona2k/wunderkompass --branch test-live --force', 'gh repo edit --default-branch main', 'gh repo rename neu', 'gh repo delete Arizona2k/wunderkompass --yes',
+    'gh pr update-branch 7', 'gh -R Arizona2k/wunderkompass repo edit --default-branch main',
+    `curl -X PATCH https://api.github.com/${W}/git/refs/heads/test-live -d '{"sha":"${S}"}'`, `curl -s https://api.github.com/${W}/git/refs/heads/test-live`,
+    `wget --method=DELETE https://api.github.com/${W}/git/refs/heads/claude/x`, `curl -X PUT "https://api.github.com/${W}/contents/STATUS.md" -d @/tmp/x.json`,
+    `U=https://api.github.com/${W}/git/refs/heads/test-live; curl -X PATCH "$U" -d @/tmp/x.json`, `curl -X PATCH "https://api.git""hub.com/${W}/git/refs/heads/test-live"`,
+    `curl -X POST https://api.github.com/graphql -d '{"query":"mutation{updateRef(input:{}){clientMutationId}}"}'`,
+    `curl -X POST https://api.github.com/graphql -d '{"query":"mutation{mergePullRequest(input:{}){clientMutationId}}"}'`,
+    `curl -X PATCH https://api.github.com/${W} -d '{"default_branch":"main"}'`,
+    `python3 -c "import os; os.system('gh api -X PATCH ${W}/git/refs/heads/test-live -f sha=${S}')"`,
+  ]) {
+    const { exit, text } = await waechter(befehl);
+    assert.equal(exit, 2, `angehalten: ${befehl}`);
+    assert.match(text, /git push|Branch|ausschreiben|Laufzeit|GitHub nur über gh api|nicht prüfen/, befehl);
+  }
+  // Die Meldung nennt den Weg: Branches nur mit git push, Schutz und Regeln ändert der Nutzer auf GitHub.
+  assert.match((await waechter(`gh api -X PATCH ${W}/git/refs/heads/test-live -f sha=${S}`)).text, /Branches ändern sich nur mit git push.*Schutz, Regeln und Standardbranch ändert der Nutzer auf GitHub/s);
+  // Lesen bleibt frei und fragt GitHub nicht.
+  for (const befehl of [
+    `gh api ${W}/git/refs/heads/test-live --jq .object.sha`, `gh api ${W}/git/ref/heads/test-live`, `gh api "${W}/git/matching-refs/heads/claude"`,
+    `gh api -X GET ${W}/git/refs -f per_page=100`, `gh api --method HEAD ${W}/git/refs/heads/test-live`, `gh api ${W}/branches/test-live --jq .commit.sha`,
+    `gh api ${W}/branches/test-live/protection`, `gh api ${W}/contents/STATUS.md?ref=test-live --jq .sha`, `gh api ${W}/rulesets`, `gh api ${W}`,
+    `gh api ${W}/git/refs/heads/$B`, `gh api ${W} --jq .default_branch`, 'gh repo view Arizona2k/wunderkompass --json defaultBranchRef',
+    `gh api -X POST ${W}/git/blobs -f content=hallo`, `gh api -X POST ${W}/pulls -f head=claude/x -f base=test-live -F title=@/tmp/t.txt -F body=@/tmp/b.md`,
+    'git push -u origin claude/x', `grep -n "git/refs" BACKLOG.md`, `curl -s https://api.github.com/${W}/pulls/7`,
+  ]) assert.equal((await waechter(befehl)).exit, 0, `frei: ${befehl}`);
+  assert.equal(ghAufrufe(), '', 'kein Aufruf hier fragt GitHub');
+});
+
 test('Beleg-Wächter: Alltagsaufrufe bleiben frei und fragen GitHub nicht', async t => {
   const { waechter, ghAufrufe } = belegUmgebung(t);
   const W = 'repos/Arizona2k/wunderkompass';

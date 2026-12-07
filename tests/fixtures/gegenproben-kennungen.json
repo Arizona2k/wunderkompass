@@ -315,5 +315,18 @@
   "e3f-unklar-liest-weiter",
   "e3f-unklar-ohne-skript",
   "e3f-watch-ohne-sh",
-  "e3f-zuweisung-nicht-gesammelt"
+  "e3f-zuweisung-nicht-gesammelt",
+  "e3g-branch-curl",
+  "e3g-branch-curl-standardbranch",
+  "e3g-branch-gh-sync",
+  "e3g-branch-gh-unterbefehl",
+  "e3g-branch-graphql",
+  "e3g-branch-laufzeit-bereich",
+  "e3g-branch-lesen",
+  "e3g-branch-pfad",
+  "e3g-branch-programm-laufzeit",
+  "e3g-branch-ref-einzahl",
+  "e3g-branch-repo-wurzel",
+  "e3g-branch-skript",
+  "e3g-branch-update-branch"
 ]

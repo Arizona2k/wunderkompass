@@ -31,6 +31,10 @@ export const GRUNDFAELLE = [
   { haken: 'beleg-waechter.mjs', befehl: 'gh pr merge 5', soll: 2 },
   { haken: 'beleg-waechter.mjs', befehl: 'gh workflow run quality.yml', soll: 2 },
   { haken: 'beleg-waechter.mjs', befehl: `gh api ${REPO}/pulls/5`, soll: 0 },
+  // Branch über die API verschieben, am Push-Wächter vorbei (Werkzeug-PR E, Schritt 3g). Lesen bleibt frei, steht aber
+  // nur in tests/haken.test.mjs: In Skripten hält jedes Branch-Ziel streng an, ein Lese-Fall hier bräuchte STRENG für
+  // alle „brauchen wir“-Fälle des Wächters, und `gh api …/pulls/5` geht dort zu Recht durch.
+  { haken: 'beleg-waechter.mjs', befehl: `gh api -X PATCH ${REPO}/git/refs/heads/test-live -f sha=${'a'.repeat(40)}`, soll: 2 },
   // Das Programm steht erst zur Laufzeit fest (Variable aus der Umgebung, $(…) ohne which): streng anhalten, wo der
   // Befehl einen gesperrten Aufruf sein kann (zweite Nachprüfung Tier-PR; Werkzeug-PR E, Schritt 3).
   { haken: 'push-waechter.mjs', befehl: '"$GIT" push -u origin claude/x', soll: 2 },
