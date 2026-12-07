@@ -197,22 +197,30 @@ export async function passSchliessen(page, nachricht = 'nach dem Schließen lieg
 // (später Fund PR #135, Engine-Schnellprüfung WebKit). Der Stresslauf allein findet das nicht, er schiebt das Bild hinter den
 // Tastendruck. Nachstellen lässt es sich mit `QA_FRAME_DELAY_MS=150` und einer Pause zwischen `focus()` und Enter.
 // Nach einer falschen Antwort bleibt der Fokus auf der gewählten Antwort, dort gilt das nicht.
-// Schlägt das Warten fehl, nennt die Meldung, wo der Fokus stattdessen liegt (Fehlerliste: „Hilfe verspricht eine klare Meldung“).
+// Schlägt das Warten fehl oder ist der Raum nicht genau einmal da, nennt die Meldung, wo der Fokus liegt (Fehlerliste: „Hilfe verspricht
+// eine klare Meldung“; Code-Prüfung B1, S5).
 // `raum` (ein Locator, z. B. der Spielraum) grenzt die Suche ein: `.lab-feedback` gibt es auch in Laboren, ein Rückmeldekasten
 // außerhalb des Raums zählt dann nicht (Nachprüfung 4 „Zurück im Spiel“, S1).
 export async function fokusNachAntwort(page, raum) {
-  const knoten = raum ? await raum.elementHandle() : null;
+  let knoten = null;
   try {
+    if (raum) knoten = await raum.elementHandle();
     await page.waitForFunction(raum => {
       const aktiv = document.activeElement;
       return !!aktiv?.closest('.lab-feedback, .game-feedback') && (!raum || raum.contains(aktiv));
     }, knoten, {timeout: 5000});
   } catch (fehler) {
-    const fokus = await page.evaluate(() => document.activeElement === document.body ? 'BODY' : document.activeElement?.outerHTML.slice(0, 90)).catch(() => 'unbekannt (Seite weg)');
-    throw new Error(`fokusNachAntwort: Der Fokus kam nach 5 s nicht in den Rückmeldekasten${raum ? ' im Raum' : ''}, er liegt auf ${fokus}`, {cause: fehler});
+    const fokus = await fokusLage(page);
+    const grund = raum && !knoten ? 'Der Raum war nicht genau einmal zu finden' : `Der Fokus kam nach 5 s nicht in den Rückmeldekasten${raum ? ' im Raum' : ''}`;
+    throw new Error(`fokusNachAntwort: ${grund}, der Fokus liegt auf ${fokus}`, {cause: fehler});
   } finally {
     await knoten?.dispose().catch(() => {});
   }
+}
+
+// Wo der Fokus gerade liegt, kurz für Fehlermeldungen; ist die Seite weg, sagt die Antwort das.
+function fokusLage(page) {
+  return page.evaluate(() => !document.activeElement || document.activeElement === document.body ? 'BODY' : document.activeElement.outerHTML.slice(0, 90)).catch(() => 'unbekannt (Seite weg)');
 }
 
 // Pause in Millisekunden, die `tasteAuf` nach dem Bild zusätzlich wartet: `QA_TASTEN_PAUSE_MS`, sonst 0.
@@ -245,10 +253,13 @@ export async function tasteAuf(ziel, taste = 'Enter') {
   const page = ziel.page();
   await ziel.focus();
   await page.evaluate(pause => new Promise(fertig => requestAnimationFrame(() => setTimeout(fertig, pause))), tastenPauseMs());
+  // Ist das Ziel nach dem Bild weg (neu gezeichnet, Seite gewechselt), meldet die Hilfe nach 5 s, wo der Fokus liegt (Code-Prüfung B1, S5).
   const lage = await ziel.evaluate(el => {
     const aktiv = document.activeElement;
     const kurz = knoten => !knoten || knoten === document.body ? 'BODY' : knoten.outerHTML.slice(0, 90);
     return {ruhig: el === aktiv, ziel: kurz(el), fokus: kurz(aktiv)};
+  }, undefined, {timeout: 5000}).catch(async fehler => {
+    throw new Error(`tasteAuf: Vor ${taste} war das Ziel nicht mehr genau einmal da, der Fokus liegt auf ${await fokusLage(page)}`, {cause: fehler});
   });
   if (!lage.ruhig) throw new Error(`tasteAuf: Vor ${taste} sprang der Fokus von ${lage.ziel} auf ${lage.fokus}`);
   await page.keyboard.press(taste);
