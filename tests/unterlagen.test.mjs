@@ -175,3 +175,50 @@ test('Unterlagen: die Pfadregeln selbst (feste Fälle)', () => {
   assert.equal(pruefe('`b.test.mjs`').length, 1, 'Dateiname ohne Ordner, der nicht in Git liegt');
   assert.equal(pruefe('Text\n`tests/b.test.mjs` und `c.json`').length, 2, 'zwei Funde in einer Zeile');
 });
+
+// Teil 2: Was ein Bericht ins BACKLOG schiebt, muss dort auffindbar sein. Ein Bericht in docs/entwurf/ mit einer
+// Tabelle, deren Kopf eine Spalte „Entscheidung“ hat, und einer Zeile darin mit „BACKLOG“ ist in BACKLOG.md verlinkt;
+// jeder Link aus BACKLOG.md auf eine Datei im Repository führt zu einer vorhandenen Datei.
+function backlogLinks() {
+  const links = [];
+  lesen('BACKLOG.md').split('\n').forEach((zeile, i) => {
+    for (const [, ziel] of zeile.matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^(?:[a-z]+:|#)/i.test(ziel)) continue;
+      links.push({ zeile: i + 1, ziel, pfad: decodeURIComponent(ziel.split('#')[0]).replace(/^\.\//, '').replace(/\/$/, '') });
+    }
+  });
+  return links;
+}
+
+function schiebtInsBacklog(text) {
+  const zeilen = text.split('\n');
+  for (let i = 0; i < zeilen.length - 1; i++) {
+    if (!zeilen[i].startsWith('|') || !/\|\s*Entscheidung\s*\|/.test(zeilen[i]) || !/^\|[\s:|-]+$/.test(zeilen[i + 1].trim())) continue;
+    for (let j = i + 2; j < zeilen.length && zeilen[j].startsWith('|'); j++) if (zeilen[j].includes('BACKLOG')) return true;
+  }
+  return false;
+}
+
+test('BACKLOG: jeder Link auf eine Datei im Repository führt zu einer vorhandenen Datei', () => {
+  const funde = backlogLinks().filter(link => !existsSync(new URL(`../${link.pfad}`, import.meta.url))).map(link => `Zeile ${link.zeile}: ${link.ziel}`);
+  assert.deepEqual(funde, [], 'Linkziel berichtigen (Pfad ab dem obersten Ordner, wie die übrigen Links im BACKLOG)');
+});
+
+test('BACKLOG: jeder Bericht, dessen Entscheidungstabelle etwas ins BACKLOG schiebt, ist dort verlinkt', () => {
+  const verlinkt = new Set(backlogLinks().map(link => link.pfad));
+  const berichte = execFileSync('git', ['ls-files', '-z', '--', 'docs/entwurf'], { cwd: WURZEL, encoding: 'utf8' }).split('\0').filter(datei => datei.endsWith('.md'));
+  assert.ok(berichte.length > 50, `nur ${berichte.length} Berichte in docs/entwurf/ gefunden`);
+  const mitBacklog = berichte.filter(datei => schiebtInsBacklog(lesen(datei)));
+  assert.ok(mitBacklog.length >= 30, `nur ${mitBacklog.length} Berichte mit Entscheidungstabelle und „BACKLOG“ erkannt; liest der Test die Tabellen noch?`);
+  const fehlen = mitBacklog.filter(datei => !verlinkt.has(datei));
+  assert.deepEqual(fehlen, [], 'Link auf den Bericht beim passenden BACKLOG-Eintrag ergänzen (fehlt der Eintrag, ihn anlegen)');
+});
+
+test('BACKLOG: Erkennen der Entscheidungstabelle (feste Fälle)', () => {
+  const tabelle = (kopf, zeile) => `Text\n\n${kopf}\n|---|---|\n${zeile}\n`;
+  assert.equal(schiebtInsBacklog(tabelle('| Befund | Entscheidung |', '| W3 | ins BACKLOG |')), true);
+  assert.equal(schiebtInsBacklog(tabelle('| Befund | Entscheidung |', '| W3 | gleich behoben |')), false, 'keine Zeile mit BACKLOG');
+  assert.equal(schiebtInsBacklog(tabelle('| Befund | Bewertung |', '| W3 | ins BACKLOG |')), false, 'keine Spalte „Entscheidung“');
+  assert.equal(schiebtInsBacklog('| Befund | Entscheidung |\n| W3 | ins BACKLOG |\n'), false, 'ohne Trennzeile keine Tabelle');
+  assert.equal(schiebtInsBacklog(`${tabelle('| Befund | Entscheidung |', '| W3 | behoben |')}\nDanach ins BACKLOG.\n`), false, 'BACKLOG nach der Tabelle zählt nicht');
+});
