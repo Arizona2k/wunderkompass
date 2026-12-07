@@ -132,5 +132,8 @@
   "a6-tempo-grenze-mit-gleich",
   "a6-tempo-ueber-den-vorletzten-takt",
   "a6-tempo-vor-vollem-fenster",
-  "a6-versionswarnung-nach-stdout"
+  "a6-versionswarnung-nach-stdout",
+  "e1-absturz-laesst-durch",
+  "e1-frist-verschluckt",
+  "e1-programm-prueft-nichts"
 ]

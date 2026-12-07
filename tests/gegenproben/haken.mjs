@@ -9,6 +9,8 @@ const TEXT = 'Text-Wächter: PR-Titel';
 const BW = '.claude/hooks/beleg-waechter.mjs';
 const PLATZ = 'Beleg-Wächter: Platzhalter #NNN';
 const LINT = 'Push-Wächter: Lint für geänderte Skripte';
+const RAUCH = 'Haken als Programm: Rauchprobe je Bash-Wächter';
+const FEHLER = 'hakenPruefen: unerwarteter Fehler wie im Programm';
 
 export const tests = ['tests/haken.test.mjs'];
 
@@ -33,19 +35,27 @@ export const fehler = [
   { kennung: 'a2-frist-verlaengerbar', name: 'WK_PUSH_FRIST_S kann die Frist verlängern', datei: PW,
     alt: '(wert > 0 ? Math.min(150, wert) : 150)', neu: '(wert > 0 ? wert : 150)', erwartet: [UNIT] },
   { kennung: 'a2-kein-wecker', name: 'Ohne Wecker wartet der Wächter auf einen hängenden Test', datei: PW,
-    alt: 'setTimeout(() => fristStopp(), rest()).unref();\n', neu: '', erwartet: [UNIT] },
+    alt: '  const wecker = setTimeout(() => weckerKlingelt(), rest());\n', neu: '  const wecker = null;\n', erwartet: [UNIT] },
   { kennung: 'a2-enkel-halten-auf', name: 'Nach dem Testlauf wartet der Wächter auf offene Enkel', datei: PW,
-    alt: "      laufenderTest.on('exit', () => { try { process.kill(-laufenderTest.pid, 'SIGKILL'); } catch { /* keine mehr da */ } });\n", neu: '', erwartet: [UNIT] },
+    alt: "      kind.on('exit', () => { try { process.kill(-kind.pid, 'SIGKILL'); } catch { /* keine mehr da */ } });\n", neu: '', erwartet: [UNIT] },
   { kennung: 'a2-waisen-bei-frist', name: 'Bei Fristablauf bleiben die Tests samt Enkeln stehen', datei: PW,
     alt: "    try { process.kill(-laufenderTest.pid, 'SIGKILL'); } catch { /* schon beendet */ }\n", neu: '', erwartet: [UNIT] },
   { kennung: 'a2-wegwerf-bleibt-bei-frist', name: 'Bei Fristablauf bleibt der Wegwerf-Ordner liegen', datei: PW,
     alt: '  for (const ort of wegwerf) rmSync(ort, { recursive: true, force: true });\n', neu: '', erwartet: [UNIT] },
   { kennung: 'a2-git-umgebung-geerbt', name: 'Geerbte GIT_*-Angaben erreichen git init und git add', datei: PW,
-    alt: "Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))", neu: 'Object.entries(process.env)', erwartet: [UNIT] },
+    alt: "Object.entries(UMGEBUNG).filter(([name]) => !name.startsWith('GIT_'))", neu: 'Object.entries(UMGEBUNG)', erwartet: [UNIT] },
   { kennung: 'a2-hinweise-verschluckt', name: 'Hinweise bei Exit 0 erreichen Claude nicht', datei: PW,
-    alt: "if (hinweise.length) process.stdout.write(", neu: "if (false) process.stdout.write(", erwartet: [UNIT] },
+    alt: 'if (hinweise.length) return { exit: 0, stdout: JSON.stringify(', neu: 'if (false) return { exit: 0, stdout: JSON.stringify(', erwartet: [UNIT] },
   { kennung: 'a2-frist-in-den-einstellungen-fehlt', name: 'Frist des Push-Wächters in den Einstellungen fehlt', datei: '.claude/settings.json',
     alt: 'push-waechter.mjs", "timeout": 240 }', neu: 'push-waechter.mjs" }', erwartet: ['Einstellungen: gültig, jeder Haken am richtigen Ereignis'] },
+
+  // Werkzeug-PR E1: Haken als Prüffunktion, Tests im selben Prozess (07.12.2026).
+  { kennung: 'e1-frist-verschluckt', name: 'Eine Frist, die in einer Git-Prüfung abläuft, wird verschluckt', datei: PW,
+    alt: '      if (fristAus || rest() <= 0) fristStopp();\n', neu: '', erwartet: [GIT] },
+  { kennung: 'e1-absturz-laesst-durch', name: 'Ein abgestürzter Haken lässt im selben Prozess durch', datei: BT,
+    alt: '{ exit: beiFehler, stderr:', neu: '{ exit: 0, stderr:', erwartet: [FEHLER] },
+  { kennung: 'e1-programm-prueft-nichts', name: 'Als Programm gestartet prüft kein Haken', datei: BT,
+    alt: '    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(metaUrl));\n', neu: '    return false;\n', erwartet: [RAUCH] },
 
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,

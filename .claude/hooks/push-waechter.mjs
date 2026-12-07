@@ -22,17 +22,23 @@
 //      mit „(Zwischenstand, Tests rot)“: Dann geht der Push mit Hinweis durch, damit Zwischenstände sicherbar bleiben.
 //      Ohne package.json mit scripts.test entfällt der Schritt, ohne node_modules ebenfalls (mit Hinweis).
 // Frist: Ein Haken, der seine Frist aus .claude/settings.json (240 s) überschreitet, lässt den Befehl still durch
-// (geprobt, Bauplan A2). Darum hält der Wächter nach 150 s selbst an, beendet dabei die Tests mit allen Enkeln
-// (eigene Prozessgruppe) und räumt den Wegwerf-Ordner weg. WK_PUSH_FRIST_S kann die Frist für Tests nur verkürzen.
+// (geprobt, Bauplan A2). Darum hält der Wächter nach 150 s selbst an: Der Wecker in `pruefen` beendet die Tests mit
+// allen Enkeln (eigene Prozessgruppe) und bricht das Warten ab, `aufraeumen` löscht den Wegwerf-Ordner. Synchrone
+// Aufrufe (git, tar) haben die Restzeit als eigene Grenze; eine dabei überschrittene Frist merkt sich der Wächter und
+// hält spätestens am Ende an, auch wo ein Fehler sonst übergangen wird. Als Programm zieht eine Sekunde nach der Frist
+// zusätzlich eine Notbremse (process.exit), falls `pruefen` trotzdem nicht zurückkommt. WK_PUSH_FRIST_S kann die Frist
+// für Tests nur verkürzen.
 // Exit 2 hält den Befehl an, der Grund geht an Claude. Ein unerwarteter Fehler hält ebenfalls an (nie still durchlassen).
 // Hinweise bei Exit 0 gehen als additionalContext an Claude (geprobt mit Claude Code 2.1.337, 07.12.2026).
+// Die Prüfung steckt in `pruefen(eingabe, umgebung)` (Tests rufen sie im selben Prozess auf, nie zwei gleichzeitig);
+// den Hauptteil macht `hakenStarten` (befehl-teile.mjs).
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { befehlTeile, MODELLNAMEN } from './befehl-teile.mjs';
+import { alsHauptprogramm, anhalten, befehlTeile, DURCH, hakenStarten, Halt, MODELLNAMEN } from './befehl-teile.mjs';
 
 const NAME = 'Claude';
 const MAIL = 'noreply@anthropic.com';
@@ -43,39 +49,74 @@ const COMMIT_BEFEHLE = new Set(['commit', 'merge', 'cherry-pick', 'am', 'rebase'
 const GIT_OPTIONEN_MIT_WERT = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--super-prefix']);
 const PUSH_OPTIONEN_MIT_WERT = new Set(['-o', '--push-option', '--receive-pack', '--exec', '--repo']);
 const LINT_DATEIEN = /\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$/;
-const lintAuftraege = []; // { wurzel, quelle, pfad, text } aus gitPruefen, geprüft in lintPruefen
-const testAuftraege = []; // { wurzel, hauptordner, quelle, baum, betreff, skript } aus gitPruefen, geprüft in unitTestsPruefen
 const ZWISCHENSTAND = /\(Zwischenstand, Tests rot\)\s*$/;
-const FRIST_S = (wert => (wert > 0 ? Math.min(150, wert) : 150))(Number(process.env.WK_PUSH_FRIST_S));
-const START = Date.now();
+const fristSekunden = umgebung => (wert => (wert > 0 ? Math.min(150, wert) : 150))(Number(umgebung.WK_PUSH_FRIST_S));
+
+// Zustand eines Aufrufs von `pruefen`; `laufBeginnen` setzt ihn zurück.
+let UMGEBUNG = process.env;
+let FRIST_S = 150;
+let START = Date.now();
 const rest = () => FRIST_S * 1000 - (Date.now() - START);
-const hinweise = [];
+let lintAuftraege = []; // { wurzel, quelle, pfad, text } aus gitPruefen, geprüft in lintPruefen
+let testAuftraege = []; // { wurzel, hauptordner, quelle, baum, betreff, skript } aus gitPruefen, geprüft in unitTestsPruefen
+let hinweise = [];
 const wegwerf = []; // Ordner und Dateien, die beim Ende verschwinden
 let laufenderTest = null; // Kindprozess mit eigener Gruppe
+let warteAbbrechen = null; // bricht das Warten auf den laufenden Test ab (Wecker)
+let fristAus = false; // Frist überschritten, auch wenn der Halt dabei übergangen wurde
 let phase = 'Git-Prüfungen'; // für die Meldung bei Fristablauf
+let aktiv = false;
 
-// Läuft bei jedem Ende, auch bei process.exit aus stopp(): Tests samt Enkeln beenden, Wegwerf-Ordner löschen.
-process.on('exit', () => {
+function laufBeginnen(umgebung) {
+  UMGEBUNG = umgebung;
+  FRIST_S = fristSekunden(umgebung);
+  START = Date.now();
+  lintAuftraege = [];
+  testAuftraege = [];
+  hinweise = [];
+  laufenderTest = null;
+  warteAbbrechen = null;
+  fristAus = false;
+  phase = 'Git-Prüfungen';
+}
+
+// Tests samt Enkeln beenden (die Gruppe gehört nur dem Testlauf).
+function testBeenden() {
   if (laufenderTest) {
     try { process.kill(-laufenderTest.pid, 'SIGKILL'); } catch { /* schon beendet */ }
   }
+}
+
+// Am Ende jedes Aufrufs (finally) und als Programm bei jedem Ende, auch nach der Notbremse.
+function aufraeumen() {
+  testBeenden();
+  laufenderTest = null;
   for (const ort of wegwerf) rmSync(ort, { recursive: true, force: true });
-});
+  wegwerf.length = 0;
+}
+
+// Wecker: Frist um. Tests beenden und das Warten abbrechen; `pruefen` hält dann mit der Fristmeldung an.
+function weckerKlingelt() {
+  fristAus = true;
+  testBeenden();
+  warteAbbrechen?.();
+}
 
 function stopp(grund) {
-  process.stderr.write(`Push-Wächter: ${grund}\n(Regeln: CLAUDE.md, „Feste Regeln“, Punkte Git, Daten und Datenschutz.)\n`);
-  process.exit(2);
+  throw new Halt(`Push-Wächter: ${grund}\n(Regeln: CLAUDE.md, „Feste Regeln“, Punkte Git, Daten und Datenschutz.)`);
 }
 
 function fristStopp(wobei = phase) {
+  fristAus = true;
   stopp(`Frist von ${FRIST_S} s überschritten (${wobei}), darum angehalten. Ein Haken, der seine Frist aus .claude/settings.json überschreitet, ließe den Push still durch; darum hält der Wächter vorher selbst an. Bitte die Ursache klären (z. B. ein hängender Test: \`pnpm test\`), dann neu pushen.`);
 }
 
-// execFileSync mit der Restzeit der Frist; ein Zeitablauf hält sofort an (auch dort, wo Fehler sonst übergangen werden).
+// execFileSync mit der Restzeit der Frist (ganze Millisekunden, mindestens 1: 0 hieße „ohne Grenze“). Ein Zeitablauf
+// hält an; wo ein Fehler übergangen wird, hält `pruefen` am Ende an (fristAus).
 function ausfuehren(programm, args, optionen = {}) {
   if (rest() <= 0) fristStopp(`${phase}, ${programm} ${args[0] ?? ''}`.trim());
   try {
-    return execFileSync(programm, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024, ...optionen, timeout: rest() });
+    return execFileSync(programm, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024, env: UMGEBUNG, ...optionen, timeout: Math.max(1, Math.ceil(rest())) });
   } catch (fehler) {
     if (fehler?.code === 'ETIMEDOUT') fristStopp(`${phase}, ${programm} ${args[0] ?? ''}`.trim());
     throw fehler;
@@ -198,7 +239,7 @@ function gitPruefen(ordner, { optionen, quellen }) {
     }
 
     // 4. Daten in hinzugefügten Zeilen, Commit-Nachrichten und neuen Dateien.
-    const privat = (process.env.WK_PRIVAT || '').split('|').map(m => m.trim().toLowerCase()).filter(m => m.length >= 3);
+    const privat = (UMGEBUNG.WK_PRIVAT || '').split('|').map(m => m.trim().toLowerCase()).filter(m => m.length >= 3);
     const funde = [];
     const textPruefen = (text, ort) => {
       for (const mail of text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || []) {
@@ -279,7 +320,7 @@ async function lintPruefen() {
 async function unitTestsPruefen() {
   const nodeOrdner = existsSync('/opt/node24/bin/node') ? '/opt/node24/bin' : path.dirname(process.execPath);
   // Ohne GIT_*: Eine geerbte Angabe wie GIT_DIR ließe git init, git add und die Tests im falschen Repository arbeiten.
-  const umgebung = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+  const umgebung = Object.fromEntries(Object.entries(UMGEBUNG).filter(([name]) => !name.startsWith('GIT_')));
   const erledigt = new Set();
   for (const auftrag of testAuftraege) {
     if (erledigt.has(auftrag.baum)) continue;
@@ -309,19 +350,23 @@ async function unitTestsPruefen() {
     const merke = stueck => { ausgabe.push(stueck); laenge += stueck.length; while (laenge > 512 * 1024 && ausgabe.length > 1) laenge -= ausgabe.shift().length; };
     const ende = await new Promise((fertig, fehler) => {
       if (rest() <= 0) fristStopp();
-      laufenderTest = spawn('sh', ['-c', auftrag.skript], {
+      const kind = spawn('sh', ['-c', auftrag.skript], {
         cwd: ordner, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...umgebung, PATH: [nodeOrdner, path.join(ordner, 'node_modules', '.bin'), process.env.PATH].join(path.delimiter) },
+        env: { ...umgebung, PATH: [nodeOrdner, path.join(ordner, 'node_modules', '.bin'), UMGEBUNG.PATH].join(path.delimiter) },
       });
-      laufenderTest.stdout.setEncoding('utf8').on('data', merke);
-      laufenderTest.stderr.setEncoding('utf8').on('data', merke);
-      laufenderTest.on('error', fehler);
+      laufenderTest = kind;
+      // Der Wecker bricht das Warten ab, ohne auf „close“ zu warten (der Ordner bleibt dann für aufraeumen).
+      warteAbbrechen = () => { try { fristStopp(); } catch (halt) { fehler(halt); } };
+      kind.stdout.setEncoding('utf8').on('data', merke);
+      kind.stderr.setEncoding('utf8').on('data', merke);
+      kind.on('error', fehler);
       // Endet der Testlauf, gehen übrige Enkel gleich mit (die Gruppe gehört nur ihm); sonst hielten sie die Ausgabe
       // offen, und „close“ käme erst mit der Frist.
-      laufenderTest.on('exit', () => { try { process.kill(-laufenderTest.pid, 'SIGKILL'); } catch { /* keine mehr da */ } });
-      laufenderTest.on('close', (code, signal) => fertig({ code, signal }));
+      kind.on('exit', () => { try { process.kill(-kind.pid, 'SIGKILL'); } catch { /* keine mehr da */ } });
+      kind.on('close', (code, signal) => fertig({ code, signal }));
     });
     laufenderTest = null;
+    warteAbbrechen = null;
     rmSync(ordner, { recursive: true, force: true });
 
     const sekunden = Math.round((Date.now() - beginn) / 100) / 10;
@@ -343,22 +388,48 @@ async function unitTestsPruefen() {
   }
 }
 
-let eingabe;
-try { eingabe = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
-const befehl = eingabe?.tool_input?.command;
-if (typeof befehl !== 'string' || !/\bpush\b/.test(befehl)) process.exit(0);
-
-// Wecker für die ganze Prüfung; er greift, sobald die Ereignisschleife frei ist (Lint, Tests). Synchrone Aufrufe
-// (git, tar) haben dazu die Restzeit als eigene Grenze (ausfuehren).
-setTimeout(() => fristStopp(), rest()).unref();
-try {
-  const pruefungen = befehlPruefen(befehl);
-  const ordner = eingabe.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
-  for (const pruefung of pruefungen) gitPruefen(ordner, pruefung);
-  await lintPruefen();
-  await unitTestsPruefen();
-} catch (fehler) {
-  stopp(`Unerwarteter Fehler im Wächter, darum angehalten: ${String(fehler?.message || fehler).split('\n')[0]}\nBitte die Ursache beheben (z. B. Ordner prüfen), nicht umgehen.`);
+export async function pruefen(eingabe, umgebung = process.env) {
+  const befehl = eingabe?.tool_input?.command;
+  if (typeof befehl !== 'string' || !/\bpush\b/.test(befehl)) return DURCH;
+  if (aktiv) throw new Error('pruefen läuft schon (Zustand je Aufruf: nicht gleichzeitig aufrufen)');
+  aktiv = true;
+  laufBeginnen(umgebung);
+  // Wecker für die ganze Prüfung; er greift, sobald die Ereignisschleife frei ist (Lint, Tests).
+  const wecker = setTimeout(() => weckerKlingelt(), rest());
+  try {
+    try {
+      const pruefungen = befehlPruefen(befehl);
+      const ordner = eingabe.cwd || UMGEBUNG.CLAUDE_PROJECT_DIR || process.cwd();
+      for (const pruefung of pruefungen) gitPruefen(ordner, pruefung);
+      await lintPruefen();
+      await unitTestsPruefen();
+      if (fristAus || rest() <= 0) fristStopp();
+    } catch (fehler) {
+      if (fehler instanceof Halt) throw fehler;
+      stopp(`Unerwarteter Fehler im Wächter, darum angehalten: ${String(fehler?.message || fehler).split('\n')[0]}\nBitte die Ursache beheben (z. B. Ordner prüfen), nicht umgehen.`);
+    }
+    if (hinweise.length) return { exit: 0, stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: `Push-Wächter: ${hinweise.join('\n')}` } }) };
+    return DURCH;
+  } catch (fehler) {
+    if (fehler instanceof Halt) return anhalten(fehler.message);
+    throw fehler;
+  } finally {
+    clearTimeout(wecker);
+    aufraeumen();
+    UMGEBUNG = process.env;
+    aktiv = false;
+  }
 }
-if (hinweise.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: `Push-Wächter: ${hinweise.join('\n')}` } }));
-process.exit(0);
+
+// Als Programm: Notbremse, falls `pruefen` trotz Wecker nicht zurückkommt (ein Warten, das der Wecker nicht abbrechen
+// kann): eine Sekunde nach der Frist anhalten, lange vor der Frist aus .claude/settings.json, die den Push still
+// durchließe. Beim Ende räumt `aufraeumen` auf, auch nach process.exit.
+if (alsHauptprogramm(import.meta.url)) {
+  process.on('exit', () => aufraeumen());
+  setTimeout(() => {
+    process.stderr.write(`Push-Wächter: Notbremse ${fristSekunden(process.env) + 1} s nach dem Start: Die Prüfung kam trotz Frist nicht zurück (${phase}), darum angehalten. Bitte den Wächter prüfen (Wecker in pruefen), dann neu pushen.\n`);
+    process.exit(2);
+  }, fristSekunden(process.env) * 1000 + 1000).unref();
+}
+export const haken = { name: 'Push-Wächter', pruefen };
+await hakenStarten(import.meta.url, haken);

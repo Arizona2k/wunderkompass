@@ -76,4 +76,5 @@ export function pruefen(eingabe) {
 }
 
 // Ein Absturz dieses Wächters hält nichts an: Er schützt nur vor Abbrüchen langer Läufe, nicht vor Datenverlust.
-await hakenStarten(import.meta.url, 'Wächter für lange Prüfungen', pruefen, { beiFehler: 0 });
+export const haken = { name: 'Wächter für lange Prüfungen', pruefen, beiFehler: 0 };
+await hakenStarten(import.meta.url, haken);

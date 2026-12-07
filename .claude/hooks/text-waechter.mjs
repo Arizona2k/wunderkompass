@@ -131,4 +131,5 @@ function pruefeBefehl(befehl) {
 
 // Ein Absturz außerhalb der Prüfung (etwa beim Lesen der Eingabe) lässt durch, wie vorher: Der Wächter soll fremde
 // Befehle nicht stören. Erkannte Text-Aufrufe hält `pruefeBefehl` selbst an.
-await hakenStarten(import.meta.url, 'Text-Wächter', pruefen, { beiFehler: 0 });
+export const haken = { name: 'Text-Wächter', pruefen, beiFehler: 0 };
+await hakenStarten(import.meta.url, haken);

@@ -375,9 +375,10 @@ export function pfadLesen(endpunkt) {
 }
 
 // ---- Hauptteil der Wächter (Werkzeug-PR E, Idee 2: Haken-Tests im selben Prozess) ----
-// Jeder Bash-Wächter exportiert `pruefen(eingabe, umgebung)` und liefert { exit, stderr, stdout }. Die Tests rufen
-// die Funktion direkt auf (schnell, ohne neuen Prozess je Fall); als Haken liest `hakenStarten` die Eingabe von stdin,
-// ruft dieselbe Funktion und gibt das Ergebnis aus. So prüfen Test und Haken denselben Code.
+// Jeder Bash-Wächter exportiert `haken = { name, pruefen, beiFehler }`; `pruefen(eingabe, umgebung)` liefert
+// { exit, stderr, stdout }, auch als Promise. Die Tests rufen `hakenPruefen(haken, …)` direkt auf (schnell, ohne
+// neuen Prozess je Fall); als Haken liest `hakenStarten` die Eingabe von stdin, ruft dieselbe Funktion und gibt das
+// Ergebnis aus. So prüfen Test und Haken denselben Code, auch im Fehlerfall.
 
 // Ein Wächter hält an: tief in einer Prüfung `throw new Halt(text)`, `pruefen` macht daraus Exit 2.
 export class Halt extends Error {}
@@ -393,10 +394,21 @@ export function alsHauptprogramm(metaUrl) {
   }
 }
 
-// stdin lesen, prüfen, ausgeben, beenden. Unlesbare Eingabe lässt jeder Wächter durch (Claude Code schickt immer
-// JSON). Ein unerwarteter Fehler in der Prüfung hält an (`beiFehler`, Standard 2): ein Haken, der abstürzt, ließe sonst
-// still durch.
-export async function hakenStarten(metaUrl, name, pruefen, { beiFehler = 2 } = {}) {
+// Ein Aufruf wie im Programm: Ein unerwarteter Fehler in der Prüfung wird zu Exit `beiFehler` (Standard 2, im
+// Zweifel anhalten: ein Haken, der abstürzt, ließe sonst still durch; 0 nur bei Wächtern, die im Zweifel durchlassen).
+// Liefert ein Ergebnis oder, bei einer asynchronen Prüfung, ein Promise darauf.
+export function hakenPruefen({ name, pruefen, beiFehler = 2 }, eingabe, umgebung = process.env) {
+  const fehlerErgebnis = fehler => ({ exit: beiFehler, stderr: beiFehler ? `${name}: interner Fehler (${fehler?.message ?? fehler}). Im Zweifel angehalten; bitte den Haken prüfen.\n` : '' });
+  try {
+    const ergebnis = pruefen(eingabe, umgebung);
+    return typeof ergebnis?.then === 'function' ? ergebnis.catch(fehlerErgebnis) : ergebnis;
+  } catch (fehler) {
+    return fehlerErgebnis(fehler);
+  }
+}
+
+// stdin lesen, prüfen, ausgeben, beenden. Unlesbare Eingabe lässt jeder Wächter durch (Claude Code schickt immer JSON).
+export async function hakenStarten(metaUrl, haken) {
   if (!alsHauptprogramm(metaUrl)) return;
   let eingabe;
   try {
@@ -404,12 +416,7 @@ export async function hakenStarten(metaUrl, name, pruefen, { beiFehler = 2 } = {
   } catch {
     process.exit(0);
   }
-  let ergebnis;
-  try {
-    ergebnis = await pruefen(eingabe, process.env);
-  } catch (fehler) {
-    ergebnis = { exit: beiFehler, stderr: beiFehler ? `${name}: interner Fehler (${fehler?.message ?? fehler}). Im Zweifel angehalten; bitte den Haken prüfen.\n` : '' };
-  }
+  const ergebnis = await hakenPruefen(haken, eingabe, process.env);
   if (ergebnis.stdout) process.stdout.write(ergebnis.stdout);
   if (ergebnis.stderr) process.stderr.write(ergebnis.stderr);
   process.exit(ergebnis.exit ?? 0);

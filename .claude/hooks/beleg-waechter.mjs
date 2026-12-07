@@ -330,4 +330,5 @@ async function pruefeBefehl(eingabe) {
 }
 
 // Ein Absturz außerhalb der Prüfung lässt durch, wie vorher; erkannte Aufrufe hält `pruefeBefehl` selbst an.
-await hakenStarten(import.meta.url, 'Beleg-Wächter', pruefen, { beiFehler: 0 });
+export const haken = { name: 'Beleg-Wächter', pruefen, beiFehler: 0 };
+await hakenStarten(import.meta.url, haken);

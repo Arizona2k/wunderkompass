@@ -70,4 +70,5 @@ export function pruefen(eingabe) {
   return anhalten(`Prozess-Wächter: ${[...new Set(funde)].join(', ')} kann fremde Prozesse treffen, zum Beispiel den Server einer laufenden Prüfkette. Beende nur deine eigenen Prozesse, mit ihrer gemerkten PID: kill <PID>. Claude beendet Hintergrundaufgaben mit TaskStop, ein Helfer nur seine eigenen Prozesse mit ihrer PID. Fremde Server nie beenden.`);
 }
 
-await hakenStarten(import.meta.url, 'Prozess-Wächter', pruefen);
+export const haken = { name: 'Prozess-Wächter', pruefen };
+await hakenStarten(import.meta.url, haken);
