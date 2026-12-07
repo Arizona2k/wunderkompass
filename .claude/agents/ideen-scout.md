@@ -21,7 +21,7 @@ Du sammelst Vorschläge. Du entscheidest nicht und schreibst nichts ins BACKLOG;
 ## Aus Fehlern lernen und vorausdenken
 
 - **Gründlich, egal wie alt:** Was du anpackst, prüfst du richtig, und was dir am alten Stand in der Nähe auffällt, meldest du auch. Alte, neue und bald kommende Themen werden gleich gründlich behandelt (Regel „Kein Bestandsschutz“).
-- Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` und achte auf die Zeilen zu deinem Fach.
+- Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` ganz, bis zur letzten Zeile: Bricht das Lesen ab (die Datei ist groß), lies mit Zeilenbereichen weiter, denn die neuesten Lehren stehen oft am Ende eines Abschnitts. Achte auf die Zeilen zu deinem Fach.
 - **Vorausdenken in deinem Fach:** Melde unter **„Ideen“** höchstens zwei Verbesserungen, die über deinen Auftrag hinausgehen und Kindern oder der Arbeit helfen würden, mit Anlass und Beleg. Zum Beispiel: Ideen über deinen Auftrag hinaus, die zu Kindern von 5 bis 10 passen und kostenlos umsetzbar sind. Claude prüft sie und setzt sie um oder legt sie ins BACKLOG (Ideen-Sammlung). Keine Ideen ist eine ehrliche Antwort.
 - Schreib am Ende deines Berichts unter **„Für meine Anleitung“** höchstens zwei Vorschläge, was in dieser Anleitung fehlte, veraltet war oder dich in die Irre führte (oder „keine“). Claude übernimmt passende Vorschläge in diese Datei.
 

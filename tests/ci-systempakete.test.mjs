@@ -3,7 +3,10 @@
 // Einzelpakete“ (01.12. und 02.12.2026). Ohne Netz: Ersatz-Programme im PATH schreiben jeden Aufruf mit. apt-get
 // „lädt“, indem es die empfangenen Bytes in einer Ersatz-Datei für /proc/net/dev erhöht, schnell (10 MB auf einmal),
 // langsam (1 kB je 50 ms) oder lahm (0,5 kB je 50 ms), oder endet mit Fehler; je Aufruf aus einer Liste.
-// Der Wächter misst in den Tests alle 50 ms über 3 Takte, so dauert ein Abbruch Zehntelsekunden statt einer Minute.
+// Der Wächter misst in den Tests alle 50 ms über 10 Takte (0,5 s), so dauert ein Abbruch Zehntelsekunden statt einer
+// Minute. Kürzer nicht: Jeder Schritt, der keinen Abbruch erwarten lässt (auch jeder schnelle), übersteht so eine
+// Stockung von knapp 0,5 s. Mit 0,15 s galt ein gesunder Ersatz-Download nach einer kurzen Stockung einmal als langsam
+// (07.12.2026, `pnpm test` im Container; Fehlerliste, „Shell-Fallen in CI-Skripten“).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -151,7 +154,7 @@ function lauf(args, { umgebung = {}, cache = false, alt = [], skript = SYSTEMPAK
     WK_PLAYWRIGHT: ERSATZ_PLAYWRIGHT,
     WK_PAKETCACHE: cacheOrdner,
     WK_TAKT_S: '0.05',
-    WK_FENSTER_TAKTE: '3',
+    WK_FENSTER_TAKTE: '10',
     ...umgebung,
   };
   for (const name of ['WK_PAKETCACHE_TREFFER', 'APT_CONFIG', 'ImageOS', 'ImageVersion', 'RUNNER_ARCH']) {
@@ -274,17 +277,20 @@ test('Spiegel wird beim Herunterladen langsam: Abbruch nach dem Fenster, Tausch,
   assert.equal(r.exit, 0, r.text);
   assert.equal(r.aufrufe.filter(zeile => zeile.includes('--download-only')).length, 2);
   assert.equal(r.liste, GETAUSCHT);
-  assert.match(r.text, /::warning title=Paketspiegel::Herunterladen über archive\.ubuntu\.com: nur \d+ kB\/s in den letzten 0\.15 s\. Versuch 2 von 3 über azure\.archive\.ubuntu\.com\./);
+  assert.match(r.text, /::warning title=Paketspiegel::Herunterladen über archive\.ubuntu\.com: nur \d+ kB\/s in den letzten 0\.5 s\. Versuch 2 von 3 über azure\.archive\.ubuntu\.com\./);
   assert.match(r.zusammenfassung, /Warnung: Herunterladen über archive\.ubuntu\.com: nur/);
   assert.match(r.text, /Herunterladen: fertig in .* \(zuerst über azure\.archive\.ubuntu\.com\)\./);
 });
 
 // Die Grenze gilt für das Tempo, nicht für die Dauer (Schlussprüfung PR A1: eine falsche Einheit im Wächter fiel nur
-// zufällig über einen anderen Test auf).
+// zufällig über einen anderen Test auf). Ein Test, der keinen Abbruch erwartet, misst über mindestens 0,5 s: Hier sieht
+// der Wächter alle 0,1 s nach, über 6 Takte (0,6 s). Mit 50 ms über 0,15 s galt der gesunde Lauf nach einer kurzen
+// Stockung einmal zweimal als langsam (07.12.2026). Der Download dauert mit 30 Schritten über 1,5 s, also mehr als zwei
+// Fenster. Wird er rot, steht die Ausgabe mit den gemessenen kB/s in der Meldung.
 test('gesunder Download, der länger dauert als das Fenster: kein Abbruch, kein Tausch', () => {
-  const r = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'gesund', WK_TEST_TAKTE: '12' } });
+  const r = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'gesund', WK_TEST_TAKTE: '30', WK_TAKT_S: '0.1', WK_FENSTER_TAKTE: '6' } });
   assert.equal(r.exit, 0, r.text);
-  assert.equal(r.aufrufe.filter(zeile => zeile.includes('--download-only')).length, 1, 'kein zweiter Versuch');
+  assert.equal(r.aufrufe.filter(zeile => zeile.includes('--download-only')).length, 1, `kein zweiter Versuch:\n${r.text}`);
   assert.equal(r.liste, NACH_RENNEN);
   assert.doesNotMatch(r.text, /::warning/);
 });
@@ -300,13 +306,13 @@ test('Paketlisten langsam oder mit Fehler: ebenso Tausch und neuer Versuch', () 
 });
 
 test('beide Spiegel langsam: der dritte Versuch läuft ohne Abbruch über den schnelleren der beiden', () => {
-  const r = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'langsam lahm langsam', WK_TEST_TAKTE: '12' } });
+  const r = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'langsam lahm langsam', WK_TEST_TAKTE: '30' } });
   assert.equal(r.exit, 0, r.text);
   assert.equal(r.aufrufe.filter(zeile => zeile.includes('--download-only')).length, 3);
   assert.match(r.text, /Versuch 2 von 3 über azure\.archive\.ubuntu\.com\./);
   assert.match(r.text, /Versuch 3 von 3 über archive\.ubuntu\.com\./, 'zurück zum schnelleren (langsam vor lahm)');
   assert.equal(r.liste, NACH_RENNEN);
-  const gleich = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'lahm langsam langsam', WK_TEST_TAKTE: '12' } });
+  const gleich = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'lahm langsam langsam', WK_TEST_TAKTE: '30' } });
   assert.match(gleich.text, /Versuch 3 von 3 über azure\.archive\.ubuntu\.com\./, 'der zweite war schneller: bleibt');
 });
 
