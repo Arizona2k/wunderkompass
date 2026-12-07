@@ -111,8 +111,7 @@ export function bereich(page, id) {
 export async function hilfeOeffnen(page) {
   const kurz = page.getByRole('button', {name: 'So geht’s', exact: true});
   await kurz.waitFor();
-  await kurz.focus();
-  await page.keyboard.press('Enter');
+  await tasteAuf(kurz);
   return kurz;
 }
 
@@ -199,13 +198,60 @@ export async function passSchliessen(page, nachricht = 'nach dem Schließen lieg
 // Tastendruck. Nachstellen lässt es sich mit `QA_FRAME_DELAY_MS=150` und einer Pause zwischen `focus()` und Enter.
 // Nach einer falschen Antwort bleibt der Fokus auf der gewählten Antwort, dort gilt das nicht.
 // Schlägt das Warten fehl, nennt die Meldung, wo der Fokus stattdessen liegt (Fehlerliste: „Hilfe verspricht eine klare Meldung“).
-export async function fokusNachAntwort(page) {
+// `raum` (ein Locator, z. B. der Spielraum) grenzt die Suche ein: `.lab-feedback` gibt es auch in Laboren, ein Rückmeldekasten
+// außerhalb des Raums zählt dann nicht (Nachprüfung 4 „Zurück im Spiel“, S1).
+export async function fokusNachAntwort(page, raum) {
+  const knoten = raum ? await raum.elementHandle() : null;
   try {
-    await page.waitForFunction(() => !!document.activeElement?.closest('.lab-feedback, .game-feedback'), null, {timeout: 5000});
+    await page.waitForFunction(raum => {
+      const aktiv = document.activeElement;
+      return !!aktiv?.closest('.lab-feedback, .game-feedback') && (!raum || raum.contains(aktiv));
+    }, knoten, {timeout: 5000});
   } catch (fehler) {
     const fokus = await page.evaluate(() => document.activeElement === document.body ? 'BODY' : document.activeElement?.outerHTML.slice(0, 90)).catch(() => 'unbekannt (Seite weg)');
-    throw new Error(`fokusNachAntwort: Der Fokus kam nach 5 s nicht in den Rückmeldekasten, er liegt auf ${fokus}`, {cause: fehler});
+    throw new Error(`fokusNachAntwort: Der Fokus kam nach 5 s nicht in den Rückmeldekasten${raum ? ' im Raum' : ''}, er liegt auf ${fokus}`, {cause: fehler});
+  } finally {
+    await knoten?.dispose().catch(() => {});
   }
+}
+
+// Pause in Millisekunden, die `tasteAuf` nach dem Bild zusätzlich wartet: `QA_TASTEN_PAUSE_MS`, sonst 0.
+// Der Stresslauf in /pruefen setzt sie neben `QA_FRAME_DELAY_MS`: So kommen auch Ketten aus mehreren Bildern
+// und kurze Takte vor dem Tastendruck an (Nachprüfung 4 „Zurück im Spiel“, Idee 1). `run.mjs` prüft den Wert beim Start.
+export function tastenPauseMs(wert = process.env.QA_TASTEN_PAUSE_MS) {
+  if (wert === undefined) return 0;
+  if (!/^\d+$/.test(wert)) throw new Error('QA_TASTEN_PAUSE_MS muss eine ganze Zahl ab 0 sein (Millisekunden, ohne Einheit), nicht ' + JSON.stringify(wert));
+  return Number(wert);
+}
+
+// Drückt eine Taste (meist Enter) auf `ziel`, aber erst, wenn der Fokus dort ruhig liegt. Viele Wege der Seite setzen den
+// Fokus erst im nächsten Bild (requestAnimationFrame). Kommt dieses Bild zwischen `focus()` und dem Tastendruck, trifft die
+// Taste ein anderes Ziel (später Fund PR #135: Enter traf „Nächste Aufgabe“; zweimal, Fehlerliste „Tastendruck, während die
+// Seite den Fokus noch verschiebt“). Fokuswege mit Bild, Stand 07.12.2026
+// (finden mit `grep -rn -A3 requestAnimationFrame app | grep -E 'focus|restoreRouteView'`):
+//   - nach einer Antwort `zurRueckmeldung` und `zurFrage` (app/kern/spiel-fokus.ts), „Noch einmal raten“ (app/kern/karte/rate-mal.tsx)
+//   - am Spielende „Spielstempel sammeln“ (world-games.tsx, knowledge-challenge-game.tsx, classic-reason-game.tsx),
+//     am Reiseende „Reisestempel sammeln“ (learning-journeys.tsx), „Zur nächsten Station“ (world-reader.tsx)
+//   - Ordnen (app/kern/karte/ordne-richtig.tsx, learning-games.tsx), nächste Quizfrage am Globus (earth-explorer.tsx)
+//   - zurück zur Spielkarte (`zurSpielkarte`, earth-explorer.tsx, bis zu 20 Bilder) und Rücksprung nach dem Laden
+//     (`scheduleRouteRestoreNachLaden`, app/hash-route.ts), Neuigkeiten (app/kern/neuigkeiten-ansicht.tsx)
+// Ablauf: `focus()`, ein Bild und danach einen Takt abwarten (plus `QA_TASTEN_PAUSE_MS`), prüfen, dass der Fokus noch auf
+// `ziel` liegt, erst dann drücken; sonst hält die Hilfe mit Meldung an. Der Rückruf der Seite wurde vor dem eigenen angemeldet
+// und läuft darum zuerst, auch im Stresslauf (`QA_FRAME_DELAY_MS`, die Bremse hält die Reihenfolge).
+// Grenze: Ketten aus mehreren Bildern (`zurSpielkarte`) und spätere Takte fängt sie nur, wenn sie vor dem Ende der Pause fertig
+// sind; darum setzt der Stresslauf eine Pause. Mausklicks und Tippen treffen ihr Ziel unabhängig vom Fokus, dort gilt das nicht.
+// Neue Stellen mit `focus()` und gleich danach `press(` hält `tests/browser-tasten.test.mjs` an.
+export async function tasteAuf(ziel, taste = 'Enter') {
+  const page = ziel.page();
+  await ziel.focus();
+  await page.evaluate(pause => new Promise(fertig => requestAnimationFrame(() => setTimeout(fertig, pause))), tastenPauseMs());
+  const lage = await ziel.evaluate(el => {
+    const aktiv = document.activeElement;
+    const kurz = knoten => !knoten || knoten === document.body ? 'BODY' : knoten.outerHTML.slice(0, 90);
+    return {ruhig: el === aktiv, ziel: kurz(el), fokus: kurz(aktiv)};
+  });
+  if (!lage.ruhig) throw new Error(`tasteAuf: Vor ${taste} sprang der Fokus von ${lage.ziel} auf ${lage.fokus}`);
+  await page.keyboard.press(taste);
 }
 
 // Öffnet die Startseite in einem frischen Kontext, wartet auf Bereitschaft und ruft `fn(page)` auf.

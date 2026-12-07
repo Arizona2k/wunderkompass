@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
+import {tasteAuf} from './harness.mjs';
 import {richtigerKnopf} from './karte-hilfen.mjs';
 
 const ready=page=>page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();
 const progress=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('erde-entdecken:save:v3')).progress);
-async function activate(page,control,touch){await control.scrollIntoViewIfNeeded();if(touch)await control.tap();else{await control.focus();await page.keyboard.press('Enter');}}
+async function activate(page,control,touch){await control.scrollIntoViewIfNeeded();if(touch)await control.tap();else await tasteAuf(control);}
 async function source(){
  const [routeSource,catalogue]=await Promise.all([fs.readFile(new URL('../../app/world-index.ts',import.meta.url),'utf8'),fs.readFile(new URL('../../app/world-catalog.json',import.meta.url),'utf8')]);
  const match=routeSource.match(/export const WORLD_ROUTES=(\[[\s\S]*?\]);/);assert.ok(match,'use the actual existing canonical route array');

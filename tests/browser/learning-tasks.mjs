@@ -6,12 +6,12 @@ import {worldGameBank} from '../../app/world-game-bank.ts';
 import {worldGamePrompt} from '../../app/world-game-support.mjs';
 import {CHALLENGE_BANK,createChallenge} from '../../app/knowledge-challenge.ts';
 import {browserErrorArrays,monitorBrowserErrors,browserErrorsAssert} from '../../scripts/browser-errors.mjs';
-import {bereich} from './harness.mjs';
+import {bereich,fokusZurueck,tasteAuf} from './harness.mjs';
 import {antwortKnopf,falscheAntworten,hauptfrage,rateMal,richtigeAntwort,zeigtFrage} from './karte-hilfen.mjs';
 
 const ready=page=>page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();
 const saved=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).progress,SAVE_KEY);
-async function activate(page,control,touch){await control.scrollIntoViewIfNeeded();if(touch)await control.tap();else{await control.focus();await page.keyboard.press('Enter');}}
+async function activate(page,control,touch){await control.scrollIntoViewIfNeeded();if(touch)await control.tap();else await tasteAuf(control);}
 // Antworten in der Reihenfolge, in der responses sie tippt: erst die falschen, die richtige zuletzt.
 const falschDannRichtig=q=>[...q.answers.filter((_,i)=>i!==q.correct),q.answers[q.correct]];
 // Teilschritt 3, E16: Auf der Karte nimmt eine richtige Antwort nach einer falschen die Frage aus
@@ -72,7 +72,10 @@ export async function learningTaskCorrectionsView(browser,base,{shots,engine='ch
    // „Noch einmal raten“ (BACKLOG 19): Die Frage ist nicht fällig, also trägt auch die neue Wahl keine Wiederholung ein.
    const nachKorrektur=(await saved(page)).review[haupt.reviewId];assert.deepEqual(nachKorrektur,{correct:true,seen:1,due:morgen()},'richtig nach falsch: nicht mehr zum Wiederholen, morgen wieder');
    for(const wahl of [falscheAntworten(haupt)[0],richtigeAntwort(haupt)]){
-    if(await mini.getByRole('button',{name:'Noch einmal raten',exact:true}).count())await activate(page,mini.getByRole('button',{name:'Noch einmal raten',exact:true}),touch);
+    // Nach „Noch einmal raten“ fokussiert die Seite die erste Antwort erst im nächsten Bild (app/kern/karte/rate-mal.tsx).
+    // Darauf warten: Sonst holt dieses Bild den Fokus zwischen focus() und Enter weg, und Enter wählt die erste Antwort
+    // (Technik-Prüfung zum späten Fund vom 02.12.2026, B2; tasteAuf meldet es, statt still die falsche Antwort zu wählen).
+    if(await mini.getByRole('button',{name:'Noch einmal raten',exact:true}).count()){await activate(page,mini.getByRole('button',{name:'Noch einmal raten',exact:true}),touch);await fokusZurueck(mini.locator('.quiz-answer').first(),'nach „Noch einmal raten“ liegt der Fokus auf der ersten Antwort');}
     await activate(page,antwortKnopf(page,wahl),touch);await mini.locator('.quiz-answer.is-'+(wahl===richtigeAntwort(haupt)?'correct':'incorrect')).waitFor();
     await page.evaluate(()=>new Promise(r=>setTimeout(r,300)));
     assert.deepEqual((await saved(page)).review[haupt.reviewId],nachKorrektur,'„Noch einmal raten“ zählt keine neue Wiederholung: '+wahl);

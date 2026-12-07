@@ -21,7 +21,9 @@ export const fehler = [
   { kennung: 'b1-reihe-aelteste', name: 'Älteste statt jüngster Dauer', datei: R,
     alt: '&& Number.isFinite(suite.sekunden)) dauern.set', neu: '&& Number.isFinite(suite.sekunden) && !dauern.has(suite.name)) dauern.set', erwartet: [DAUERN] },
   { kennung: 'b1-reihe-stresslauf', name: 'Stresslauf zählt mit', datei: R,
-    alt: 'lauf?.stresslaufMs || ', neu: '', erwartet: ['Dauern: Stresslauf und Lauf gegen eine Adresse zählen nicht'] },
+    alt: 'lauf?.stresslaufMs || ', neu: '', erwartet: ['Dauern: Stresslauf, Tastenpause und Lauf gegen eine Adresse zählen nicht'] },
+  { kennung: 'b1-reihe-tastenpause', name: 'Lauf mit Tastenpause zählt mit', datei: R,
+    alt: 'lauf?.tastenPauseMs || ', neu: '', erwartet: ['Dauern: Stresslauf, Tastenpause und Lauf gegen eine Adresse zählen nicht'] },
   { kennung: 'b1-reihe-kaputte-zeile', name: 'Kaputte Zeile bricht ab', datei: R,
     alt: '    } catch {\n      continue;\n    }\n', neu: '    } finally {}\n', erwartet: [DAUERN] },
 ];

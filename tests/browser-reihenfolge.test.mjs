@@ -20,10 +20,11 @@ test('Dauern: jüngste bestandene Dauer je Suite, nur der gefragte Browser', () 
   assert.deepEqual(Object.fromEntries(dauernAusVerlauf(text, 'firefox')), {kontrast: 99});
 });
 
-test('Dauern: Stresslauf und Lauf gegen eine Adresse zählen nicht', () => {
+test('Dauern: Stresslauf, Tastenpause und Lauf gegen eine Adresse zählen nicht', () => {
   const text = [
     lauf([s('core', 700)]),
     lauf([s('core', 2000)], {stresslaufMs: 150}),
+    lauf([s('core', 1500)], {tastenPauseMs: 300}),
     lauf([s('core', 10)], {adresse: 'https://beispiel.invalid/'}),
   ].join('\n');
   assert.deepEqual(Object.fromEntries(dauernAusVerlauf(text, 'chromium')), {core: 700});

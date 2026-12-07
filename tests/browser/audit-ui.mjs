@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createSave,SAVE_KEY} from '../../app/progress-storage.ts';
 import {browserErrorArrays,monitorBrowserErrors,browserErrorsAssert} from '../../scripts/browser-errors.mjs';
 import {fallbackSelectedFocusAndBookReturn} from './fallback-selected-focus.mjs';
-import {fokusZurueck,hilfeOeffnen} from './harness.mjs';
+import {fokusZurueck,hilfeOeffnen,tasteAuf} from './harness.mjs';
 
 const ready=page=>page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();
 const settle=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
@@ -83,7 +83,7 @@ export async function auditCountryNamesPage(page,base,{shots=null,engine='chromi
 
 export async function auditPassNavigationPage(page,{width=page.viewportSize().width}={}){
  const cases=[],coarse=await page.evaluate(()=>matchMedia('(pointer:coarse)').matches);
- const activate=async control=>{if(coarse)await control.tap();else{await control.focus();await page.keyboard.press('Enter');}};
+ const activate=async control=>{if(coarse)await control.tap();else await tasteAuf(control);};
  const opener=page.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}),pass=page.locator('.passport-dialog');
  const home=async()=>{if(await page.evaluate(()=>location.hash)!=='#home')await activate(page.getByRole('link',{name:'WunderKompass – Startseite',exact:true}));await page.locator('.discovery-hero').waitFor();};
  const open=async()=>{await activate(opener);await pass.waitFor();await pass.evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{}))));};
