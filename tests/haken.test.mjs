@@ -659,6 +659,51 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', async 
   assert.equal(haken('sicherung.mjs', { cwd: arbeit, stop_hook_active: true }).exit, 0);
 });
 
+// Sicherungs-Wächter (M4b): Commits auf losgelöstem Stand liegen auf keinem Branch, die Branch-Prüfung sieht sie nicht.
+// Ein Nebenordner aus `git worktree add --detach` mit eigenem Commit ging vorher still durch, ebenso der Arbeitsordner
+// selbst auf losgelöstem Stand (der Stop-Haken der Umgebung kennt nur dessen Branch).
+test('Sicherungs-Wächter: Commits auf losgelöstem Stand, im Nebenordner und im Arbeitsordner (M4b)', t => {
+  const basis = mkdtempSync(path.join(tmpdir(), 'wk-sicherung-'));
+  t.after(() => rmSync(basis, { recursive: true, force: true }));
+  const arbeit = path.join(basis, 'arbeit');
+  const neben = path.join(basis, 'neben');
+  const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', ...args],
+    { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const commit = (cwd, datei) => { writeFileSync(path.join(cwd, datei), `${datei}\n`); git(cwd, 'add', datei); git(cwd, 'commit', '-q', '-m', datei); };
+  execFileSync('git', ['init', '-q', '--bare', path.join(basis, 'remote.git')]);
+  execFileSync('git', ['init', '-q', '-b', 'claude/basis', arbeit]);
+  git(arbeit, 'remote', 'add', 'origin', path.join(basis, 'remote.git'));
+  commit(arbeit, 'a.txt');
+  git(arbeit, 'push', '-q', 'origin', 'claude/basis');
+  const sicherung = () => haken('sicherung.mjs', { cwd: arbeit });
+  assert.equal(sicherung().exit, 0, 'alles gepusht');
+
+  git(arbeit, 'worktree', 'add', '-q', '--detach', neben, 'claude/basis');
+  assert.equal(sicherung().exit, 0, 'Nebenordner losgelöst auf einem gepushten Stand');
+  commit(neben, 'b.txt');
+  const nebenLokal = sicherung();
+  assert.equal(nebenLokal.exit, 2, nebenLokal.text);
+  assert.match(nebenLokal.text, /Nebenordner \S*neben: 1 Commit\(s\) auf losgelöstem Stand/);
+  assert.doesNotMatch(nebenLokal.text, /^\s+- Branch /m, 'kein Branch beteiligt');
+  git(neben, 'push', '-q', 'origin', 'HEAD:refs/heads/claude/neben');
+  assert.equal(sicherung().exit, 0, 'Commit des Nebenordners gepusht');
+  git(neben, 'switch', '-q', '-c', 'claude/neben-zweig');
+  commit(neben, 'd.txt');
+  const nebenZweig = sicherung();
+  assert.equal(nebenZweig.exit, 2, nebenZweig.text);
+  assert.match(nebenZweig.text, /- Branch claude\/neben-zweig: 1 Commit\(s\) nur lokal/);
+  assert.doesNotMatch(nebenZweig.text, /losgelöst/, 'ein Nebenordner auf einem Branch zählt nur einmal, als Branch');
+  git(neben, 'push', '-q', 'origin', 'claude/neben-zweig');
+
+  git(arbeit, 'checkout', '-q', '--detach');
+  assert.equal(sicherung().exit, 0, 'Arbeitsordner losgelöst auf einem gepushten Stand');
+  commit(arbeit, 'c.txt');
+  const hauptLokal = sicherung();
+  assert.equal(hauptLokal.exit, 2, hauptLokal.text);
+  assert.match(hauptLokal.text, /Arbeitsordner \S*arbeit: 1 Commit\(s\) auf losgelöstem Stand/);
+  assert.equal(haken('sicherung.mjs', { cwd: arbeit, stop_hook_active: true }).exit, 0);
+});
+
 // Zwei getrennte Repositories mit demselben Branch: in „eins“ sauber, in „zwei“ mit fremdem Autor. Vorher prüfte der
 // Wächter bei `cd <anderer Ordner> && git push …` den Ordner, in dem der Befehl startet (M4a, im Wegwerf-Repository
 // belegt: ein Commit mit fremdem Autor ging durch). Ordner und Fälle nutzen der Ordnerwechsel-Test und der Vergleich

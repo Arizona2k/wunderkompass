@@ -28,6 +28,8 @@ const PW_CD = 'Push-Wächter: cd, pushd und popd';
 const BASH = 'Push-Wächter: Ordnerwechsel gegen echtes bash';
 const TAB = 'Befehlszerlegung: Vorsätze nach Tabellen';
 const BRANCH = 'Beleg-Wächter: Branches, ihr Schutz und ihre Regeln';
+const SICH = 'Sicherungs-Wächter: Commits auf losgelöstem Stand';
+const SW = '.claude/hooks/sicherung.mjs';
 
 export const tests = ['tests/haken.test.mjs', 'tests/haken-proben.test.mjs', 'tests/haken-schalter.test.mjs'];
 
@@ -566,6 +568,16 @@ export const fehler = [
     alt: 'if (imBefehl.angabe) stopp(', neu: "if (imBefehl.angabe === 'nie') stopp(", erwartet: [BASH] },
   { kennung: 'e3h-bash-laufzeit', name: 'c${X}d vor dem Push geht durch (nur der bash-Vergleich)', datei: PW,
     alt: '.find(w => /[$`]/.test(w[0]));', neu: '.find(w => /[`]/.test(w[0]));', erwartet: [BASH] },
+
+  // Werkzeug-PR E, Schritt 3i: Sicherungs-Wächter sieht Commits auf losgelöstem Stand (M4b).
+  { kennung: 'e3i-neben-losgeloest', name: 'Nebenordner auf losgelöstem Stand wird nicht gezählt', datei: SW,
+    alt: "if (kopf && /^detached$/m.test(block)) losgeloest(", neu: 'if (false) losgeloest(', erwartet: [SICH] },
+  { kennung: 'e3i-haupt-losgeloest', name: 'Arbeitsordner auf losgelöstem Stand wird nicht gezählt', datei: SW,
+    alt: "if (!aktuell) losgeloest('Arbeitsordner'", neu: "if (false) losgeloest('Arbeitsordner'", erwartet: [SICH] },
+  { kennung: 'e3i-auch-gepushte', name: 'Losgelöst zählt auch Commits, die schon auf dem Remote liegen', datei: SW,
+    alt: "'rev-list', '--count', stand, '--not', '--remotes'", neu: "'rev-list', '--count', stand", erwartet: [SICH] },
+  { kennung: 'e3i-nicht-nur-losgeloest', name: 'Nebenordner auf einem Branch zählt doppelt', datei: SW,
+    alt: "if (kopf && /^detached$/m.test(block)) losgeloest(", neu: 'if (kopf) losgeloest(', erwartet: [SICH] },
 
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,
