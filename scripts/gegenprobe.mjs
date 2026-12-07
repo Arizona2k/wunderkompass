@@ -71,8 +71,13 @@ export function urteil(eintrag, ergebnis) {
   return { problem: false, text: `erkannt: ${eintrag.kennung} → ${treffer[0].slice(0, 90)}${weitere ? ` (+${weitere} weitere)` : ''}` };
 }
 
+// Die Kopie und ein eigener Ordner für Wegwerf-Dateien der Testläufe (TMPDIR) liegen nebeneinander in einem Ordner,
+// der kein Git-Repository ist: Tests, die einen Ordner ohne Repository brauchen, fänden in der Kopie sonst deren
+// Repository. Was ein abgebrochener Lauf liegen lässt (z. B. /tmp/wk-push-tests-*, wenn eine Gegenprobe das
+// Aufräumen des Push-Wächters abschaltet), geht so mit dem Ordner weg (K-e aus der Schlussprüfung von Werkzeug-PR A2).
 function kopieAnlegen() {
-  const ziel = mkdtempSync(join(tmpdir(), 'wk-gegenprobe-'));
+  const basis = mkdtempSync(join(tmpdir(), 'wk-gegenprobe-'));
+  const ziel = join(basis, 'kopie');
   const dateien = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: wurzel, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     .split('\0').filter(Boolean);
   for (const datei of dateien) {
@@ -84,7 +89,7 @@ function kopieAnlegen() {
   symlinkSync(join(wurzel, 'node_modules'), join(ziel, 'node_modules'));
   const umgebung = gitFreieUmgebung();
   for (const args of [['init', '-q'], ['add', '-A']]) execFileSync('git', args, { cwd: ziel, env: umgebung, stdio: 'ignore' });
-  return ziel;
+  return { basis, ordner: ziel, temp: join(basis, 'tmp') };
 }
 
 function gitFreieUmgebung() {
@@ -96,12 +101,19 @@ export function musterFuer(teil) {
   return teil.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 }
 
-function testLauf(ordner, tests, frist_s, erwartet = []) {
+// Jeder Lauf bekommt einen eigenen Ordner für Wegwerf-Dateien, der danach weggeht: Reste eines Laufs stören so den
+// nächsten nicht.
+export function testLauf({ ordner, temp }, tests, frist_s, erwartet = []) {
+  mkdirSync(temp, { recursive: true });
+  const umgebung = { ...gitFreieUmgebung(), TMPDIR: temp };
+  // Läuft das Skript selbst in einem Testlauf (tests/gegenproben.test.mjs), meldete der innere Lauf sonst dorthin und
+  // nicht an diese Ausgabe; seine Tests liefen gar nicht.
+  delete umgebung.NODE_TEST_CONTEXT;
   return new Promise(fertig => {
     const start = Date.now();
     const auswahl = erwartet.map(teil => `--test-name-pattern=${musterFuer(teil)}`);
     const kind = spawn(process.execPath, ['--import', './scripts/test-runtime.mjs', '--test', '--test-reporter=spec', ...auswahl, ...tests], {
-      cwd: ordner, env: gitFreieUmgebung(), detached: true, stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: ordner, env: umgebung, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
     });
     let ausgabe = '';
     kind.stdout.on('data', stueck => { ausgabe += stueck; });
@@ -111,6 +123,7 @@ function testLauf(ordner, tests, frist_s, erwartet = []) {
     kind.on('close', code => {
       clearTimeout(wecker);
       try { process.kill(-kind.pid, 'SIGKILL'); } catch { /* Enkel schon beendet */ }
+      rmSync(temp, { recursive: true, force: true });
       fertig({ code, zeit, frist_s, sekunden: (Date.now() - start) / 1000, rot: roteTests(ausgabe), ausgabe });
     });
   });
@@ -119,12 +132,12 @@ function testLauf(ordner, tests, frist_s, erwartet = []) {
 async function listePruefen(liste, { kennung, frist_s }, melden) {
   const eintraege = liste.fehler.filter(eintrag => !eintrag.entfallen && (!kennung || eintrag.kennung.startsWith(kennung)));
   melden(`Liste ${liste.name}: ${eintraege.length} Fehler, Tests: ${liste.tests.join(' ')}`);
-  const ordner = kopieAnlegen();
+  const arbeit = kopieAnlegen();
   let probleme = 0;
   try {
     let langsamste = 0;
     for (let lauf = 1; lauf <= 3; lauf += 1) {
-      const ergebnis = await testLauf(ordner, liste.tests, frist_s ?? 600);
+      const ergebnis = await testLauf(arbeit, liste.tests, frist_s ?? 600);
       langsamste = Math.max(langsamste, ergebnis.sekunden);
       melden(`  unverändert ${lauf}: ${ergebnis.code === 0 ? 'grün' : `ROT ${ergebnis.rot.join('; ')}`} (${ergebnis.sekunden.toFixed(1)} s)`);
       if (ergebnis.code !== 0) {
@@ -135,7 +148,7 @@ async function listePruefen(liste, { kennung, frist_s }, melden) {
     const frist = frist_s ?? Math.max(120, Math.ceil(langsamste * 4));
     const auswahlen = [...new Map(eintraege.filter(eintrag => !eintrag.luecke).map(eintrag => [JSON.stringify(eintrag.erwartet), eintrag.erwartet])).values()];
     for (const erwartet of auswahlen) {
-      const ergebnis = await testLauf(ordner, liste.tests, frist, erwartet);
+      const ergebnis = await testLauf(arbeit, liste.tests, frist, erwartet);
       if (ergebnis.code !== 0 || ergebnis.zeit) {
         melden(`  unverändert, nur ${erwartet.join(' + ')}: ${ergebnis.zeit ? 'ZEIT' : `ROT ${ergebnis.rot.join('; ')}`}; diese Tests hängen von anderen ab, die Gegenprobe gilt so nicht`);
         return 1;
@@ -143,7 +156,7 @@ async function listePruefen(liste, { kennung, frist_s }, melden) {
     }
     melden(`  unverändert je Auswahl: ${auswahlen.length} grün`);
     for (const eintrag of eintraege) {
-      const pfad = join(ordner, eintrag.datei);
+      const pfad = join(arbeit.ordner, eintrag.datei);
       const text = readFileSync(pfad, 'utf8');
       const vorkommen = text.split(eintrag.alt).length - 1;
       if (vorkommen !== (eintrag.anzahl ?? 1)) {
@@ -154,7 +167,7 @@ async function listePruefen(liste, { kennung, frist_s }, melden) {
       writeFileSync(pfad, text.split(eintrag.alt).join(eintrag.neu));
       let ergebnis;
       try {
-        ergebnis = await testLauf(ordner, liste.tests, frist, eintrag.luecke ? [] : eintrag.erwartet);
+        ergebnis = await testLauf(arbeit, liste.tests, frist, eintrag.luecke ? [] : eintrag.erwartet);
       } finally {
         writeFileSync(pfad, text);
       }
@@ -163,7 +176,7 @@ async function listePruefen(liste, { kennung, frist_s }, melden) {
       melden(`  ${zeile} (${ergebnis.sekunden.toFixed(1)} s)`);
     }
   } finally {
-    rmSync(ordner, { recursive: true, force: true });
+    rmSync(arbeit.basis, { recursive: true, force: true });
   }
   return probleme;
 }

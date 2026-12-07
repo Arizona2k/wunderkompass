@@ -18,7 +18,7 @@ Die Vorschau zeigt dem Nutzer eine sichtbare Änderung vor dem Merge auf seinen 
    ```bash
    git fetch origin vorschau && V=$(git -c user.name=Claude -c user.email=noreply@anthropic.com commit-tree 'HEAD^{tree}' -p origin/vorschau -m "Vorschau: <Thema>, Stand $(git rev-parse --short HEAD)" -m '<Abschlusszeilen>') && git push origin "$V":refs/heads/vorschau
    ```
-   - Fehlt `vorschau` auf GitHub (der Fetch meldet einen Fehler), einmal mit `-p HEAD` statt `-p origin/vorschau` anlegen.
+   - Fehlt `vorschau` auf GitHub (der Fetch meldet einen Fehler), einmal mit `-p origin/<Arbeitsbranch>` statt `-p origin/vorschau` anlegen (`HEAD` ist dort gepusht, Voraussetzung oben). `-p HEAD` hält der Push-Wächter an: Eltern nur aus `origin/…`.
    - Ein neuer Commit muss es sein: Einen Commit, der schon auf `claude/...` lag, baut Vercel auf `vorschau` nicht.
    - `vorschau` ist nur zum Anzeigen da: nie als Basis nehmen, nie mergen.
 3. **Warten, bis der Build fertig ist:** `list_deployments` (Vercel; Team und Projekt aus `CLAUDE.md`, Abschnitt Vercel), bis der neue Commit `READY` ist. Nicht im Takt nachfragen. Lieber in der Zwischenzeit etwas anderes tun und dann einmal nachsehen.

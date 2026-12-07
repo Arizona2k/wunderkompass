@@ -10,6 +10,9 @@ const VERLINKT = 'BACKLOG: jeder Bericht, dessen Entscheidungstabelle';
 const TABELLE = 'BACKLOG: Erkennen der Entscheidungstabelle';
 const VORSCHLAG = 'Berichte: jeder Vorschlag';
 const ERKENNEN = 'Berichte: Erkennen von Vorschlägen';
+const DECKEL = 'Fehlerliste: höchstens 40 000 Bytes';
+const DECKELREGEL = 'Fehlerliste: der Deckel selbst';
+const FEHLERLISTE = 'docs/fehler-nicht-wiederholen.md';
 const TEST = 'tests/unterlagen.test.mjs';
 const MODELL_BERICHT = 'docs/entwurf/2026-12-07-modell-pruefung-helfer.md';
 const ALTLISTE = 'tests/fixtures/unterlagen-altberichte.json';
@@ -84,4 +87,19 @@ export const fehler = [
     alt: String.raw`(Ideen|Für meine Anleitung)(?:\s+(?:des|der|und)\b.*|\s*\(.*\))?$/;`, neu: '(Ideen|Für meine Anleitung)/;', erwartet: [ERKENNEN] },
   { kennung: 'a5-absaetze-als-einer', name: 'Vorschläge ohne Liste zählen nur einmal', datei: TEST,
     alt: String.raw`  return punkte || text.split(/\n\s*\n/).filter(teil => teil.trim()).length;`, neu: '  return punkte || 1;', erwartet: [ERKENNEN] },
+  // Werkzeug-PR E, Schritt 5: Deckel der Fehlerliste, Pfade und Suiten darin, Suiten mit Zusatz in der Liste des Runners.
+  { kennung: 'e5-fehlerliste-zu-gross', name: 'Fehlerliste über 40 000 Bytes', datei: FEHLERLISTE,
+    alt: '## Limits und Sichern\n\n', neu: `## Limits und Sichern\n\n${'- **Füllzeile** (Probe): x.\n'.repeat(400)}`, erwartet: [DECKEL] },
+  { kennung: 'e5-fehlerliste-zeile-zu-lang', name: 'Ein Eintrag über 1000 Bytes', datei: FEHLERLISTE,
+    alt: '- **Fremddatei mit CRLF** (Schriften, 30.11.2026): ', neu: `- **Fremddatei mit CRLF** (Schriften, 30.11.2026): ${'x'.repeat(900)} `, erwartet: [DECKEL] },
+  { kennung: 'e5-fehlerliste-unterpunkt', name: 'Eingerückter Unterpunkt unter einem Eintrag', datei: FEHLERLISTE,
+    alt: '- **Fremddatei mit CRLF**', neu: '  - Unterpunkt zum Eintrag davor.\n- **Fremddatei mit CRLF**', erwartet: [DECKEL] },
+  { kennung: 'e5-fehlerliste-pfad-falsch', name: 'Pfad in der Fehlerliste gibt es nicht', datei: FEHLERLISTE,
+    alt: '`scripts/ci-paketspiegel.sh`', neu: '`scripts/ci-paketspiegel-alt.sh`', erwartet: [PFAD] },
+  { kennung: 'e5-zeichen-statt-bytes', name: 'Deckel zählt Zeichen statt Bytes', datei: TEST,
+    alt: "    const zeileBytes = Buffer.byteLength(zeile, 'utf8');\n", neu: '    const zeileBytes = zeile.length;\n', erwartet: [DECKELREGEL] },
+  { kennung: 'e5-kopf-nicht-frei', name: 'Kopftext vor dem ersten Abschnitt gilt als Eintrag', datei: TEST,
+    alt: " else if (inAbschnitt && zeile !== ''", neu: " else if (zeile !== ''", erwartet: [DECKEL, DECKELREGEL] },
+  { kennung: 'e5-suite-mit-zusatz-unbekannt', name: 'Suite mit Zusatz „(ci, nur Chromium)“ gilt als unbekannt', datei: TEST,
+    alt: '\\((?:smoke|ci|full)(?:, [^)]+)?\\)$/i', neu: '\\((?:smoke|ci|full)\\)$/i', erwartet: [SUITE] },
 ];

@@ -3,15 +3,18 @@
 // jeder erwartete Test steht in den Testdateien der Liste. Den eigentlichen Lauf macht das
 // Skript (rund 5 Minuten, darum nicht hier).
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
-import { listenLaden, musterFuer, roteTests, urteil } from '../scripts/gegenprobe.mjs';
+import { listenLaden, musterFuer, roteTests, testLauf, urteil } from '../scripts/gegenprobe.mjs';
 
 const listen = await listenLaden();
 const festeKennungen = JSON.parse(readFileSync(new URL('./fixtures/gegenproben-kennungen.json', import.meta.url), 'utf8'));
 // Fehler, die bewusst keinen Test mehr erwarten (`luecke`) oder nicht mehr gelten (`entfallen`). Ein neuer Eintrag hier
 // schwächt einen Schutz ab und fällt so im Diff auf (Code-Prüfung A2, K3: sonst blieb der Unit-Test still grün).
-const ABGESCHWAECHT = ['a1-tausch-ohne-return-0'];
+// a4-platzhalter-im-unterordner: `:(top)` im Beleg-Wächter entfiel als doppelte Sicherung neben gitOrt (Werkzeug-PR E).
+const ABGESCHWAECHT = ['a1-tausch-ohne-return-0', 'a4-platzhalter-im-unterordner'];
 
 test('Gegenproben: jede Kennung ist eindeutig, steht in der festen Liste und keine geht verloren', () => {
   const kennungen = listen.flatMap(liste => liste.fehler.map(eintrag => eintrag.kennung));
@@ -64,4 +67,33 @@ test('Gegenproben: das Urteil zählt nur den erwarteten Test, nicht jedes Rot', 
   const name = 'Workflows: paketcache.yml (alle 6 Stunden) [Sätze] a+b?';
   assert.ok(new RegExp(musterFuer(name)).test(`${name}, und mehr`));
   assert.ok(!new RegExp(musterFuer('paketcache.yml')).test('paketcacheXyml'));
+});
+
+// K-e aus der Schlussprüfung von Werkzeug-PR A2: Was ein Testlauf in os.tmpdir() anlegt, landet im eigenen Ordner des
+// Laufs und geht danach weg, auch wenn der Test selbst nicht aufräumt (wie der Push-Wächter, wenn eine Gegenprobe sein
+// Aufräumen abschaltet). Ein Rest aus dem vorigen Lauf ist beim nächsten nicht mehr da.
+test('Gegenproben: Wegwerf-Dateien eines Testlaufs landen in einem eigenen Ordner und gehen danach weg', async t => {
+  const basis = mkdtempSync(path.join(tmpdir(), 'wk-gegenprobe-test-'));
+  t.after(() => rmSync(basis, { recursive: true, force: true }));
+  const ordner = path.join(basis, 'kopie');
+  mkdirSync(path.join(ordner, 'scripts'), { recursive: true });
+  cpSync(new URL('../scripts/test-runtime.mjs', import.meta.url), path.join(ordner, 'scripts/test-runtime.mjs'));
+  writeFileSync(path.join(ordner, 'probe.test.mjs'), `import test from 'node:test';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+test('liegt', () => {
+  writeFileSync('ort.txt', JSON.stringify({ ort: tmpdir(), vorher: readdirSync(tmpdir()) }));
+  mkdirSync(join(tmpdir(), 'wk-push-tests-rest'));
+});
+`);
+  const temp = path.join(basis, 'tmp');
+  for (const lauf of [1, 2]) {
+    const ergebnis = await testLauf({ ordner, temp }, ['probe.test.mjs'], 60);
+    assert.equal(ergebnis.code, 0, ergebnis.ausgabe);
+    const { ort, vorher } = JSON.parse(readFileSync(path.join(ordner, 'ort.txt'), 'utf8'));
+    assert.equal(ort, temp, `Lauf ${lauf}: TMPDIR zeigt auf den eigenen Ordner`);
+    assert.deepEqual(vorher, [], `Lauf ${lauf}: der Ordner ist zu Beginn leer`);
+    assert.equal(existsSync(temp), false, `Lauf ${lauf}: der Ordner ist danach weg`);
+  }
 });

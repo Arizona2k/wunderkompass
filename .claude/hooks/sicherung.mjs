@@ -2,7 +2,8 @@
 // Sicherungs-Wächter (Stop). Ergänzt den Stop-Haken der Cloud-Umgebung: Der prüft nur den Arbeitsordner und dessen
 // Branch. Dieser hier meldet, was sonst beim Chatwechsel oder am Nutzungslimit verloren ginge:
 //   - Nebenordner (git worktree, z. B. im Scratchpad) mit ungesicherten oder unbekannten Dateien,
-//   - lokale Branches mit Commits, die auf keinem Remote liegen (außer dem Branch des Arbeitsordners).
+//   - lokale Branches mit Commits, die auf keinem Remote liegen (außer dem Branch des Arbeitsordners),
+//   - Commits auf losgelöstem Stand (kein Branch), im Nebenordner und im Arbeitsordner selbst.
 // Meldet einmal je Stopp mit Exit 2 (Claude sichert dann), beim zweiten Mal (stop_hook_active) nie.
 // Regel: CLAUDE.md, „Laufend sichern“ und „Übergabe beim Chatwechsel“.
 import { execFileSync } from 'node:child_process';
@@ -25,12 +26,21 @@ try {
 }
 
 const funde = [];
+// Commits auf losgelöstem Stand liegen auf keinem Branch, die Branch-Schleife unten sieht sie nicht (M4b).
+const nurLokal = stand => { try { return Number(git(ordner, 'rev-list', '--count', stand, '--not', '--remotes')); } catch { return 0; } };
+const losgeloest = (wo, pfad, stand) => {
+  const anzahl = nurLokal(stand);
+  if (anzahl > 0) funde.push(`${wo} ${pfad}: ${anzahl} Commit(s) auf losgelöstem Stand, nur lokal (erst einen Branch anlegen: git -C ${pfad} switch -c claude/<name>)`);
+};
+if (!aktuell) losgeloest('Arbeitsordner', oben, 'HEAD');
 // Nebenordner
 const liste = git(ordner, 'worktree', 'list', '--porcelain').split('\n\n');
 for (const block of liste) {
   const pfad = block.match(/^worktree (.+)$/m)?.[1];
   if (!pfad || !existsSync(pfad) || /^prunable/m.test(block)) continue;
   if (realpathSync(pfad) === oben) continue;
+  const kopf = block.match(/^HEAD ([0-9a-f]+)$/m)?.[1];
+  if (kopf && /^detached$/m.test(block)) losgeloest('Nebenordner', pfad, kopf);
   let status = '';
   try { status = gitRoh(pfad, 'status', '--porcelain').replace(/\n+$/, ''); } catch { continue; }
   if (status) {
