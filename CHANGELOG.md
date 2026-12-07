@@ -3,6 +3,13 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 07.12.2026 – Stabiler und schneller prüfen (Werkzeug-PR B1, Arbeitsweise; in Arbeit)
+
+Prüfungen, die hier grün und auf GitHub rot waren oder nur manchmal rot wurden, laufen jetzt gleich (PR #NNN, [Bauplan](docs/entwurf/2026-12-02-werkzeug-prs-bauplan.md), Zeile B1, „Gekürzt am 07.12.2026“). Für Kinder und Eltern ändert sich nichts Sichtbares.
+
+- **Git wie auf dem Runner in jedem Unit-Test-Lauf** ([Technik-Prüfung zum späten Fund von E](docs/entwurf/2026-12-07-werkzeug-e-technik-spaeter-fund.md)): `scripts/test-runtime.mjs` blendet für `pnpm test` die Git-Einstellungen des Containers aus (globale Datei mit Name, Mail und Signatur, System-Datei, `GIT_EDITOR` und andere geerbte `GIT_*`), auch im Push-Wächter und in allem, was die Tests starten. Der späte Fund von PR #140 wäre so schon beim Push aufgefallen. Die übrigen bekannten Unterschiede zwischen Container und Runner (Programme, root gegen `runner`, Node, Netz, flacher Checkout) stehen als Kommentar daneben. Sperrklinke `tests/test-runtime.test.mjs` mit Vorprobe; 5 neue Gegenproben (`tests/gegenproben/laufzeit.mjs`), alle erkannt. Der Vorsatz in der Fehlerliste und `CI=1` im Satz des `schluss-pruefer` entfallen.
+- **Messwerte von PR #141** (Nachführung zu PR E): *Funde vor dem Merge:* 1, selbst bemerkt (Platzhalter blind ersetzt, jetzt in der Fehlerliste); *späte Funde:* keine; Test-Seite gebaut. *Dauer:* rund ½ Stunde (07.12.2026, 22:38 bis 23:08 Uhr).
+
 ## 07.12.2026 – Haken ohne Schlupflöcher, Fehlerliste gedeckelt (Werkzeug-PR E, Arbeitsweise)
 
 Die Haken, die Claude vor falschen Befehlen bewahren, erkennen jetzt auch versteckte Schreibweisen, und ein Test fährt jede bekannte Umschreibung gegen jeden Haken. Die Fehlerliste ist um gut ein Drittel kürzer und hat einen festen Deckel (PR #140, [Bauplan](docs/entwurf/2026-12-02-werkzeug-prs-bauplan.md), Zeile E). Für Kinder und Eltern ändert sich nichts Sichtbares.
