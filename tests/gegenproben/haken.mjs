@@ -13,6 +13,7 @@ const RAUCH = 'Haken als Programm: Rauchprobe je Bash-Wächter';
 const FEHLER = 'hakenPruefen: unerwarteter Fehler wie im Programm';
 const PROBEN_U = 'Haken-Proben: jeder Grundfall jedes Bash-Wächters in jeder Umschreibung';
 const PROBEN_G = 'Haken-Proben: Push- und Beleg-Wächter in jedem Git-Umfeld';
+const GITORT = 'gitOrt: Repository und Wurzel absolut';
 
 export const tests = ['tests/haken.test.mjs', 'tests/haken-proben.test.mjs'];
 
@@ -63,10 +64,25 @@ export const fehler = [
     alt: "      unterbefehl(text.slice(i + 1, bis));\n      wort = (wort ?? '') + '$(…)';\n", neu: "      wort = (wort ?? '') + '$(…)';\n", erwartet: [PROBEN_U] },
   { kennung: 'e1-vorsatz-vergessen', name: 'Ein Vorsatz (nohup) fehlt in der Liste', datei: BT,
     alt: "'time', 'nohup', 'exec'", neu: "'time', 'exec'", erwartet: [PROBEN_U] },
-  { kennung: 'e1-wurzel-immer', name: 'Push-Wächter geht immer zur Wurzel, auch bei relativem --git-dir (N1)', datei: PW,
-    alt: "    if (ort(['-C', wurzel]) === hier) oben = ['-C', wurzel];\n", neu: "    oben = ['-C', wurzel];\n", erwartet: [PROBEN_G] },
-  { kennung: 'e1-wurzel-nie', name: 'Push-Wächter prüft im Unterordner statt an der Wurzel (V2)', datei: PW,
-    alt: "    if (ort(['-C', wurzel]) === hier) oben = ['-C', wurzel];\n", neu: '', erwartet: [PROBEN_G] },
+  // e1-wurzel-*: seit Schritt 2 an der gemeinsamen Git-Hilfe (gitOrt) statt am alten -C im Push-Wächter.
+  { kennung: 'e1-wurzel-immer', name: 'Relative Ortsangaben des Befehls (-C, --git-dir) gelten auch ab der Wurzel und zeigen ins Leere (N1)', datei: BT,
+    alt: '  const basis = [...uebrige, ', neu: '  const basis = [...optionen, ', erwartet: [PROBEN_G] },
+  { kennung: 'e1-wurzel-nie', name: 'Git-Aufrufe laufen im Unterordner statt an der Wurzel (V2)', datei: BT,
+    alt: '{ cwd: wurzel ?? ordner, env }', neu: '{ cwd: ordner, env }', erwartet: [PROBEN_G, GITORT] },
+
+  // Werkzeug-PR E, Schritt 2: gemeinsame Git-Hilfe (07.12.2026).
+  { kennung: 'e2-pfadspec-variablen-bleiben', name: 'GIT_LITERAL_PATHSPECS aus der Umgebung bleibt, :(top) findet nichts (N3)', datei: BT,
+    alt: '  for (const name of GIT_PFADSPEC_VARIABLEN) delete env[name];\n', neu: '', erwartet: [PROBEN_G, GITORT] },
+  { kennung: 'e2-pfadspec-schalter-bleiben', name: '--literal-pathspecs aus den Optionen bleibt', datei: BT,
+    alt: '|^--(no-)?(literal|glob|noglob|icase)-pathspecs$', neu: '', erwartet: [GITORT] },
+  { kennung: 'e2-pfade-nicht-absolut', name: 'Relative GIT_*-Pfade der Umgebung bleiben relativ', datei: BT,
+    alt: '  for (const name of GIT_PFAD_VARIABLEN) if (env[name] && !path.isAbsolute(env[name])) env[name] = path.resolve(start, env[name]);\n', neu: '', erwartet: [GITORT] },
+  { kennung: 'e2-c-kette-vergessen', name: 'Relative GIT_*-Pfade gelten ab dem Ordner vor -C', datei: BT,
+    alt: "    if (optionen[i] === '-C') start = path.resolve(start, optionen[i + 1] ?? '');\n", neu: '', erwartet: [GITORT] },
+  { kennung: 'e2-fehler-als-kein-repository', name: 'Jeder Git-Fehler gilt als „kein Repository“, und nichts wird geprüft (Idee 3)', datei: BT,
+    alt: '    if (/not a git repository/i.test(meldung)) return null;\n', neu: '    return null;\n', erwartet: [GITORT] },
+  { kennung: 'e2-git-angabe-geht-durch', name: 'GIT_DIR= neben einem Push geht durch (Z3)', datei: PW,
+    alt: '  if (angabe) stopp(', neu: '  if (false) stopp(', erwartet: [PROBEN_G] },
 
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,
@@ -119,8 +135,11 @@ export const fehler = [
   { kennung: 'a2-ls-tree-im-unterordner', name: 'Symlink aus einem Unterordner nicht erkannt', datei: PW,
     alt: "if (git('ls-tree', quelle, '--', pfad).startsWith('120000'))",
     neu: "if (ausfuehren('git', [...optionen, 'ls-tree', quelle, '--', pfad], { cwd: ordner }).startsWith('120000'))", erwartet: [LINT] },
-  { kennung: 'a2-wurzel-ungeprueft', name: 'Wurzel ungeprüft übernommen: relatives --git-dir zeigt ins Leere', datei: PW,
-    alt: "if (ort(['-C', wurzel]) === hier) oben = ['-C', wurzel];", neu: "oben = ['-C', wurzel];", erwartet: [GIT] },
+  // Seit Werkzeug-PR E an der gemeinsamen Git-Hilfe: Der Repository-Pfad bleibt relativ und zeigt ab der Wurzel ins Leere.
+  // Das geschieht nur von außerhalb des Arbeitsbaums (`--git-dir=arbeit/.git --work-tree=arbeit`); sonst nennt Git den
+  // Pfad selbst absolut oder relativ zur Wurzel (erste Gegenprobe in E: Lücke, dafür kam der Fall dazu).
+  { kennung: 'a2-wurzel-ungeprueft', name: 'Wurzel ungeprüft übernommen: relatives --git-dir zeigt ins Leere', datei: BT,
+    alt: "gitDir = frage('rev-parse', '--absolute-git-dir');", neu: "gitDir = frage('rev-parse', '--git-dir');", erwartet: [GIT, PROBEN_G, GITORT] },
   // Werkzeug-PR A4: Platzhalter für die PR-Nummer im Beleg-Wächter (07.12.2026).
   { kennung: 'a4-merge-ungeprueft', name: 'Merge prüft den Platzhalter nicht', datei: BW,
     alt: '    platzhalterPruefen(was, prLesen(fund.repo, fund.nummer, was), fund.sha, ordner, fund.nummer);\n', neu: '', erwartet: [PLATZ] },

@@ -2,7 +2,8 @@
 // Haken-Vergleich alt gegen neu (Werkzeug-PR E, Vorausdenken nach A2, Vorschlag 1b): Alle Fälle der Haken-Proben
 // (tests/haken/faelle.mjs) laufen als Programm gegen die Haken eines alten Stands und gegen die neuen. Jeder Wechsel
 // von „hält an“ (Exit 2) zu „lässt durch“ (Exit 0) ist eine Abschwächung und macht den Lauf rot. Das hätte N1 aus der
-// Nachprüfung von Werkzeug-PR A2 vor der Nachprüfung gezeigt.
+// Nachprüfung von Werkzeug-PR A2 vor der Nachprüfung gezeigt. Ausnahme: Soll der Fall laut Matrix durchgehen (`soll: 0`),
+// ist der Wechsel ein behobener Fehlalarm (z. B. N4 in Werkzeug-PR E); er wird eigens gemeldet, macht den Lauf aber nicht rot.
 //
 // Aufruf: node scripts/haken-vergleich.mjs [--alt <ref>] [--neu <ref>]
 //   --alt  Stand mit den alten Haken (Standard: origin/test-live)
@@ -62,6 +63,7 @@ try {
 const u = umfeldAnlegen();
 const beginn = Date.now();
 const schwaecher = [];
+const fehlalarme = [];
 const strenger = [];
 const abstuerze = [];
 let faelle = 0;
@@ -72,7 +74,7 @@ try {
     const neu = lauf(neuOrdner, fall, u);
     const zeile = `${fall.name}\n      ${JSON.stringify(fall.befehl)}\n      alt ${alt.exit}: ${alt.text}\n      neu ${neu.exit}: ${neu.text}`;
     if (![0, 2].includes(neu.exit) || ![0, 2].includes(alt.exit)) abstuerze.push(zeile);
-    else if (alt.exit === 2 && neu.exit === 0) schwaecher.push(zeile);
+    else if (alt.exit === 2 && neu.exit === 0) (fall.soll === 0 ? fehlalarme : schwaecher).push(zeile);
     else if (alt.exit === 0 && neu.exit === 2) strenger.push(zeile);
   }
 } finally {
@@ -84,6 +86,7 @@ const liste = (titel, eintraege) => { if (eintraege.length) console.log(`\n${tit
 console.log(`Haken-Vergleich: ${faelle} Fälle, alt ${ALT}, neu ${NEU ?? 'Arbeitskopie'}, ${Math.round((Date.now() - beginn) / 1000)} s`);
 liste('ABSCHWÄCHUNG: alt angehalten, neu durchgelassen', schwaecher);
 liste('Absturz oder anderer Exit (weder 0 noch 2)', abstuerze);
+liste('Behobener Fehlalarm: alt angehalten, neu durchgelassen, laut Matrix soll er durchgehen (prüfen, ob gewollt)', fehlalarme);
 liste('Strenger: alt durchgelassen, neu angehalten (prüfen, ob gewollt)', strenger);
 if (!schwaecher.length && !abstuerze.length) console.log('Keine Abschwächung.');
 process.exit(schwaecher.length || abstuerze.length ? 1 : 0);

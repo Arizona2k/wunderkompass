@@ -1,5 +1,6 @@
 // Gemeinsame Zerlegung für die Bash-Wächter (push-waechter.mjs, lange-pruefung.mjs, prozess-waechter.mjs,
-// beleg-waechter.mjs, text-waechter.mjs). Am Ende: der Leser für gh api (ghApi, pfadLesen), wie gh selbst liest.
+// beleg-waechter.mjs, text-waechter.mjs). Am Ende: der Leser für gh api (ghApi, pfadLesen), wie gh selbst liest, der
+// Git-Ort für Push- und Beleg-Wächter (gitOrt) und der Hauptteil jedes Wächters (hakenPruefen, hakenStarten).
 // Liest einen Bash-Befehl grob so wie die Shell und liefert die einzelnen Aufrufe als Wortlisten:
 //   - Teile trennen &&, ||, ;, |, &, Zeilenumbrüche und Klammern ( ).
 //   - Text in Anführungszeichen und Heredoc-Körper sind Inhalt, kein Befehl. Die Wörter kommen ohne Anführungszeichen
@@ -13,7 +14,9 @@
 // Ziel ist kein vollständiger Shell-Leser, sondern dass jede Schreibweise aus dem Alltag erkannt wird.
 // Was trotzdem ungewöhnlich aussieht, behandeln die Wächter streng (anhalten statt durchlassen).
 
+import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCHLUESSELWOERTER = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!']);
@@ -372,6 +375,71 @@ export function pfadLesen(endpunkt) {
   } catch {
     return null;
   }
+}
+
+// ---- Git-Ort (Werkzeug-PR E, Schritt 2; aus A2: Idee 1, Idee 3, N3, N4, Z3) ----
+// Wo liegt das Repository eines Befehls, und wie rufen Wächter Git so auf, dass Pfadangaben, `git archive` und
+// `git ls-tree` für das ganze Repository gelten, egal in welchem Unterordner der Befehl läuft? Vorher hatte jeder
+// Wächter eigene Kniffe (`:(top)` im Beleg-Wächter, `-C <wurzel>` mit Gegenprobe im Push-Wächter); sieben der elf
+// Haken-Funde aus Werkzeug-PR A2 lagen auf dieser Achse. Jetzt einmal hier, für Push- und Beleg-Wächter:
+//   1. Pfad-Variablen der Umgebung (GIT_DIR, GIT_WORK_TREE, …) werden absolut, gemessen am Ordner des Befehls, so wie
+//      Git sie dort liest. Pfadspec-Variablen (GIT_LITERAL_PATHSPECS, …) fallen weg; mit ihnen wirkt `:(top)` nicht (N3).
+//   2. Git sagt einmal im Ordner des Befehls und mit dessen Optionen (`-C`, `--git-dir`, `--work-tree`), wo Repository
+//      und Wurzel liegen, als absolute Pfade.
+//   3. Jeder weitere Aufruf (`git`) läuft in der Wurzel, mit `--git-dir` und `--work-tree` als absoluten Pfaden. Eine
+//      relative Angabe kann so nicht mehr ins Leere oder auf einen Unterordner zeigen (A2: N1, N4).
+// Kein Repository („not a git repository“): null, der Befehl scheitert dann selbst. Jeder andere Git-Fehler wirft
+// (Idee 3: früher galt er im Push-Wächter als „Quelle gibt es nicht“, und nichts wurde geprüft).
+// `ausfuehren(programm, args, optionen)` liefert die Ausgabe als Text (der Push-Wächter gibt seine Frist mit).
+const GIT_PFAD_VARIABLEN = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE'];
+const GIT_PFADSPEC_VARIABLEN = ['GIT_LITERAL_PATHSPECS', 'GIT_GLOB_PATHSPECS', 'GIT_NOGLOB_PATHSPECS', 'GIT_ICASE_PATHSPECS'];
+const GIT_ORT_MIT_WERT = new Set(['-C', '--git-dir', '--work-tree']);
+// git-Optionen vor dem Unterbefehl mit eigenem Wert (git -C ordner push …); der Push-Wächter zerlegt damit Aufrufe.
+export const GIT_OPTIONEN_MIT_WERT = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--super-prefix']);
+const gitStandard = (programm, args, optionen) => execFileSync(programm, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024, ...optionen });
+
+export function gitOrt(ordner, { optionen = [], umgebung = process.env, ausfuehren = gitStandard } = {}) {
+  // Git wechselt erst mit jedem -C (der Reihe nach, jedes ab dem vorigen) und liest dann relative GIT_*-Pfade ab dort.
+  let start = ordner;
+  for (let i = 0; i < optionen.length; i++) {
+    if (optionen[i] === '-C') start = path.resolve(start, optionen[i + 1] ?? '');
+    if (GIT_OPTIONEN_MIT_WERT.has(optionen[i])) i++;
+  }
+  const env = { ...umgebung };
+  for (const name of GIT_PFAD_VARIABLEN) if (env[name] && !path.isAbsolute(env[name])) env[name] = path.resolve(start, env[name]);
+  if (env.GIT_ALTERNATE_OBJECT_DIRECTORIES) {
+    env.GIT_ALTERNATE_OBJECT_DIRECTORIES = env.GIT_ALTERNATE_OBJECT_DIRECTORIES.split(path.delimiter).map(o => path.resolve(start, o)).join(path.delimiter);
+  }
+  for (const name of GIT_PFADSPEC_VARIABLEN) delete env[name];
+  // Für die weiteren Aufrufe: Optionen ohne Ortsangaben und ohne Pfadspec-Schalter; der Ort kommt absolut dazu.
+  const uebrige = [];
+  for (let i = 0; i < optionen.length; i++) {
+    if (GIT_ORT_MIT_WERT.has(optionen[i])) { i++; continue; }
+    if (/^--(git-dir|work-tree)=|^--bare$|^--(no-)?(literal|glob|noglob|icase)-pathspecs$/.test(optionen[i])) continue;
+    uebrige.push(optionen[i]);
+    if (GIT_OPTIONEN_MIT_WERT.has(optionen[i])) uebrige.push(optionen[++i]);
+  }
+  // Englische Meldungen, damit „not a git repository“ erkennbar bleibt.
+  const frage = (...args) => ausfuehren('git', [...optionen, ...args], { cwd: ordner, env: { ...env, LC_ALL: 'C', LANGUAGE: 'C' } }).trim();
+  let gitDir;
+  try {
+    gitDir = frage('rev-parse', '--absolute-git-dir');
+  } catch (fehler) {
+    if (fehler instanceof Halt || fehler?.code === 'ETIMEDOUT') throw fehler;
+    const meldung = String(fehler?.stderr || fehler?.message || fehler).trim();
+    if (/not a git repository/i.test(meldung)) return null;
+    throw new Error(`Git kann das Repository in ${ordner} nicht lesen (${meldung.split('\n')[0]})`);
+  }
+  let wurzel = null;
+  try {
+    wurzel = frage('rev-parse', '--show-toplevel') || null;
+  } catch (fehler) {
+    if (fehler instanceof Halt || fehler?.code === 'ETIMEDOUT') throw fehler; // sonst: Repository ohne Arbeitsbaum
+  }
+  const basis = [...uebrige, `--git-dir=${gitDir}`, ...(wurzel ? [`--work-tree=${wurzel}`] : [])];
+  const git = (...args) => ausfuehren('git', [...basis, ...args], { cwd: wurzel ?? ordner, env });
+  const gemeinsam = git('rev-parse', '--path-format=absolute', '--git-common-dir').trim();
+  return { gitDir, wurzel, gemeinsam, umgebung: env, git };
 }
 
 // ---- Hauptteil der Wächter (Werkzeug-PR E, Idee 2: Haken-Tests im selben Prozess) ----

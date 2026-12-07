@@ -35,7 +35,7 @@
 // Die Prüfung steckt in `pruefen(eingabe, umgebung)` (Tests rufen sie direkt auf, mit einem Ersatz-gh im PATH der
 // Umgebung); den Hauptteil macht `hakenStarten`.
 import { execFileSync } from 'node:child_process';
-import { anhalten, befehlTeile, DURCH, ghApi, ghStellen, hakenStarten, Halt, pfadLesen } from './befehl-teile.mjs';
+import { anhalten, befehlTeile, DURCH, ghApi, ghStellen, gitOrt, hakenStarten, Halt, pfadLesen } from './befehl-teile.mjs';
 
 const PFLICHT_CHECK = 'Required quality checks';
 const SCHNELLPRUEFUNG = 'Engine-Schnellprüfung';
@@ -139,8 +139,19 @@ function gh(endpunkt) {
   return JSON.parse(execFileSync('gh', ['api', endpunkt], { env: UMGEBUNG, encoding: 'utf8', timeout: ZEIT_JE_ANFRAGE, stdio: ['ignore', 'pipe', 'pipe'] }));
 }
 
-function gitIn(ordner) {
-  return (...args) => execFileSync('git', args, { cwd: ordner, env: UMGEBUNG, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+// Repository und Wurzel des Befehls (gitOrt, befehl-teile.mjs): Git-Aufrufe laufen ab der Wurzel, mit absoluten Pfaden
+// und ohne GIT_*_PATHSPECS (mit GIT_LITERAL_PATHSPECS=1 fand :(top) nichts, und nichts hielt an; Nachprüfung A2, N3).
+// null: kein Repository. Ein anderer Git-Fehler hält an (Beleg-Wächter ließe einen unerwarteten Fehler sonst durch).
+function gitOrtFuer(ordner, was) {
+  try {
+    return gitOrt(ordner, {
+      umgebung: UMGEBUNG,
+      ausfuehren: (programm, args, optionen) => execFileSync(programm, args, { encoding: 'utf8', timeout: ZEIT_JE_GIT, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], ...optionen }),
+    });
+  } catch (fehler) {
+    if (fehler instanceof Halt) throw fehler;
+    return stopp(`${was}: ${String(fehler.message).split('\n')[0]}. Im Zweifel halte ich an.`);
+  }
 }
 
 // Je Name nur der neueste Lauf (höchste ID). filter=latest wählt nur je Check-Suite, und ein Handstart der
@@ -181,7 +192,9 @@ function prLesen(repo, nummer, was) {
 function platzhalterPruefen(was, pr, kopf, ordner, nummer) {
   const basis = pr?.base?.sha;
   if (!/^[0-9a-f]{40}$/.test(basis ?? '')) stopp(`${was}: GitHub nannte keine Basis des PR. Ohne sie kann ich den Platzhalter #NNN nicht prüfen.`);
-  const git = (...args) => execFileSync('git', args, { cwd: ordner, env: UMGEBUNG, encoding: 'utf8', timeout: ZEIT_JE_GIT, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  const ort = gitOrtFuer(ordner, was);
+  if (!ort) stopp(`${was}: ${ordner} liegt in keinem Git-Repository. Ob der PR den Platzhalter #NNN neu bringt, vergleiche ich lokal. Bitte im Arbeitsordner aufrufen.`);
+  const { git } = ort;
   const fehlt = [basis, kopf].filter(sha => {
     try { git('cat-file', '-e', `${sha}^{commit}`); return false; } catch { return true; }
   });
@@ -191,8 +204,8 @@ function platzhalterPruefen(was, pr, kopf, ordner, nummer) {
   }
   let diff;
   try {
-    // :(top): Pfade ab der Wurzel des Repositorys, auch wenn der Aufruf in einem Unterordner läuft (sonst ist der Vergleich
-    // leer und nichts hält an; Schlussprüfung A2, V1).
+    // Pfade ab der Wurzel des Repositorys, auch wenn der Aufruf in einem Unterordner läuft (sonst ist der Vergleich leer
+    // und nichts hält an; Schlussprüfung A2, V1): git läuft ab der Wurzel (gitOrt), :(top) sichert es zusätzlich.
     diff = git('-c', 'core.quotepath=off', 'diff', '--no-color', '--no-ext-diff', '--no-renames', '--unified=0', '--src-prefix=a/', '--dst-prefix=b/', `${basis}...${kopf}`, '--', ...PLATZHALTER_DATEIEN.map(datei => `:(top)${datei}`));
   } catch (fehler) {
     stopp(`${was}: Den Vergleich ${basis.slice(0, 7)}...${kopf.slice(0, 7)} konnte ich nicht lesen (${String(fehler.message).split('\n')[0]}). Im Zweifel halte ich an.`);
@@ -269,9 +282,9 @@ async function fundPruefen(fund, ordner) {
     stopp(`${was}: Den Stand von ${ref} auf GitHub konnte ich nicht nachfragen (${String(fehler.message).split('\n')[0]}). Gepusht? Sonst noch einmal versuchen.`);
   }
   if (!/^[0-9a-f]{40}$/.test(sha ?? '')) stopp(`${was}: GitHub nannte keinen Stand für ${ref}.`);
-  const git = gitIn(ordner);
-  let wurzel = null;
-  try { wurzel = git('rev-parse', '--show-toplevel'); } catch { wurzel = null; }
+  const ort = gitOrtFuer(ordner, was);
+  const wurzel = ort?.wurzel ?? null;
+  const git = (...args) => ort.git(...args).trim();
   if (wurzel) {
     try {
       const head = git('rev-parse', 'HEAD');
@@ -289,7 +302,7 @@ async function fundPruefen(fund, ordner) {
   } catch (fehler) {
     stopp(`${was}: scripts/beleg.mjs lässt sich nicht laden (${String(fehler.message).split('\n')[0]}). Im Zweifel halte ich an.`);
   }
-  const { belegt, grund } = belegFuer(sha, { ordner: wurzel ?? UMGEBUNG.CLAUDE_PROJECT_DIR ?? ordner, repo: fund.repo, umgebung: UMGEBUNG });
+  const { belegt, grund } = belegFuer(sha, { ordner: wurzel ?? UMGEBUNG.CLAUDE_PROJECT_DIR ?? ordner, repo: fund.repo, umgebung: ort?.umgebung ?? UMGEBUNG });
   if (!belegt) stopp(`${was} auf ${ref}: ${grund}`);
 }
 

@@ -6,11 +6,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, realpathSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { befehlTeile, hakenPruefen } from '../.claude/hooks/befehl-teile.mjs';
+import { befehlTeile, gitOrt, hakenPruefen } from '../.claude/hooks/befehl-teile.mjs';
 import { haken as belegHaken } from '../.claude/hooks/beleg-waechter.mjs';
 import { haken as langHaken } from '../.claude/hooks/lange-pruefung.mjs';
 import { haken as prozessHaken } from '../.claude/hooks/prozess-waechter.mjs';
@@ -172,6 +172,47 @@ test('hakenPruefen: unerwarteter Fehler wie im Programm, je Wächter anhalten od
   // Werkzeug-PR E im Zweifel durch.
   assert.deepEqual(Object.fromEntries([pushHaken, prozessHaken, textHaken, belegHaken, langHaken].map(h => [h.name, h.beiFehler ?? 2])),
     { 'Push-Wächter': 2, 'Prozess-Wächter': 2, 'Text-Wächter': 0, 'Beleg-Wächter': 0, 'Wächter für lange Prüfungen': 0 });
+});
+
+test('gitOrt: Repository und Wurzel absolut, Aufrufe ab der Wurzel, ohne Pfadspec-Angaben, Fehler nicht als „kein Repository“ (Werkzeug-PR E)', t => {
+  const basis = mkdtempSync(path.join(tmpdir(), 'wk-gitort-'));
+  t.after(() => rmSync(basis, { recursive: true, force: true }));
+  const ohneGit = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+  const arbeit = path.join(basis, 'arbeit');
+  const tief = path.join(arbeit, 'a', 'b');
+  mkdirSync(tief, { recursive: true });
+  execFileSync('git', ['init', '-q', arbeit], { env: ohneGit });
+  writeFileSync(path.join(arbeit, 'a', 'x.txt'), 'x\n');
+  execFileSync('git', ['-C', arbeit, 'add', 'a/x.txt'], { env: ohneGit });
+  const wurzel = realpathSync(arbeit);
+  const gitDir = path.join(wurzel, '.git');
+
+  // Kein Repository: null, der Befehl scheitert dann selbst.
+  assert.equal(gitOrt(basis, { umgebung: ohneGit }), null);
+  // Aus einem Unterordner, ohne und mit relativem --git-dir und --work-tree (A2, N4): dieselbe Wurzel, Aufrufe dort.
+  for (const optionen of [[], ['--git-dir=../../.git', '--work-tree=../..'], ['--git-dir', '../../.git', '--work-tree', '../..'], ['-C', '..', '--work-tree=..']]) {
+    const ort = gitOrt(tief, { optionen, umgebung: ohneGit });
+    assert.deepEqual([ort.wurzel, ort.gitDir, ort.gemeinsam], [wurzel, gitDir, gitDir], optionen.join(' '));
+    assert.equal(ort.git('rev-parse', '--show-prefix').trim(), '', `läuft an der Wurzel: ${optionen.join(' ')}`);
+  }
+  // Von außerhalb des Arbeitsbaums nennt `rev-parse --git-dir` den Pfad relativ zum Aufrufordner; die Aufrufe laufen
+  // aber an der Wurzel. Darum fragt gitOrt nach dem absoluten Pfad (Gegenprobe a2-wurzel-ungeprueft, Werkzeug-PR E).
+  const aussen = gitOrt(basis, { optionen: ['--git-dir=arbeit/.git', '--work-tree=arbeit'], umgebung: ohneGit });
+  assert.deepEqual([aussen.wurzel, aussen.gitDir, aussen.gemeinsam], [wurzel, gitDir, gitDir]);
+  assert.equal(aussen.git('ls-files', '--', ':(top)a/x.txt').trim(), 'a/x.txt');
+  // Relative GIT_*-Pfade gelten ab dem Ordner nach allen -C (der Reihe nach), so wie Git sie liest.
+  const ort = gitOrt(basis, { optionen: ['-C', 'arbeit', '-C', 'a'], umgebung: { ...ohneGit, GIT_DIR: '../.git', GIT_INDEX_FILE: 'idx' } });
+  assert.equal(ort.gitDir, gitDir);
+  assert.deepEqual([ort.umgebung.GIT_DIR, ort.umgebung.GIT_INDEX_FILE], [path.join(arbeit, '.git'), path.join(arbeit, 'a', 'idx')]);
+  // Pfadspec-Angaben aus Umgebung und Optionen fallen weg; mit ihnen fände :(top) nichts (A2, N3).
+  const literal = gitOrt(tief, { optionen: ['--literal-pathspecs', '--icase-pathspecs'], umgebung: { ...ohneGit, GIT_LITERAL_PATHSPECS: '1', GIT_ICASE_PATHSPECS: '1' } });
+  assert.ok(!('GIT_LITERAL_PATHSPECS' in literal.umgebung) && !('GIT_ICASE_PATHSPECS' in literal.umgebung));
+  assert.equal(literal.git('ls-files', '--', ':(top)a/x.txt').trim(), 'a/x.txt');
+  // Ein anderer Git-Fehler ist kein „kein Repository“: Er wirft, und der Wächter hält an (A2, Idee 3).
+  const kaputt = path.join(basis, 'kaputt');
+  execFileSync('git', ['init', '-q', kaputt], { env: ohneGit });
+  writeFileSync(path.join(kaputt, '.git', 'config'), '[kaputt\n', { flag: 'a' });
+  assert.throws(() => gitOrt(kaputt, { umgebung: ohneGit }), /Git kann das Repository in .* nicht lesen/);
 });
 
 test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', async t => {

@@ -1,6 +1,6 @@
 # Haken-Proben: Fallliste und Ablauf
 
-Stand: 07.12.2026 (Werkzeug-PR E, Schritt 1). Für jeden PR, der einen Bash-Haken in `.claude/hooks/` ändert, und für alle, die ihn prüfen (`code-pruefer`, `schluss-pruefer`). Anlass: In Werkzeug-PR A2 fanden die Prüfer elf Haken-Fehler, sieben davon auf derselben Achse (wo steht `cwd`, wie findet Git das Repository), und in drei Runden des Tier-PR immer neue Umschreibungen. Statt jede Form von Hand zu proben, laufen sie jetzt als feste Fälle.
+Stand: 07.12.2026 (Werkzeug-PR E, Schritte 1 und 2). Für jeden PR, der einen Bash-Haken in `.claude/hooks/` ändert, und für alle, die ihn prüfen (`code-pruefer`, `schluss-pruefer`). Anlass: In Werkzeug-PR A2 fanden die Prüfer elf Haken-Fehler, sieben davon auf derselben Achse (wo steht `cwd`, wie findet Git das Repository), und in drei Runden des Tier-PR immer neue Umschreibungen. Statt jede Form von Hand zu proben, laufen sie jetzt als feste Fälle.
 
 ## Ablauf
 
@@ -8,13 +8,14 @@ Stand: 07.12.2026 (Werkzeug-PR E, Schritt 1). Für jeden PR, der einen Bash-Hake
    - Jeder Grundfall jedes Bash-Wächters („soll anhalten“ und „brauchen wir“) in jeder Umschreibung aus `tests/haken/umschreibungen.mjs`.
    - Push- und Beleg-Wächter in jedem Git-Umfeld aus `tests/haken/umfeld.mjs`.
    - Bekannte Lücken stehen mit Grund und Plan in `LUECKEN` und `GIT_LUECKEN`. Schließt sich eine, wird der Test rot („Lücke geschlossen“): Eintrag streichen. Ein Eintrag ohne passenden Fall ist auch rot (Tippfehler im Schlüssel).
-2. **Vergleich alt gegen neu** (von Hand, gut 70 s): `node scripts/haken-vergleich.mjs [--alt <ref>] [--neu <ref>]`, Standard `origin/test-live` gegen die Arbeitskopie. Dieselben Fälle laufen als Programm gegen beide Stände. Jeder Wechsel von „hält an“ zu „lässt durch“ ist eine Abschwächung (Exit 1), Abstürze auch. „Strenger“ wird nur gemeldet: prüfen, ob gewollt. Vor jedem PR, der einen Bash-Haken ändert, und in der Schlussprüfung. Geprobt am 07.12.2026: ein abgeschaltetes Force-Push-Verbot gab 34 Abschwächungen.
+   - Fälle, die ein Wächter mit Absicht strenger entscheidet, als ihr Ziel allein verlangt, stehen mit Grund in `STRENG` und `GIT_STRENG` (z. B. ein sauberer Commit, gepusht mit `GIT_DIR=`: hält an, weil Git dann anderswo nachsieht, als der Wächter prüft).
+2. **Vergleich alt gegen neu** (von Hand, gut 70 s): `node scripts/haken-vergleich.mjs [--alt <ref>] [--neu <ref>]`, Standard `origin/test-live` gegen die Arbeitskopie. Dieselben Fälle laufen als Programm gegen beide Stände. Jeder Wechsel von „hält an“ zu „lässt durch“ ist eine Abschwächung (Exit 1), Abstürze auch. Ausnahme: Soll der Fall laut Matrix durchgehen (`soll: 0`), ist es ein behobener Fehlalarm; er wird eigens gemeldet, macht den Lauf aber nicht rot. „Strenger“ wird nur gemeldet. Beides prüfen, ob gewollt. Vor jedem PR, der einen Bash-Haken ändert, und in der Schlussprüfung. Geprobt am 07.12.2026: ein abgeschaltetes Force-Push-Verbot gab 34 Abschwächungen.
 3. **Gegenproben** (von Hand): `node scripts/gegenprobe.mjs haken [--kennung <anfang>]` baut absichtliche Fehler in eine Kopie ein (`tests/gegenproben/haken.mjs`) und verlangt, dass genau der dafür gedachte Test rot wird. Jeder neue Testfall eines Hakens bekommt hier eine Gegenprobe: Ein Fall, der auch mit dem alten Haken grün ist, schützt nichts (Nachprüfung Fleisch-Paket 1, N1).
 
 ## Achsen der Matrix
 
 - **Umschreibungen** (für die Shell derselbe Aufruf): Programm mit Pfad, `bash -c`, `sh -lc`, Shell mit Pfad, `eval`, Klammer, Block, `&&`, `||`, `;`, neue Zeile, Zeilenfortsetzung, Pipe, Umleitung, Hintergrund, `$(…)`, Backticks, `if`, Vorsatz `A=1`, `env`, `env` mit Pfad, `time`, `nohup`, `exec`, `command`, `sudo -E`, `setsid`, `nice`, `timeout`, `stdbuf`, `ionice`, `watch`, `xargs`, `find -exec` (auch mit Pfad).
-- **Git-Umfelder:** Wurzel, Unterordner, Nebenordner (`git worktree`), Symlink, `-C` relativ (auch aus einem Unterordner), `--git-dir` und `--work-tree` relativ, Vorsatz `GIT_DIR=` und `env GIT_DIR=`, `GIT_LITERAL_PATHSPECS=1` in der Umgebung (auch aus einem Unterordner), `cd` davor.
+- **Git-Umfelder:** Wurzel, Unterordner, Nebenordner (`git worktree`), Symlink, `-C` relativ (auch aus einem Unterordner), `--git-dir` und `--work-tree` relativ (auch von außerhalb des Arbeitsbaums: dort nennt Git relative Pfade ab dem Aufrufordner), Vorsatz `GIT_DIR=` und `env GIT_DIR=`, `GIT_LITERAL_PATHSPECS=1` in der Umgebung (auch aus einem Unterordner), `cd` davor.
 - **Ziele im Push-Umfeld:** fremder Autor, Leerzeichen am Zeilenende im Unterordner, Pass-Datei mit Umlaut im Namen, Unit-Tests rot nur im Stand des Commits (die Arbeitskopie wäre grün), sauberer Commit.
 - **Ziele im Beleg-Umfeld:** Merge und Auto-Merge mit neuer Zeile `#NNN` gegen dieselbe Zeile mit echter Nummer.
 
@@ -24,7 +25,7 @@ Findet ein Prüfer eine Form, die ein Haken anders entscheidet als gewollt, komm
 
 - neue Schreibweise eines Befehls → `UMSCHREIBUNGEN` (`tests/haken/umschreibungen.mjs`), dann läuft sie für jeden Wächter;
 - neuer gesperrter oder gebrauchter Befehl → `GRUNDFAELLE` (`tests/haken/faelle.mjs`);
-- neuer Ort oder neue Git-Einstellung → `pushUmfelder` oder `belegUmfelder`, dazu ein Zweig in `umfeld.mjs`, wenn ein neues Ziel nötig ist;
+- neuer Ort oder neue Git-Einstellung → `pushUmfelder` oder `belegUmfelder`, dazu ein Zweig in `umfeld.mjs`, wenn ein neues Ziel nötig ist; wie Git den Ort findet, regelt für Push- und Beleg-Wächter nur `gitOrt` in `befehl-teile.mjs` (eigener Test in `tests/haken.test.mjs`), dort zuerst ansetzen;
 - nicht sofort behebbar → Eintrag in `LUECKEN` oder `GIT_LUECKEN` mit Grund und Plan (PR, Schritt). Ohne Plan kein Eintrag.
 
 ## Was weiter von Hand geprobt wird

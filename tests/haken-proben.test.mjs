@@ -12,7 +12,7 @@ import { haken as lang } from '../.claude/hooks/lange-pruefung.mjs';
 import { haken as prozess } from '../.claude/hooks/prozess-waechter.mjs';
 import { haken as push } from '../.claude/hooks/push-waechter.mjs';
 import { haken as text } from '../.claude/hooks/text-waechter.mjs';
-import { GIT_LUECKEN, gitFaelle, LUECKEN, STRENG, umschreibungsFaelle } from './haken/faelle.mjs';
+import { GIT_LUECKEN, GIT_STRENG, gitFaelle, LUECKEN, STRENG, umschreibungsFaelle } from './haken/faelle.mjs';
 import { umfeldAnlegen } from './haken/umfeld.mjs';
 import { UMSCHREIBUNGEN } from './haken/umschreibungen.mjs';
 
@@ -48,6 +48,6 @@ test('Haken-Proben: jeder Grundfall jedes Bash-Wächters in jeder Umschreibung',
 });
 
 test('Haken-Proben: Push- und Beleg-Wächter in jedem Git-Umfeld', async t => {
-  const liste = await probe(t, gitFaelle, GIT_LUECKEN);
+  const liste = await probe(t, gitFaelle, { ...GIT_LUECKEN, ...GIT_STRENG });
   assert.ok(liste.filter(fall => fall.soll === 2 && !fall.luecke).length >= 40, 'genug „soll anhalten“-Fälle ohne Lücke');
 });

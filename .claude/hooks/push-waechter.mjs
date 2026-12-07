@@ -3,6 +3,8 @@
 // verstößt, bevor er GitHub erreicht. Den Befehl zerlegt befehl-teile.mjs (auch ( … ), timeout, bash -c, Umleitungen).
 //   1. Befehl: nur nach origin; kein Force-Push, kein Löschen, kein --all/--mirror/--tags; Ziel ausgeschrieben und nur
 //      claude/... oder vorschau. Commit und Push nicht im selben Aufruf (der neue Commit ließe sich vorher nicht prüfen).
+//      Keine GIT_*-Angaben neben dem Push (GIT_DIR=… lenkt Git anderswohin, als der Wächter prüft). Wo Repository und
+//      Wurzel liegen, bestimmt gitOrt (befehl-teile.mjs) mit den Optionen des Pushs; alle Prüfungen laufen ab der Wurzel.
 //   2. Für jede Quelle des Pushs alle Commits, die noch auf keinem Remote liegen: Autor und Committer nur
 //      „Claude <noreply@anthropic.com>“.
 //      Dazu keine Modellnamen (fable, opus, sonnet, haiku) in ihren Betreffzeilen (Werkzeug-PR A3).
@@ -38,15 +40,13 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { alsHauptprogramm, anhalten, befehlTeile, DURCH, hakenStarten, Halt, MODELLNAMEN } from './befehl-teile.mjs';
+import { alsHauptprogramm, anhalten, befehlTeile, DURCH, GIT_OPTIONEN_MIT_WERT, gitOrt, hakenStarten, Halt, MODELLNAMEN } from './befehl-teile.mjs';
 
 const NAME = 'Claude';
 const MAIL = 'noreply@anthropic.com';
 const ERLAUBTE_MAILS = /^(noreply@anthropic\.com|git@github\.com|[^@\s]+@example\.(com|org|net)|[^@\s]+@\d+x\.(webp|png|jpe?g|avif|svg|gif))$/i;
 const SCHLUESSEL = [/\bghp_[A-Za-z0-9]{20,}/, /\bgithub_pat_[A-Za-z0-9_]{20,}/, /\bsk-ant-[A-Za-z0-9_-]{10,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bAKIA[0-9A-Z]{16}\b/];
 const COMMIT_BEFEHLE = new Set(['commit', 'merge', 'cherry-pick', 'am', 'rebase', 'revert', 'pull']);
-// git-Optionen vor dem Unterbefehl, die einen eigenen Wert haben (git -C ordner push …).
-const GIT_OPTIONEN_MIT_WERT = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--super-prefix']);
 const PUSH_OPTIONEN_MIT_WERT = new Set(['-o', '--push-option', '--receive-pack', '--exec', '--repo']);
 const LINT_DATEIEN = /\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$/;
 const ZWISCHENSTAND = /\(Zwischenstand, Tests rot\)\s*$/;
@@ -148,6 +148,10 @@ function befehlPruefen(befehl) {
     if (versteckt) stopp(`„${versteckt.join(' ')}“ enthält einen Push, den der Wächter nicht prüfen kann. Bitte als einfachen Befehl schreiben: git push -u origin claude/<name>.`);
     return [];
   }
+  // Streng: GIT_*-Angaben neben einem Push (`GIT_DIR=… git push`, `env GIT_DIR=…`, `export GIT_INDEX_FILE=…`) lenken
+  // Git in ein anderes Repository, als der Wächter prüft; befehlTeile wirft Vorsätze weg (Nachprüfung A2, Z3).
+  const angabe = befehl.match(/(?:^|[^\w/.-])(GIT_[A-Z0-9_]+)/);
+  if (angabe) stopp(`Neben dem Push steht „${angabe[1]}“. GIT_*-Angaben lenken Git in ein anderes Repository oder einen anderen Index, als ich prüfe. Bitte ohne sie pushen: git push -u origin claude/<name>.`);
   return pushes.map(pushPruefen);
 }
 
@@ -186,26 +190,28 @@ function pushPruefen({ optionen, rest }) {
 }
 
 function gitPruefen(ordner, { optionen, quellen }) {
-  // Alles ab der Wurzel des Arbeitsbaums: Pfadangaben (`ls-tree <quelle> -- <pfad>`) und `git archive` gelten sonst nur
+  // Alles ab der Wurzel des Arbeitsbaums: Pfadangaben (`ls-tree <quelle> -- <pfad>`) und `git archive` gälten sonst nur
   // für den Unterordner, in dem der Befehl läuft (Schlussprüfung A2, V2: Fehlalarm „Unit-Tests rot“; K-d: Symlink nicht
-  // erkannt). Ein absolutes -C nach den Optionen des Push-Befehls (z. B. `git -C <nebenordner> push`) führt sie fort.
-  // Ein relatives --git-dir oder --work-tree gälte nach diesem -C aber ab der Wurzel. Ein relatives --git-dir zeigte
-  // dann ins Leere: Jeder Aufruf scheiterte, die Quelle gälte unten als „gibt es nicht“, und nichts würde geprüft
-  // (Nachprüfung A2, N1). Darum -C nur, wenn Git von der Wurzel aus dieselbe Wurzel und dasselbe Repository sieht
-  // (auch ein --git-dir, das von dort auf ein anderes Repository zeigt, fällt so auf; Z1); sonst im Ordner wie bisher.
-  let oben = [];
+  // erkannt). Repository und Wurzel bestimmt gitOrt (befehl-teile.mjs) einmal mit den Optionen des Push-Befehls (-C,
+  // --git-dir, --work-tree, auch relativ und aus einem Unterordner: A2, N1 und N4) und mit absoluten Pfaden; jeder
+  // weitere Aufruf läuft von der Wurzel aus. Kein Repository: git push scheitert selbst. Jeder andere Git-Fehler hält
+  // an, statt still nichts zu prüfen (A2, Idee 3).
+  let ort;
   try {
-    const ort = args => ausfuehren('git', [...optionen, ...args, 'rev-parse', '--show-toplevel', '--absolute-git-dir'], { cwd: ordner }).trim();
-    const hier = ort([]);
-    const wurzel = hier.split('\n')[0];
-    if (ort(['-C', wurzel]) === hier) oben = ['-C', wurzel];
-  } catch { /* kein Arbeitsbaum, oder Git sieht von der Wurzel aus etwas anderes: im Ordner wie bisher */ }
-  const git = (...args) => ausfuehren('git', [...optionen, ...oben, ...args], { cwd: ordner });
+    ort = gitOrt(ordner, { optionen, umgebung: UMGEBUNG, ausfuehren });
+  } catch (fehler) {
+    if (fehler instanceof Halt) throw fehler;
+    stopp(`${String(fehler.message).split('\n')[0]}. So kann ich die ungepushten Commits nicht prüfen. Bitte die Ursache klären, dann neu pushen.`);
+  }
+  if (!ort) return;
+  const { git } = ort;
   for (const quelle of new Set(quellen)) {
     try {
       git('rev-parse', '--verify', '--quiet', `${quelle}^{commit}`);
-    } catch {
-      continue; // Quelle gibt es nicht: git push scheitert selbst, es geht nichts hinaus
+    } catch (fehler) {
+      if (fehler instanceof Halt) throw fehler;
+      if (fehler?.status === 1) continue; // Quelle gibt es nicht: git push scheitert selbst, es geht nichts hinaus
+      stopp(`Git kann die Quelle „${quelle}“ nicht lesen (${String(fehler?.stderr || fehler?.message).trim().split('\n')[0]}). Bitte die Ursache klären, dann neu pushen.`);
     }
     const bereich = [quelle, '--not', '--remotes'];
     // Dateinamen der ungepushten Commits: -z ohne Anführungszeichen (Umlaute) und ohne trim (Leerraum am Rand
@@ -267,7 +273,8 @@ function gitPruefen(ordner, { optionen, quellen }) {
       if (/"earth-explorer"|erde-entdecken:save:v3|forscherpass:v2/.test(inhalt)) funde.push(`${pfad}: neue Datei sieht aus wie eine Pass-Datei`);
     }
     // 5. Geänderte Skripte für den Lint vormerken, im Stand der Quelle (nicht der Arbeitskopie).
-    const wurzel = git('rev-parse', '--show-toplevel').trim();
+    const { wurzel } = ort;
+    if (!wurzel) stopp(`Das Repository in ${ort.gitDir} hat keinen Arbeitsbaum. Gepusht wird aus dem Arbeitsordner: git push -u origin claude/<name>.`);
     for (const pfad of dateien('AM').filter(p => LINT_DATEIEN.test(p))) {
       try {
         if (git('ls-tree', quelle, '--', pfad).startsWith('120000')) continue; // Symlink: Inhalt ist nur der Zielpfad
@@ -279,9 +286,8 @@ function gitPruefen(ordner, { optionen, quellen }) {
     try { paket = git('show', `${quelle}:package.json`); } catch { /* keine package.json: kein Testlauf */ }
     const skript = paket === null ? '' : JSON.parse(paket)?.scripts?.test;
     if (typeof skript === 'string' && skript.trim()) {
-      const gemeinsam = path.resolve(ordner, git('rev-parse', '--path-format=absolute', '--git-common-dir').trim());
       testAuftraege.push({
-        wurzel, hauptordner: path.dirname(gemeinsam), quelle, skript,
+        wurzel, hauptordner: path.dirname(ort.gemeinsam), quelle, skript,
         baum: git('rev-parse', `${quelle}^{tree}`).trim(),
         betreff: git('log', '-1', '--format=%s', quelle).trim(),
         archiv: ziel => git('archive', '--format=tar', `--output=${ziel}`, quelle),

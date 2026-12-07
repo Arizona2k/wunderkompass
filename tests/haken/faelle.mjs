@@ -55,6 +55,7 @@ function pushUmfelder(u) {
     ['--git-dir relativ', unten, b => `git --git-dir=../.git --work-tree=.. ${b}`],
     ['--git-dir relativ ohne --work-tree', unten, b => `git --git-dir=../.git ${b}`],
     ['--work-tree relativ', unten, b => `git --work-tree=.. ${b}`],
+    ['--git-dir und --work-tree von außerhalb', u.basis, b => `git --git-dir=arbeit/.git --work-tree=arbeit ${b}`],
     ['Vorsatz GIT_DIR=', u.basis, b => `GIT_DIR=arbeit/.git git ${b}`],
     ['env GIT_DIR=', u.basis, b => `env GIT_DIR=arbeit/.git git ${b}`],
     ['GIT_LITERAL_PATHSPECS=1', u.arbeit, b => `git ${b}`, { GIT_LITERAL_PATHSPECS: '1' }],
@@ -89,15 +90,13 @@ const BELEG_BEFEHLE = [
 ];
 
 // Bekannte Lücken im Git-Umfeld, Schlüssel „haken|Umfeld|Ziel“ (Ziel: Zweig beim Push, „Befehl Kopf“ beim Beleg).
+// Z3, N3 und N4 aus A2 schloss die gemeinsame Git-Hilfe (gitOrt in befehl-teile.mjs, Werkzeug-PR E, Schritt 2).
 const kreuz = (haken, umfelder, ziele, grund) => umfelder.flatMap(umfeld => ziele.map(ziel => [`${haken}|${umfeld}|${ziel}`, grund]));
-export const GIT_LUECKEN = Object.fromEntries([
-  ...kreuz('push-waechter.mjs', ['Vorsatz GIT_DIR=', 'env GIT_DIR='], ['claude/fremd', 'claude/leer', 'claude/pass', 'claude/rot'],
-    'Z3: befehl-teile.mjs wirft Vorsätze wie GIT_DIR= weg, der Wächter prüft das Repository des cwd (Werkzeug-PR E, Schritt 2)'),
-  ...kreuz('push-waechter.mjs', ['--git-dir relativ', '--work-tree relativ'], ['claude/sauber'],
-    'N4: Fehlalarm „Unit-Tests rot“, relatives --work-tree aus einem Unterordner (Werkzeug-PR E, Schritt 2)'),
-  ...kreuz('beleg-waechter.mjs', ['GIT_LITERAL_PATHSPECS=1', 'GIT_LITERAL_PATHSPECS=1 aus Unterordner'], ['Merge neu', 'Auto-Merge neu'],
-    'N3: :(top) wirkt nicht, wenn GIT_LITERAL_PATHSPECS=1 gesetzt ist (Werkzeug-PR E, Schritt 2)'),
-]);
+export const GIT_LUECKEN = Object.fromEntries([]);
+
+// Fälle, die mit Absicht strenger entschieden werden als ihr Ziel allein: ein sauberer Commit, gepusht mit GIT_DIR=.
+export const GIT_STRENG = Object.fromEntries(kreuz('push-waechter.mjs', ['Vorsatz GIT_DIR=', 'env GIT_DIR='], ['claude/sauber'],
+  'GIT_*-Angaben neben einem Push hält der Wächter immer an: Sie lenken Git anderswohin, als er prüft (Nachprüfung A2, Z3)'));
 
 export function umschreibungsFaelle(u) {
   const faelle = [];
@@ -120,9 +119,10 @@ export function gitFaelle(u) {
   for (const [umfeld, cwd, form, umgebung = {}] of pushUmfelder(u)) {
     for (const [zweig, soll, was] of PUSH_ZWEIGE) {
       const schluessel = `push-waechter.mjs|${umfeld}|${zweig}`;
+      const streng = soll === 0 ? GIT_STRENG[schluessel] : undefined;
       faelle.push({
-        name: `push-waechter.mjs: ${umfeld}, ${was}`, schluessel, haken: 'push-waechter.mjs',
-        befehl: form(`push origin ${zweig}`), cwd, umgebung, soll, luecke: GIT_LUECKEN[schluessel],
+        name: `push-waechter.mjs: ${umfeld}, ${was}${streng ? ' (streng)' : ''}`, schluessel, haken: 'push-waechter.mjs',
+        befehl: form(`push origin ${zweig}`), cwd, umgebung, soll: streng ? 2 : soll, luecke: GIT_LUECKEN[schluessel],
       });
     }
   }

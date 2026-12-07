@@ -139,5 +139,11 @@
   "e1-programm-prueft-nichts",
   "e1-vorsatz-vergessen",
   "e1-wurzel-immer",
-  "e1-wurzel-nie"
+  "e1-wurzel-nie",
+  "e2-c-kette-vergessen",
+  "e2-fehler-als-kein-repository",
+  "e2-git-angabe-geht-durch",
+  "e2-pfade-nicht-absolut",
+  "e2-pfadspec-schalter-bleiben",
+  "e2-pfadspec-variablen-bleiben"
 ]
