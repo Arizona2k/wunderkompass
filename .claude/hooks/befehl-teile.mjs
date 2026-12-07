@@ -191,7 +191,6 @@ function shellLiestEingabe(w) {
 const PYTHON = /^python(\d+(\.\d+)*)?$/;
 const NODE_ARTIG = new Set(['node', 'nodejs', 'tsx', 'bun']);
 const NODE_MIT_WERT = new Set(['-r', '--require', '--import', '--loader', '--experimental-loader', '--input-type', '-C', '--conditions', '--env-file', '--title']);
-const NODE_OHNE_SKRIPT = new Set(['--test', '--run', '-v', '--version', '-h', '--help']);
 const AWK = new Set(['awk', 'gawk', 'mawk', 'nawk']);
 const ersteDatei = (w, mitWert = new Set()) => {
   for (let i = 1; i < w.length; i++) {
@@ -225,8 +224,7 @@ function skriptCode(w) {
       else if (/^-[pe]+$/.test(w[i])) codes.push(w[++i] ?? '');
     }
     if (codes.length) return { code: codes.join('\n') };
-    if (programm === 'bun' || w.some(wort => NODE_OHNE_SKRIPT.has(wort))) return null;
-    return ersteDatei(w, NODE_MIT_WERT);
+    return programm === 'bun' ? null : ersteDatei(w, NODE_MIT_WERT); // bun ohne -e: Unterbefehl (bun run, bun test)
   }
   if (programm === 'deno') return w[1] === 'eval' ? { code: w.slice(2).find(wort => !wort.startsWith('-')) ?? '' } : null;
   if (programm === 'perl' || programm === 'ruby' || programm === 'php') {

@@ -1,6 +1,6 @@
 # Haken-Proben: Fallliste und Ablauf
 
-Stand: 07.12.2026 (Werkzeug-PR E, Schritte 1 bis 3b und Funde der Code-Prüfung zu Schritt 2). Für jeden PR, der einen Bash-Haken in `.claude/hooks/` ändert, und für alle, die ihn prüfen (`code-pruefer`, `schluss-pruefer`). Anlass: In Werkzeug-PR A2 fanden die Prüfer elf Haken-Fehler, sieben davon auf derselben Achse (wo steht `cwd`, wie findet Git das Repository), und in drei Runden des Tier-PR immer neue Umschreibungen. Statt jede Form von Hand zu proben, laufen sie jetzt als feste Fälle.
+Stand: 07.12.2026 (Werkzeug-PR E, Schritte 1 bis 3c und Funde der Code-Prüfung zu Schritt 2). Für jeden PR, der einen Bash-Haken in `.claude/hooks/` ändert, und für alle, die ihn prüfen (`code-pruefer`, `schluss-pruefer`). Anlass: In Werkzeug-PR A2 fanden die Prüfer elf Haken-Fehler, sieben davon auf derselben Achse (wo steht `cwd`, wie findet Git das Repository), und in drei Runden des Tier-PR immer neue Umschreibungen. Statt jede Form von Hand zu proben, laufen sie jetzt als feste Fälle.
 
 ## Ablauf
 
@@ -14,10 +14,26 @@ Stand: 07.12.2026 (Werkzeug-PR E, Schritte 1 bis 3b und Funde der Code-Prüfung 
 
 ## Achsen der Matrix
 
-- **Umschreibungen** (für die Shell derselbe Aufruf): Programm mit Pfad, `bash -c`, `sh -lc`, Shell mit Pfad, `eval`, Klammer, Block, `&&`, `||`, `;`, neue Zeile, Zeilenfortsetzung, Pipe, Umleitung, Hintergrund, `$(…)`, Backticks, `if`, Vorsatz `A=1`, `env`, `env` mit Pfad, `time`, `nohup`, `exec`, `command`, `sudo -E`, `setsid`, `nice`, `timeout`, `stdbuf`, `ionice`, `watch`, `xargs`, `find -exec` (auch mit Pfad und mit Programm aus einer Variablen), `$(which …)`, `command -v` in Backticks, Programm aus einer Variablen (auch mit `export` und Pfad, mit `$(which …)` und weitergereicht an `bash -c`).
+- **Umschreibungen** (für die Shell derselbe Aufruf): Programm mit Pfad, `bash -c`, `sh -lc`, Shell mit Pfad, `eval`, Klammer, Block, `&&`, `||`, `;`, neue Zeile, Zeilenfortsetzung, Pipe, Umleitung, Hintergrund, `$(…)`, Backticks, `if`, Vorsatz `A=1`, `env`, `env` mit Pfad, `time`, `nohup`, `exec`, `command`, `sudo -E`, `setsid`, `nice`, `timeout`, `stdbuf`, `ionice`, `watch`, `xargs`, `find -exec` (auch mit Pfad und mit Programm aus einer Variablen), `$(which …)`, `command -v` in Backticks, Programm aus einer Variablen (auch mit `export` und Pfad, mit `$(which …)` und weitergereicht an `bash -c`), Shell-Eingaben (Heredoc in `bash` und `sh -s`, Here-String, Pipe von `echo`, `printf` und `cat` in eine Shell, `bash -o …` mit Heredoc und mit `-c`), `alias` und Skripte anderer Sprachen (`python3 -c`, `node -e`, `python3` mit Heredoc). Die drei Skriptformen stehen für Push- und Prozess-Wächter in `STRENG`: Dort hält auch ein erlaubter Befehl im Skript an (nächster Abschnitt).
 - **Git-Umfelder:** Wurzel, Unterordner, Nebenordner (`git worktree`), Symlink, `-C` relativ (auch aus einem Unterordner), `--git-dir` und `--work-tree` relativ (auch von außerhalb des Arbeitsbaums: dort nennt Git relative Pfade ab dem Aufrufordner), Vorsatz `GIT_DIR=` und `env GIT_DIR=`, Vorsatz für jede weitere Variable aus `GIT_PFAD_VARIABLEN` und für `GIT_ALTERNATE_OBJECT_DIRECTORIES` (alle in `GIT_STRENG`: Der Push-Wächter hält jede `GIT_*`-Angabe im Befehlstext an), `GIT_LITERAL_PATHSPECS=1` in der Umgebung (auch aus einem Unterordner), `cd` davor.
 - **Ziele im Push-Umfeld:** fremder Autor, Leerzeichen am Zeilenende im Unterordner, Pass-Datei mit Umlaut im Namen, Unit-Tests rot nur im Stand des Commits (die Arbeitskopie wäre grün), sauberer Commit.
 - **Ziele im Beleg-Umfeld:** Merge und Auto-Merge mit neuer Zeile `#NNN` gegen dieselbe Zeile mit echter Nummer.
+
+## Shell-Eingaben und Skripte (Schritt 3c)
+
+- **Shell-Eingaben** liest `befehl-teile.mjs` als Befehl, wenn der Text feststeht: `bash <<'EOF'`, `sh -s <<EOF`, `bash <<< '…'`, `bash -`, `source /dev/stdin`, `echo '…' | bash`, `printf … | sh`, `cat <<'EOF' | bash`, `… | tee | bash`. Variablen mit festem Wert aus demselben Befehl werden eingesetzt, `alias NAME=WERT` wie eine Variable.
+- **Skripte anderer Sprachen** (python, node, perl, ruby, php, awk, bun, deno, tsx mit `-c`, `-e`, `--print`, `eval` oder Code von der Standardeingabe) liest kein Wächter als Befehl. `befehlLesen` liefert ihren Text als `skripte`, und jeder Wächter hält an, sobald darin seine Stichwörter stehen (Tabelle). Die Meldung empfiehlt für reine Textänderungen das Datei-Werkzeug (Edit, Write); ein Probeskript als Datei im Scratchpad (`node <pfad>.mjs`) ist frei.
+- **Inhalt unbekannt** (`curl … | bash`, `git log | python3`): Dann prüft der Wächter seine Stichwörter im ganzen Befehl.
+
+| Wächter | hält ein Skript an mit |
+|---|---|
+| Push | `git` und `push` (nicht `.push(`, nicht `push-waechter`) |
+| Prozess | `kill`, `pkill`, `killall`, `killpg`, `skill`, `fuser`, `kill-port` |
+| lange Prüfungen | `pnpm`, `npm` oder `yarn` mit `check`, `test:full`, `test:browser` (nicht `test:browser:webkit`), oder `node … run.mjs` ohne `--liste` (dann gilt es als lang) |
+| Beleg | `gh` oder `github` und `merge`, `dispatch` oder `workflow run` |
+| Text | `gh` oder `api.github.com` und `pulls` oder `issues` und `title`, `body`, `commit_title` oder `commit_message` |
+
+**Grenzen** (kein Wächter liest sie): Skripte aus Dateien (`bash x.sh`, `python3 x.py`, `< datei`, `<(…)`), Text, den erst ein Programm erzeugt (`base64 -d | bash`), und Wörter, die `xargs` von der Standardeingabe anhängt.
 
 ## Neue Fälle
 

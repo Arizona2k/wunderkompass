@@ -80,7 +80,7 @@ test('Befehlszerlegung: Shell-Eingaben, alias und Skripte anderer Sprachen (Werk
     `bash <<'EOF'\n${p}\nEOF`, `sh -s <<EOF\n${p}\nEOF`, `bash <<< '${p}'`, `source /dev/stdin <<< "${p}"`, `bash - <<< "${p}"`,
     `echo '${p}' | bash`, `printf '%s\\n' '${p}' | sh`, `cat <<'EOF' | bash\n${p}\nEOF`, `echo '${p}' | tee | bash`,
     `bash -o pipefail <<'EOF'\n${p}\nEOF`, `bash -o pipefail -c '${p}'`, `alias p='${p}'\np`, `C="${p}"; echo "$C" | bash`,
-    `cat <<EOF\n$(${p})\nEOF`,
+    `cat <<EOF\n$(${p})\nEOF`, `bash -s eins zwei <<< '${p}'`, `C='push origin main'; echo "git $C" | bash`,
   ]) assert.deepEqual(befehlTeile(befehl).at(-1), p.split(' '), befehl);
   // Kein Shell-Text: zitierte Marke, Skriptdatei; Pipe von einem anderen Programm (Inhalt unbekannt: text null).
   assert.deepEqual(befehlTeile(`cat <<'EOF'\n$(${p})\nEOF`), [['cat']]);
