@@ -1,6 +1,6 @@
 # Schlussprüfung des Nachführ-PR nach A1 (PR #138, 07.12.2026)
 
-`schluss-pruefer` mit seiner Kopfzeile (Stufe `high`), Kopf `083ec99`, Basis `f8f27ff`. Der Bericht steht unten wörtlich. Was daraus wurde, steht in der Tabelle; die Berichtigungen kommen im nächsten Commit desselben PR.
+`schluss-pruefer` mit seiner Kopfzeile (Stufe `high`), Kopf `083ec99`, Basis `f8f27ff`. Der Bericht steht unten wörtlich. Was daraus wurde, steht in der Tabelle; die Berichtigungen stehen in Commit `1fe359d` desselben PR. Die Nachprüfung auf `1fe359d` steht ganz unten, mit eigener Tabelle.
 
 ## Was daraus wurde
 
@@ -13,7 +13,7 @@
 | V5 Regeln zum Anheben widersprechen sich | **behoben** in `CLAUDE.md` („Modelle und Einsätze“), Einsatzplan (Zeile „Höher stufen“) und Anleitung des `technik-pruefer` (Punkt 5): Beim zweiten Mal zuerst ein Nachlauf am bekannten Fund; angehoben wird, was dort den Fund bringt. Nachtrag in der Fehlerliste („Regel geändert, alter Wortlaut blieb stehen“). |
 | V6 Kennung „A6“ doppelt | **behoben:** Bauplan, Zeile A1: „(früher A6, mit A1 erledigt)“. |
 | K1 Meldung ohne Zustand | **behoben** im Test: Die Meldung von „gesunder Download“ enthält die ganze Ausgabe mit den gemessenen kB/s. |
-| K2 Pfad zum Protokoll | **behoben** in `/pruefen` Schritt 7 und Punkt 5 des `technik-pruefer`; dazu der Weg, wenn `xhigh` nicht ankommt (noch einmal als `general-purpose` mit Parameter, belegt durch die Messung). |
+| K2 Pfad zum Protokoll | **behoben** in `/pruefen` Schritt 7 und Punkt 5 des `technik-pruefer`; dazu der Weg, wenn `xhigh` nicht ankommt (noch einmal als `general-purpose` mit Parameter). In der Nachprüfung (N1) zeigte sich: Die Messung belegte den Weg nur mit dem Modell des `code-pruefer`. Darum mit dem Modell des `schluss-pruefer` und `xhigh` echt geprobt (Ein-Satz-Auftrag, beide Antworten laut Protokoll so) und der Satz in `/pruefen` danach gefasst. |
 | K3 Auslöser nicht in den Kurzbefehlen | **behoben:** `/weiter` Schritt 7 (neuer Modell-Stand) und `/pruefen` Schritt 7 (Phasenende) stoßen die Modell-Prüfung des `technik-pruefer` an. |
 | K4 Claude liest die Liste auch | **behoben** in `CLAUDE.md` („Fehler nur einmal“) und `/textrunde` Schritt 1. |
 | K5 Messbericht | **behoben:** „Aufbau“ nennt den `general-purpose`-Auftrag; Modell-Bericht sagt „kommt mit PR D“. |
@@ -166,3 +166,150 @@ Der Test schützt weiter, was er soll. Die Prüfkette ist seit 08:16:22 UTC auf 
 
 1. Punkt 9 ergänzen: Jede Zeile „übernommen (Punkt X der Anleitung)“ in „Was daraus wurde“ mit `grep` nach dem Kern des Vorschlags in der genannten Datei gegenprüfen. Sätze wie „jeder Helfer lief mit …“ gegen die Protokolle zählen (`~/.claude/projects/<projekt>/<sitzung>/subagents/agent-*.jsonl`, Helferart in `.meta.json`).
 2. Punkt 4 ergänzen: Bei Zeittests mit neuer Mindest-Regel eine Probe mit künstlicher Stockung (Pause vor dem ersten Schritt des Ersatzprogramms) in einer Kopie fahren, gegen Basis und Kopf, und zählen, welche Tests rot werden. So zeigt sich, ob die Regel für alle Tests der Datei gilt.
+
+## Nachprüfung auf `1fe359d`
+
+`schluss-pruefer` mit seiner Kopfzeile (Stufe `high`), geprüft wurde `git diff 083ec99 1fe359d`. Ergebnis: bereit mit kleinen Punkten, nichts blockiert. Die Berichtigungen stehen im nächsten Commit desselben PR. Eine weitere Nachprüfung braucht es laut Bericht nicht, weil sich danach nur Übertrags-Pfade ändern.
+
+### Was daraus wurde (Nachprüfung)
+
+| Punkt | Entscheidung |
+|---|---|
+| N1 „belegt“ nur zur Hälfte | **behoben**: Den Ausweg (`general-purpose` mit dem Modell des `schluss-pruefer` und `effort: "xhigh"`) mit einem Ein-Satz-Auftrag echt geprobt; laut Protokoll kamen in beiden Antworten dieses Modell und `xhigh` an. Der Satz in `/pruefen` Schritt 7 nennt jetzt genau diesen Beleg und verlangt danach wieder den Blick ins Protokoll, sonst Ersatz wie bei einer Modell-Ausnahme. Die zwei Bezüge im Absatz sind mit geradegerückt: „sie gilt als Messung“ hängt an der Schlussprüfung mit `xhigh`, das Lesen der Modell-Ausnahmen steht davor. Zeile K2 oben sagt dasselbe. |
+| N2 Zählungen in den Messwerten | **behoben** in `CHANGELOG.md`: „6 noch gültige kleine Punkte (fünf Einträge im Bauplan, A6; die zwei Kommentare sind einer)“, „vier Abweichungen …, A1, A2, A3 und A5; A4 ist eine Frage an den Nutzer“, dazu N1 und N2 als zwei weitere Funde nur des `schluss-pruefer`. |
+| „Messwerte offen“ | **behoben** in `STATUS.md` und im PR-Text: offen sind nur noch späte Funde und Dauer. |
+| Kopf dieses Berichts | **behoben** (Zeile 3). |
+| `CLAUDE.md:3` alt | **behoben**: „Stand: 07.12.2026.“ |
+| Frage 1 (nimmt `general-purpose` das Modell mit `xhigh` an?) | **geklärt** durch die Probe aus N1. |
+| Frage 2 (Listenpreise) | **geprüft** von Claude in der Preisliste der API-Unterlagen (Kurzbefehl `claude-api`, Stand 07.12.2026): Das Verhältnis in Punkt 5 des `technik-pruefer` stimmt. |
+| „eine ist schon belegt“ (Nicht geprüft, Punkt 3) | **nachgeführt**: Die Fristen-Probe (2b) ist im Bauplan A2 gesichert und im BACKLOG beim Push-Wächter eingetragen; der CHANGELOG sagt jetzt „zwei sind schon belegt“. |
+| Idee 1 (Ausweg jetzt proben) | **umgesetzt**, siehe N1. |
+| Für meine Anleitung 1 und 2 | **übernommen** in Punkt 9 des `schluss-pruefer` („Teilbeleg“; Messwerte gegen die Aufzählungspunkte der Berichte zählen). |
+
+### Bericht der Nachprüfung (wörtlich)
+
+### Nachprüfung PR #138 (Kopf `1fe359d`, geprüft: `git diff 083ec99 1fe359d`, Stufe `high`)
+
+**1. Ergebnis:** Bereit mit kleinen Punkten. V1 bis V6 und K1 bis K5 sind an allen genannten Stellen behoben. Neu sind zwei kleine Sätze, die vor dem Merge berichtigt werden sollten (eine Klammer, eine Zahl).
+
+CI auf `1fe359d` ist fertig und grün: Pflicht-Check sowie Engine-Schnellprüfung in Firefox und WebKit. Im Log des Pflicht-Checks stehen 648 von 648 Unit-Tests, die geänderte Datei lief mit.
+
+---
+
+**2. Befunde**
+
+**Blockiert den Merge:** nichts.
+
+**Vor dem Merge beheben**
+
+- **N1 – „dieser Weg ist belegt“ stimmt nur zur Hälfte.**
+  - Fundstellen: `/home/user/wunderkompass/.claude/skills/pruefen/SKILL.md:22`, ebenso Zeile K2 in `/home/user/wunderkompass/docs/entwurf/2026-12-07-nachfuehr-a1-schlusspruefung.md:16` („belegt durch die Messung“).
+  - Der Satz verlangt `general-purpose` mit „Modell aus seiner Kopfzeile“, also dem Modell des `schluss-pruefer`.
+  - Belegt ist nur `general-purpose` mit `effort: "xhigh"` und dem Modell des `code-pruefer` (Protokoll `agent-adc69a455fa60747b`: 67-mal `xhigh`).
+  - Unter den neun Protokollen der Sitzung gibt es keinen `general-purpose`-Lauf mit dem Modell des `schluss-pruefer`.
+  - Der Modell-Bericht nennt genau das als offen (`docs/entwurf/2026-12-07-modell-pruefung-helfer.md:51`), und die Probe in Zeile 68 schließt es nicht.
+  - Konkreter Fall: Am Phasenende kommt `xhigh` nicht an, und Claude nimmt den „belegten“ Ausweg. Nimmt `general-purpose` das Modell nicht an oder ersetzt es still, läuft die Schlussprüfung mit einem anderen Modell, und der Satz fordert kein Nachsehen.
+  - Vorschlag: „(belegt mit dem Modell des `code-pruefer`, Messung vom 07.12.2026; danach wieder im Protokoll Modell und Stufe nachsehen, sonst Ersatz wie bei einer Modell-Ausnahme)“.
+  - Dabei gleich zwei Bezüge im selben Absatz geraderücken:
+    - „sie gilt als Messung“ hängt jetzt am Ersatzlauf statt an der Schlussprüfung mit `xhigh`.
+    - „Vorher … Modell-Ausnahmen lesen“ steht jetzt hinter dem Satz zum `technik-pruefer`.
+
+- **N2 – Zählungen in der neuen Messwerte-Zeile (`/home/user/wunderkompass/CHANGELOG.md:19`).**
+  - „5 noch gültige kleine Punkte … (alle in den Bauplan, A6)“: Der Messbericht zählt sechs (`docs/entwurf/2026-12-07-messung-code-pruefer-xhigh-a1.md:36-41`). Der Bauplan fasst die zwei Kommentare zu einem Eintrag zusammen, daher fünf Einträge. Vorschlag: „6 (fünf Einträge in A6)“.
+  - „vier Abweichungen zwischen den Unterlagen“: Abschnitt 2 des Modell-Berichts führt fünf (A1 bis A5), dazu „Kein Test“. Vermutlich zählt A4 nicht mit (`spieltester`-Pilot, liegt beim Nutzer). Dann bitte dazuschreiben, etwa „vier (A1, A2, A3, A5)“, sonst lässt sich die 6 nicht nachzählen.
+  - „`schluss-pruefer` 12“ stimmt (V1 bis V6, K1 bis K6); mit dieser Nachprüfung kommen N1 und N2 dazu.
+
+**BACKLOG (klein, am besten gleich mit)**
+
+- **Messwerte „offen“:** PR-Text („Nachgeführt“) und `STATUS.md:49` sagen, die Messwerte dieses PR seien offen. Offen sind nur noch späte Funde und Dauer.
+- **Kopf des gesicherten Berichts:** `docs/entwurf/2026-12-07-nachfuehr-a1-schlusspruefung.md:3` sagt „die Berichtigungen kommen im nächsten Commit“. Sie stehen im selben Commit `1fe359d`.
+- **Alt, in der Nähe:** `CLAUDE.md:3` sagt „Stand: 01.12.2026“; seit dem 02.12. haben sechs Commits die Datei geändert, zwei davon in diesem PR.
+
+---
+
+**3. Fragen**
+
+- **Nimmt `general-purpose` das Modell des `schluss-pruefer` mit `xhigh` an?** Klären ließe es sich mit einem Ein-Satz-Auftrag und einem Blick ins Protokoll (`"model"`, `"effort"`). Ohne diese Probe reicht der ehrliche Wortlaut aus N1.
+- **Kostenverhältnis** in `technik-pruefer` Punkt 5: Quelle und Datum stehen jetzt da. Die Listenpreise selbst konnte ich von hier nicht nachsehen.
+
+---
+
+**4. Geprüft und in Ordnung**
+
+- **Zeilen „behoben“ und „übernommen“ der Tabelle**, je mit `grep` in der genannten Datei:
+
+  | Punkt | Wo es jetzt steht |
+  |---|---|
+  | V1 | Fehlerliste Z. 93, `code-pruefer` Punkt 4, Kommentare im Test, CHANGELOG Z. 15, Messbericht Z. 159, PR-Text |
+  | V2 | letzter Satz von `code-pruefer.md:35`, deckt den Vorschlag aus dem Messbericht; Zeile 162 sagt ehrlich „erst jetzt eingetragen“ |
+  | V3 | CHANGELOG Z. 10 und PR-Text; nachgezählt: `schluss-pruefer`, `technik-pruefer`, `code-pruefer`, alle mit `high` |
+  | V4 | CHANGELOG Z. 13 |
+  | V6 | Bauplan Z. 16 |
+  | K1 | Meldung mit Ausgabe, siehe Gegenprobe unten |
+  | K2 | Pfad in `/pruefen` Schritt 7 und `technik-pruefer` Punkt 5 (bis auf N1) |
+  | K3 | `/weiter` Schritt 7 und `/pruefen` Schritt 7 |
+  | K4 | `CLAUDE.md:24` und `/textrunde` Schritt 1 |
+  | K5 | Messbericht „Aufbau“, Modell-Bericht Z. 80 |
+  | K6, Idee 1 | Bauplan A6 |
+  | Idee 2 | Bauplan A5 Teil 3 |
+  | Für meine Anleitung 1 und 2 | `schluss-pruefer.md` Punkte 9 und 4 |
+
+- **V5, Regel zum Anheben:** `CLAUDE.md:149`, Einsatzplan Z. 8 und 9 und `technik-pruefer` Punkt 5 („Wann“, „Anheben“) sagen jetzt dasselbe und passen zu `CLAUDE.md:152`.
+  - Der Fall aus V5 (wieder ein Test, der nur Namen zählt) führt an allen Stellen zu „erst Nachlauf am bekannten Fund“.
+  - Den alten Wortlaut („stuft … höher“, „stärkeres Modell oder höhere Stufe“) gibt es außerhalb der Entwürfe nirgends mehr. Gesucht habe ich auch in `.github/`, Haken, Kurzbefehlen, STATUS und BACKLOG.
+  - „drei Stellen“ im Nachtrag der Fehlerliste stimmt.
+
+- **Test `tests/ci-systempakete.test.mjs`**, eigene Proben in einer Kopie:
+
+  | Probe | Ergebnis |
+  |---|---|
+  | unverändert, zweimal | 21 von 21 grün, je 15,3 s |
+  | Stockung 0,45 s vor jedem schnellen und gesunden Aufruf, zweimal | 21 von 21 grün |
+  | Stockung 0,55 s | sechs Tests rot (Fenster 0,5 s) |
+  | Stockung 0,7 s | zusätzlich „gesunder Download“ rot (Fenster 0,6 s) |
+  | „Einheit falsch“ | „gesunder Download“ und „beide Spiegel langsam“ rot |
+  | „immer langsam“ | „gesunder Download“ rot |
+  | „nie messen“ | die drei Abbruch-Tests rot |
+  | „Vergleich umgedreht“ | „beide Spiegel langsam“ rot |
+  | K6 (`stand[n - 2]`) | alles grün, wie im Bauplan A6 vermerkt |
+
+  - „knapp 0,5 s“ und „übersteht 0,45 s“ stimmen damit.
+  - Die rote Meldung von „gesunder Download“ zeigt beide Warnungen mit „nur 3 kB/s in den letzten 0.6 s“.
+  - Kommentare und Werte passen: 50 ms × 10, Regex `0\.5 s`, „gesund“ mit 0,1 s × 6 und 30 Schritten (1,5 s, mehr als zwei Fenster).
+  - Die Abbruch-Tests behalten Abstand: Der Download dauert 1,5 bis 2 s gegen ein Fenster von 0,5 s.
+  - Deine drei Läufe (`pt1` bis `pt3.log`) zeigen je 21 grün in 14,7 bis 14,9 s.
+
+- **Belege:**
+  - `node scripts/beleg.mjs HEAD` meldet grün auf `083ec99` und danach 16 Übertrags-Pfade; alle 16 Dateien des Diffs fallen unter die Regel.
+  - Im Laufprotokoll gibt es keine rote Zeile und kein `commitAmEnde`.
+  - Der gesicherte Bericht ist ab Zeile 32 wörtlich gleich meinem ersten Bericht.
+
+- **Regeln:**
+  - Keine Modellnamen in Betreffzeile, PR-Titel, PR-Text und CHANGELOG-Eintrag.
+  - Keine exakten Modell-IDs und keine Adressen im Diff.
+  - Autor und Committer stimmen, `git diff --check` ist leer.
+  - `STATUS.md:49` sagt, wer „folgt“ nachträgt.
+
+- **PR-Text gegen Diff:** Er stimmt, auch der Abschnitt „Prüfung“. Der CI-Haken kann jetzt gesetzt werden; einzige Ungenauigkeit ist der kleine Punkt zu „Messwerte offen“.
+
+- **Arbeitsstand:** Kopf unverändert `1fe359d`, `git status` leer, kein weiterer offener PR.
+  - Meine Proben liefen von 08:35 bis 08:40 UTC, nur Unit-Tests in `/tmp/claude-0/-home-user-wunderkompass/15a934e9-4286-55c7-a2e0-327289bffe2c/scratchpad/schluss138/nach/`.
+  - Lokal lief in dieser Zeit kein Beleg-Lauf, eigene Server gab es nicht.
+
+**5. Nicht geprüft**
+
+- Die Listenpreise (siehe Fragen).
+- `pnpm test` ganz habe ich nicht selbst laufen lassen; Beleg sind dein `unit.log` (648 von 648) und der Pflicht-Check.
+- `frist-probe` und `probe-2b.md` in deinem Scratchpad gehören zu A2 und nicht zu diesem Diff. Ist 2b damit belegt, stimmt „eine ist schon belegt“ in CHANGELOG Z. 13 nur noch für den Stand dieses Commits.
+- Nach der Korrektur von N1 und N2 ändern sich nur Übertrags-Pfade. Dann genügen ein Blick auf den Diff und die CI; eine weitere Nachprüfung durch mich braucht es dafür nicht.
+
+---
+
+**Ideen**
+
+1. **Den Ausweg jetzt einmal proben statt am Phasenende:** ein Ein-Satz-Auftrag als `general-purpose` mit dem Modell des `schluss-pruefer` und `effort: "xhigh"`, danach ins Protokoll sehen. Das kostet fast nichts und macht aus dem „belegt“ in `/pruefen` einen echten Beleg, bevor die Phase daran hängt.
+
+**Für meine Anleitung**
+
+1. Punkt 9: Bei jedem Satz „belegt“ in Kurzbefehlen oder Anleitungen halte ich die Parameter des Belegs (Helferart, Modell, Stufe laut `.meta.json` und Protokoll) gegen die Parameter, die der Satz verlangt. Ein Beleg mit anderem Modell oder anderer Helferart ist nur ein Teilbeleg.
+2. Punkt 9: Die Zeile „Messwerte“ zähle ich gegen die Aufzählungspunkte der Berichte selbst, nicht gegen zusammengefasste Einträge im Bauplan. Fehlt ein Punkt in der Zählung, muss dastehen, welcher und warum.
