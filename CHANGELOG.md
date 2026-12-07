@@ -5,7 +5,7 @@ Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG
 
 ## 07.12.2026 – Wächter für Tests, Namen und Unterlagen (Werkzeug-PR A2, Arbeitsweise)
 
-Fehler, die schon mehrmals durchgerutscht sind, fangen jetzt Haken und Tests von selbst ab, bevor sie auf GitHub landen (PR #NNN, [Bauplan](docs/entwurf/2026-12-02-werkzeug-prs-bauplan.md), Abschnitte A2 bis A6).
+Fehler, die schon mehrmals durchgerutscht sind, fangen jetzt Haken und Tests von selbst ab, bevor sie auf GitHub landen (PR #139, [Bauplan](docs/entwurf/2026-12-02-werkzeug-prs-bauplan.md), Abschnitte A2 bis A6).
 
 - **Unit-Tests vor jedem Push:** Der Push-Wächter lässt `pnpm test` im Stand des Commits laufen, nicht in der Arbeitskopie. Grüne Stände merkt er sich. Rot hält an, außer die Betreffzeile endet mit „(Zwischenstand, Tests rot)“; braucht er länger als 150 s, hält er ebenfalls an.
 - **Keine Modellnamen, keine falschen Suitennamen:** Der Push-Wächter prüft die Betreffzeilen. Der neue Text-Wächter prüft PR-Titel, PR-Texte, Kommentare und Merge-Texte, bevor sie auf GitHub stehen: Text nur als Datei mit absolutem Pfad, Suitennamen in Code gegen `run.mjs --liste`; `curl` und `wget` an PRs und Issues hält er an. Ein Unit-Test hält Modellnamen aus dem CHANGELOG fern und vergleicht die Kopfzeilen aller Helfer mit der Tabelle in `CLAUDE.md`.
