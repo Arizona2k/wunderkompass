@@ -76,7 +76,7 @@ export const fehler = [
     alt: '{ cwd: wurzel ?? ordner, env }', neu: '{ cwd: ordner, env }', erwartet: [PROBEN_G, GITORT] },
 
   // Werkzeug-PR E, Schritt 2: gemeinsame Git-Hilfe (07.12.2026).
-  { kennung: 'e2-pfadspec-variablen-bleiben', name: 'GIT_LITERAL_PATHSPECS aus der Umgebung bleibt, :(top) findet nichts (N3)', datei: BT,
+  { kennung: 'e2-pfadspec-variablen-bleiben', name: 'GIT_LITERAL_PATHSPECS aus der Umgebung bleibt, Pfadangaben gelten nicht mehr wörtlich (N3)', datei: BT,
     alt: '  for (const name of GIT_PFADSPEC_VARIABLEN) delete env[name];\n', neu: '', erwartet: [PROBEN_G, GITORT] },
   { kennung: 'e2-pfadspec-schalter-bleiben', name: '--literal-pathspecs aus den Optionen bleibt', datei: BT,
     alt: '|^--(no-)?(literal|glob|noglob|icase)-pathspecs$', neu: '', erwartet: [GITORT] },

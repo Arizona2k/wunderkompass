@@ -439,7 +439,7 @@ export function pfadLesen(endpunkt) {
 // ---- Git-Ort (Werkzeug-PR E, Schritt 2; aus A2: Idee 1, Idee 3, N3, N4, Z3) ----
 // Wo liegt das Repository eines Befehls, und wie rufen Wächter Git so auf, dass Pfadangaben, `git archive` und
 // `git ls-tree` für das ganze Repository gelten, egal in welchem Unterordner der Befehl läuft? Vorher hatte jeder
-// Wächter eigene Kniffe (`:(top)` im Beleg-Wächter, `-C <wurzel>` mit Gegenprobe im Push-Wächter); sieben der elf
+// Wächter eigene Kniffe (`:(top)` im Beleg-Wächter, `-C <wurzel>` mit Gegenprobe im Push-Wächter; beide entfielen); sieben der elf
 // Haken-Funde aus Werkzeug-PR A2 lagen auf dieser Achse. Jetzt einmal hier, für Push- und Beleg-Wächter:
 //   1. Git sagt einmal im Ordner des Befehls, mit dessen Optionen (`-C`, `--git-dir`, `--work-tree`) und dessen
 //      Umgebung, wo Repository, Wurzel, gemeinsamer Ordner, Objekte und Index liegen, als absolute Pfade. Selbst
@@ -448,8 +448,9 @@ export function pfadLesen(endpunkt) {
 //      aufgelösten Symlinks. Nachgerechnet suchte der Wächter die Objekte in einem gleichnamigen leeren Unterordner,
 //      der Commit „fehlte“, und nichts wurde geprüft (Code-Prüfung E2, V1).
 //   2. Jede gesetzte Pfad-Variable bekommt den Pfad, den Git genannt hat. Für Alternates hat rev-parse keine Frage:
-//      Relative Einträge halten an. Pfadspec-Variablen (GIT_LITERAL_PATHSPECS, …) fallen weg; mit ihnen wirkt `:(top)`
-//      nicht (N3).
+//      Relative Einträge halten an. Pfadspec-Variablen (GIT_LITERAL_PATHSPECS, …) fallen weg: Die Pfade der Wächter
+//      gelten so, wie sie dastehen (gemessen: mit GIT_ICASE_PATHSPECS zählt `status.md` als `STATUS.md`; mit
+//      GIT_LITERAL_PATHSPECS wirkte früher `:(top)` nicht, N3).
 //   3. Jeder weitere Aufruf (`git`) läuft in der Wurzel, mit `--git-dir` und `--work-tree` als absoluten Pfaden. Eine
 //      relative Angabe kann so nicht mehr ins Leere oder auf einen Unterordner zeigen (A2: N1, N4).
 // Kein Repository („not a git repository“): null, der Befehl scheitert dann selbst. Jeder andere Git-Fehler wirft
