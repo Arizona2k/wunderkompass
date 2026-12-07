@@ -181,21 +181,35 @@ export function befehlTeile(befehl, tiefe = 0, variablen = new Map()) {
 
 // Wie befehlTeile, dazu: skripte [{ programm, text }] (text null: nicht feststellbar; vorsatz: true bei einem unklaren
 // Vorsatz), ordnerwechsel (Schalter wie „env -C /x“), zuweisungen (Map Name → Werte aus NAME=wert, export NAME=wert),
-// einfach (true/false) und ketten (je Teil eine Nummer, gleich bei && dazwischen; null, wenn nicht einfach).
+// einfach (true/false), grund (was ihn nicht einfach macht, sonst null) und, nur wenn einfach, je Teil: ketten (eine
+// Nummer, gleich bei && und | dazwischen), pipes (true, wenn der Teil in einer Pipe steht) und umleitungen
+// ([{ op, ziel }], ohne Heredocs und Here-Strings; ziel leer bei >&N). Sonst sind die drei null.
 export function befehlLesen(befehl) {
   const funde = neueFunde();
-  const struktur = { einfach: true, ketten: [], roh: [] };
+  const struktur = { einfach: true, grund: null, ketten: [], roh: [] };
   const teile = zerlegen(String(befehl ?? ''), 0, new Map(), funde, struktur);
   // Einfach heißt auch: Jeder Teil ist genau ein Aufruf, wie er dasteht (nichts eingesetzt, nichts weggelassen, kein
   // Steuerwort, keine Variable als Programm); cd, pushd und popd stehen ohne Vorsatz (sudo cd scheitert, CDPATH=… cd
   // sucht anders).
   const { roh } = struktur;
-  const einfach = struktur.einfach && roh.length === teile.length && roh.every((woerter, i) => {
+  let grund = struktur.einfach ? null : struktur.grund ?? 'ein Aufbau, den ich nicht nachrechne';
+  if (!grund && roh.length !== teile.length) grund = 'ein Aufruf, den die Shell anders ausführt, als er dasteht (Zuweisung allein, alias, bash -c, trap oder Ähnliches)';
+  for (let i = 0; !grund && i < roh.length; i++) {
+    const woerter = roh[i];
     const ohne = vorsaetzeAb(woerter);
-    return !STEUERWOERTER.has(woerter[0]) && !ohne[0]?.startsWith('$') && ohne.length === teile[i].length && ohne.every((wort, k) => wort === teile[i][k])
-      && (!ORDNER_BEFEHLE.has(ohne[0]) || woerter.length === ohne.length);
-  });
-  return { teile, skripte: funde.skripte, ordnerwechsel: funde.ordnerwechsel, zuweisungen: funde.zuweisungen, einfach, ketten: einfach ? struktur.ketten : null };
+    if (STEUERWOERTER.has(woerter[0])) grund = `das Steuerwort „${woerter[0]}“`;
+    else if (ohne[0]?.startsWith('$')) grund = `ein Programm aus einer Variablen („${ohne[0]}“)`;
+    else if (ohne.length !== teile[i].length || !ohne.every((wort, k) => wort === teile[i][k])) grund = `„${woerter.join(' ')}“ läuft anders, als es dasteht (alias, Vorsatz, Zuweisung oder eingesetzter Wert)`;
+    else if (ORDNER_BEFEHLE.has(ohne[0]) && woerter.length !== ohne.length) grund = `ein Vorsatz vor ${ohne[0]} („${woerter.join(' ')}“)`;
+  }
+  const einfach = !grund;
+  const herkunft = woerter => HERKUNFT.get(woerter) ?? {};
+  return {
+    teile, skripte: funde.skripte, ordnerwechsel: funde.ordnerwechsel, zuweisungen: funde.zuweisungen, einfach, grund,
+    ketten: einfach ? struktur.ketten : null,
+    pipes: einfach ? roh.map(woerter => Boolean(herkunft(woerter).pipeVon) || roh.some(r => herkunft(r).pipeVon === woerter)) : null,
+    umleitungen: einfach ? roh.map(woerter => herkunft(woerter).umleitungen ?? []) : null,
+  };
 }
 
 const neueFunde = () => ({ skripte: [], ordnerwechsel: [], zuweisungen: new Map() });
@@ -578,7 +592,8 @@ function vorsaetzeAb(eingang, funde = null) {
 }
 
 // Ein Durchgang über den Text. Fertige Aufrufe landen in `teile`, Unterbefehle aus $( … ) davor. `struktur` (nur
-// oberste Ebene, befehlLesen): einfach wird false bei allem außer &&, ; und Zeilenumbruch zwischen den Aufrufen;
+// oberste Ebene, befehlLesen): einfach wird false bei allem außer &&, ;, | und Zeilenumbruch zwischen den Aufrufen
+// (grund nennt das erste, was ihn nicht einfach macht);
 // ketten bekommt je Aufruf die Nummer seiner Kette (neue Kette nach ; und Zeilenumbruch, nicht nach &&; nach && am
 // Zeilenende geht die Kette weiter, auch über Leerzeilen und Kommentare: Code-Prüfung E3d, V1).
 function lesen(text, teile, tiefe, struktur = null) {
@@ -596,8 +611,10 @@ function lesen(text, teile, tiefe, struktur = null) {
     if (wort === null) return;
     if (zielWeg) {
       if (hereString) herkunftSetzen(woerter, { eingabe: `${wort}\n` });
+      else if (umleitungOp) umleitung({ op: umleitungOp, ziel: wort });
       zielWeg = false;
       hereString = false;
+      umleitungOp = null;
     } else {
       woerter.push(wort);
       offen = false;
@@ -608,15 +625,19 @@ function lesen(text, teile, tiefe, struktur = null) {
     wortEnde();
     zielWeg = false;
     hereString = false;
+    umleitungOp = null;
     if (woerter.length) {
       teile.push(woerter);
       struktur?.ketten.push(kette);
     }
     woerter = [];
   };
-  const nichtEinfach = () => { if (struktur) struktur.einfach = false; };
+  const nichtEinfach = grund => { if (struktur) { struktur.einfach = false; struktur.grund ??= grund; } };
+  // Umleitungen je Aufruf ({ op, ziel }; ziel leer bei >&N), damit der Push-Wächter sie am cd prüfen kann.
+  const umleitung = angabe => herkunftSetzen(woerter, { umleitungen: [...(HERKUNFT.get(woerter)?.umleitungen ?? []), angabe] });
+  let umleitungOp = null; // die Umleitung, deren Ziel das nächste Wort ist
   const unterbefehl = inhalt => {
-    nichtEinfach();
+    nichtEinfach('$( … ) oder Backticks');
     if (tiefe < MAX_TIEFE) lesen(inhalt, teile, tiefe + 1);
   };
 
@@ -697,7 +718,8 @@ function lesen(text, teile, tiefe, struktur = null) {
     }
     if (c === '&' && text[i + 1] === '>') { // &> datei, &>> datei
       wortEnde();
-      i += text[i + 2] === '>' ? 3 : 2;
+      umleitungOp = text[i + 2] === '>' ? '&>>' : '&>';
+      i += umleitungOp.length;
       zielWeg = true;
       continue;
     }
@@ -709,14 +731,17 @@ function lesen(text, teile, tiefe, struktur = null) {
       if (c === '|' && text[i + 1] !== '|') herkunftSetzen(woerter, { pipeVon: quelle });
       const doppelt = c !== '(' && c !== ')' && (text[i + 1] === c || (c === '|' && text[i + 1] === '&'));
       const trenner = doppelt ? text.slice(i, i + 2) : c;
+      // Eine Pipe bleibt einfach: Jeder Aufruf darin läuft in einer eigenen Unterschale mit dem Ordner davor. Ein cd
+      // in einer Pipe hält der Push-Wächter an (befehlLesen: pipes; Code-Prüfung E3d, S3).
       if (trenner === ';') kette++;
-      else if (trenner !== '&&') nichtEinfach();
+      else if (trenner !== '&&' && trenner !== '|' && trenner !== '|&') nichtEinfach(c === '(' || c === ')' ? 'Klammern ( … )' : `„${trenner}“`);
       offen = trenner !== ';' && trenner !== '&' && trenner !== '(' && trenner !== ')';
       i += doppelt ? 2 : 1;
       continue;
     }
     if (c === '<' || c === '>') {
-      if (wort !== null && /^\d+$/.test(wort)) wort = null; // 2>…: die Nummer gehört zur Umleitung
+      let nummer = '';
+      if (wort !== null && /^\d+$/.test(wort)) { nummer = wort; wort = null; } // 2>…: die Nummer gehört zur Umleitung
       else wortEnde();
       if (text.startsWith('<<<', i)) { i += 3; zielWeg = true; hereString = true; continue; }
       if (c === '<' && text[i + 1] === '<') {
@@ -725,16 +750,22 @@ function lesen(text, teile, tiefe, struktur = null) {
         i = weiter;
         continue;
       }
+      const anfang = i;
       i++;
       if (text[i] === '>' || text[i] === '|') i++;
       if (text[i] === '&') {
         i++;
-        if (/[\d-]/.test(text[i] ?? '')) { while (/[\d-]/.test(text[i] ?? '')) i++; continue; }
+        if (/[\d-]/.test(text[i] ?? '')) {
+          while (/[\d-]/.test(text[i] ?? '')) i++;
+          umleitung({ op: nummer + text.slice(anfang, i), ziel: '' });
+          continue;
+        }
       }
+      umleitungOp = nummer + text.slice(anfang, i);
       zielWeg = true;
       continue;
     }
-    if ((c === '{' || c === '}') && wort === null && /[\s;&|]/.test(text[i + 1] ?? ' ')) { nichtEinfach(); i++; continue; }
+    if ((c === '{' || c === '}') && wort === null && /[\s;&|]/.test(text[i + 1] ?? ' ')) { nichtEinfach('geschweifte Klammern { … }'); i++; continue; }
     wort = (wort ?? '') + c;
     i++;
   }

@@ -190,6 +190,12 @@ function befehlPruefen(befehl, start) {
   const skript = skriptMit(skripte, befehl, text => /\bgit\b/i.test(text) && /(?<![\w.$-])push\b(?!-\w)/.test(text));
   if (skript) stopp(`${skriptStelle(skript)} stehen „git“ und „push“. Einen Push im Skript kann der Wächter nicht prüfen. Bitte direkt aufrufen: git push -u origin claude/<name>. ${SKRIPT_HINWEIS}`);
   if (pushes.length === 0) return [];
+  // Streng vor jedem Push (Code-Prüfung E3d, S1): Ein Wagenrücklauf gehört für bash zum Wort, der Leser nimmt ihn als
+  // Leerzeichen (cd /x\r scheitert in bash, mit ; liefe der Push im Startordner). Ein Programm, das erst zur Laufzeit
+  // feststeht (c${X}d, $(echo cd)), kann vor dem Push den Ordner wechseln.
+  if (befehl.includes('\r')) stopp(`Im Befehl steht ein Wagenrücklauf (\\r). Für bash gehört er zum Wort davor, ich lese ihn als Leerzeichen; ein cd oder ein Ziel liefe dann anders, als ich rechne. Bitte ohne \\r schreiben: git push -u origin claude/<name>.`);
+  const vorLaufzeit = teile.slice(0, Math.max(...pushes.map(({ stelle }) => stelle))).find(w => /[$`]/.test(w[0]));
+  if (vorLaufzeit) stopp(`Vor dem Push steht „${vorLaufzeit.join(' ')}“: Das Programm steht erst zur Laufzeit fest und kann den Ordner wechseln (zum Beispiel c\${X}d). ${ORDNER_HINWEIS}`);
   // Streng: GIT_*-Angaben neben einem Push (`GIT_DIR=… git push`, `env GIT_DIR=…`, `export GIT_INDEX_FILE=…`) lenken
   // Git in ein anderes Repository, als der Wächter prüft; befehlTeile wirft Vorsätze weg (Nachprüfung A2, Z3). Gesucht
   // wird im Text ohne Anführungszeichen und Backslashes (`export GI""T_DIR=…`, Code-Prüfung E2, S1). Bewusste Grenze:
@@ -197,7 +203,9 @@ function befehlPruefen(befehl, start) {
   const angabe = suchText(befehl).match(/(?:^|[^\w/.-])(GIT_[A-Z0-9_]+)/);
   if (angabe) stopp(`Neben dem Push steht „${angabe[1]}“. GIT_*-Angaben lenken Git in ein anderes Repository oder einen anderen Index, als ich prüfe. Bitte ohne sie pushen: git push -u origin claude/<name>.`);
   const geprueft = pushes.map(({ aufruf }) => pushPruefen(aufruf));
-  const ordner = ordnerJePush(gelesen, start, pushes.map(({ stelle }) => stelle), { cdpath: /\bCDPATH\b/.test(suchText(befehl)), zitierteTilde: /["'\\]~/.test(befehl) });
+  const ordner = ordnerJePush(gelesen, start, pushes.map(({ stelle }) => stelle), {
+    cdpath: /\bCDPATH\b/.test(suchText(befehl)), zitierteTilde: /["'\\]~/.test(befehl), angabe: suchText(befehl).match(/\b(HOME|PWD|OLDPWD)\b/)?.[1],
+  });
   return geprueft.map((pruefung, k) => ({ ...pruefung, ordner: ordner.get(pushes[k].stelle) }));
 }
 
@@ -207,20 +215,38 @@ function befehlPruefen(befehl, start) {
 // nach: Stehen vor dem letzten Push cd, pushd oder popd, muss der Befehl einfach sein (befehlLesen: nur Aufrufe mit &&,
 // ; und Zeilenumbruch, jeder so, wie die Shell ihn ausführt). Dann geht er die Aufrufe der Reihe nach durch, mit dem
 // Startordner, HOME und einem eigenen Stapel für pushd und popd. Alles, was sich so nicht sicher nachrechnen lässt,
-// hält an, auch wenn der Push im Ziel sauber wäre: Klammern, Pipes, ||, &, $( … ), Variablen, Muster, cd -, cd -P,
-// mehrere Ziele, ~name, ~ in Anführungszeichen, CDPATH bei relativen Zielen, Ordner, die es nicht gibt, pushd ohne Ziel oder mit +N/-n, popd
+// hält an, auch wenn der Push im Ziel sauber wäre: Klammern, ||, &, $( … ), Variablen, Muster, cd -, cd -P,
+// mehrere Ziele, ~name, ~+, ~-, ~ in Anführungszeichen, CDPATH bei relativen Zielen, Ordner, die es nicht gibt, pushd ohne Ziel oder mit +N/-n, popd
 // ohne eigenes pushd, source und . vor dem Push, Ordnerwechsel nur für einen Befehl (env -C, sudo -D, sudo -i).
 // Ein cd, das nicht am Anfang seiner Kette steht (git push A && cd x; git push B), läuft nur, wenn alles davor
-// gelingt: Für Pushes in späteren Ketten steht der Ordner dann nicht fest.
+// gelingt: Für Pushes in späteren Ketten steht der Ordner dann nicht fest. Eine Pipe ist erlaubt (cd x && git push … |
+// tail -3), nur ein cd darin nicht: Es liefe in einer eigenen Unterschale (Code-Prüfung E3d, S3).
+// Dazu hält an, was bash cd anders rechnen lässt als mich (Code-Prüfung E3d, S1, alle in echtem bash geprobt): HOME,
+// PWD oder OLDPWD im Befehl (cd liest sie aus der Shell, ich nehme die Werte des Hakens), set -P und set -o physical,
+// shopt, dirs und enable vor dem Push, Umleitungen am cd außer nach /dev/null, >&1 und >&2 (scheitert die
+// Umleitung, läuft cd nicht), und rm, mv, rmdir, ln oder git worktree vor dem Push (ich prüfe die Ordner, wie sie
+// jetzt sind). trap mit Code liest befehlLesen als eigenen Aufruf, der Aufbau ist dann nicht einfach; trap ohne Code
+// ändert nichts am Ordner (trap stand hier erst doppelt; eine Gegenprobe ohne trap blieb grün). Bewusste Grenzen: cp,
+// rsync oder tar können ein Repository in einen geprüften Ordner kopieren, und Funktionen oder Aliase, die die Shell
+// von Claude Code vorab lädt, sehe ich nicht.
 const ORDNER_HINWEIS = 'Bitte den Ordner im Push selbst nennen: git -C <ordner> push -u origin claude/<name>.';
+const SHELL_ZUSTAND = new Set(['shopt', 'dirs', 'enable']);
+const ORDNER_AENDERN = new Set(['rm', 'mv', 'rmdir', 'ln']);
+const harmlos = ({ op, ziel }) => (ziel === '' ? /^\d*>&[12]$/.test(op) : ziel === '/dev/null');
 
 // Liefert eine Map: Stelle des Pushs in `teile` → Ordner, in dem er läuft.
-function ordnerJePush({ teile, ordnerwechsel, einfach, ketten }, start, stellen, imBefehl) {
+function ordnerJePush({ teile, ordnerwechsel, einfach, grund, ketten, pipes, umleitungen }, start, stellen, imBefehl) {
   if (ordnerwechsel.length) stopp(`„${ordnerwechsel[0]}“ wechselt den Ordner für einen einzelnen Befehl. In welchem Ordner ein Push dann läuft, rechne ich nicht nach. ${ORDNER_HINWEIS}`);
   const letzter = Math.max(...stellen);
   const wechselt = w => ORDNER_BEFEHLE.has(w[0]) || w[0] === 'source' || w[0] === '.';
-  if (!teile.slice(0, letzter).some(wechselt)) return new Map(stellen.map(stelle => [stelle, start]));
-  if (!einfach) stopp(`Vor dem Push wechselt der Befehl den Ordner (cd, pushd, popd oder source), aber nicht in einer einfachen Folge mit && oder ; (hier stehen Klammern, eine Pipe, ||, &, $( … ), if, eine Schleife, eine Variable, ein alias oder ein Vorsatz vor cd). In welchem Ordner der Push läuft, kann ich so nicht sicher nachrechnen. ${ORDNER_HINWEIS}`);
+  const vorher = teile.slice(0, letzter);
+  if (!vorher.some(wechselt)) return new Map(stellen.map(stelle => [stelle, start]));
+  if (!einfach) stopp(`Vor dem Push wechselt der Befehl den Ordner (cd, pushd, popd oder source), aber nicht in einer einfachen Folge mit &&, ; oder |. Hier steht: ${grund}. In welchem Ordner der Push läuft, kann ich so nicht sicher nachrechnen. ${ORDNER_HINWEIS}`);
+  if (imBefehl.angabe) stopp(`Neben dem Ordnerwechsel steht „${imBefehl.angabe}“: cd liest HOME, PWD und OLDPWD aus der Shell, ich nehme die Werte des Hakens. ${ORDNER_HINWEIS}`);
+  const shell = vorher.find(w => SHELL_ZUSTAND.has(w[0]) || (w[0] === 'set' && w.slice(1).some(a => /^[-+][^-]*P/.test(a) || a === 'physical')));
+  if (shell) stopp(`Vor dem Push steht „${shell.join(' ')}“: Das ändert, wie die Shell cd, pushd und popd ausführt (Schalter, Stapel, eingebaute Befehle). ${ORDNER_HINWEIS}`);
+  const aendert = vorher.find(w => ORDNER_AENDERN.has(w[0]) || gitAufruf(w)?.unterbefehl === 'worktree');
+  if (aendert) stopp(`Vor dem Push steht „${aendert.join(' ')}“: Das kann Ordner löschen, verschieben oder umlenken; ich prüfe sie so, wie sie jetzt sind. ${ORDNER_HINWEIS}`);
   const ordner = new Map();
   const stapel = [];
   let hier = start;
@@ -233,6 +259,9 @@ function ordnerJePush({ teile, ordnerwechsel, einfach, ketten }, start, stellen,
     } else if (w[0] === 'source' || w[0] === '.') {
       stopp(`Vor dem Push steht „${w.join(' ')}“: Ein eingelesenes Skript kann den Ordner wechseln. ${ORDNER_HINWEIS}`);
     } else if (ORDNER_BEFEHLE.has(w[0])) {
+      if (pipes[i]) stopp(`„${w.join(' ')}“ steht in einer Pipe: Dort läuft es in einer eigenen Unterschale, danach gilt wieder der Ordner davor. ${ORDNER_HINWEIS}`);
+      const umleitung = umleitungen[i].find(u => !harmlos(u));
+      if (umleitung) stopp(`„${w.join(' ')}“ hat die Umleitung „${umleitung.op}${umleitung.ziel}“: Scheitert sie, läuft ${w[0]} nicht. Erlaubt sind dort nur /dev/null, >&1 und >&2. ${ORDNER_HINWEIS}`);
       hier = wechseln(w, hier, stapel, imBefehl);
       if (i > 0 && ketten[i - 1] === ketten[i]) unsicher ??= { kette: ketten[i], befehl: w.join(' ') };
     }
@@ -264,14 +293,14 @@ function wechseln(woerter, hier, stapel, { cdpath, zitierteTilde }) {
     if (stapel.length === 0) halt('popd ohne pushd davor im selben Befehl nimmt einen Ordner vom Stapel der Shell, den ich nicht kenne.');
     return stapel.pop();
   }
+  // Erst Schalter, dann die Zahl der Ziele: cd -P x meldete vorher „Mehr als ein Ziel“ (Code-Prüfung E3d, S3).
+  if (/^[-+]/.test(ziele[0] ?? '')) halt(`„${ziele[0]}“ (Schalter, cd - oder Stapelplatz) rechne ich nicht nach.`);
   if (ziele.length > 1) halt('Mehr als ein Ziel.');
   let ziel = ziele[0];
   if (ziel === undefined) {
     if (befehl === 'pushd') halt('pushd ohne Ziel tauscht Ordner auf dem Stapel der Shell, den ich nicht kenne.');
     if (!UMGEBUNG.HOME) halt('cd ohne Ziel führt in den Heimatordner, aber HOME ist nicht gesetzt.');
     ziel = UMGEBUNG.HOME;
-  } else if (/^[-+]/.test(ziel)) {
-    halt(`„${ziel}“ (Schalter, cd - oder Stapelplatz) rechne ich nicht nach.`);
   } else if (/[$`*?[{]/.test(ziel)) {
     halt(`Im Ziel „${ziel}“ setzt erst die Shell etwas ein (Variable oder Muster).`);
   } else if (ziel.startsWith('~') && zitierteTilde) {
@@ -280,6 +309,8 @@ function wechseln(woerter, hier, stapel, { cdpath, zitierteTilde }) {
   } else if (ziel === '~' || ziel.startsWith('~/')) {
     if (!UMGEBUNG.HOME) halt('~ steht für den Heimatordner, aber HOME ist nicht gesetzt.');
     ziel = UMGEBUNG.HOME + ziel.slice(1);
+  } else if (/^~[+-]/.test(ziel)) {
+    halt(`„${ziel}“ steht für einen Ordner der Shell (~+ für PWD, ~- für OLDPWD, mit Zahl ein Platz im Stapel von pushd), den ich nicht nachrechne.`);
   } else if (ziel.startsWith('~')) {
     halt(`„${ziel}“ ist der Heimatordner eines anderen Benutzers.`);
   } else if (!path.isAbsolute(ziel) && !/^\.\.?(\/|$)/.test(ziel) && (UMGEBUNG.CDPATH || cdpath)) {
@@ -287,12 +318,13 @@ function wechseln(woerter, hier, stapel, { cdpath, zitierteTilde }) {
   }
   // Wie bash (cd -L): .. nimmt den letzten Teil weg, aber nur, wenn es den Pfad bis dahin als Ordner gibt. In bash
   // scheitert cd nichtda/../x; mit ; danach liefe der Push im alten Ordner (path.resolve allein rechnete x).
+  const fehlt = ort => halt(existsSync(ort) ? `${ort} ist kein Ordner.` : `Den Ordner ${ort} gibt es nicht.`);
   let neu = path.isAbsolute(ziel) ? path.parse(hier).root : hier;
   for (const teil of ziel.split('/')) {
-    if (teil === '..' && !istOrdner(neu)) halt(`Den Ordner ${neu} gibt es nicht.`);
+    if (teil === '..' && !istOrdner(neu)) fehlt(neu);
     neu = path.join(neu, teil);
   }
-  if (!istOrdner(neu)) halt(`Den Ordner ${neu} gibt es nicht.`);
+  if (!istOrdner(neu)) fehlt(neu);
   if (befehl === 'pushd') stapel.push(hier);
   return neu;
 }

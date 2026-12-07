@@ -5,7 +5,7 @@
 // Laufzeit zusammengesetzt, sonst hielte der Push-Wächter diese Datei selbst an.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, realpathSync, rmSync, symlinkSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -147,10 +147,12 @@ test('Befehlszerlegung: Vorsätze mit Wert, Ordnerwechsel und einfacher Aufbau (
     'cd x && git push origin claude/x', 'cd x; git push origin claude/x', 'cd x\ngit push origin claude/x',
     'git diff --check && cd x && git push -u origin claude/x 2>&1', 'pushd x >/dev/null && popd && git push origin claude/x',
     "cat > a.md <<'EOF'\ncd x | y\nEOF\ngit push origin claude/x", 'sudo git push origin claude/x', 'export A=1 && cd x',
+    // Eine Pipe bleibt einfach; ein cd darin hält der Push-Wächter über `pipes` an (Code-Prüfung E3d, S3).
+    'cd x | git push origin claude/x', 'cd x |& cat; git push origin claude/x', 'cd x && git push origin claude/x 2>&1 | tail -3',
   ]) assert.equal(einfach(befehl), true, befehl);
   for (const befehl of [
-    '(cd x && git push origin claude/x)', 'cd x | git push origin claude/x', 'cd x || true; git push origin claude/x',
-    'cd x & git push origin claude/x', 'cd x |& cat; git push origin claude/x', 'echo $(cd x); git push origin claude/x',
+    '(cd x && git push origin claude/x)', 'cd x || true; git push origin claude/x',
+    'cd x & git push origin claude/x', 'echo $(cd x); git push origin claude/x',
     'echo `cd x`; git push origin claude/x', "bash -c 'cd x && git push origin claude/x'", 'if true; then cd x; fi; git push',
     'for d in x; do cd $d; done; git push', 'D=x; cd x && git push', "alias c='cd x'\nc && git push", 'f() { cd x; }; f; git push',
     'G=git; cd x && $G push', "bash <<'EOF'\ncd x\nEOF\ngit push", 'find . -exec cd {} \\; ; git push', 'cat <<EOF\n$(cd x)\nEOF\ngit push',
@@ -158,6 +160,28 @@ test('Befehlszerlegung: Vorsätze mit Wert, Ordnerwechsel und einfacher Aufbau (
     'if false; then true; cd x; fi; git push', 'cd x && $G push', 'command cd x && git push', 'CDPATH=y cd x && git push',
     '{ cd x; } && git push',
   ]) assert.equal(einfach(befehl), false, befehl);
+  // Grund, Pipes und Umleitungen je Teil (Code-Prüfung E3d, S1 und S3).
+  const grund = befehl => befehlLesen(befehl).grund;
+  assert.equal(grund('cd x && git push'), null);
+  assert.equal(grund('(cd x) && git push'), 'Klammern ( … )');
+  assert.equal(grund('cd x || true; git push'), '„||“');
+  assert.equal(grund('cd x & git push'), '„&“');
+  assert.equal(grund('echo $(cd x); git push'), '$( … ) oder Backticks');
+  assert.equal(grund('{ cd x; } && git push'), 'geschweifte Klammern { … }');
+  assert.equal(grund('if true; then cd x; fi; git push'), 'das Steuerwort „if“');
+  assert.equal(grund('cd x && $G push'), 'ein Programm aus einer Variablen („$G“)');
+  assert.equal(grund('command cd x && git push'), 'ein Vorsatz vor cd („command cd x“)');
+  assert.match(grund("alias c='cd x'\nc && git push"), /^„c“ läuft anders, als es dasteht \(alias/);
+  assert.match(grund('D=x; cd x && git push'), /Zuweisung allein, alias/);
+  assert.deepEqual(befehlLesen('cd x && git push 2>&1 | tail -3').pipes, [false, true, true]);
+  assert.deepEqual(befehlLesen('cd x |& cat; git push').pipes, [true, true, false]);
+  assert.deepEqual(befehlLesen('(cd x) | git push').pipes, null, 'nur wenn einfach');
+  assert.deepEqual(befehlLesen('cd x >/dev/null 2>&1 </dev/null && git push 2> f.log').umleitungen, [
+    [{ op: '>', ziel: '/dev/null' }, { op: '2>&1', ziel: '' }, { op: '<', ziel: '/dev/null' }], [{ op: '2>', ziel: 'f.log' }],
+  ]);
+  assert.deepEqual(befehlLesen('>"/gibt/es/nicht" cd x &>> y; cd z >&7 <<<w 3>| v <<EOF\nEOF').umleitungen, [
+    [{ op: '>', ziel: '/gibt/es/nicht' }, { op: '&>>', ziel: 'y' }], [{ op: '>&7', ziel: '' }, { op: '3>|', ziel: 'v' }],
+  ]);
 });
 
 test('Befehlszerlegung: Vorsätze nach Tabellen wie getopt, Code in su, script, flock, watch und trap (Werkzeug-PR E, Schritt 3f)', () => {
@@ -635,10 +659,11 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', async 
   assert.equal(haken('sicherung.mjs', { cwd: arbeit, stop_hook_active: true }).exit, 0);
 });
 
-test('Push-Wächter: cd, pushd und popd vor dem Push, geprüft im Ordner, in dem der Push läuft (M4a; Werkzeug-PR E, Schritt 3d)', async t => {
-  // Zwei getrennte Repositories mit demselben Branch: in „eins“ sauber, in „zwei“ mit fremdem Autor. Vorher prüfte der
-  // Wächter bei `cd <anderer Ordner> && git push …` den Ordner, in dem der Befehl startet (M4a, im Wegwerf-Repository
-  // belegt: ein Commit mit fremdem Autor ging durch).
+// Zwei getrennte Repositories mit demselben Branch: in „eins“ sauber, in „zwei“ mit fremdem Autor. Vorher prüfte der
+// Wächter bei `cd <anderer Ordner> && git push …` den Ordner, in dem der Befehl startet (M4a, im Wegwerf-Repository
+// belegt: ein Commit mit fremdem Autor ging durch). Ordner und Fälle nutzen der Ordnerwechsel-Test und der Vergleich
+// mit echtem bash.
+function ordnerProbe(t) {
   const basis = realpathSync(mkdtempSync(path.join(tmpdir(), 'wk-haken-cd-')));
   t.after(() => rmSync(basis, { recursive: true, force: true }));
   const als = (name, mail) => ({ GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: mail, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: mail });
@@ -660,7 +685,10 @@ test('Push-Wächter: cd, pushd und popd vor dem Push, geprüft im Ordner, in dem
   const eins = anlegen('eins', als('Claude', 'noreply@anthropic.com'));
   const zwei = anlegen('zwei', als('Fremd', 'fremd@example.org'));
   mkdirSync(path.join(eins, 'unten'));
-  const p = 'git push -u origin claude/x';
+  return { basis, eins, zwei, p: 'git push -u origin claude/x' };
+}
+
+function ordnerFaelle({ basis, eins, zwei, p }) {
   const faelle = [
     // [Startordner, Befehl, Umgebung, soll]
     [eins, p, {}, 0], [zwei, p, {}, 2],
@@ -686,11 +714,10 @@ test('Push-Wächter: cd, pushd und popd vor dem Push, geprüft im Ordner, in dem
     [zwei, `cd ${eins} &&\n${p}`, {}, 0], [zwei, `cd ${eins} &&\n\n${p}`, {}, 0], [eins, `cd ../zwei && # weiter\n${p}`, {}, 2],
     [zwei, `cd "~"; ${p}`, { HOME: eins }, 2], [zwei, `cd '~/'; ${p}`, { HOME: eins }, 2], [zwei, `cd \\~; ${p}`, { HOME: eins }, 2],
     [zwei, `cd "~"/unten/..; ${p}`, { HOME: eins }, 2], [zwei, `cd ~/"eins" && ${p}`, { HOME: basis }, 0],
+    // Eine Pipe hinter dem Push und Umleitungen nach /dev/null oder >&1, >&2 am cd sind erlaubt (Code-Prüfung E3d, S3, S1).
+    [zwei, `cd ${eins} && ${p} 2>&1 | tail -3`, {}, 0], [eins, `cd ../zwei && ${p} 2>&1 | tail -3`, {}, 2],
+    [zwei, `cd ${eins} >/dev/null 2>&1 </dev/null && ${p}`, {}, 0], [zwei, `pushd ${eins} &>/dev/null; ${p} |& cat`, {}, 0],
   ];
-  for (const [start, befehl, umgebung, soll] of faelle) {
-    const lauf = await push(befehl, start, umgebung);
-    assert.equal(lauf.exit, soll, `${path.relative(basis, start) || '.'}: ${befehl}\n${lauf.text}`);
-  }
   // Streng: Wo nicht sicher feststeht, in welchem Ordner der Push läuft, hält der Wächter an, auch wenn der Push dort
   // sauber wäre (alle Fälle führen nach „eins“).
   const streng = [
@@ -707,7 +734,27 @@ test('Push-Wächter: cd, pushd und popd vor dem Push, geprüft im Ordner, in dem
     `git diff --quiet HEAD &&\n  cd ${eins}\n${p}`, `true ||\ncd ${eins}; ${p}`,
     // popd mit Angaben, ~ in Anführungszeichen (Code-Prüfung E3d, S4 und V2).
     `pushd ${zwei} && popd -n && ${p}`, `cd "~" && ${p}`,
+    // Was bash cd anders rechnen lässt (Code-Prüfung E3d, S1, alle in echtem bash geprobt): cd in einer Pipe (Unterschale),
+    // scheiternde Umleitungen, HOME/PWD/OLDPWD, Shell-Schalter und -Zustand, Ordner ändern, Programm zur Laufzeit, ~+ und ~-.
+    `cd ${eins} | true; ${p}`, `cd ${eins} >/gibt/es/nicht; ${p}`, `cd ${eins} <fehlt; ${p}`, `cd ${eins} >&7; ${p}`,
+    `cd ${eins} 2>${basis}/log; ${p}`, `export HOME=${eins} && cd && ${p}`, `PWD=${zwei}; cd . && ${p}`, `cd ~ && echo $OLDPWD && ${p}`,
+    `set -P; cd ${eins}; ${p}`, `set -eP; cd ${eins}; ${p}`, `set -o physical; cd ${eins}; ${p}`, `shopt -s cdable_vars; cd ${eins}; ${p}`,
+    `pushd ${zwei}; dirs -c; popd; ${p}`, `enable -n cd; cd ${eins}; ${p}`, `trap 'cd ${zwei}' DEBUG; cd ${eins}; ${p}`,
+    `rm -rf ${basis}/weg; cd ${eins}; ${p}`, `mv ${basis}/a ${basis}/b; cd ${eins}; ${p}`, `ln -sfn ${zwei} ${basis}/l && cd ${eins} && ${p}`,
+    `git worktree add ${basis}/wt claude/basis && cd ${eins} && ${p}`, `c\${X}d ${zwei}; ${p}`, `cd -e ${eins}; ${p}`, `cd -@ ${eins}; ${p}`,
+    `cd ~+ && ${p}`, `cd ~- && ${p}`,
   ];
+  return { faelle, streng };
+}
+
+test('Push-Wächter: cd, pushd und popd vor dem Push, geprüft im Ordner, in dem der Push läuft (M4a; Werkzeug-PR E, Schritt 3d)', async t => {
+  const ordner = ordnerProbe(t);
+  const { basis, eins, zwei, p } = ordner;
+  const { faelle, streng } = ordnerFaelle(ordner);
+  for (const [start, befehl, umgebung, soll] of faelle) {
+    const lauf = await push(befehl, start, umgebung);
+    assert.equal(lauf.exit, soll, `${path.relative(basis, start) || '.'}: ${befehl}\n${lauf.text}`);
+  }
   for (const befehl of streng) {
     const lauf = await push(befehl, eins);
     assert.equal(lauf.exit, 2, `streng: ${befehl}\n${lauf.text}`);
@@ -720,11 +767,98 @@ test('Push-Wächter: cd, pushd und popd vor dem Push, geprüft im Ordner, in dem
     [`cd ${basis}/nichtda/../eins; ${p}`, /nichtda gibt es nicht/],
     [`true && cd ${eins}; ${p}`, /mitten in einer Kette/], [`source ${eins}/a.txt && ${p}`, /eingelesenes Skript/],
     [`false &&\ncd ${eins}; ${p}`, /mitten in einer Kette/], [`cd "~" && ${p}`, /Anführungszeichen/],
+    // Meldungen nennen den gefundenen Grund (Code-Prüfung E3d, S3).
+    [`cd -P ${eins} && ${p}`, /„-P“ \(Schalter/], [`cd ~+ && ${p}`, /~\+ für PWD/], [`cd ${eins}/a.txt; ${p}`, /a\.txt ist kein Ordner/],
+    [`(cd ${eins} && ${p})`, /Hier steht: Klammern/], [`cd ${eins} || exit 1; ${p}`, /Hier steht: „\|\|“/],
+    [`cd ${eins} | true; ${p}`, /in einer Pipe/], [`cd ${eins} >/gibt/es/nicht; ${p}`, /Umleitung „>\/gibt\/es\/nicht“/],
+    [`export HOME=${eins} && cd && ${p}`, /steht „HOME“/], [`set -o physical; cd ${eins}; ${p}`, /ändert, wie die Shell cd/],
+    [`rm -rf ${basis}/weg; cd ${eins}; ${p}`, /löschen, verschieben/], [`c\${X}d ${zwei}; ${p}`, /erst zur Laufzeit fest und kann den Ordner wechseln/],
   ]) assert.match((await push(befehl, eins)).text, grund, befehl);
+  const wagen = await push(`cd ${eins}\r; ${p}`, zwei);
+  assert.equal(wagen.exit, 2, 'Wagenrücklauf hält an');
+  assert.match(wagen.text, /Wagenrücklauf/);
   assert.equal((await push(`cd ~ && ${p}`, eins, { HOME: '' })).exit, 2, '~ ohne HOME hält an');
   assert.equal((await push(`cd eins && ${p}`, basis, { CDPATH: zwei })).exit, 2, 'CDPATH aus der Umgebung: relatives Ziel hält an');
   assert.equal((await push(`export CDPATH=${zwei}; cd eins && ${p}`, basis)).exit, 2, 'CDPATH im Befehl: relatives Ziel hält an');
+  for (const befehl of [`export CD""PATH=${zwei}; cd eins && ${p}`, `export CD\\PATH=${zwei}; cd eins && ${p}`]) {
+    assert.equal((await push(befehl, basis)).exit, 2, `CDPATH mit Anführungszeichen oder Backslash (Code-Prüfung E3d, S1): ${befehl}`);
+  }
   assert.equal((await push(`cd && ${p}`, eins, { HOME: '' })).exit, 2, 'cd ohne Ziel und ohne HOME hält an');
+});
+
+// Probe „bash gegen Wächter“ (Code-Prüfung E3d, Idee 1): Die Fälle laufen auch in echtem bash, mit einem Ersatz-git, das
+// bei push nur seinen Ordner aufschreibt (git -C rechnet es nach). Zuerst muss die Tabelle oben zu bash passen. Dann gilt
+// für jeden Fall, von beiden Startordnern und mit getauschten Zielen: Pusht bash in „zwei“ (fremder Autor), hält der
+// Wächter an. So hätten sich V1, V2 und S1 aus der Code-Prüfung E3d von selbst gezeigt, ohne dass jemand bash nachrechnet.
+test('Push-Wächter: Ordnerwechsel gegen echtes bash mit Ersatz-git (Code-Prüfung E3d, Idee 1)', async t => {
+  const ordner = ordnerProbe(t);
+  const { basis, eins, zwei, p } = ordner;
+  const { faelle, streng } = ordnerFaelle(ordner);
+  // Ein echter Push (etwa über sudo, das PATH zurücksetzt) ändert nichts: Die Gegenstellen nehmen jetzt nichts mehr an.
+  for (const repo of [eins, zwei]) {
+    writeFileSync(path.join(`${repo}.git`, 'hooks', 'pre-receive'), '#!/bin/sh\nexit 1\n');
+    chmodSync(path.join(`${repo}.git`, 'hooks', 'pre-receive'), 0o755);
+  }
+  const bin = path.join(basis, 'bin');
+  mkdirSync(bin);
+  writeFileSync(path.join(bin, 'git'), [
+    '#!/bin/sh',
+    'while [ "$1" = -C ]; do cd "$2" || exit 1; shift 2; done',
+    // Das Repository, aus dem echtes git pushen würde (auch aus einem Unterordner); außerhalb eines Repositorys der Ordner.
+    'if [ "$1" = push ]; then ort=$("$WK_ECHTES_GIT" rev-parse --show-toplevel 2>/dev/null) || ort=$(pwd -P); echo "$ort" >> "$WK_PUSH_ORT"; exit 0; fi',
+    'exec "$WK_ECHTES_GIT" "$@"',
+    '',
+  ].join('\n'));
+  chmodSync(path.join(bin, 'git'), 0o755);
+  const echtesGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const umwelt = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, WK_ECHTES_GIT: echtesGit };
+  delete umwelt.PWD; // bash setzt PWD selbst; OLDPWD aus dem Testlauf hätte bei cd - und ~- ein Ziel
+  delete umwelt.OLDPWD;
+  // Die Läufe hängen nicht voneinander ab (echte Pushes nehmen die Gegenstellen nicht an), darum je acht zugleich; jeder
+  // schreibt in seine eigene Datei. Der Wächter läuft danach nacheinander, weil er Zustand im Modul hält.
+  let nummer = 0;
+  const bash = ([start, befehl, umgebung]) => new Promise((fertig, fehler) => {
+    const orte = path.join(basis, `orte-${nummer++}.txt`);
+    const kind = spawn('bash', ['-c', befehl], { cwd: start, stdio: 'ignore', timeout: 10000, env: { ...umwelt, ...umgebung, WK_PUSH_ORT: orte } });
+    kind.on('error', fehler);
+    kind.on('close', (code, signal) => (signal ? fehler(new Error(`bash: ${befehl} endete mit ${signal}`))
+      : fertig(existsSync(orte) ? readFileSync(orte, 'utf8').split('\n').filter(Boolean) : [])));
+  });
+  const jeAcht = async liste => {
+    const ergebnisse = [];
+    for (let i = 0; i < liste.length; i += 8) ergebnisse.push(...await Promise.all(liste.slice(i, i + 8).map(bash)));
+    return ergebnisse;
+  };
+  const kurz = ort => path.relative(basis, ort) || '.';
+  // 1. Die Tabelle stimmt mit bash: soll 2 heißt, bash pusht (auch) in „zwei“; soll 0, nur in „eins“.
+  const tabelle = await jeAcht(faelle);
+  faelle.forEach(([start, befehl, , soll], i) => {
+    const wie = `${kurz(start)}: ${befehl} → ${tabelle[i].map(kurz).join(', ') || 'kein Push'}`;
+    assert.ok(tabelle[i].length > 0 && tabelle[i].every(ort => ort === eins || ort === zwei), wie);
+    assert.equal(tabelle[i].includes(zwei) ? 2 : 0, soll, wie);
+  });
+  // 2. Jeder Fall von beiden Startordnern, so wie er dasteht und mit eins und zwei getauscht (nicht im Pfad von basis).
+  const tauschen = text => text.split(basis).map(stueck => stueck.replace(/(?<![\w-])(eins|zwei)(?![\w-])/g, wort => (wort === 'eins' ? 'zwei' : 'eins'))).join(basis);
+  const grundfaelle = [
+    ...faelle.map(([start, befehl, umgebung]) => [start, befehl, umgebung]),
+    ...streng.map(befehl => [eins, befehl, {}]),
+    [eins, `cd ${eins}\r; ${p}`, {}], [eins, `cd && ${p}`, { HOME: '' }],
+  ];
+  const proben = new Map();
+  for (const [start, befehl, umgebung] of grundfaelle) {
+    const getauscht = Object.fromEntries(Object.entries(umgebung).map(([name, wert]) => [name, tauschen(wert)]));
+    for (const s of new Set([start, start === eins ? zwei : start === zwei ? eins : start])) {
+      for (const probe of [[s, befehl, umgebung], [s, tauschen(befehl), getauscht]]) proben.set(JSON.stringify(probe), probe);
+    }
+  }
+  const liste = [...proben.values()];
+  const gepusht = await jeAcht(liste);
+  const inZwei = liste.filter((_, i) => gepusht[i].includes(zwei));
+  for (const [start, befehl, umgebung] of inZwei) {
+    const lauf = await push(befehl, start, umgebung);
+    assert.equal(lauf.exit, 2, `bash pusht in zwei, der Wächter lässt durch: ${kurz(start)}: ${befehl} ${JSON.stringify(umgebung)}\n${lauf.text}`);
+  }
+  assert.ok(inZwei.length >= 100, `nur ${inZwei.length} von ${liste.length} Proben pushen in bash in zwei; das Ersatz-git greift wohl nicht`);
 });
 
 test('Push-Wächter: Lint für geänderte Skripte im Stand des Commits (zweimal vergessen, 30.11.2026)', async t => {

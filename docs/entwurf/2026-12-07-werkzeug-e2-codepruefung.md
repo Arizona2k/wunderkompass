@@ -69,7 +69,7 @@ Stand 07.12.2026, Commit nach Schritt 3b.
 | S1 | behoben: Z3 sucht im Text ohne Anführungszeichen und Backslashes; vier neue verbotene Pushes, Gegenprobe `e2-s1-anfuehrungszeichen`. Grenze `${G}_DIR` steht im Kommentar. |
 | S2 | behoben ohne Test: Die Meldung bei „dubious ownership“ sagt, dass `-c` nicht übernommen wird. Ein fremder Besitzer lässt sich im Container als root nicht nachstellen. |
 | S3 | kein Handlungsbedarf |
-| S4 | gehört zu B4 (Schritt 3h) |
+| S4 | behoben in Schritt 3h mit B4. Fehlen ESLint oder `eslint.config.*` in der Wurzel, nimmt der Lint beides aus dem Hauptordner; fehlen sie auch dort, sagt es ein Hinweis statt still. Fälle im Lint-Test: Nebenordner ohne `node_modules`, `--git-dir=../.git` aus einem Unterordner, `--work-tree` außerhalb. Gegenproben `e3h-lint-hauptordner`, `e3h-lint-hinweis`, `e3h-lint-config` |
 | Idee 1 (Git nach allen Pfaden fragen) | übernommen in `.claude/hooks/befehl-teile.mjs` „--git-path“ |
 | Idee 2 (Achse „Umgebung des Hakens“) | teilweise übernommen: Vorsätze je Variable in `tests/haken/faelle.mjs` „VORSATZ_UMFELDER“; die Umgebung selbst prüfen der `gitOrt`-Test und der Push-Fall in `tests/haken.test.mjs` „GIT_OBJECT_DIRECTORY: 'objs'“, nicht die Matrix (ein Umfeld je Variable bräuchte ein eigenes Wegwerf-Repository je Fall) |
 | Anleitung 1 (Git-Proben als Skriptdatei) | übernommen in `.claude/agents/code-pruefer.md` „Git-Proben“ und `docs/haken-proben.md` „Merge-, Handstart- oder Push-Befehle“ |
