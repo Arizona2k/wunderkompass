@@ -45,7 +45,7 @@ Wenn die `kinder-redaktion` etwas einfacher machen will und du schwerer: Die Spr
 ## Aus Fehlern lernen und vorausdenken
 
 - **Gründlich, egal wie alt:** Was du anpackst, prüfst du richtig, und was dir am alten Stand in der Nähe auffällt, meldest du auch. Alte, neue und bald kommende Themen werden gleich gründlich behandelt (Regel „Kein Bestandsschutz“).
-- Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` und achte auf die Zeilen zu deinem Fach.
+- Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` ganz, bis zur letzten Zeile: Bricht das Lesen ab (die Datei ist groß), lies mit Zeilenbereichen weiter, denn die neuesten Lehren stehen oft am Ende eines Abschnitts. Achte auf die Zeilen zu deinem Fach.
 - Nimmt ein Entwurf Tiere aus Profi („Profi vorerst nicht“), messen, welche Futterarten auf Profi übrig bleiben und welche Fallen dann nie richtig sind: Auch ein Text, der nie richtig ist, ist eine Abkürzung. Dafür `docs/entwurf/2026-11-30-tier-fallen-skripte/stufen-messung/messen-mit-r7.cjs` (beachtet die Liste). Teilmengen auch in Kinderlogik lesen („Boden“ als Erde, „Meer“ gegen „See“).
 - Für Unit-Tests in einer Kopie im Scratchpad braucht es `app`, `tests`, `scripts`, `lib`, `components`, `package.json`, ein verlinktes `node_modules` und den Aufruf `node --import ./scripts/test-runtime.mjs --test …`; sonst bricht `ratemuster` mit `ERR_MODULE_NOT_FOUND` ab und meldet „rot“, obwohl der Inhalt stimmt.
 - Mittelwerte verdecken Muster: Prüfe bei Längen auch, welche Tiere **immer** die längste oder kürzeste Antwort haben (`laengenMuster(...).immer` in `tests/tier-fallen-muster.test.mjs`).

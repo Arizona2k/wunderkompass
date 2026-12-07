@@ -280,9 +280,11 @@ test('Spiegel wird beim Herunterladen langsam: Abbruch nach dem Fenster, Tausch,
 });
 
 // Die Grenze gilt für das Tempo, nicht für die Dauer (Schlussprüfung PR A1: eine falsche Einheit im Wächter fiel nur
-// zufällig über einen anderen Test auf).
+// zufällig über einen anderen Test auf). Hier misst der Wächter alle 0,2 s über 0,6 s: Mit 50 ms über 0,15 s reichte
+// einmal eine kurze Stockung beim Ersatz-Download, und der gesunde Lauf galt zweimal als langsam (07.12.2026,
+// `pnpm test` im Container). Der Download dauert mit 30 Schritten über 1,5 s, also mehr als zwei Fenster.
 test('gesunder Download, der länger dauert als das Fenster: kein Abbruch, kein Tausch', () => {
-  const r = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'gesund', WK_TEST_TAKTE: '12' } });
+  const r = lauf(['webkit'], { umgebung: { WK_TEST_LADEN: 'gesund', WK_TEST_TAKTE: '30', WK_TAKT_S: '0.2' } });
   assert.equal(r.exit, 0, r.text);
   assert.equal(r.aufrufe.filter(zeile => zeile.includes('--download-only')).length, 1, 'kein zweiter Versuch');
   assert.equal(r.liste, NACH_RENNEN);

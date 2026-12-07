@@ -3,6 +3,18 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 07.12.2026 – Passt jeder Helfer? Modelle und Stufen geprüft (Arbeitsweise)
+
+Auf Wunsch des Nutzers hat der `technik-pruefer` geprüft, ob jeder Helfer das passende Modell und die passende Stufe hat („hoch“ oder „extra hoch“). Ergebnis: Alle elf passen zu ihrer Aufgabe und zu dem, was sie zuletzt gefunden haben. Keine Einstellung ändert sich. Für „extra hoch“ gibt es bisher bei keinem Helfer einen Beleg ([Bericht mit Entscheidungen](docs/entwurf/2026-12-07-modell-pruefung-helfer.md)).
+
+- **Belegt statt angenommen:** Die Protokolle der Helferläufe zeigen, dass jeder Helfer mit dem Modell und der Stufe aus seiner Datei lief, und dass ein Aufruf mit eigener Stufe diese Stufe bekommt.
+- **Fest geregelt:** Wann und woran der `technik-pruefer` Modelle und Stufen prüft, steht in Punkt 5 seiner Anleitung und als Satz in `CLAUDE.md`: am Phasenende, bei neuem Modell-Stand und wenn ein Helfer zweimal Gleichartiges übersieht. Ein Fund zählt nur gegen einen Helfer, wenn der Fehler schon in seinem Prüfstand steckte (Punkt 11). Die Schlussprüfung des ganzen Branches am Phasenende bekommt ihre höhere Stufe ausdrücklich beim Aufruf, mit Blick ins Protokoll (`/pruefen`, Schritt 7). Ist das stärkste Modell nicht verfügbar, nimmt der Ersatz dort ebenfalls die höhere Stufe. Für das kleinste Modell gibt es zurzeit keinen Einsatz: Massenprüfungen mit fester Regel sind Tests.
+- **Lücke gefunden:** Bei PR #135 (ruhige Kacheln) lief der `design-pruefer` nicht, obwohl die Änderung sichtbar war. Künftig meldet der `schluss-pruefer`, wenn er bei einer sichtbaren Änderung fehlt (Fehlerliste: „Sichtbare Änderung ohne Design-Prüfung“).
+- **Vorausdenken nach PR #137** ([Bericht mit Entscheidungen](docs/entwurf/2026-12-03-technik-vorausdenken-a1.md)): Rezept „einen Job wiederholen, um etwas zu belegen“ in `CLAUDE.md`; im [Bauplan](docs/entwurf/2026-12-02-werkzeug-prs-bauplan.md) drei geprobte Annahmen für A2 und A4, Teil 3 für den Unterlagen-Wächter (A5), neu A6 (Gegenproben im Repository, Weg des Paketcaches als Hinweis im Job), Vollprüfung in B1, Fehlerliste kürzen in D, dazu ein Test für die Kopfzeilen der Helfer (A3). Die Gegenprobe aus A1 liegt als Vorlage im Repository (`docs/entwurf/2026-12-03-werkzeug-a1-gegenproben/`).
+- **Arbeitsweise:** Jede Helfer-Anleitung verlangt, die Fehlerliste bis zur letzten Zeile zu lesen, weil das Lese-Werkzeug bei großen Dateien abbricht. Drei neue Zeilen in der Fehlerliste. Den Abschnitt „Prüfung“ im PR-Text schreibt Claude nach jedem neuen Commit von Grund auf neu (`/pruefen`, Schritt 5). Zwei Ideen in der Ideen-Sammlung des BACKLOG.
+- **Messwerte von PR #137** (Werkzeug-PR A1): keine späten Funde nach dem Merge (Test-Seite gebaut). *Dauer:* rund 2½ Stunden Arbeit (02.12.2026, 23:04 Uhr, bis 03.12.2026, etwa 01:40 Uhr); dann ruhte die Sitzung bis 07.12.2026. Merge um 08:32 Uhr (`f8f27ff`).
+- **Messwerte:** *Funde vor dem PR:* folgt. *Späte Funde:* folgt. *Dauer:* folgt.
+
 ## 03.12.2026 – Browser-Pakete aus dem eigenen Cache (Werkzeug-PR A1, Arbeitsweise)
 
 Die CI holt die Systempakete der Browser jetzt aus einem eigenen Paketcache statt von einem Ubuntu-Spiegel. Stumme und gedrosselte Spiegel hatten am 01. und 02.12.2026 sechs Installationen in ihre Grenze laufen lassen. Ohne Cache misst ein Tempo-Wächter das Herunterladen und wechselt den Spiegel, wenn es zu langsam wird.

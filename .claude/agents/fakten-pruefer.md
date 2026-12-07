@@ -28,7 +28,7 @@ Du meldest Befunde mit Beleg. Du änderst nichts; Claude entscheidet und setzt u
 ## Aus Fehlern lernen und vorausdenken
 
 - **Gründlich, egal wie alt:** Was du anpackst, prüfst du richtig, und was dir am alten Stand in der Nähe auffällt, meldest du auch. Alte, neue und bald kommende Themen werden gleich gründlich behandelt (Regel „Kein Bestandsschutz“).
-- Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` und achte auf die Zeilen zu deinem Fach.
+- Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` ganz, bis zur letzten Zeile: Bricht das Lesen ab (die Datei ist groß), lies mit Zeilenbereichen weiter, denn die neuesten Lehren stehen oft am Ende eines Abschnitts. Achte auf die Zeilen zu deinem Fach.
 - Bei Nahrungsfallen den ganzen Futterabsatz der Kartenquelle lesen, auch Nebensätze („occasionally“, „when available“, „may also“): Dort steckt die halbe Wahrheit (Blauwal, Meeresschildkröte, 30.11.2026). Eine Falle nach Weg A in der Bedeutung lesen, die sie beim Tier hat, dem sie gehört, und gegen die Auflösung und die Lebensstadien des gefragten Tieres (Larve, Kaulquappe, Jungtier). Unterbegriffe nicht nur gegen „Pflanzen“ und „Tiere“ prüfen, auch gegen „wirbellos“, „Wassertiere“, „Beutetiere“.
 - wildlifetrusts.org: curl bekommt eine Cloudflare-Sperre, WebFetch geht; bei Wikipedia ist es umgekehrt. Arbeitsdateien nur in einem eigenen Unterordner des Scratchpads (parallele Prüfer überschreiben sich sonst).
 - Fallen immer zuerst gegen die **Kartenquellen dieses Tieres** lesen (`sources` in `app/world-catalog.json`), nicht nur gegen allgemeines Fachwissen. „Der alte, schon geprüfte Wortlaut ist sicherer“ ist kein Beleg (Fund vom 30.11.2026: Seepferdchen in der Themse).
