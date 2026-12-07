@@ -443,7 +443,7 @@ export const fehler = [
   { kennung: 'e3f-beleg-roh', name: "gh pr me\"\"rge geht durch: Suche im rohen Text", datei: BW,
     alt: "erkennen(woerter, suchText(befehl))", neu: "erkennen(woerter, befehl)", erwartet: [PROBEN_U] },
   { kennung: 'e3f-text-github-roh', name: "curl mit $… an git\"\"hub.com/…/pulls geht durch: Suche im rohen Text", datei: TW,
-    alt: "/github\\.com/i.test(suchText(befehl))", neu: "/github\\.com/i.test(befehl)", erwartet: [PROBEN_U] },
+    alt: "/github\\.com/i.test(suchText(befehl))", neu: "/github\\.com/i.test(befehl)", erwartet: [TEXT] },
 
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,

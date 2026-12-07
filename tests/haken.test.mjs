@@ -977,6 +977,8 @@ test('Text-Wächter: PR-Titel, PR-Texte, Kommentare und Merge-Texte nur als Date
   angehalten(`curl -X POST https://api.github.com/${R}/issues/5/comments -d @${gut}`, /curl an PRs oder Issues/);
   angehalten(`wget --post-file=${gut} https://api.github.com/${R}/pulls`, /wget an PRs oder Issues/);
   angehalten(`U=https://api.github.com/${R}/issues/5/comments; curl -X POST "$U" -d @${gut}`, /curl an PRs oder Issues/);
+  // Mit $R im Pfad sucht der Wächter im ganzen Befehl, ohne Anführungszeichen mitten im Wort (Werkzeug-PR E, Schritt 3f).
+  angehalten(`curl -X POST "https://api.git""hub.com/repos/$R/issues/5/comments" -d @${gut}`, /curl an PRs oder Issues/);
   // Werkzeug-PR E, Schritt 3c: Shell-Eingabe gelesen, Skripte anderer Sprachen streng.
   angehalten(`bash <<'EOF'\ngh api ${R}/issues/5/comments -F body=@${modell}\nEOF`, /Modellname/);
   angehalten(`python3 -c "import subprocess; subprocess.run(['gh', 'api', '${R}/issues/5/comments', '-f', 'body=Hallo'])"`, /python3-Skript.*Datei-Werkzeug/);
