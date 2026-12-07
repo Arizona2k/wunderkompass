@@ -160,6 +160,62 @@ test('Befehlszerlegung: Vorsätze mit Wert, Ordnerwechsel und einfacher Aufbau (
   ]) assert.equal(einfach(befehl), false, befehl);
 });
 
+test('Befehlszerlegung: Vorsätze nach Tabellen wie getopt, Code in su, script, flock, watch und trap (Werkzeug-PR E, Schritt 3f)', () => {
+  // Jeder Vorsatz liest seine Schalter nach der getopt-Zeichenkette des echten Programms (tests/haken-schalter.test.mjs
+  // vergleicht sie mit den installierten Programmen). Vorher sprang der Leser bei exec, xargs, ionice, stdbuf und
+  // timeout nur über bekannte Kurzformen: Lange Schalter mit Wert (xargs --max-args 1) und der Wert von exec -a galten
+  // als Programm (Code-Prüfung E3d, S2). unbuffer, chrt, taskset, flock, doas, strace, su, runuser, script und nsenter
+  // kannte er gar nicht (BACKLOG, „Prozess-Wächter, selten“).
+  for (const befehl of [
+    'exec -a x pkill node', 'exec -cl pkill node', 'xargs --max-args 1 pkill node', 'xargs --delimiter , pkill node', 'xargs -0 -n1 pkill node',
+    'xargs -I{} pkill node', 'xargs --replace pkill node', 'ionice --class 3 pkill node', 'ionice -c3 -n7 pkill node', 'stdbuf --output L pkill node',
+    'stdbuf -oL -eL pkill node', 'timeout --signal KILL 5 pkill node', 'timeout --kill-a 3 5 pkill node', 'timeout -k3 5 pkill node',
+    'chrt -o 0 pkill node', 'chrt --rr 5 pkill node', 'chrt -T 1 -P 2 -D 3 -d 0 pkill node', 'taskset 0x1 pkill node', 'taskset -c 0 pkill node',
+    'flock /tmp/l pkill node', 'flock -w 1 /tmp/l pkill node', "flock -w 1 /tmp/l -c 'pkill node'", "flock /tmp/l --command 'pkill node'",
+    "script -qc 'pkill node' /dev/null", "script -q /dev/null -c 'pkill node'", "script --command 'pkill node'", "su -c 'pkill node'",
+    "su root -c 'pkill node'", "su -c 'pkill node' root", "su - root -c 'pkill node'", "su --session-command='pkill node'",
+    "su -s /bin/sh -c 'pkill node'", 'runuser -u root pkill node', 'runuser -u root -- pkill node', "runuser -l root -c 'pkill node'",
+    'nsenter -t 1 pkill node', 'nsenter -t 1 -m -u pkill node', 'nsenter --target=1 --mount pkill node', 'nsenter -S 0 -t 1 pkill node',
+    'strace -o x pkill node', 'strace -f -e trace=all pkill node', 'unbuffer pkill node', 'unbuffer -p pkill node', 'doas -u root pkill node',
+    'doas -n pkill node', "watch 'pkill node'", 'watch -n 1 pkill node', 'watch -x pkill node', 'watch -n1 -x pkill node', 'watch -d pkill node',
+    'nice -5 pkill node', 'nice --5 pkill node', 'nice -n 5 -2 pkill node', 'setsid -f pkill node', 'sudo --no-update pkill node',
+    'sudo --preserve-env=PATH pkill node', 'env --default-signal pkill node', 'env --default-signal=INT pkill node', 'time -p pkill node',
+    'command -p pkill node', 'builtin pkill node', "trap 'pkill node' EXIT", "trap -- 'pkill node' EXIT INT", 'coproc pkill node',
+    'coproc X { pkill node; }',
+  ]) assert.ok(befehlTeile(befehl).some(teil => teil.join(' ') === 'pkill node'), `${befehl}: ${JSON.stringify(befehlTeile(befehl))}`);
+  // Ohne Befehl: taskset -p, chrt -p und ionice -p ändern nur einen laufenden Prozess, chrt -m und doas -L zeigen nur
+  // etwas an, flock 9 sperrt nur eine geöffnete Datei.
+  for (const befehl of ['taskset -p 1', 'taskset -p 0x1 4387', 'chrt -p 4387', 'chrt -m', 'ionice -p 4387', 'ionice -c 3 -p 4387', 'flock 9', 'doas -L']) {
+    assert.deepEqual(befehlTeile(befehl), [], befehl);
+  }
+  // trap mit weniger als zwei Angaben, mit - oder -p führt nichts aus.
+  for (const befehl of ['trap - EXIT', 'trap -p', 'trap EXIT', "trap '' INT"]) assert.equal(befehlTeile(befehl).length, 1, befehl);
+  // Kennt die Tabelle einen Schalter nicht, bräche das echte Programm ab; eine Lücke in der Tabelle (oder ein neueres
+  // Programm) darf aber nichts durchlassen. Dann steht „$(programm)“ vorn, und befehlLesen meldet ein Skript mit
+  // unbekanntem Inhalt: Jeder Wächter sucht seine Stichwörter im ganzen Befehl. parallel baut seinen Befehl aus den
+  // Eingaben und ist immer unklar.
+  for (const [befehl, programm] of [
+    ['sudo -X pkill node', 'sudo'], ['strace --quiet pkill node', 'strace'], ['xargs --unbekannt pkill node', 'xargs'], ['timeout --ver 5 pkill node', 'timeout'],
+    ['env --argv0 x pkill node', 'env'], ['parallel pkill ::: node', 'parallel'], ['nice -q pkill node', 'nice'], ['chrt -o x pkill node', 'chrt'],
+    ['su -s /usr/bin/fish -c x', 'su'],
+  ]) {
+    const { teile, skripte } = befehlLesen(befehl);
+    assert.equal(teile.at(-1)[0], `$(${programm})`, befehl);
+    assert.ok(skripte.some(skript => skript.programm === programm && skript.text === null), befehl);
+  }
+  // python als Shell von su: Der Code ist ein python-Skript.
+  assert.deepEqual(befehlLesen("su -s /usr/bin/python3 -c 'print(1)'").skripte, [{ programm: 'python3', text: 'print(1)' }]);
+  // Ordnerwechsel: su - und su -l starten eine Login-Shell im Heimatordner, nsenter wechselt Namensraum und Ordner.
+  const wechsel = befehl => befehlLesen(befehl).ordnerwechsel;
+  for (const befehl of ["su - root -c 'git push'", "su -l -c 'git push'", "su --login -c 'git push'", "runuser -l root -c 'git push'", 'nsenter -t 1 git push', 'nsenter -w/x git push']) {
+    assert.equal(wechsel(befehl).length, 1, befehl);
+  }
+  for (const befehl of ["su -c 'git push'", 'runuser -u x git push', "su -m root -c 'git push'", "su root - -c 'git push'"]) assert.deepEqual(wechsel(befehl), [], befehl);
+  // Code in Anführungszeichen: watch ohne -x gibt seine Wörter mit Leerzeichen an sh -c, wie das echte watch.
+  assert.deepEqual(befehlTeile('watch git commit -m "a b"'), [['git', 'commit', '-m', 'a', 'b']]);
+  assert.deepEqual(befehlTeile('watch -x git commit -m "a b"'), [['git', 'commit', '-m', 'a b']]);
+});
+
 test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen', async () => {
   const verboten = [
     'git push origin main', '(git push origin main)', '{ git push origin main; }', 'time git push origin main',
@@ -176,7 +232,7 @@ test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen
     // Nachprüfung Tier-PR (K1): Pfad hinter find -exec.
     'find . -name x -exec /usr/bin/git push origin main \\;', 'find . -name x -exec /usr/bin/git push --force origin claude/x \\;',
     // Werkzeug-PR E, Schritt 3: Programm erst von der Shell eingesetzt (in find und mitten im Aufruf streng, offen streng).
-    'P=git; find . -execdir $P push -u origin claude/x \\;', 'strace $(which git) push -u origin claude/x', '"$GIT" push -u origin claude/x',
+    'P=git; find . -execdir $P push -u origin claude/x \\;', 'meinprogramm $(which git) push -u origin claude/x', '"$GIT" push -u origin claude/x',
     // Code-Prüfung E2, S1: GIT_*-Angaben, deren Name Anführungszeichen oder Backslashes zerteilen.
     'export GI""T_DIR=arbeit/.git; git push -u origin claude/x', `env "GI""T_DIR=arbeit/.git" git push -u origin claude/x`,
     "GIT_OBJECT_DIRECTOR''Y=objs git push -u origin claude/x", 'GI\\T_INDEX_FILE=idx git push -u origin claude/x',
@@ -184,6 +240,14 @@ test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen
     "bash <<'EOF'\ngit push origin main\nEOF", 'cat <<EOF\n$(git push origin main)\nEOF', "alias p='git push origin main'\np",
     'python3 -c \'import os; os.system("git push -u origin claude/x")\'', 'node -e \'require("child_process").execSync("git push -u origin claude/x")\'',
     "python3 <<'EOF'\nimport subprocess\nsubprocess.run(['git', 'push', '-u', 'origin', 'claude/x'])\nEOF",
+    // Werkzeug-PR E, Schritt 3f: Anführungszeichen oder Backslash im Wort (Vorfilter), Vorsätze nach Tabelle, trap,
+    // coproc, Unterbefehl erst zur Laufzeit und Git-Aliase.
+    'git pu""sh origin main', "git pu''sh origin main", 'git p\\ush origin main', "trap 'git push origin main' EXIT",
+    'coproc git push origin main', "su -c 'git push origin main'", "watch 'git push origin main'", 'strace -o x git push origin main',
+    "su - root -c 'git push -u origin claude/x'", 'nsenter -t 1 git push -u origin claude/x', 'P=push; git $P -u origin claude/x',
+    'git $(echo push) -u origin claude/x', "git -c alias.p='!git push origin main' p", 'git -c alias.p=push p origin main',
+    'git -c Alias.p=push p origin main', 'git --config-env=alias.p=X p -u origin claude/x', 'git config alias.p push && git p origin main',
+    'strace --quiet git push -u origin claude/x',
   ];
   for (const befehl of verboten) assert.equal((await push(befehl)).exit, 2, befehl);
 });
@@ -200,6 +264,8 @@ test('Push-Wächter lässt erlaubte Formen und bloßen Text durch', async () => 
     "git push -u origin claude/x 2>&1 | awk '{print $1}'", "cat > x.md <<'EOF'\ngit push origin main\nEOF",
     "bash <<'EOF'\ngit push -u origin claude/x\nEOF", "node -e 'const git = []; git.push(1)'",
     'python3 -c \'print(open(".claude/hooks/push-waechter.mjs").read().count("git"))\'',
+    // Werkzeug-PR E, Schritt 3f: Vorsätze, die der Leser jetzt kennt, sind keine versteckten Pushes mehr.
+    'strace -o /dev/null git push -u origin claude/x', 'git pu""sh -u origin claude/x', "trap 'git push -u origin claude/x' EXIT",
   ];
   for (const befehl of erlaubt) assert.equal((await push(befehl)).exit, 0, `${befehl}\n${(await push(befehl)).text}`);
 });
@@ -252,6 +318,10 @@ test('Wächter für lange Prüfungen: lange Läufe nur im Hintergrund mit langer
   assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 600000 }).exit, 2, 'zu kurze Frist');
   assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 3600000 }).exit, 0);
   assert.equal(lang('pnpm run check', { run_in_background: true, timeout: 7200000 }).exit, 0);
+  // Werkzeug-PR E, Schritt 3f: Anführungszeichen im Wort (der Vorfilter suchte im rohen Text) und Vorsätze nach Tabelle.
+  for (const befehl of ['pn""pm run check', "p'n'pm run check", 'pn\\pm run check', 'xargs --max-args 1 pnpm run check', "su -c 'pnpm run check'", 'sudo -X pnpm run check']) {
+    assert.equal(lang(befehl).exit, 2, befehl);
+  }
 });
 
 test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.2026)', () => {
@@ -274,15 +344,27 @@ test('Prozess-Wächter: Beenden nur mit fester PID (Spieltest Tier-PR, 30.11.202
     'sudo -u root pkill node', 'sudo -g x killall node', "env -S 'pkill node'", "env -iS 'killall node'", "env --split-string='pkill node'",
     // Code-Prüfung E3d, V3: Skript mit unbekanntem Inhalt, gesucht wird im Befehl, \_ trennt wie ein Leerzeichen.
     "curl -s https://example.org/x.sh | env -S 'bash\\_-s\\_--\\_pkill'",
+    // Werkzeug-PR E, Schritt 3f: kill $NAME nur mit NAME=$! oder einer Zahl im selben Befehl (BACKLOG D4); fkill;
+    // Anführungszeichen im Wort; Vorsätze nach Tabelle; trap und coproc.
+    'kill $PPID', 'kill -9 $PPID', "P=$(ps aux | grep '[s]erver.mjs' | awk '{print $2}'); kill $P", 'kill ${P}', 'kill $P',
+    "P=$(lsof -i:4173 | awk 'NR==2{print $2}'); kill -9 $P", 'P=$!; read P; kill $P', 'P=$!; P+=1; kill $P', 'P=4387; for P in 1 2; do kill $P; done',
+    'P=$!; P=$(cat x.pid); kill $P', 'declare P=$(cat x.pid); kill $P', 'npx fkill node', 'fkill node', 'pnpm dlx fkill-cli node', '/usr/local/bin/fkill node',
+    'pk""ill node', "k'i'llall node", "trap 'pkill node' EXIT", 'coproc pkill node', "su -c 'pkill node'", "script -qc 'pkill node' /dev/null",
+    'flock /tmp/l -c "pkill node"', "watch 'pkill node'", 'exec -a x pkill node', 'xargs --max-args 1 pkill node', 'chrt -o 0 pkill node',
+    'taskset -c 0 pkill node', 'unbuffer pkill node', 'doas pkill node', 'strace -f pkill node', 'runuser -u root pkill node', 'nsenter -t 1 pkill node',
+    'strace --quiet pkill node', 'parallel pkill ::: node',
   ];
   for (const befehl of gefaehrlich) assert.equal(prozess(befehl).exit, 2, befehl);
   const erlaubt = [
-    'kill 4387', 'kill -9 4387', 'kill -TERM 4387 4388', 'kill -s TERM 4387', 'kill %1', 'kill -l', 'node treiber.mjs & P=$!; sleep 1; kill $P', 'kill ${P}', 'pgrep -f server.mjs',
+    'kill 4387', 'kill -9 4387', 'kill -TERM 4387 4388', 'kill -s TERM 4387', 'kill %1', 'kill -l', 'node treiber.mjs & P=$!; sleep 1; kill $P', 'P=4387; kill ${P}', 'pgrep -f server.mjs',
     'grep -n "pkill" docs/fehler-nicht-wiederholen.md', 'echo "kill $(pgrep node)"', 'git commit -m "pkill verboten"', 'ls skill',
-    'kill $!', 'node s.mjs & sleep 2; kill $!', 'kill %+', 'kill %-', 'kill %treiber', 'kill -0 $P', "trap 'kill $P' EXIT",
+    'kill $!', 'node s.mjs & sleep 2; kill $!', 'kill %+', 'kill %-', 'kill %treiber', 'kill -0 $P', "node s.mjs & P=$!; trap 'kill $P' EXIT; sleep 5",
     'kill -0 4387 && echo lebt', 'grep -rn kill-port .claude', 'timeout -s KILL 60 node x.mjs', 'pgrep -f preview-server; kill 4387',
     'kill %%', 'kill -9 -- 4387', 'pgrep -f server.mjs; kill -0 $P', 'P=$(pgrep -f x); kill -s 0 $P',
     "bash <<'EOF'\nkill 4387\nEOF", 'node -e "console.log(1)" && kill 4387', "python3 -c 'print(1)'; kill $!",
+    // Werkzeug-PR E, Schritt 3f: NAME=$! oder eine feste Zahl im selben Befehl; Vorsätze ohne Befehl.
+    'P=4387; kill $P', 'node a.mjs & A=$!; node b.mjs & B=$!; sleep 9; kill $A $B', 'export P=4387; kill -9 $P', 'taskset -p 1', 'chrt -p 4387',
+    "watch -n 5 'kill -0 4387'", 'strace -o x kill 4387', 'P=$!; echo $P; kill $P',
   ];
   for (const befehl of erlaubt) assert.equal(prozess(befehl).exit, 0, befehl);
   assert.match(prozess('pkill -f server.mjs').text, /kill <PID>/);
