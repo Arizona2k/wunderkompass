@@ -19,6 +19,10 @@ import { haken as textHaken } from '../.claude/hooks/text-waechter.mjs';
 import { FRIST_JE_SATZ_MS, SAETZE } from '../scripts/suiten-im-text.mjs';
 import { uebertragbar } from '../scripts/beleg.mjs';
 
+// Wie auf dem Runner der CI: keine globalen Git-Einstellungen, also weder Name noch Mail. Der Container hat beides global;
+// ein Wegwerf-Repository ohne eigene Identität fiel darum erst im Pflicht-Check auf (PR #140, Fehlerliste).
+process.env.GIT_CONFIG_GLOBAL = '/dev/null';
+
 const HAKEN = fileURLToPath(new URL('../.claude/hooks/', import.meta.url));
 const LEER = mkdtempSync(path.join(tmpdir(), 'wk-haken-leer-'));
 const PRIVAT = 'erfundenername';
@@ -559,7 +563,7 @@ test('Push-Wächter prüft die Commits der Quelle im Wegwerf-Repository', async 
   const basis = mkdtempSync(path.join(tmpdir(), 'wk-haken-git-'));
   t.after(() => rmSync(basis, { recursive: true, force: true }));
   const arbeit = path.join(basis, 'arbeit');
-  const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd: arbeit, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', ...args], { cwd: arbeit, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const als = (name, mail) => ({ GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: mail, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: mail });
   const commit = (datei, inhalt, nachricht = 'Probe', wer = als('Claude', 'noreply@anthropic.com')) => {
     mkdirSync(path.dirname(path.join(arbeit, datei)), { recursive: true });

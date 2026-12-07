@@ -678,6 +678,10 @@ export const fehler = [
     alt: '    if (offen && SKRIPT_LANG.test(befehl)) lang.push(', neu: '    if (false) lang.push(', erwartet: [LANG] },
   { kennung: 'e6-bun-paket', name: 'bun run check gilt nicht als lange Prüfung', datei: LW,
     alt: 'programm === \'yarn\' || programm === \'bun\') {', neu: 'programm === \'yarn\') {', erwartet: [LANG] },
+  // Pflicht-Check von PR #140: Wegwerf-Repository ohne eigene Git-Identität; ohne globale Einstellungen wird das lokal rot.
+  { kennung: 'e6-git-identitaet', name: 'Git-Helfer des Wegwerf-Tests ohne Name und Mail', datei: 'tests/haken.test.mjs',
+    alt: "  const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', ...args], { cwd: arbeit, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });\n  const als = (name, mail) =>",
+    neu: "  const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd: arbeit, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });\n  const als = (name, mail) =>", erwartet: [GIT] },
   // Schlussprüfung E, V2: case-Muster vor ) sind kein Programm, aber nur in einem Befehl mit case.
   { kennung: 'e6-case-muster', name: 'Muster vor ) in case gilt als Programm (Fehlalarm)', datei: BT,
     alt: "else if (c === ')') { if (rund > 0) rund--; else if (mitCase && woerter[0] !== 'case') woerter = []; }", neu: "else if (c === ')') { if (rund > 0) rund--; }", erwartet: [PW_ERLAUBT, PROZESS, LANG] },
