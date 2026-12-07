@@ -18,6 +18,7 @@ const lesen = pfad => readFileSync(new URL(`../${pfad}`, import.meta.url), 'utf8
 // keine Folgezeilen und keine Unterpunkte (die wuchsen früher unbemerkt). Der Verlauf liegt in docs/archiv/.
 const FEHLERLISTE = 'docs/fehler-nicht-wiederholen.md';
 const FEHLERLISTE_BYTES = 40000;
+const FEHLERLISTE_HINWEIS = 36000; // ab hier ein Hinweis im Testlauf, damit vor dem Deckel Zeit zum Zusammenlegen bleibt
 const ZEILE_BYTES = 1000;
 
 // Regel (Systemvorgabe, CLAUDE.md „Ehrlichkeit“ und Abschlusszeilen): keine Modellnamen im CHANGELOG. Linkziele
@@ -185,8 +186,11 @@ function fehlerlisteFunde(text) {
   return funde;
 }
 
-test('Fehlerliste: höchstens 40 000 Bytes, je Eintrag eine Zeile von höchstens 1000 Bytes', () => {
-  assert.deepEqual(fehlerlisteFunde(lesen(FEHLERLISTE)), []);
+test('Fehlerliste: höchstens 40 000 Bytes, je Eintrag eine Zeile von höchstens 1000 Bytes', (t) => {
+  const text = lesen(FEHLERLISTE);
+  const bytes = Buffer.byteLength(text, 'utf8');
+  if (bytes > FEHLERLISTE_HINWEIS) t.diagnostic(`Fehlerliste bei ${bytes} Bytes, Deckel ${FEHLERLISTE_BYTES}: Doppeltes zusammenlegen (Vorrat im Bericht docs/entwurf/2026-12-07-werkzeug-e5-fehlerliste-pruefung.md)`);
+  assert.deepEqual(fehlerlisteFunde(text), []);
 });
 
 test('Fehlerliste: der Deckel selbst (feste Fälle)', () => {
