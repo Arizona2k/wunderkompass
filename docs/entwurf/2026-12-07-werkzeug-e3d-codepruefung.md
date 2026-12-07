@@ -85,4 +85,5 @@ Stand 07.12.2026, Entscheidung Claude.
 | S4 | Fälle jetzt im Nachtrag zu 3d (popd -n, `~` ohne HOME, Backslash in `env -S`, `--` vor dem Programm); die Tabellen-Mutationen deckt Idee 2 |
 | Idee 1 | Schritt 3h: als Probe für den Push-Wächter prüfen, wenn sie schnell bleibt |
 | Idee 2 | Schritt 3f: Test leitet Werte-Schalter aus den getopt-Zeichenketten ab |
-| Anleitung 1, 2 | übernommen in `.claude/agents/code-pruefer.md` (Nachtrag zu 3d) |
+| Anleitung 1 | übernommen in `.claude/agents/code-pruefer.md` „Shell-Proben“ |
+| Anleitung 2 | übernommen in `.claude/agents/code-pruefer.md` „sieht `git -C` nicht“ |
