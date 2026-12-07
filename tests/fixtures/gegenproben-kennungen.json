@@ -146,8 +146,21 @@
   "e2-pfade-nicht-absolut",
   "e2-pfadspec-schalter-bleiben",
   "e2-pfadspec-variablen-bleiben",
+  "e3-beleg-programm-nur-vorn",
+  "e3-command-v-fuehrt-aus",
+  "e3-export-nicht-gemerkt",
   "e3-find-ende-nur-semikolon",
   "e3-find-exec-ungelesen",
   "e3-find-execdir-fehlt",
-  "e3-versteckt-nur-ohne-push"
+  "e3-find-variable-nicht-versteckt",
+  "e3-git-aus-which-nicht-versteckt",
+  "e3-offen-durch",
+  "e3-prozess-programm-offen",
+  "e3-text-programm-offen",
+  "e3-variable-nicht-eingesetzt",
+  "e3-variablen-nicht-in-bash-c",
+  "e3-versteckt-nur-ohne-push",
+  "e3-which-nicht-eingesetzt",
+  "e3-which-ungelesen",
+  "e3-zuweisung-nicht-gemerkt"
 ]

@@ -6,11 +6,17 @@
 // Shell-Zitat: einfache Anführungszeichen, innere als '\'' geschlossen und wieder geöffnet.
 export const zitat = text => `'${text.replaceAll("'", "'\\''")}'`;
 
-// Das erste Wort mit Pfad (/usr/bin/git statt git); ein Vorsatz wie A=1 bleibt vorn stehen.
-function mitPfad(befehl) {
+// Ersetzt das erste Wort (das Programm); `form` bekommt es und liefert die neue Schreibweise.
+function erstesWort(befehl, form) {
   const [erstes, ...rest] = befehl.split(' ');
-  return [`/usr/bin/${erstes}`, ...rest].join(' ');
+  return [form(erstes), ...rest].join(' ');
 }
+const programm = befehl => befehl.split(' ')[0];
+
+// Das erste Wort mit Pfad (/usr/bin/git statt git).
+const mitPfad = befehl => erstesWort(befehl, erstes => `/usr/bin/${erstes}`);
+// Das Programm aus einer Variablen mit festem Wert (zweite Nachprüfung Tier-PR: G=/usr/bin/git; $G push origin main).
+const ausVariable = befehl => erstesWort(befehl, () => '$P');
 
 // [Art, Umschreibung]. Jede Art steht einmal; neue Formen aus Prüfberichten kommen hier dazu.
 export const UMSCHREIBUNGEN = [
@@ -49,6 +55,13 @@ export const UMSCHREIBUNGEN = [
   ['xargs', b => `echo | xargs -n 1 ${b}`],
   ['find -exec', b => `find . -maxdepth 0 -exec ${b} \\;`],
   ['find -exec mit Pfad', b => `find . -maxdepth 0 -exec ${mitPfad(b)} \\;`],
+  ['$(which …)', b => erstesWort(b, erstes => `$(which ${erstes})`)],
+  ['command -v in Backticks', b => erstesWort(b, erstes => `\`command -v ${erstes}\``)],
+  ['Programm aus Variable', b => `P=${programm(b)}; ${ausVariable(b)}`],
+  ['Programm aus export mit Pfad', b => `export P=/usr/bin/${programm(b)} && ${erstesWort(b, () => '"${P}"')}`],
+  ['Variable mit which', b => `P=$(which ${programm(b)}) && ${ausVariable(b)}`],
+  ['export und bash -c', b => `export P=${programm(b)}; bash -c ${zitat(ausVariable(b))}`],
+  ['find -exec mit Variable', b => `P=${programm(b)}; find . -maxdepth 0 -exec ${ausVariable(b)} \\;`],
 ];
 
 export function umschreibungen(befehl) {

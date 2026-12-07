@@ -65,7 +65,7 @@ let UMGEBUNG = process.env;
 // Liefert { art, … } für einen Aufruf, der geprüft werden muss, sonst null.
 function erkennen(woerter, roh) {
   const programm = woerter[0] ?? '';
-  if (programm.startsWith('$') && VERDAECHTIG.test(roh)) {
+  if (programm.includes('$') && VERDAECHTIG.test(roh)) {
     stopp(`Das Programm steht erst zur Laufzeit fest („${programm}“), und der Befehl enthält merge oder dispatch. Bitte gh ausschreiben.`);
   }
   // Steht die Adresse ganz oder teilweise in einer Variable (U=…; curl -X PUT $U), reicht github.com und merge oder

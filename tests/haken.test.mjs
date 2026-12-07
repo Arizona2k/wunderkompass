@@ -61,6 +61,13 @@ test('Befehlszerlegung: Umleitungen, Klammern, Vorsätze, bash -c, Anführungsze
     ['rm', '{}'], ['gh', 'pr', 'merge', '5'], ['pkill', 'node'],
   ]);
   assert.deepEqual(befehlTeile('find . -exec echo a + b {} +'), [['find', '.', '-exec', 'echo', 'a', '+', 'b', '{}', '+'], ['echo', 'a', '+', 'b', '{}']]);
+  // Programm erst von der Shell eingesetzt (Werkzeug-PR E, Schritt 3): which, command -v und Variablen mit festem Wert
+  // werden aufgelöst, auch über bash -c hinweg; command -v selbst führt nichts aus; Offenes behält sein $.
+  assert.deepEqual(befehlTeile('$(which git) push origin main'), [['which', 'git'], ['git', 'push', 'origin', 'main']]);
+  assert.deepEqual(befehlTeile('G="sudo /usr/bin/git"; ${G} push && export K=pkill; bash -c \'"$K" node\''), [['git', 'push'], ['export', 'K=pkill'], ['pkill', 'node']]);
+  assert.deepEqual(befehlTeile('P=$(type -P git) && `command -v true` && $P status'), [['type', '-P', 'git'], ['command', '-v', 'true'], ['true'], ['git', 'status']]);
+  assert.deepEqual(befehlTeile('echo "$(which git)"; command -pv pkill; G=$G; $G push; $(echo git) push'),
+    [['which', 'git'], ['echo', '$(→git)'], ['command', '-pv', 'pkill'], ['$G', 'push'], ['echo', 'git'], ['$(…)', 'push']]);
   assert.deepEqual(befehlTeile('/bin/bash -c "/usr/bin/git push origin main"'), [['git', 'push', 'origin', 'main']]);
   assert.deepEqual(befehlTeile('./node_modules/.bin/eslint . && A=/tmp/x node y.mjs'), [['eslint', '.'], ['node', 'y.mjs']]);
 });
@@ -80,6 +87,8 @@ test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen
     '/usr/bin/sudo /usr/bin/git push origin main',
     // Nachprüfung Tier-PR (K1): Pfad hinter find -exec.
     'find . -name x -exec /usr/bin/git push origin main \\;', 'find . -name x -exec /usr/bin/git push --force origin claude/x \\;',
+    // Werkzeug-PR E, Schritt 3: Programm erst von der Shell eingesetzt (in find und mitten im Aufruf streng, offen streng).
+    'P=git; find . -execdir $P push -u origin claude/x \\;', 'strace $(which git) push -u origin claude/x', '"$GIT" push -u origin claude/x',
   ];
   for (const befehl of verboten) assert.equal((await push(befehl)).exit, 2, befehl);
 });
@@ -91,7 +100,7 @@ test('Push-Wächter lässt erlaubte Formen und bloßen Text durch', async () => 
     'git push origin refs/heads/claude/x', 'git push origin HEAD:refs/heads/claude/x', 'git push -o ci.skip origin claude/x',
     'git fetch origin vorschau && V=$(git -c user.name=Claude -c user.email=noreply@anthropic.com commit-tree \'HEAD^{tree}\' -p origin/vorschau -m "Vorschau: x, Stand $(git rev-parse --short HEAD)" -m \'Zeilen\') && git push origin "$V":refs/heads/vorschau',
     'git commit -m "Betreff\n\ngit push origin main ist verboten"', "cat > x.md <<EOF\ngit push origin main\nEOF",
-    'git log --grep push', 'grep -n "git push" CLAUDE.md',
+    'git log --grep push', 'grep -n "git push" CLAUDE.md', 'P=git; $P push -u origin claude/x',
   ];
   for (const befehl of erlaubt) assert.equal((await push(befehl)).exit, 0, `${befehl}\n${(await push(befehl)).text}`);
 });
@@ -797,6 +806,8 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
     // Schalterwert, der wie ein Unterbefehl heißt (Schlussprüfung, K1): gh 2.89 sendet hier PUT …/merge.
     `gh -t api api -X PUT ${R}/pulls/7/merge -f sha=${S}`, `gh --jq pr api -X PUT ${R}/pulls/7/merge -f sha=${S}`,
     `gh -q status api -X PUT ${R}/pulls/7/merge -f sha=${S}`,
+    // Programm aus einer Variablen mit festem Wert oder aus which: befehl-teile.mjs löst es auf (Werkzeug-PR E, Schritt 3).
+    `G=gh; $G api -X PUT ${R}/pulls/7/merge -f sha=${S}`, `$(command -v gh) api -X PUT ${R}/pulls/7/merge -f sha=${S}`,
   ]) {
     const { exit, text } = await waechter(befehl, { WK_GH_CHECKS: rot });
     assert.equal(exit, 2, `rot angehalten: ${befehl}`);
@@ -816,7 +827,7 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
     // Code-Prüfung W3, k1, k2 und Idee 1 (Positivliste): Unterbefehl hinter Schaltern, Programm oder Endpunkt erst zur
     // Laufzeit, unbekannte Schalter, unbekannte Formen mit merge, --input, Platzhalter, kaputte %-Kodierung.
     'gh pr -R Beispiel/projekt merge 7', 'gh workflow -R Beispiel/projekt run quality.yml --ref claude/x',
-    `M=merge; gh api -X PUT ${R}/pulls/7/$M -f sha=${S}`, `G=gh; $G api -X PUT ${R}/pulls/7/merge -f sha=${S}`,
+    `M=merge; gh api -X PUT ${R}/pulls/7/$M -f sha=${S}`, `$G api -X PUT ${R}/pulls/7/merge -f sha=${S}`, `g$H api -X PUT ${R}/pulls/7/merge -f sha=${S}`,
     `gh api -X PUT ${R}/pulls/7/merge --unbekannt -f sha=${S}`, `gh api -X PUT ${R}/pulls/7/merge -zf sha=${S}`,
     `gh api -X POST ${R}/merges -f base=test-live -f head=claude/x`, `gh api -X PUT ${R}/pulls/7/MERGE -f sha=${S}`,
     `gh api -X PUT ${R}/pulls/7/merge --input body.json -f sha=${S}`, `gh api -X PUT repos/{owner}/{repo}/pulls/7/merge -f sha=${S}`,

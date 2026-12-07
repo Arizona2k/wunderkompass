@@ -11,6 +11,9 @@
 //   - Vorn stehende Hilfen fallen weg: NAME=wert, time, nohup, exec, command, builtin, sudo, nice, timeout, env, xargs,
 //     setsid, stdbuf, ionice, busybox, watch, dazu if, then, else, elif, do, while, until und !.
 //   - Programme mit Pfad kommen ohne Pfad zurück (/usr/bin/pkill wird zu pkill), auch bei Vorsätzen und Shells.
+//   - Ein Programm, das erst die Shell einsetzt, wird aufgelöst, wenn es feststeht: $(which git), `command -v git`,
+//     und Variablen mit festem Wert aus demselben Befehl (G=/usr/bin/git; $G push, export G=git, auch in bash -c).
+//     Was offen bleibt, beginnt weiter mit $; die Wächter halten es streng an, wo es ein gesperrter Aufruf sein kann.
 // Ziel ist kein vollständiger Shell-Leser, sondern dass jede Schreibweise aus dem Alltag erkannt wird.
 // Was trotzdem ungewöhnlich aussieht, behandeln die Wächter streng (anhalten statt durchlassen).
 
@@ -26,24 +29,53 @@ const VORSAETZE_MIT_WERT = { stdbuf: ['-i', '-o', '-e'], ionice: ['-c', '-n', '-
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash']);
 const MAX_TIEFE = 6;
 
-export function befehlTeile(befehl, tiefe = 0) {
+// `variablen` (Name → Wert) gilt für den ganzen Befehl, auch in bash -c, eval und $( … ): lieber einmal zu viel
+// aufgelöst (dann prüft der Wächter den Aufruf) als zu wenig.
+export function befehlTeile(befehl, tiefe = 0, variablen = new Map()) {
   const roh = [];
   lesen(String(befehl ?? ''), roh, tiefe);
   const teile = [];
-  for (const woerter of roh) aufrufAufnehmen(woerter, teile, tiefe);
+  for (const woerter of roh) aufrufAufnehmen(woerter, teile, tiefe, variablen);
   return teile;
 }
 
-function aufrufAufnehmen(woerter, teile, tiefe) {
+const ZUWEISUNG = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s;
+const ZUWEISER = new Set(['export', 'declare', 'typeset', 'local', 'readonly']);
+const VARIABLE = /^\$(?:([A-Za-z_][A-Za-z0-9_]*)|\{([A-Za-z_][A-Za-z0-9_]*)\})$/;
+
+function aufrufAufnehmen(woerter, teile, tiefe, variablen) {
+  // G=git allein (ohne Programm) merkt sich G für die folgenden Aufrufe.
+  if (woerter.length && woerter.every(wort => ZUWEISUNG.test(wort))) { merken(woerter, variablen); return; }
   const rest = vorsaetzeAb(woerter);
   if (rest.length === 0) return;
+  if (ZUWEISER.has(rest[0])) merken(rest.slice(1), variablen);
+  // $G oder ${G} als Programm: Wert einsetzen und noch einmal lesen (der Wert kann /usr/bin/git, sudo git oder $(which
+  // git) sein). Ohne Anführungszeichen teilt die Shell den Wert an Leerzeichen; hier immer, das ist strenger.
+  const name = VARIABLE.exec(rest[0]);
+  const wert = name && variablen.get(name[1] ?? name[2]);
+  if (wert !== undefined && wert !== null && tiefe < MAX_TIEFE) {
+    aufrufAufnehmen([...wert.split(/\s+/).filter(Boolean), ...rest.slice(1)], teile, tiefe + 1, variablen);
+    return;
+  }
   const innen = innererBefehl(rest);
-  if (innen !== null && tiefe < MAX_TIEFE) { teile.push(...befehlTeile(innen, tiefe + 1)); return; }
+  if (innen !== null && tiefe < MAX_TIEFE) { teile.push(...befehlTeile(innen, tiefe + 1, variablen)); return; }
   teile.push(rest);
   // find bleibt als eigener Teil stehen (der Push-Wächter hält einen Push darin streng an); die Befehle hinter -exec
   // kommen dazu, als stünden sie allein (Werkzeug-PR E, Schritt 3; vorher las sie nur der Prozess-Wächter selbst).
-  if (rest[0] === 'find' && tiefe < MAX_TIEFE) for (const befehl of findBefehle(rest)) aufrufAufnehmen(befehl, teile, tiefe + 1);
+  if (rest[0] === 'find' && tiefe < MAX_TIEFE) for (const befehl of findBefehle(rest)) aufrufAufnehmen(befehl, teile, tiefe + 1, variablen);
 }
+
+function merken(woerter, variablen) {
+  for (const wort of woerter) {
+    const treffer = ZUWEISUNG.exec(wort);
+    if (treffer) variablen.set(treffer[1], treffer[2]);
+  }
+}
+
+// $(which git), $(command -v git), $(type -P git): Die Shell setzt den Pfad des Programms ein. Im Wort steht dafür
+// „$(→git)“; vorsaetzeAb macht daraus das Programm, wenn es vorn steht. Jede andere Stelle behält ihr $.
+const PROGRAMM_SUCHE = /^\s*(?:\S*\/)?(?:which(?:\s+-[a-z]+)*|command\s+-[vV]|type\s+-[pP]|whence\s+-p)\s+([A-Za-z0-9_.\/+-]+)\s*$/;
+const ersetzung = inhalt => { const treffer = PROGRAMM_SUCHE.exec(inhalt); return treffer ? `$(→${treffer[1]})` : '$(…)'; };
 
 // find … -exec BEFEHL ; führt BEFEHL aus, ebenso -execdir, -ok und -okdir; das Ende ist „;“ oder „{} +“.
 const FIND_AUSFUEHREN = new Set(['-exec', '-execdir', '-ok', '-okdir']);
@@ -74,6 +106,8 @@ function vorsaetzeAb(eingang) {
   const w = [...eingang];
   for (;;) {
     if (w[0] === undefined) return w;
+    const gesucht = /^\$\(→(.+)\)$/.exec(w[0]);
+    if (gesucht) w[0] = gesucht[1];
     // Programme mit Pfad zählen wie ohne: /usr/bin/git ist git, /usr/bin/env ist env (Nachprüfung Tier-PR, D3 und D4).
     // Einmal hier statt in jedem Wächter, damit kein Wächter den Pfad vergisst.
     if (w[0].includes('/') && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) {
@@ -82,6 +116,12 @@ function vorsaetzeAb(eingang) {
     }
     const erstes = w[0];
     if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(erstes) || SCHLUESSELWOERTER.has(erstes)) { w.shift(); continue; }
+    // command -v git und command -V git suchen nur, sie führen nichts aus (Fehlalarm: command -v pkill hielt an).
+    if (erstes === 'command') {
+      let ende = 1;
+      while (w[ende]?.startsWith('-') && w[ende] !== '--') ende++;
+      if (w.slice(1, ende).some(schalter => /[vV]/.test(schalter))) return w;
+    }
     if (EINFACHE_VORSAETZE.has(erstes)) {
       w.shift();
       while (w[0]?.startsWith('-')) w.shift();
@@ -168,13 +208,13 @@ function lesen(text, teile, tiefe) {
         } else if (text[i] === '$' && text[i + 1] === '(') {
           const [inhalt, weiter] = klammerInhalt(text, i + 2);
           unterbefehl(inhalt);
-          s += '$(…)';
+          s += ersetzung(inhalt);
           i = weiter;
         } else if (text[i] === '`') {
           const ende = text.indexOf('`', i + 1);
           const bis = ende < 0 ? n : ende;
           unterbefehl(text.slice(i + 1, bis));
-          s += '$(…)';
+          s += ersetzung(text.slice(i + 1, bis));
           i = bis + 1;
         } else {
           s += text[i];
@@ -188,7 +228,7 @@ function lesen(text, teile, tiefe) {
     if (c === '$' && text[i + 1] === '(') {
       const [inhalt, weiter] = klammerInhalt(text, i + 2);
       unterbefehl(inhalt);
-      wort = (wort ?? '') + '$(…)';
+      wort = (wort ?? '') + ersetzung(inhalt);
       i = weiter;
       continue;
     }
@@ -196,7 +236,7 @@ function lesen(text, teile, tiefe) {
       const ende = text.indexOf('`', i + 1);
       const bis = ende < 0 ? n : ende;
       unterbefehl(text.slice(i + 1, bis));
-      wort = (wort ?? '') + '$(…)';
+      wort = (wort ?? '') + ersetzung(text.slice(i + 1, bis));
       i = bis + 1;
       continue;
     }

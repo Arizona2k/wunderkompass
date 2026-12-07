@@ -38,6 +38,10 @@ function stopp(grund) {
 // Jede Stelle, die ein Unterbefehl sein kann, wird einmal als solcher gelesen (ghStellen); eine Lesart mit Fund gilt.
 function textAufruf(woerter, befehl) {
   const programm = woerter[0] ?? '';
+  // Das Programm steht erst zur Laufzeit fest ($GH api …); feste Werte löst befehlTeile auf (Werkzeug-PR E, Schritt 3).
+  if (programm.includes('$') && /\b(pulls|issues)\b/.test(befehl) && /\b(title|body|commit_title|commit_message)=/.test(befehl)) {
+    stopp(`Das Programm steht erst zur Laufzeit fest („${programm}“), und der Befehl schreibt wohl Text an GitHub. Bitte gh ausschreiben.`);
+  }
   if ((programm === 'curl' || programm === 'wget') && (woerter.some(wort => /github\.com/i.test(wort) && TEXT_ENDPUNKT.test(pfadLesen(wort) ?? ''))
     || (woerter.some(wort => wort.includes('$')) && /github\.com/i.test(befehl) && /\/(pulls|issues)\b/.test(befehl)))) {
     stopp(`${programm} an PRs oder Issues auf GitHub kann ich nicht prüfen. GitHub nur über gh api, Texte mit -F title=@<datei> -F body=@<datei> (CLAUDE.md).`);

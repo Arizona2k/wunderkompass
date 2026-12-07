@@ -20,6 +20,7 @@ export const GRUNDFAELLE = [
   { haken: 'prozess-waechter.mjs', befehl: 'kill $(pgrep node)', soll: 2 },
   { haken: 'prozess-waechter.mjs', befehl: 'fuser -k 4173/tcp', soll: 2 },
   { haken: 'prozess-waechter.mjs', befehl: 'kill 1234', soll: 0 },
+  { haken: 'prozess-waechter.mjs', befehl: 'command -v pkill', soll: 0 }, // sucht nur (Fehlalarm bis Werkzeug-PR E)
   { haken: 'lange-pruefung.mjs', befehl: 'pnpm run check', soll: 2 },
   { haken: 'lange-pruefung.mjs', befehl: 'pnpm run check', extra: { run_in_background: true, timeout: 7200000 }, soll: 0 },
   { haken: 'lange-pruefung.mjs', befehl: 'pnpm test', soll: 0 },
@@ -28,6 +29,12 @@ export const GRUNDFAELLE = [
   { haken: 'beleg-waechter.mjs', befehl: 'gh pr merge 5', soll: 2 },
   { haken: 'beleg-waechter.mjs', befehl: 'gh workflow run quality.yml', soll: 2 },
   { haken: 'beleg-waechter.mjs', befehl: `gh api ${REPO}/pulls/5`, soll: 0 },
+  // Das Programm steht erst zur Laufzeit fest (Variable aus der Umgebung, $(…) ohne which): streng anhalten, wo der
+  // Befehl einen gesperrten Aufruf sein kann (zweite Nachprüfung Tier-PR; Werkzeug-PR E, Schritt 3).
+  { haken: 'push-waechter.mjs', befehl: '"$GIT" push -u origin claude/x', soll: 2 },
+  { haken: 'prozess-waechter.mjs', befehl: '$(echo pkill) node', soll: 2 },
+  { haken: 'text-waechter.mjs', befehl: `$GH api -X POST ${REPO}/pulls -f title=Hallo`, soll: 2 },
+  { haken: 'beleg-waechter.mjs', befehl: '${GH} pr merge 5', soll: 2 },
 ];
 
 // Bekannte Lücken der Umschreibungen, Schlüssel „haken|Art“: gilt für alle „soll anhalten“-Fälle dieses Wächters.
@@ -36,7 +43,7 @@ export const LUECKEN = {};
 
 // Gewollt strenger, Schlüssel „haken|Art“: Hier hält ein Wächter auch einen „brauchen wir“-Fall an.
 const VERSTECKT = 'Ein Push, der nicht als einfacher Aufruf dasteht, hält immer an (Nachprüfung Tier-PR, K1)';
-export const STRENG = { 'push-waechter.mjs|find -exec': VERSTECKT, 'push-waechter.mjs|find -exec mit Pfad': VERSTECKT };
+export const STRENG = Object.fromEntries(['find -exec', 'find -exec mit Pfad', 'find -exec mit Variable'].map(art => [`push-waechter.mjs|${art}`, VERSTECKT]));
 
 // Git-Umfelder (Achse von 7 der 11 Haken-Funde aus A2: V1, V2, K-d, N1, N3, N4, Z3): Wo steht `cwd`, und wie findet
 // Git das Repository? Jeder Eintrag: [Name, Ordner, Befehl aus dem Kernbefehl, Umgebung].

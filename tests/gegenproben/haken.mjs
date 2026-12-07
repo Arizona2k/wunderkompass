@@ -17,6 +17,8 @@ const GITORT = 'gitOrt: Repository und Wurzel absolut';
 const ZERLEGUNG = 'Befehlszerlegung: Umleitungen, Klammern';
 const PROZESS = 'Prozess-Wächter: Beenden nur mit fester PID';
 const PW_VERBOTEN = 'Push-Wächter hält verbotene Pushes an';
+const BELEG = 'Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen';
+const PRW = '.claude/hooks/prozess-waechter.mjs';
 
 export const tests = ['tests/haken.test.mjs', 'tests/haken-proben.test.mjs'];
 
@@ -96,6 +98,33 @@ export const fehler = [
     alt: "new Set(['-exec', '-execdir', '-ok', '-okdir'])", neu: "new Set(['-exec', '-ok', '-okdir'])", erwartet: [ZERLEGUNG] },
   { kennung: 'e3-versteckt-nur-ohne-push', name: 'Push in find -exec geht durch, weil er nun auch einzeln dasteht', datei: PW,
     alt: '  if (versteckt) stopp(', neu: '  if (versteckt && pushes.length === 0) stopp(', erwartet: [PW_VERBOTEN, PROBEN_U] },
+  // Werkzeug-PR E, Schritt 3b: Programm erst von der Shell eingesetzt (which, command -v, Variablen mit festem Wert).
+  { kennung: 'e3-which-ungelesen', name: '$(which git) bleibt $(…)', datei: BT,
+    alt: 'const ersetzung = inhalt => { const treffer = PROGRAMM_SUCHE.exec(inhalt);', neu: 'const ersetzung = inhalt => { const treffer = null;', erwartet: [ZERLEGUNG, PROBEN_U] },
+  { kennung: 'e3-which-nicht-eingesetzt', name: '$(→git) vorn wird nicht zum Programm', datei: BT,
+    alt: '    if (gesucht) w[0] = gesucht[1];\n', neu: '', erwartet: [ZERLEGUNG, PROBEN_U] },
+  { kennung: 'e3-variable-nicht-eingesetzt', name: '$G mit festem Wert bleibt $G', datei: BT,
+    alt: 'if (wert !== undefined && wert !== null && tiefe < MAX_TIEFE) {', neu: 'if (false) {', erwartet: [ZERLEGUNG, PROBEN_U] },
+  { kennung: 'e3-zuweisung-nicht-gemerkt', name: 'G=git allein wird nicht gemerkt', datei: BT,
+    alt: '{ merken(woerter, variablen); return; }', neu: 'return;', erwartet: [ZERLEGUNG, PROBEN_U] },
+  { kennung: 'e3-export-nicht-gemerkt', name: 'export G=git wird nicht gemerkt', datei: BT,
+    alt: '  if (ZUWEISER.has(rest[0])) merken(rest.slice(1), variablen);\n', neu: '', erwartet: [ZERLEGUNG, PROBEN_U] },
+  { kennung: 'e3-variablen-nicht-in-bash-c', name: 'Variablen gelten nicht in bash -c', datei: BT,
+    alt: 'teile.push(...befehlTeile(innen, tiefe + 1, variablen));', neu: 'teile.push(...befehlTeile(innen, tiefe + 1));', erwartet: [ZERLEGUNG, PROBEN_U] },
+  { kennung: 'e3-command-v-fuehrt-aus', name: 'command -v pkill zählt als pkill (alter Fehlalarm)', datei: BT,
+    alt: '      if (w.slice(1, ende).some(schalter => /[vV]/.test(schalter))) return w;\n', neu: '', erwartet: [ZERLEGUNG, PROBEN_U] },
+  { kennung: 'e3-offen-durch', name: 'Push mit offenem Programm ("$GIT" push) geht durch', datei: PW,
+    alt: '  if (offen) stopp(', neu: '  if (false && offen) stopp(', erwartet: [PW_VERBOTEN, PROBEN_U] },
+  { kennung: 'e3-find-variable-nicht-versteckt', name: 'find -execdir $P push gilt nicht als versteckter Push', datei: PW,
+    alt: "(istGit(x) || (w[0] === 'find' && x.includes('$')))", neu: 'istGit(x)', erwartet: [PW_VERBOTEN, PROBEN_U] },
+  { kennung: 'e3-git-aus-which-nicht-versteckt', name: 'strace $(which git) push gilt nicht als versteckter Push', datei: PW,
+    alt: "wort.replace(/^\\$\\(→(.+)\\)$/, '$1').split('/')", neu: "wort.split('/')", erwartet: [PW_VERBOTEN] },
+  { kennung: 'e3-beleg-programm-nur-vorn', name: 'Beleg-Wächter: $ nur am Anfang des Programms streng', datei: BW,
+    alt: "if (programm.includes('$') && VERDAECHTIG.test(roh)) {", neu: "if (programm.startsWith('$') && VERDAECHTIG.test(roh)) {", erwartet: [BELEG] },
+  { kennung: 'e3-text-programm-offen', name: 'Text-Wächter: $GH api … title= geht durch', datei: TW,
+    alt: "  if (programm.includes('$') && /", neu: '  if (false && /', erwartet: [PROBEN_U] },
+  { kennung: 'e3-prozess-programm-offen', name: 'Prozess-Wächter: $(echo pkill) node geht durch', datei: PRW,
+    alt: "  if (programm.includes('$') && /", neu: '  if (false && /', erwartet: [PROBEN_U] },
 
   // Werkzeug-PR A3: Modellnamen in Betreffzeilen (07.12.2026).
   { kennung: 'a3-modellname-nicht-geprueft', name: 'Betreffzeilen mit Modellnamen gehen durch', datei: PW,

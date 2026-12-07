@@ -19,9 +19,12 @@ const PID_SUCHE = woerter => {
 };
 const PAKETSTARTER = new Set(['npx', 'pnpx', 'bunx', 'pnpm', 'npm', 'yarn']);
 
-function grund(woerter, pidSuche) {
+function grund(woerter, pidSuche, befehl) {
   const programm = path.basename(woerter[0] ?? '');
   const rest = woerter.slice(1);
+  // Das Programm steht erst zur Laufzeit fest ($(echo pkill) node), und der Befehl nennt ein gesperrtes Programm; feste
+  // Werte wie P=pkill; $P node löst befehlTeile auf (Werkzeug-PR E, Schritt 3).
+  if (programm.includes('$') && /\b(pkill|killall5?|skill|fuser|kill-port)\b/.test(befehl)) return `ein Programm aus „${woerter[0]}“`;
   if (NAMENSMUSTER.has(programm)) return programm;
   if (programm === 'fuser' && rest.some(w => /^-[a-z]*k/.test(w))) return 'fuser -k';
   if (programm === 'kill-port' || (PAKETSTARTER.has(programm) && rest.some(w => /^kill-port(@|$)/.test(w)))) return 'kill-port';
@@ -56,7 +59,7 @@ export function pruefen(eingabe) {
   try {
     const teile = befehlTeile(befehl);
     const pidSuche = teile.some(PID_SUCHE);
-    funde = teile.map(t => grund(t, pidSuche)).filter(Boolean);
+    funde = teile.map(t => grund(t, pidSuche, befehl)).filter(Boolean);
   } catch {
     funde = ['Befehl nicht lesbar'];
   }

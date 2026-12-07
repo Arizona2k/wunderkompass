@@ -143,9 +143,17 @@ function befehlPruefen(befehl) {
   });
   // Streng: ein `git … push` mitten in einem anderen Aufruf, auch mit Pfad (find -exec /usr/bin/git push; Nachprüfung
   // Tier-PR, K1). befehlTeile liefert den Push hinter find -exec zwar auch einzeln, aber -execdir liefe in jedem
-  // Fundordner, und find wiederholt ihn je Fund.
-  const versteckt = teile.find(w => { const g = w.findIndex((x, i) => i > 0 && x.split('/').pop() === 'git'); return g > 0 && w.indexOf('push', g) > g; });
+  // Fundordner, und find wiederholt ihn je Fund. In find zählt auch ein Programm aus einer Variablen (-execdir $G push).
+  const istGit = wort => wort.replace(/^\$\(→(.+)\)$/, '$1').split('/').pop() === 'git';
+  const versteckt = teile.find(w => {
+    const g = w.findIndex((x, i) => i > 0 && (istGit(x) || (w[0] === 'find' && x.includes('$'))));
+    return g > 0 && w.indexOf('push', g) > g;
+  });
   if (versteckt) stopp(`„${versteckt.join(' ')}“ enthält einen Push, den der Wächter nicht prüfen kann. Bitte als einfachen Befehl schreiben: git push -u origin claude/<name>.`);
+  // Streng: Das Programm steht erst zur Laufzeit fest ("$GIT" push, $(echo git) push); feste Werte wie G=git; $G push
+  // und $(which git) löst befehlTeile auf (zweite Nachprüfung Tier-PR; Werkzeug-PR E, Schritt 3).
+  const offen = teile.find(w => w[0].includes('$') && w.includes('push'));
+  if (offen) stopp(`In „${offen.join(' ')}“ steht das Programm erst zur Laufzeit fest, danach kommt push. Das kann der Wächter nicht prüfen. Bitte ausschreiben: git push -u origin claude/<name>.`);
   if (pushes.length === 0) return [];
   // Streng: GIT_*-Angaben neben einem Push (`GIT_DIR=… git push`, `env GIT_DIR=…`, `export GIT_INDEX_FILE=…`) lenken
   // Git in ein anderes Repository, als der Wächter prüft; befehlTeile wirft Vorsätze weg (Nachprüfung A2, Z3).
