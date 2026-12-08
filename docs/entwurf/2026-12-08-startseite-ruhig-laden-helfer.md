@@ -39,3 +39,24 @@ Ergebnis: bereit, nichts blockiert, nichts vor dem Merge zu beheben. Proben und 
 - später 2 und beide Ideen umgesetzt in `tests/laden-ohne-sprung.test.mjs` (Suspense ohne Platzhalter; `--foto-platz` folgt `sizes`), beide gegen einen absichtlich falschen Stand rot geprobt.
 - Hinweis eingetragen in `BACKLOG.md` („Karte „Weiter entdecken“ kommt mit dem Pass“, jetzt mit 105 und 153 px).
 - Beide Vorschläge für die Anleitung übernommen in `.claude/agents/code-pruefer.md` („Browser-Proben in der Kopie“).
+
+## spieltester (Rolle 7 Jahre mit Elternteil, Handy 390 px, Chromium, Netz gedrosselt auf 60 kB/s und 300 ms; alt 4301 gegen neu 4305)
+
+Alle drei Ziele erreicht (Startseite sofort antippen, Tierkarte mit „Stimmt das?“, Zurück-Geste und Neuladen, „Was ist neu?“). Bilder und Skripte lagen in `.qa-output/spieltester/laden-148/` (nicht im Repository).
+
+- Neu: Überschrift-Link, Suche, „Direkt zur Weltkugel“ und erste Karte bleiben von der ersten Sekunde an an derselben Stelle, während die Fotos kommen; kein Tippen traf ein anderes Ziel. Alt: Die erste Karte rutscht 24 px, die Seite wächst in vier Sprüngen von 3295 auf 6143 px.
+- Wichtig 1 (älter als der PR): Bei so langsamem Netz bleibt die Seite rund 20 s ganz leer (alt 19 s). Vorschlag: Ladezeichen im `index.html`.
+- Wichtig 2: Große leere Flächen beim Warten, unter der Suche rund 250 px (der jetzt freigehaltene Fotoplatz) und beim Öffnen einer Karte 20 bis 60 s der Kasten „Deine neuen Welten kommen gleich …“. Sieht aus wie ein kaputtes Bild.
+- Feinschliff: (3) Das Foto der Tagesentdeckung ist nicht antippbar, nur die Überschrift; (4) Vor-Geste zur Karte landet oben, nicht an der alten Stelle (alt genauso); (5) beim Neuladen der Startseite ändert sich die Höhe weit unter dem Falz noch um 24 px (nicht zugeordnet); (6) in der Tierliste ist die zweite Karte zuerst schmal und springt dann auf volle Breite (alt genauso); (7) Text in „Was ist neu?“ (geprüft am alten Wortlaut) eher einfacher; (8) Überschriften in „Was ist neu?“ zuerst in der Ersatzschrift (gedrosselt, erwartet).
+- Keine Konsolen- oder Seitenfehler.
+- Ideen: (1) Ladezeichen im `index.html`; (2) Foto der Tagesentdeckung antippbar.
+- Für meine Anleitung: (1) `page.screenshot` wartet bei gedrosseltem Netz auf Schriften, besser `Page.captureScreenshot`; (2) Scrollen mit `page.mouse.wheel`, „Stimmt das?“ sperrt nach einer Antwort beide Knöpfe.
+
+### Was daraus wurde
+
+- Befunde 1, 2 (Kasten beim Öffnen einer Karte), 3 und 6 und beide Ideen in `BACKLOG.md` unter dem Eintrag zum Fuß der Startseite („Laden ohne Sprung auf weitere Seiten ausdehnen“, „Ladeanzeige bei langsamem Netz“, „Foto der Tagesentdeckung antippbar“).
+- Befund 2 (Fotoplatz sieht leer aus): entschieden mit dem Bericht des `design-pruefer`, unten.
+- Befund 4: nicht ins BACKLOG. Die Vor-Geste nutzen Kinder am Handy kaum, und eine Karte von oben zu beginnen ist kein Fehler.
+- Befund 5: Die 24 px liegen weit unter dem Falz; der Test misst ab der Überschrift bis unten und bleibt bei 0 px (mit festgehaltenen Schriften). Vermutlich der Schriftwechsel, wie im Bericht unter „Offen“.
+- Befund 7: Der Text ist schon geändert („Alles bleibt an seinem Platz“, Kinder-Redaktion oben); der Vorschlag des Spieltests sagt dasselbe.
+- Beide Vorschläge für die Anleitung übernommen in `.claude/agents/spieltester.md`.
