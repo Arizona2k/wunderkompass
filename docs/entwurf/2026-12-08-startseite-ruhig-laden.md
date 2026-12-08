@@ -49,6 +49,18 @@ Probe mit einem Skript gleichen Ablaufs gegen beide Stände, je Engine ein Lauf:
 | Startseite 1440 | 1102 / 0 px | 1153 / 0 px | 1198 / 0 px |
 | Eisbär-Karte 320 | 295 / 0 px | 294 / 0 px | 295 / 0 px |
 
+Gilt das über diese drei Fälle hinaus? Nachgemessen mit demselben Ablauf (Chromium, ein Lauf je Fall), weil die Kinder-Redaktion fragte, ob „eine Wissenskarte“ für jede Karte stimmt:
+
+| Fall | vorher | neu |
+|---|---|---|
+| Karten bei 320 px: Marie Curie (Porträt) / Löwe | 60 / 107 px | 0 / 0 px |
+| Karten bei 320 px: Pyramiden, Burj Khalifa, Glühbirne, Steinwerkzeuge, Stromkreis (Foto, Zeichnung, Motiv) | 0 px | 0 px |
+| Startseite 390 / 1440 mit Tagesentdeckung Marie Curie (Porträt) | 2772 / 1334 px | 0 / 0 px |
+| Startseite 390 / 1440 mit Tagesentdeckung Pyramiden | 2685 / 1073 px | 0 / 0 px |
+| Startseite 390 / 1440 mit Tagesentdeckung Steinwerkzeuge (Zeichnung) | 2863 / 1136 px | 0 / 0 px |
+
+Kein weiterer Testfall: Karten mit Zeichnung oder Motiv waren schon vorher ruhig, und Porträt wie Querformat laufen über dieselben Maße (`fotoMasse`), die der Elefant der festen Tagesentdeckung und der Eisbär schon prüfen.
+
 ## Offen
 
 - **Karte „Weiter entdecken“:** Bei gespeichertem Pass erscheint sie erst, wenn der Pass gelesen ist, und schiebt alles darunter nach unten. Nicht gemessen im Test (frischer Pass). BACKLOG.
