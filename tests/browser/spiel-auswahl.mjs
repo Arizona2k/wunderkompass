@@ -389,7 +389,7 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
 // Läuft in der Seite vor ihren eigenen Skripten: Jedes Bild (requestAnimationFrame) wartet, bis der Spielraum steht, höchstens
 // 3 s. So kommt alles, was die Seite nach dem Laden für das nächste Bild anmeldet, sicher erst nach dem Rollen des Spielraums
 // (useLayoutEffect in app/game-shell.tsx), wie auf einem langsamen Gerät. Ungebremst kam die Wiederherstellung der alten
-// Rollstelle meist vorher, und der Fehler zeigte sich nur im Stresslauf (BACKLOG „Spieltitel nach dem Neuladen“, 08.12.2026).
+// Rollstelle meist vorher, und der Fehler zeigte sich nur im Stresslauf (Verlauf der Ideen-Sammlung, „Spieltitel nach dem Neuladen“, 08.12.2026).
 // Eigene Nummern sind negativ, damit Abbrechen sie nicht mit denen des Browsers verwechselt.
 function bilderBisZumSpielraum() {
   const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);

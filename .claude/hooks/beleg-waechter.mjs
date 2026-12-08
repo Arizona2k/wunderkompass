@@ -72,7 +72,7 @@ const PLATZHALTER_DATEIEN = ['CHANGELOG.md', 'STATUS.md', 'BACKLOG.md'];
 const PLATZHALTER = /#NNN\b/;
 
 function stopp(grund) {
-  throw new Halt(`Beleg-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“ und Arbeitsablauf; docs/fehler-nicht-wiederholen.md.)`);
+  throw new Halt(`Beleg-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“ und Arbeitsablauf; Befehle im Kurzbefehl /pr; docs/fehler-nicht-wiederholen.md.)`);
 }
 
 // Umgebung der gerade laufenden Prüfung, für gh und git (gesetzt in `pruefen`). Prüfungen laufen nie gleichzeitig: Der
@@ -94,7 +94,7 @@ function erkennen(woerter, roh) {
     const github = /github\.com/i.test(inhalt);
     const trifft = muster => woerter.some(wort => /github\.com/i.test(wort) && muster.test(pfadLesen(wort) ?? wort)) || (github && variable && muster.test(roh));
     if (trifft(RELEVANT) || (github && GRAPHQL_MERGE.test(inhalt))) {
-      stopp(`${programm} an einen GitHub-Endpunkt mit merge oder dispatch kann ich nicht prüfen. GitHub nur über gh api, in einer Form aus CLAUDE.md.`);
+      stopp(`${programm} an einen GitHub-Endpunkt mit merge oder dispatch kann ich nicht prüfen. GitHub nur über gh api, in einer Form aus dem Kurzbefehl /pr.`);
     }
     // Auch Lesen: Die Methode liest der Wächter bei curl und wget nicht; lesen geht mit gh api (Schritt 3g).
     // Dazu das Repository selbst (repos/o/r: umbenennen, löschen, Standardbranch; Code-Prüfung E, Paket B, B5).
@@ -114,13 +114,13 @@ function erkennen(woerter, roh) {
 
 function lesart(woerter, stelle) {
   const rest = woerter.slice(stelle + 1);
-  if (woerter[stelle] === 'pr' && rest.includes('merge')) stopp('„gh pr merge“ geht hier nicht und umgeht die Prüfung. Merge nur mit gh api -X PUT …/pulls/<n>/merge -f sha=<volle SHA> (CLAUDE.md).');
+  if (woerter[stelle] === 'pr' && rest.includes('merge')) stopp('„gh pr merge“ geht hier nicht und umgeht die Prüfung. Merge nur mit gh api -X PUT …/pulls/<n>/merge -f sha=<volle SHA> (Kurzbefehl /pr).');
   // Ein gh-Alias versteckt einen api-Aufruf hinter einem Kurznamen (gh alias set mm 'api -X PUT …/merge'; danach
   // gh mm 7): Den Kurznamen liest kein Wächter. Aliase anlegen geht darum nicht (Code-Prüfung E, Paket A, S1; Paket B, S2).
   if (woerter[stelle] === 'alias' && rest.some(wort => wort === 'set' || wort === 'import')) {
     stopp(`„gh alias ${rest.find(wort => wort === 'set' || wort === 'import')}“ versteckt einen gh-Aufruf hinter einem Kurznamen, den kein Wächter liest. Bitte gh ausschreiben.`);
   }
-  if (woerter[stelle] === 'workflow' && rest.includes('run')) stopp('„gh workflow run“ umgeht die Prüfung. Vollprüfung von Hand nur mit gh api -X POST …/actions/workflows/quality.yml/dispatches -f ref=<branch> (CLAUDE.md).');
+  if (woerter[stelle] === 'workflow' && rest.includes('run')) stopp('„gh workflow run“ umgeht die Prüfung. Vollprüfung von Hand nur mit gh api -X POST …/actions/workflows/quality.yml/dispatches -f ref=<branch> (Kurzbefehl /pr).');
   const aendern = woerter[stelle] === 'repo' ? rest.find(wort => GH_REPO_AENDERN.has(wort)) : woerter[stelle] === 'pr' && rest.includes('update-branch') ? 'update-branch' : null;
   if (aendern) stopp(`„gh ${woerter[stelle]} ${aendern}“ ändert einen Branch oder das Repository am Push-Wächter vorbei. ${BRANCH_WEG}`);
   if (woerter[stelle] !== 'api') return null;
@@ -139,7 +139,7 @@ function lesart(woerter, stelle) {
     return null;
   }
   if (pfad === 'graphql') {
-    if (GRAPHQL_MERGE.test(text)) stopp('Merge oder Auto-Merge über GraphQL umgeht die Prüfung (und GraphQL geht hier nicht). Bitte die REST-Aufrufe aus CLAUDE.md nehmen.');
+    if (GRAPHQL_MERGE.test(text)) stopp('Merge oder Auto-Merge über GraphQL umgeht die Prüfung (und GraphQL geht hier nicht). Bitte die REST-Aufrufe aus dem Kurzbefehl /pr nehmen.');
     if (GRAPHQL_BRANCH.test(text)) stopp(`Diese GraphQL-Änderung trifft einen Branch, seine Regeln oder das Repository (und GraphQL geht hier nicht). ${BRANCH_WEG}`);
     if (eingabe || dateiFelder.has('query')) stopp('Eine GraphQL-Abfrage aus einer Datei kann ich nicht prüfen. Bitte die Abfrage ausschreiben (GraphQL geht hier ohnehin nicht).');
     return null;
@@ -158,14 +158,14 @@ function lesart(woerter, stelle) {
   if (BRANCH_PFAD.test(pfad)) stopp(`Dieser Aufruf ändert einen Branch, seinen Schutz, die Regeln oder das Repository über die GitHub-API (${methode} ${pfad}), am Push-Wächter vorbei. ${BRANCH_WEG}`);
   if (!RELEVANT.test(pfad)) return null;
   if (methode.includes('$')) stopp(`Die Methode steht erst zur Laufzeit fest (${zitat}). Bitte ausschreiben.`);
-  if (unbekannt.length) stopp(`Den Schalter ${unbekannt.join(', ')} kenne ich nicht (${zitat}). Bitte die Schreibweise aus CLAUDE.md nehmen oder den Wächter erweitern.`);
+  if (unbekannt.length) stopp(`Den Schalter ${unbekannt.join(', ')} kenne ich nicht (${zitat}). Bitte die Schreibweise aus dem Kurzbefehl /pr nehmen oder den Wächter erweitern.`);
   const repo = pfad.match(/^repos\/([^/]+\/[^/]+)\//)?.[1] ?? null;
   const pr = pfad.match(/^repos\/[^/]+\/[^/]+\/pulls\/([^/]+)\/(merge|ccr\/auto_merge)$/);
   if (pr?.[2] === 'ccr/auto_merge') return methode === 'DELETE' ? null : { art: 'auto-merge', repo, nummer: pr[1] };
   const merge = pr?.[2] === 'merge' && methode === 'PUT';
   const vollpruefung = /^repos\/[^/]+\/[^/]+\/actions\/workflows\/[^/]+\/dispatches$/.test(pfad) && methode === 'POST';
   if (!merge && !vollpruefung) {
-    stopp(`Diesen Aufruf kenne ich nicht (${zitat}): Er schreibt (${methode}) an einen Endpunkt mit merge oder dispatch. Bitte eine Form aus CLAUDE.md nehmen oder den Wächter erweitern.`);
+    stopp(`Diesen Aufruf kenne ich nicht (${zitat}): Er schreibt (${methode}) an einen Endpunkt mit merge oder dispatch. Bitte eine Form aus dem Kurzbefehl /pr nehmen oder den Wächter erweitern.`);
   }
   // Mit --input gehen die Felder in die Adresse, der Inhalt kommt aus der Datei (gh api --help).
   if (eingabe) stopp(`${merge ? 'Merge' : 'Vollprüfung'} mit --input kann ich nicht prüfen, der Inhalt steht in der Datei. Bitte ${merge ? '-f sha=<volle SHA>' : '-f ref=<branch>'} ausschreiben.`);
@@ -301,7 +301,7 @@ async function fundPruefen(fund, ordner) {
   if (fund.art === 'merge') {
     const was = `Vor dem Merge von PR #${fund.nummer}`;
     if (!/^\d+$/.test(fund.nummer)) stopp(`${was}: Bitte die PR-Nummer ausschreiben.`);
-    if (!fund.sha) stopp(`${was}: „-f sha=<volle SHA des PR-Kopfs>“ fehlt (CLAUDE.md).`);
+    if (!fund.sha) stopp(`${was}: „-f sha=<volle SHA des PR-Kopfs>“ fehlt (Kurzbefehl /pr).`);
     if (!/^[0-9a-f]{40}$/.test(fund.sha)) stopp(`${was}: „sha=${fund.sha}“ ist keine ausgeschriebene volle SHA. Bitte die 40 Zeichen einsetzen.`);
     const pr = prLesen(fund.repo, fund.nummer, was);
     platzhalterPruefen(was, pr, fund.sha, ordner, fund.nummer);
@@ -381,7 +381,7 @@ async function pruefeBefehl(eingabe) {
     // (Schritt 3g) in einem Skript.
     const skript = skriptMit(skripte, befehl, text => /\bgh\b|github/i.test(text)
       && (/merge|dispatch|\bworkflow\b\W+\brun\b/i.test(text) || BRANCH_TEXT.test(text) || GRAPHQL_BRANCH.test(text) || /\brepo\b\W+\b(edit|rename|delete|sync|archive|unarchive)\b/i.test(text)));
-    if (skript) stopp(`${skriptStelle(skript)} steht ein Aufruf an GitHub mit merge, dispatch, workflow run oder einem Branch-Ziel. Den kann ich nicht prüfen. Bitte gh api direkt aufrufen, in einer Form aus CLAUDE.md. ${SKRIPT_HINWEIS}`);
+    if (skript) stopp(`${skriptStelle(skript)} steht ein Aufruf an GitHub mit merge, dispatch, workflow run oder einem Branch-Ziel. Den kann ich nicht prüfen. Bitte gh api direkt aufrufen, in einer Form aus dem Kurzbefehl /pr. ${SKRIPT_HINWEIS}`);
   } catch (fehler) {
     if (fehler instanceof Halt) throw fehler;
     if (VERDAECHTIG.test(suchText(befehl))) stopp(`Den Befehl konnte ich nicht zerlegen (${String(fehler?.message).split('\n')[0]}), und er enthält merge, dispatch oder ein Branch-Ziel. Im Zweifel halte ich an.`);

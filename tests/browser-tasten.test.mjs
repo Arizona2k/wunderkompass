@@ -1,4 +1,4 @@
-// Sperrklinke für Tastendrücke in Browser-Tests (BACKLOG „Tastendruck nur auf ein ruhiges Ziel“, Fehlerliste „Eingabe,
+// Sperrklinke für Tastendrücke in Browser-Tests (Verlauf der Ideen-Sammlung, „Tastendruck nur auf ein ruhiges Ziel“, Fehlerliste „Eingabe,
 // während die Seite noch rollt oder den Fokus setzt“). `focus()` und gleich danach `press(` trifft ein anderes Ziel, wenn die Seite
 // den Fokus im nächsten Bild verschiebt (später Fund PR #135). Neue Stellen nehmen `tasteAuf` (tests/browser/harness.mjs).
 // Die alten Stellen stehen je Datei in tests/fixtures/fokus-und-taste.json, und ihre Zahl darf nur sinken: Wer eine Stelle

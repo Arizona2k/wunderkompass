@@ -750,7 +750,7 @@ async function unitTestsPruefen() {
     const zeilen = (rote.length ? rote.slice(0, 10) : text.trim().split('\n').slice(-15)).map(z => `  ${z}`).join('\n');
     const kopf = `Unit-Tests rot im Stand von „${auftrag.quelle}“ (Baum ${auftrag.baum.slice(0, 7)}, Exit ${ende.code ?? ende.signal}, ${sekunden} s${summe ? `, ${summe.replace(/^ℹ /, '')}` : ''}):\n${zeilen}`;
     if (ZWISCHENSTAND.test(auftrag.betreff)) {
-      hinweise.push(`${kopf}\nDurchgelassen, weil die Betreffzeile mit „(Zwischenstand, Tests rot)“ endet. Vor dem PR muss der Stand grün sein.`);
+      hinweise.push(`${kopf}\nDurchgelassen, weil die Betreffzeile mit „(Zwischenstand, Tests rot)“ endet. Vor dem Bereitstellen und dem Merge muss der Kopf grün sein.`);
       continue;
     }
     stopp(`${kopf}\nBitte beheben und neu committen; \`pnpm test\` zeigt alles. Einen ehrlichen Zwischenstand mit roten Tests lässt der Wächter nur durch, wenn die Betreffzeile mit „(Zwischenstand, Tests rot)“ endet (CLAUDE.md, „Laufend sichern“).`);

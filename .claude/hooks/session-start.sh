@@ -3,7 +3,7 @@
 # 1. Node 24 für alle späteren Befehle (sonst ist im Container Node 22 aktiv; CLAUDE.md, „Befehle“).
 # 2. Pakete nur nachziehen, wenn sich package.json, Lockfile oder dieses Skript seit der letzten Installation geändert
 #    haben (das Start-Skript der Umgebung „wunderkompass“ installiert sie meist schon).
-# 3. Nach dem Zusammenfassen an die Regel „Neuer Chat“ erinnern (CLAUDE.md, Arbeitsablauf), dazu an Deutsch im Chat und
+# 3. Nach dem Zusammenfassen an die Regel „Neuer Chat“ erinnern (CLAUDE.md, „Im Chat und beim Sichern“), dazu an Deutsch im Chat und
 #    nachgesehene Uhrzeiten: Beides ging nach einer Zusammenfassung schon einmal verloren (Fehlerliste, 01.12.2026).
 set -euo pipefail
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0

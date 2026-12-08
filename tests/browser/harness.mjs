@@ -1,5 +1,47 @@
 // Gemeinsame Bausteine für alle Browser-Suiten:
 // Vorschau-Server starten, auf die fertige Seite warten, eine Seite in einem frischen Kontext öffnen.
+//
+// REGELN FÜR BROWSER-TESTS (an diesem einen Ort; CLAUDE.md, Fehlerliste und Anleitungen verweisen hierher, Werkzeug-PR D).
+// Fast alle späten Funde der letzten Wochen waren Rennen im Test: Der Test fragte oder drückte, bevor die Seite fertig war.
+// Die Sperrklinken in tests/browser-*.test.mjs halten die üblichen Abweichungen an; was sie nicht sehen, steht als Grenze dabei.
+//  1. Testhilfen werden importiert, nie nachgebaut. Wer eine Hilfe korrigiert, sucht Kopien (tests/browser-warten.test.mjs zählt
+//     eigenes Warten auf den Pass-Knopf je Datei; die Zahl darf nur sinken). Übernommene Abläufe Zeile für Zeile gegen das Vorbild
+//     lesen: Ein `waitForFunction` auf `activeElement` ist ein Warte-Schritt.
+//  2. Seitenwechsel: `reload`, `goto` und `close` warten von selbst, bis die Seite nichts mehr lädt (scripts/seitenwechsel.mjs;
+//     Wartezeit im Log unter „Wartehilfe vor Seitenwechseln“). Danach `ready`; auf einer Spiel-Adresse wartet es, bis der Spielraum
+//     steht und die Seite ruht. Wer mit Absicht während des Ladens klickt, nimmt `bedienbar`. Vor einem Wechsel innerhalb der App
+//     (Klick auf einen Bereich, goBack, Hash-Wechsel) wartet der Test mit `ladeanfragen`. Nach `page.route` mit Warten nur bis
+//     `domcontentloaded` navigieren, und den Schritt allein viermal gleichzeitig in WebKit und Firefox proben: Eine festgehaltene
+//     Anfrage hält sonst `goto` auf (ein Rot rund 30 s nach Schrittbeginn ist eine Frist, kein `assert`).
+//  3. Klicks: auf etwas, das nachgeladene Teile noch verschieben können (vor allem den Fuß), mit `klickNachRuhe`; auf Antworten und
+//     Weiter-Knöpfe einer Spielrunde mit `klickNachBild` (die Seite rollt im nächsten Bild). tests/browser-tasten.test.mjs hält
+//     direkte Klicks in den Fuß und in Spielrunden an.
+//  4. Tasten: eine Taste auf ein eben fokussiertes Ziel (`focus()`, dann Enter) mit `tasteAuf`; nach einer richtigen Antwort erst
+//     `fokusNachAntwort`. Viele Wege der Seite setzen den Fokus erst im nächsten Bild. Neue Stellen mit `focus()` und gleich danach
+//     `press(` hält tests/browser-tasten.test.mjs an.
+//  5. Dialoge: Ob der Fokus zurückkommt, prüft `fokusZurueck`, nie sofort `document.activeElement` (Radix gibt ihn einen Takt
+//     später zurück); Fokus im schließenden Dialog zählt wie kein Fokus. Wer danach rollt, misst oder weiter unten klickt, schließt
+//     Hilfe, Pass oder „Für Eltern“ mit `dialogSchliessen` (Escape) und den Pass per Knopf mit `passSchliessen`: Diese Dialoge rollen
+//     ihren Öffner beim Zurückgeben ins Bild.
+//  6. Pass lesen: Nach einer sichtbaren Änderung (neue Runde, neues Spiel, Stufenwechsel) auf den erwarteten Pass-Stand warten
+//     (`waitForFunction`, Muster `neueRunde` in tests/browser/spiel-auswahl.mjs), nie einmal lesen: Die Seite schreibt eine neue
+//     Runde erst in einem Effekt nach dem Zeichnen (Anfangszustand beim Öffnen, app/saved-games.tsx); nur der Setter von
+//     `useSavedGame` schreibt im selben Klick. Einmal lesen ist ein Rennen, das nur in einer Engine rot wird.
+//  7. Pass schreiben: bei laufender Seite nur mit `passUmschreiben` (tests/browser-pass-schreiben.test.mjs hält andere Stellen an);
+//     vor einem zweiten Aufruf neu laden. Vor dem ersten Laden (`addInitScript`) braucht es die Hilfe nicht.
+//  8. Messen: Jede Ansicht prüft vor dem Messen einen erwarteten Selektor. Wer die Startseite misst, setzt
+//     `festeTagesentdeckung`. Überlauf am Text selbst messen (`ueberlauf` in tests/browser/umbruch.mjs), Text gegen Rahmen mit
+//     `textAusserhalb` (tests/browser/text-geometry.mjs, senkrecht mindestens 1,3-mal die Schriftgröße; nie Abstand ins Layout
+//     setzen, nur weil eine Messung ohne diese Rechnung anschlägt); ist eine Prüfung nur in einer Engine rot, erst nachmessen, ob
+//     die anderen blind sind. Eine Suite „alle …“ zählt Seiten und Zustände in der App (Routen, Stufen, Reiter, Dialoge), nicht in
+//     der Datenliste, schreibt Ungemessenes in ihren Kommentar und klappt nach jedem Zustandswechsel Aufklappbares wieder auf.
+//  9. Meldungen: Eine Hilfe für eine seltene Lücke schreibt beim Fehlschlag den Zustand mit (Feld, Fokus, Überschrift,
+//     nachgeladene Teile; Fehlerbild über `withPage`), erst beim Fehlschlag. Eine eigene Meldung nennt nur ihren Fall.
+// 10. Nachstellen: `QA_FRAME_DELAY_MS=150 QA_TASTEN_PAUSE_MS=300` (Stresslauf in /pruefen), im Fuß Verschieben beim Drücken
+//     erzwingen. Fokuswege der Seite mit Bild: `grep -rn -A3 requestAnimationFrame app | grep -E 'focus|restoreRouteView'`.
+//     Ein Rennen, das nur beim Laden auftritt, bekommt einen Testschritt ohne Warten, einmal gegen einen Build mit dem Fehler
+//     geprobt. Eine korrigierte Erwartung gleich einzeln laufen lassen. Ein Fund, der nur als Kommentar in einer Suite steht,
+//     kommt in die Fehlerliste (docs/fehler-nicht-wiederholen.md).
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import net from 'node:net';

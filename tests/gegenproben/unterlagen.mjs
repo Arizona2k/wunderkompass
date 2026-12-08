@@ -12,6 +12,10 @@ const VORSCHLAG = 'Berichte: jeder Vorschlag';
 const ERKENNEN = 'Berichte: Erkennen von Vorschlägen';
 const DECKEL = 'Fehlerliste: höchstens 40 000 Bytes';
 const DECKELREGEL = 'Fehlerliste: der Deckel selbst';
+const IDEEN = 'BACKLOG: Ideen-Sammlung mit höchstens 30 Ideen';
+const IDEENREGEL = 'BACKLOG: der Deckel der Ideen-Sammlung selbst';
+const CHANGELOG_DECKEL = 'CHANGELOG: jeder neue Eintrag höchstens 2500 Bytes';
+const CHANGELOGREGEL = 'CHANGELOG: der Deckel selbst';
 const FEHLERLISTE = 'docs/fehler-nicht-wiederholen.md';
 const TEST = 'tests/unterlagen.test.mjs';
 const MODELL_BERICHT = 'docs/entwurf/2026-12-07-modell-pruefung-helfer.md';
@@ -35,14 +39,14 @@ export const fehler = [
   // Werkzeug-PR A5, Teil 1: Skripte, Suiten, Pfade und Kurzbefehle in den Unterlagen (07.12.2026).
   { kennung: 'a5-pnpm-run-unbekannt', name: 'CLAUDE.md nennt ein Skript, das package.json nicht hat', datei: 'CLAUDE.md',
     alt: '`pnpm run typecheck` / `pnpm run lint`', neu: '`pnpm run typecheck` / `pnpm run linting`', erwartet: [PNPM] },
-  { kennung: 'a5-suite-im-aufruf', name: 'Unbekannte Suite in einem Aufruf von run.mjs', datei: 'CLAUDE.md',
+  { kennung: 'a5-suite-im-aufruf', name: 'Unbekannte Suite in einem Aufruf von run.mjs', datei: '.claude/skills/pruefen/SKILL.md',
     alt: 'firefox umbruch umbruch-karten umbruch-reisen`', neu: 'firefox umbruch umbruch-karten umbruch-reise`', erwartet: [SUITE] },
   { kennung: 'a5-suite-in-prosa', name: 'Unbekannte Suite in Backticks nach „Suiten“', datei: 'STATUS.md',
     alt: 'CI-Suiten `umbruch`, `umbruch-karten`', neu: 'CI-Suiten `umbruch`, `umbruch-karte`', erwartet: [SUITE] },
   { kennung: 'a5-pfad-fehlt', name: 'Pfad unter einem Ordner des Repositorys gibt es nicht', datei: 'CLAUDE.md',
-    alt: '`scripts/lauf-sperre.mjs`', neu: '`scripts/lauf-sperren.mjs`', erwartet: [PFAD] },
+    alt: '`scripts/beleg.mjs`', neu: '`scripts/belege.mjs`', erwartet: [PFAD] },
   { kennung: 'a5-kurzbefehl-fehlt', name: 'Kurzbefehl ohne Ordner in .claude/skills/', datei: 'CLAUDE.md',
-    alt: '- `/weiter` – Wiedereinstieg', neu: '- `/weitermachen` – Wiedereinstieg', erwartet: [PFAD] },
+    alt: '`/weiter` (Wiedereinstieg)', neu: '`/weitermachen` (Wiedereinstieg)', erwartet: [PFAD] },
   { kennung: 'a5-dateiname-fehlt', name: 'Dateiname ohne Ordner, den es in Git nicht gibt', datei: 'CLAUDE.md',
     alt: '`stable-ids.json`', neu: '`stabile-ids.json`', erwartet: [PFAD] },
   { kennung: 'a5-regex-ausnahme-zu-breit', name: 'Ausnahme für reguläre Ausdrücke schluckt jeden Kurzbefehl', datei: TEST,
@@ -55,9 +59,9 @@ export const fehler = [
     alt: 'if (DATEINAME.test(wort) && !git.namen.has(wort)', neu: 'if (false && !git.namen.has(wort)', erwartet: [PFADREGEL] },
   // Teil 2: BACKLOG-Links und verlinkte Berichte.
   { kennung: 'a5-backlog-link-kaputt', name: 'Link im BACKLOG führt ins Leere', datei: 'BACKLOG.md',
-    alt: 'docs/entwurf/2026-12-07-modell-pruefung-helfer.md', neu: 'docs/entwurf/2026-12-07-modell-pruefung.md', erwartet: [LINK] },
+    alt: 'docs/entwurf/2026-11-23-technik-pruefung.md', neu: 'docs/entwurf/2026-11-23-technik-pruefung-alt.md', erwartet: [LINK] },
   { kennung: 'a5-backlog-bericht-fehlt', name: 'Bericht mit „BACKLOG“ in der Entscheidungstabelle ist nicht mehr verlinkt', datei: 'BACKLOG.md',
-    alt: 'docs/entwurf/2026-11-30-tier-pr-code-pruefung.md', neu: 'docs/entwurf/2026-11-30-tier-pr-schlusspruefung.md', anzahl: 2, erwartet: [VERLINKT] },
+    alt: 'docs/entwurf/2026-12-01-fleisch-paket-2-entscheidungen-3.md', neu: 'docs/entwurf/2026-12-01-fleisch-paket-2-entscheidungen.md', erwartet: [VERLINKT] },
   { kennung: 'a5-trennzeile-egal', name: 'Tabelle ohne Trennzeile zählt als Entscheidungstabelle', datei: TEST,
     alt: String.raw` || !/^\|[\s:|-]+$/.test(zeilen[i + 1].trim())) continue;`, neu: ') continue;', erwartet: [TABELLE] },
   { kennung: 'a5-tabellenende-egal', name: 'Text nach der Tabelle zählt noch zur Tabelle', datei: TEST,
@@ -102,4 +106,44 @@ export const fehler = [
     alt: " else if (inAbschnitt && zeile !== ''", neu: " else if (zeile !== ''", erwartet: [DECKEL, DECKELREGEL] },
   { kennung: 'e5-suite-mit-zusatz-unbekannt', name: 'Suite mit Zusatz „(ci, nur Chromium)“ gilt als unbekannt', datei: TEST,
     alt: '\\((?:smoke|ci|full)(?:, [^)]+)?\\)$/i', neu: '\\((?:smoke|ci|full)\\)$/i', erwartet: [SUITE] },
+  // Werkzeug-PR D, Schritt 3: Deckel der Ideen-Sammlung und neuer CHANGELOG-Einträge, Links im Verlauf der Ideen.
+  { kennung: 'd3-ideen-zu-viele', name: 'Mehr als 30 Ideen in der Ideen-Sammlung', datei: 'BACKLOG.md',
+    alt: '## Ideen-Sammlung\n', neu: `## Ideen-Sammlung\n${'- *Füllidee* (Probe): x.\n'.repeat(31)}`, erwartet: [IDEEN] },
+  { kennung: 'd3-ideen-zeichen-statt-bytes', name: 'Deckel der Ideen zählt Zeichen statt Bytes', datei: TEST,
+    alt: "    const bytes = Buffer.byteLength(zeile, 'utf8');\n", neu: '    const bytes = zeile.length;\n', erwartet: [IDEENREGEL] },
+  { kennung: 'd3-ideen-ohne-ende', name: 'Die Ideen-Sammlung endet nicht an der nächsten Überschrift', datei: TEST,
+    alt: "i < zeilen.length && !zeilen[i].startsWith('## '); i++", neu: 'i < zeilen.length; i++', erwartet: [IDEENREGEL] },
+  { kennung: 'd3-ideen-unterpunkt-egal', name: 'Unterpunkte unter einer Idee fallen nicht auf', datei: TEST,
+    alt: "    if (/^\\s+\\S/.test(zeile)) funde.push(", neu: '    if (false) funde.push(', erwartet: [IDEENREGEL] },
+  { kennung: 'd3-ideen-ohne-zahl', name: 'Die Zahl der Ideen wird nicht begrenzt', datei: TEST,
+    alt: '  if (ideen > IDEEN_HOECHSTENS) funde.unshift(', neu: '  if (false) funde.unshift(', erwartet: [IDEENREGEL] },
+  { kennung: 'd3-changelog-zeichen-statt-bytes', name: 'CHANGELOG-Deckel zählt Zeichen statt Bytes', datei: TEST,
+    alt: "Buffer.byteLength(eintrag.trimEnd(), 'utf8')", neu: 'eintrag.trimEnd().length', erwartet: [CHANGELOGREGEL] },
+  { kennung: 'd3-changelog-alte-zaehlen', name: 'Alte CHANGELOG-Einträge zählen mit', datei: TEST,
+    alt: "text.split('\\n').slice(0, alt).join('\\n')", neu: 'text', erwartet: [CHANGELOG_DECKEL, CHANGELOGREGEL] },
+  { kennung: 'd3-changelog-zu-lang', name: 'Neuer CHANGELOG-Eintrag über 2500 Bytes', datei: 'CHANGELOG.md',
+    alt: '## 08.12.2026 – Weniger Papier, gleiche Strenge (Werkzeug-PR D, Arbeitsweise)\n\n', neu: `## 08.12.2026 – Weniger Papier, gleiche Strenge (Werkzeug-PR D, Arbeitsweise)\n\n${'Einzelheit. '.repeat(200)}\n\n`, erwartet: [CHANGELOG_DECKEL] },
+  { kennung: 'd3-changelog-alt-umbenannt', name: 'Die feste alte Überschrift im CHANGELOG ist umbenannt', datei: 'CHANGELOG.md',
+    alt: '## 08.12.2026 – Spieltitel bleibt nach dem Neuladen im Bild (kleine Fehlerkorrektur)', neu: '## 08.12.2026 – Spieltitel bleibt im Bild', erwartet: [CHANGELOG_DECKEL] },
+  { kennung: 'd3-verlauf-nicht-gelesen', name: 'Links im Verlauf der Ideen zählen nicht', datei: TEST,
+    alt: "for (const datei of ['BACKLOG.md', IDEEN_VERLAUF])", neu: "for (const datei of ['BACKLOG.md'])", erwartet: [VERLINKT] },
+  { kennung: 'd3-links-vom-obersten-ordner', name: 'Links im Verlauf gelten vom obersten Ordner statt vom Ordner der Datei', datei: TEST,
+    alt: 'posix.join(posix.dirname(datei), ', neu: "posix.join('.', ", erwartet: [LINK] },
+  // Code-Prüfung zu Schritt 3: Absätze, Erledigtes, ### und Archive.
+  { kennung: 'd3-ideen-absatz-egal', name: 'Ideen als Absatz ohne „- “ gehen am Deckel vorbei', datei: TEST,
+    alt: '  if (andere > ANDERE_ZEILEN_HOECHSTENS) funde.unshift(', neu: '  if (false) funde.unshift(', erwartet: [IDEENREGEL] },
+  { kennung: 'd3-ideen-absatz-im-backlog', name: 'Eine Idee als fetter Absatz in der Sammlung', datei: 'BACKLOG.md',
+    alt: '## Ideen-Sammlung\n', neu: `## Ideen-Sammlung\n${'**Neue Idee (Probe):** Beschreibung.\n'.repeat(3)}`, erwartet: [IDEEN] },
+  { kennung: 'd3-ideen-erledigt-bleibt', name: 'Erledigte Idee bleibt durchgestrichen in der Sammlung', datei: TEST,
+    alt: "    if (zeile.includes('~~')) funde.push(", neu: '    if (false) funde.push(', erwartet: [IDEENREGEL] },
+  { kennung: 'd3-ideen-ende-an-jeder-ueberschrift', name: 'Eine Gruppe „###“ beendet die Ideen-Sammlung', datei: TEST,
+    alt: "i < zeilen.length && !zeilen[i].startsWith('## '); i++", neu: "i < zeilen.length && !zeilen[i].startsWith('#'); i++", erwartet: [IDEENREGEL] },
+  { kennung: 'd3-ideen-grenze-verschoben', name: 'Eine Idee mit genau 700 Bytes gilt als zu lang', datei: TEST,
+    alt: 'if (bytes > IDEE_BYTES) funde.push(', neu: 'if (bytes >= IDEE_BYTES) funde.push(', erwartet: [IDEENREGEL] },
+  { kennung: 'd3-changelog-teilt-an-unterueberschrift', name: 'CHANGELOG-Eintrag wird an „###“ geteilt', datei: TEST,
+    alt: "split(/^(?=## )/m)", neu: "split(/^(?=##)/m)", erwartet: [CHANGELOGREGEL] },
+  { kennung: 'd3-archiv-nicht-gelesen', name: 'Stichwörter im Verlauf der Ideen zählen nicht', datei: TEST,
+    alt: 'ziele.flatMap(pfad => [pfad, ...(ARCHIVE[pfad] ?? [])])', neu: 'ziele', erwartet: [VORSCHLAG, ERKENNEN] },
+  { kennung: 'd3-verlauf-link-kaputt', name: 'Link im Verlauf der Ideen führt ins Leere', datei: 'docs/archiv/ideen-sammlung-verlauf.md',
+    alt: '](../entwurf/2026-12-08-werkzeug-d-ideen-auswahl.md)', neu: '](../entwurf/2026-12-08-werkzeug-d-ideen.md)', erwartet: [LINK] },
 ];

@@ -1,5 +1,5 @@
 // Reihenfolge der parallelen Suiten bei --jobs > 1: die längste zuerst, damit am Ende nicht eine lange Suite allein
-// läuft, während die andere Bahn schon frei ist (BACKLOG, „Große lokale Läufe mit --jobs 2“).
+// läuft, während die andere Bahn schon frei ist (Verlauf der Ideen-Sammlung, „Große lokale Läufe mit `--jobs 2`“).
 // Die Dauern kommen aus .qa-output/browser/zeiten-verlauf.jsonl (eine Zeile je Lauf, run.mjs schreibt sie). Fehlt dort
 // eine lange Suite (jeder neue Chat beginnt mit leerem Verlauf), gilt ihre Dauer aus ERSATZ (Code-Prüfung B1, S1).
 // Kennt keine Suite der Liste eine Dauer (z. B. der CI-Satz in einem frischen Container), bleibt die Reihenfolge aus suites.mjs.

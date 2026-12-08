@@ -205,7 +205,7 @@ test('Befehlszerlegung: Vorsätze nach Tabellen wie getopt, Code in su, script, 
   // vergleicht sie mit den installierten Programmen). Vorher sprang der Leser bei exec, xargs, ionice, stdbuf und
   // timeout nur über bekannte Kurzformen: Lange Schalter mit Wert (xargs --max-args 1) und der Wert von exec -a galten
   // als Programm (Code-Prüfung E3d, S2). unbuffer, chrt, taskset, flock, doas, strace, su, runuser, script und nsenter
-  // kannte er gar nicht (BACKLOG, „Prozess-Wächter, selten“).
+  // kannte er gar nicht (Verlauf der Ideen-Sammlung, „Prozess-Wächter, selten“).
   for (const befehl of [
     'exec -a x pkill node', 'exec -cl pkill node', 'xargs --max-args 1 pkill node', 'xargs --delimiter , pkill node', 'xargs -0 -n1 pkill node',
     'xargs -I{} pkill node', 'xargs --replace pkill node', 'ionice --class 3 pkill node', 'ionice -c3 -n7 pkill node', 'stdbuf --output L pkill node',

@@ -15,7 +15,7 @@ const game='world:animal-detective';
 const state=p=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)).progress,SAVE_KEY);
 // Öffnet das Spiel über „Spielen“ und die Kachel. Hängt das, nennt die Meldung, was die Seite zeigt: Ein roter Firefox-Lauf der
 // Engine-Schnellprüfung (PR #142) fand nach dem Neuladen im Spiel die Kachel unsichtbar; in über 30 gebremsten Läufen lokal kam das
-// nicht wieder (BACKLOG „Spielen gleich nach dem Neuladen“). Mitschreiben schon vorher verschob den Takt, darum nur beim Fehler.
+// nicht wieder (BACKLOG und Verlauf der Ideen-Sammlung, „Spielen gleich nach dem Neuladen“). Mitschreiben schon vorher verschob den Takt, darum nur beim Fehler.
 const zustand=p=>p.evaluate(key=>{const k=document.querySelector('[data-game-key="'+key+'"]'),r=document.querySelector('.world-game-room'),versteckt=[];for(let e=k;e;e=e.parentElement)if(e.hidden)versteckt.push(e.tagName+'.'+e.className);return JSON.stringify({hash:location.hash,verlauf:history.state,kachelSichtbar:!!k?.getClientRects().length,versteckt,raumSichtbar:!!r?.getClientRects().length});},game).catch(()=>'unbekannt (Seite weg)');
 const open=async p=>{try{await bereich(p,'games').click();await p.locator('[data-game-key="'+game+'"]').click();await p.locator('.world-game-room').waitFor();}catch(fehler){throw new Error('open: Das Spiel ging nicht auf, die Seite zeigt '+await zustand(p),{cause:fehler});}};
 async function exactRound(p,old,orders,{wrong=false}={}){
