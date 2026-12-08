@@ -8,8 +8,8 @@ Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG
 Beim Öffnen springt nichts mehr nach unten. Vorher rutschte der Fuß der Startseite am Handy um rund 2700 px, und ein Tipp genau dazwischen ging ins Leere (PR #148, [Bericht](docs/entwurf/2026-12-08-startseite-ruhig-laden.md)).
 
 - **Startseite:** Tagesentdeckung, Kopfbild und Aktivitäten kommen mit dem Startpaket statt nachgeladen (11,8 kB gzip mehr; die Ortskarte rechnet ihre Projektion selbst statt mit `d3-geo`, ein Unit-Test vergleicht beide). Fotos halten ihren Platz schon vor dem Laden frei. Die Ladezeile des Passes erscheint erst nach 800 ms.
-- **Wissenskarte:** Das Foto bringt seinen Nachweis gleich mit; die Stufe von 269 px nach dem Laden ist weg.
-- **Test:** `ladenOhneSprung` in `kern-huelle` hält Fotos und Schriften fest und verlangt, dass der Fuß ab der Überschrift an seinem Platz bleibt (Startseite 390 und 1440 px, Eisbär-Karte 320 px, alle drei Engines; gegen den alten Stand rot).
+- **Wissenskarte und Welt-Übersicht:** Das Foto bringt seinen Nachweis gleich mit; die Stufe von 269 px auf der Karte und bis 374 px in der Welt-Übersicht ist weg. Firefox zeigt im freien Fotoplatz keinen Alt-Text mehr.
+- **Test:** `ladenOhneSprung` in `kern-huelle` hält Fotos und Schriften fest und verlangt, dass der Fuß ab der Überschrift an seinem Platz bleibt (Startseite 390, 1024 und 1440 px, Eisbär-Karte 320 px, Tierwelt 390 px, alle drei Engines; gegen den alten Stand rot). Ein Unit-Test sperrt `fallback={null}` und hält den Fotoplatz bei den `sizes` der Fotos. Ein Stilvergleich fand einen Nachweis, der durch die neue CSS-Reihenfolge kleiner wurde; die Regel hängt jetzt nicht mehr daran.
 - **Offen** (BACKLOG): die Karte „Weiter entdecken“ bei gespeichertem Pass, der Schriftwechsel (25 bis 33 px beim ersten Besuch); `FUSS_AUSNAHMEN` bleibt bei 3.
 - **Messwerte von PR #147** (Nachführung): *späte Funde:* keine (CI auf `test-live` grün, Test-Seite gebaut); *Dauer:* rund 5¼ Stunden (08.12.2026, 16:42 bis 22:03 Uhr).
 - **Messwerte:** *Funde vor dem Merge:* folgt; *späte Funde:* folgt; *Dauer:* folgt (08.12.2026, ab 22:23 Uhr).

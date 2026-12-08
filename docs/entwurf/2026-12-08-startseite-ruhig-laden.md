@@ -18,7 +18,9 @@ Gemessen wurde die Lage des Fußes in jedem Bild (`requestAnimationFrame`) ab de
 - Die Ortskarte rechnet die Equal-Earth-Projektion selbst (`app/topic-map-layout.mjs`) statt mit `d3-geo`; mit `d3-geo` wäre das Startpaket um 25,5 kB statt 11,8 kB gewachsen. `tests/topic-map.test.mjs` vergleicht alle Orte des Katalogs und ein Gitter über die ganze Erde mit `d3-geo` (Abweichung unter 10⁻⁹ px).
 - Fotos bekommen Seitenverhältnis und Eigenbreite als CSS-Variablen (`app/world-media.tsx`); die Startseite rechnet daraus die Breite schon vor dem Laden (`app/discovery.css`, „Platz vor dem Laden“). Die Eigenbreite ist bei `srcset` der Platz aus dem `sizes`-Attribut, sonst die Breite der Datei. Fehlt eine Variable, gilt die Regel nicht, und das Bild verhält sich wie vorher.
 - Die Ladezeile des Passes erscheint erst nach 800 ms (`SpaeteMeldung` in `app/learning-components.tsx`).
-- Das Kartenfoto bekommt seine Fotodaten gleich mit (`immediatePhoto` in `app/kern/karte/kartenbild.tsx`).
+- Das Kartenfoto bekommt seine Fotodaten gleich mit (`immediatePhoto` in `app/kern/karte/kartenbild.tsx`). Ebenso die Kacheln der Welt-Übersicht (`app/world-view.tsx`, Fund der Design-Prüfung: auf `#world/animals` bei 390 px rutschte der Fuß um 374 px, wenn die Nachweisliste spät kam).
+- Nebenwirkung, gefunden von der Design-Prüfung: `science-diagram.css` und `topic-map.css` kommen jetzt mit der Haupt-CSS, vor den Regeln der Startseite. Dadurch hatte der Nachweis der Fotosynthese-Zeichnung in „Eine Frage. Zwei Welten.“ plötzlich 14 statt 16 px Schrift. Das neue Bild gilt (wie alle Nachweise der Kacheln); `app/discovery.css` nennt das Schaubild jetzt mit einem stärkeren Wähler, damit es nicht mehr an der Reihenfolge hängt. Sonst zeigte ein Vergleich der berechneten Stile auf 19 Wissensspuren und 23 weiteren Seiten keinen Unterschied.
+- Im freien Fotoplatz zeigt Firefox den Alt-Text nicht mehr als Fließtext (`color: transparent`).
 
 ## Messwerte
 
@@ -39,7 +41,7 @@ Eisbär-Karte (`#world/topic/animal-polar-bear`, Chromium, normales Netz): vorhe
 
 ## Test
 
-Neuer Schritt `ladenOhneSprung` in `tests/browser/kern-huelle.mjs` (CI-Satz, alle drei Engines): Startseite bei 390, 1024 und 1440 px, Eisbär-Karte bei 320 px. Fotos und Schriften werden festgehalten; ab der Überschrift zeichnet die Seite in jedem Bild die Lage des Fußes auf. Dann kommen die Fotos (der Test prüft, dass das Foto der Tagesentdeckung bzw. der Karte wirklich ankommt), und die Seite rollt bis unten. Grenze: 2 px. Den Fall 1024 px und die Ankunft des Fotos brachte die Code-Prüfung; sie deckt die Regeln für 801 bis 1100 px.
+Neuer Schritt `ladenOhneSprung` in `tests/browser/kern-huelle.mjs` (CI-Satz, alle drei Engines): Startseite bei 390, 1024 und 1440 px, Eisbär-Karte bei 320 px, Welt-Übersicht der Tiere bei 390 px (Fall „Tierwelt 390“, seit der Design-Prüfung). Fotos und Schriften werden festgehalten; ab der Überschrift zeichnet die Seite in jedem Bild die Lage des Fußes auf. Dann kommen die Fotos (der Test prüft, dass das Foto der Tagesentdeckung bzw. der Karte wirklich ankommt), und die Seite rollt bis unten. Grenze: 2 px. Den Fall 1024 px und die Ankunft des Fotos brachte die Code-Prüfung; sie deckt die Regeln für 801 bis 1100 px.
 
 Dazu zwei schnelle Sperren in `tests/laden-ohne-sprung.test.mjs` (Ideen der Code-Prüfung): Jedes `Suspense` in `app/` und `components/` hat einen Platzhalter (keiner zeigt nichts), und der Fotoplatz `--foto-platz` in `discovery.css` folgt genau den `sizes` der Fotos in `world-media.tsx`. Beide gegen einen absichtlich falschen Stand geprobt: rot.
 
