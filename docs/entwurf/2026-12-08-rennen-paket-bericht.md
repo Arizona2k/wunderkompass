@@ -76,10 +76,11 @@ Stand 08.12.2026, Claude. Grundlage: [Plan](2026-12-08-rennen-paket-plan.md). Nu
 Auf dem Arbeitsbranch (Kopf 40b6bc17, nach dem Übertrag):
 - `pnpm run check`: grün (731 von 731 Unit-Tests, CI-Satz Chromium in 415 s, WebKit-Kurzprüfung), Beleg auf 40b6bc1.
 - Stresslauf WebKit (`QA_FRAME_DELAY_MS=150 QA_TASTEN_PAUSE_MS=300`, ganzer CI-Satz, 2 Jobs): 24 von 24 Suiten grün, 541 s.
-- Stresslauf Firefox mit derselben Bremse: zuerst nur die vier umgestellten Suiten des CI-Satzes mit 1 Job (Teilprüfung, grün, 174 s); auf die Frage der Schlussprüfung danach der ganze CI-Satz mit 2 Jobs: FIREFOX_CI.
+- Stresslauf Firefox mit derselben Bremse: zuerst nur die vier umgestellten Suiten des CI-Satzes mit 1 Job (Teilprüfung, grün, 174 s); auf die Frage der Schlussprüfung danach der ganze CI-Satz mit 2 Jobs: 24 von 24 Suiten grün, rund 9 Minuten.
 - Gegenproben `node scripts/gegenprobe.mjs --betroffen origin/test-live`: Listen gegenprobe, haken, pass-lesen, tasten, unterlagen; 419 Fehler, 418 erkannt, 1 bekannte Lücke (e3h-worktree-vor-cd), 0 falsche Tests und Zeitüberschreitungen; rund 14 Minuten.
 - GitHub: Pflicht-Check und Engine-Schnellprüfung (Firefox, WebKit) grün; Vollprüfung von Hand ([Lauf](https://github.com/Arizona2k/wunderkompass/actions/runs/48144642971)) in allen 7 Gruppen grün, die längste (Chromium „rest“) 41,5 von 75 Minuten.
 
 Nach der Schlussprüfung (V1: Hüllen um Lesehilfen zählen mit, nur Unit-Test und Liste geändert):
 - Gegenproben `pass-lesen` mit den zwei neuen Einträgen: 12 von 12 erkannt.
-- `pnpm run check` auf dem neuen Kopf: NEUER_CHECK.
+- `pnpm run check` auf dem neuen Kopf: grün (731 von 731 Unit-Tests, CI-Satz Chromium, WebKit-Kurzprüfung), Beleg auf 07b413c. Ein erster Lauf brach ab, weil der Container neu startete: Der Browser war weg, alle Suiten danach scheiterten nach 0,0 s mit „browser has been closed“; bis dahin waren Unit-Tests und alle Suiten davor grün.
+- GitHub auf 07b413c: Pflicht-Check (knapp 12 von 30 Minuten) und Engine-Schnellprüfung grün.
