@@ -1,5 +1,5 @@
-// Sperrklinke für Tastendrücke in Browser-Tests (BACKLOG „Tastendruck nur auf ein ruhiges Ziel“, Fehlerliste „Tastendruck,
-// während die Seite den Fokus noch verschiebt“). `focus()` und gleich danach `press(` trifft ein anderes Ziel, wenn die Seite
+// Sperrklinke für Tastendrücke in Browser-Tests (BACKLOG „Tastendruck nur auf ein ruhiges Ziel“, Fehlerliste „Eingabe,
+// während die Seite noch rollt oder den Fokus setzt“). `focus()` und gleich danach `press(` trifft ein anderes Ziel, wenn die Seite
 // den Fokus im nächsten Bild verschiebt (später Fund PR #135). Neue Stellen nehmen `tasteAuf` (tests/browser/harness.mjs).
 // Die alten Stellen stehen je Datei in tests/fixtures/fokus-und-taste.json, und ihre Zahl darf nur sinken: Wer eine Stelle
 // umstellt, senkt dort die Zahl; eine Datei ohne Stellen fällt aus der Liste. Gezählt wird je Datei, nicht als Summe,
@@ -72,7 +72,7 @@ test('Tastenpause: nur ganze Zahlen ab 0, sonst eine klare Meldung', () => {
   }
 });
 
-// Sperrklinke für Klicks in Spielrunden (Fehlerliste „Klick, während die Seite noch rollt“). Nach einer Antwort und nach
+// Sperrklinke für Klicks in Spielrunden (Fehlerliste „Eingabe, während die Seite noch rollt oder den Fokus setzt“). Nach einer Antwort und nach
 // „Nächste Aufgabe“ rollt die Seite im nächsten Bild (app/kern/spiel-fokus.ts). Kommt das Rollen zwischen Drücken und Loslassen,
 // verpufft der Klick still. Darum gehen Klicks und Tippen auf Antworten (`.quiz-answer`) und auf die Weiter-Knöpfe einer Runde
 // über `klickNachBild` (tests/browser/harness.mjs), überall, auch wo die Seite heute nicht rollt: eine Regel ohne Ausnahmeliste.

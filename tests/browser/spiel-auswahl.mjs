@@ -28,7 +28,10 @@ async function neueRunde(page, spiel, anzahl, alt = []) {
     }, {key: SAVE_KEY, spiel, anzahl, alt}, {timeout: 5000});
     return await runde.jsonValue();
   } catch (fehler) {
-    const jetzt = await page.evaluate(({key, spiel}) => JSON.parse(localStorage.getItem(key)).progress.gameSessions[spiel], {key: SAVE_KEY, spiel}).catch(() => 'unbekannt (Seite weg)');
+    const jetzt = await page.evaluate(({key, spiel}) => {
+      const s = JSON.parse(localStorage.getItem(key)).progress.gameSessions[spiel];
+      return s && {items: s.items, stufe: s.stufe, index: s.index, roundDone: s.roundDone};
+    }, {key: SAVE_KEY, spiel}).catch(() => 'unbekannt (Seite weg)');
     throw new Error(`Im Pass kam keine neue Runde mit ${anzahl} Aufgaben für ${spiel} an, dort steht ${JSON.stringify(jetzt)}`, {cause: fehler});
   }
 }
@@ -49,7 +52,7 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
   const runde = async () => (await pass()).gameSessions[SPIEL]?.challenge;
   const zeile = page.locator('.knowledge-challenge .stufen-wahl');
   // Wartet, bis im Pass eine neue Runde der Stufe liegt, die nicht `alt` ist, und gibt ihre Fragen zurück.
-  const neueRunde = async (stufe, alt = []) => {
+  const neueKreuzRunde = async (stufe, alt = []) => {
     await page.waitForFunction(({key, spiel, stufe, alt}) => { const r = JSON.parse(localStorage.getItem(key)).progress.gameSessions[spiel]?.challenge; return r?.stufe === stufe && r.ids?.length === 6 && JSON.stringify(r.ids) !== JSON.stringify(alt); }, {key: SAVE_KEY, spiel: SPIEL, stufe, alt});
     await page.locator('.knowledge-challenge .quiz-answer').first().waitFor();
     return (await runde()).ids;
@@ -63,13 +66,13 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
     await zeile.locator('.stufen-zeile').filter({hasText: 'Stufe: Profi'}).waitFor();
     assert.equal(await page.locator('.challenge-levels').count(), 0, 'keine Auswahl Leicht/Mittel/Schwer mehr');
 
-    const erste = await neueRunde('profi');
+    const erste = await neueKreuzRunde('profi');
     assert.ok(erste.every(id => stufeVon(id) === 'profi'), 'die Runde spielt die Stufe aus dem Pass');
     assert.ok(erste.includes(falsch.id), 'die falsch beantwortete, fällige Frage ist in der Runde');
     assert.equal(erste.some(id => gesehen.some(q => q.id === id)), false, 'gesehene, nicht fällige Fragen kommen erst nach den ungesehenen');
 
     await page.locator('.world-game-room').getByRole('button', {name: 'Neue Runde', exact: true}).click();
-    const zweite = await neueRunde('profi', erste);
+    const zweite = await neueKreuzRunde('profi', erste);
     assert.deepEqual((await pass()).gameSessions[SPIEL].vorige, erste, '„Neue Runde“ merkt sich die vorige Runde im Pass');
     assert.equal(zweite.some(id => erste.includes(id)), false, 'die neue Runde wiederholt die vorige nicht');
 
@@ -85,7 +88,7 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
 
     // Ein Wechsel in der Runde startet gleich eine neue Runde der neuen Stufe und merkt die abgebrochene (Punkt 3).
     await zeile.getByRole('button', {name: 'Zu schwer? Zurück zu Entdecker', exact: true}).click();
-    const entdecker = await neueRunde('entdecker', zweite);
+    const entdecker = await neueKreuzRunde('entdecker', zweite);
     assert.ok(entdecker.every(id => stufeVon(id) === 'entdecker'));
     assert.deepEqual((await pass()).gameSessions[SPIEL].vorige, zweite, 'die abgebrochene Runde ist gemerkt');
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('stufen-aendern')), true, 'der Fokus bleibt auf „Ändern“');
@@ -93,7 +96,7 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
     // Experte: zuerst höchstens drei Experten-Fragen, dann Profi, mit ehrlichem Satz (Entscheidung C1 und Punkt 8).
     await zeile.getByRole('button', {name: 'Stufe ändern', exact: true}).tap();
     await zeile.getByRole('group', {name: 'Welche Stufe willst du spielen?', exact: true}).getByRole('button').filter({hasText: 'Experte'}).tap();
-    const experte = await neueRunde('experte', entdecker);
+    const experte = await neueKreuzRunde('experte', entdecker);
     assert.equal(experte.filter(id => stufeVon(id) === 'experte').length, 3, 'drei Experten-Fragen');
     assert.ok(experte.filter(id => stufeVon(id) !== 'experte').every(id => stufeVon(id) === 'profi'), 'aufgefüllt mit Profi');
     await zeile.getByText(EXPERTEN_HINWEIS, {exact: true}).waitFor();

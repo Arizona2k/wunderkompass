@@ -252,8 +252,8 @@ export function tastenPauseMs(wert = process.env.QA_TASTEN_PAUSE_MS) {
 
 // Drückt eine Taste (meist Enter) auf `ziel`, aber erst, wenn der Fokus dort ruhig liegt. Viele Wege der Seite setzen den
 // Fokus erst im nächsten Bild (requestAnimationFrame). Kommt dieses Bild zwischen `focus()` und dem Tastendruck, trifft die
-// Taste ein anderes Ziel (später Fund PR #135: Enter traf „Nächste Aufgabe“; zweimal, Fehlerliste „Tastendruck, während die
-// Seite den Fokus noch verschiebt“). Fokuswege mit Bild, Stand 07.12.2026
+// Taste ein anderes Ziel (später Fund PR #135: Enter traf „Nächste Aufgabe“; Fehlerliste „Eingabe, während die Seite noch rollt
+// oder den Fokus setzt“). Fokuswege mit Bild, Stand 07.12.2026
 // (finden mit `grep -rn -A3 requestAnimationFrame app | grep -E 'focus|restoreRouteView'`):
 //   - nach einer Antwort `zurRueckmeldung` und `zurFrage` (app/kern/spiel-fokus.ts), „Noch einmal raten“ (app/kern/karte/rate-mal.tsx)
 //   - am Spielende „Spielstempel sammeln“ (world-games.tsx, knowledge-challenge-game.tsx, classic-reason-game.tsx),
