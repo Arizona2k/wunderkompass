@@ -55,8 +55,29 @@ Alle drei Ziele erreicht (Startseite sofort antippen, Tierkarte mit „Stimmt da
 ### Was daraus wurde
 
 - Befunde 1, 2 (Kasten beim Öffnen einer Karte), 3 und 6 und beide Ideen in `BACKLOG.md` unter dem Eintrag zum Fuß der Startseite („Laden ohne Sprung auf weitere Seiten ausdehnen“, „Ladeanzeige bei langsamem Netz“, „Foto der Tagesentdeckung antippbar“).
-- Befund 2 (Fotoplatz sieht leer aus): entschieden mit dem Bericht des `design-pruefer`, unten.
+- Befund 2 (Fotoplatz sieht leer aus): entschieden mit dem Bericht des `design-pruefer` (unten, F1): Baustein „Bildplatz“ in `BACKLOG.md`.
 - Befund 4: nicht ins BACKLOG. Die Vor-Geste nutzen Kinder am Handy kaum, und eine Karte von oben zu beginnen ist kein Fehler.
 - Befund 5: Die 24 px liegen weit unter dem Falz; der Test misst ab der Überschrift bis unten und bleibt bei 0 px (mit festgehaltenen Schriften). Vermutlich der Schriftwechsel, wie im Bericht unter „Offen“.
 - Befund 7: Der Text ist schon geändert („Alles bleibt an seinem Platz“, Kinder-Redaktion oben); der Vorschlag des Spieltests sagt dasselbe.
 - Beide Vorschläge für die Anleitung übernommen in `.claude/agents/spieltester.md`.
+
+## design-pruefer (alt 4301 gegen neu 4305; Chromium 320 bis 1440 px mit Zwischenbreiten, Firefox 320 und 1440 px, WebKit 320, 390, 1440 px und „iPhone 13“)
+
+Bilder und Fotos festgehalten, gemessen, freigegeben, bis unten gerollt; dazu ein Vergleich der berechneten Stile aller sichtbaren Elemente über 19 Wissensspuren der Startseite und 23 weitere Seiten. Bilder und Skripte lagen im Scratchpad (nicht im Repository).
+
+- Blockierend: keine. Das fertige Bild ist auf Startseite und Karten pixelgleich mit vorher (10 Breiten, 3 Engines), der Platz vor dem Laden gleich dem fertigen Foto (± 1 px, auch an den Grenzen von `sizes` und bei Bildschirmdichte 3), die Maße in `world-photos.json` passen zu allen 97 Bilddateien, `homePhoto` gleich `world-photos.json` bei allen 86 Karten. Kein Überlauf.
+- W1 (wichtig, neu durch den PR): Der Nachweis der Fotosynthese-Zeichnung in „Eine Frage. Zwei Welten.“ (5 von 19 Wissensspuren) hat jetzt 14 statt 16 px Schrift und rückt nicht mehr ein. Ursache: `science-diagram.css` und `topic-map.css` stecken jetzt in der Haupt-CSS vor den Startseiten-Regeln; bei gleicher Spezifität gewinnt die spätere Regel. Sonst kein Unterschied auf allen Seiten.
+- W2 (wichtig, alter Stand): Die Kacheln der Welt-Übersicht bringen ihren Nachweis erst mit `world-photos.json`; auf `#world/animals` bei 390 px rutscht der Fuß um 374 px.
+- F1: Der freigehaltene Platz von Kopfbild und Tagesentdeckung ist unsichtbar (Kontrast 1,0); wirkt nicht wie ein kaputtes Bild, aber wie eine Lücke. F2: Firefox zeigt im freien Platz den Alt-Text groß als Fließtext. F3: „contain“-Porträts in Firefox vor dem Laden 6,6 px schmaler (alt genauso, kein Sprung). F4: „Was ist neu?“ verspricht zu viel (am alten Wortlaut „Nichts springt mehr“ geprüft). F5: Das Symbol „kompass“ wiederholt sich in der Liste.
+- Nicht geprüft: echte Geräte, Bildschirmleser, gebremstes Netz, die 800-ms-Ladezeile bei langsamem Pass.
+- Ideen: (1) ein Baustein „Bildplatz“ für alle Fotos (ruhige Fläche, kein Alt-Text als Fließtext); (2) `ladenOhneSprung` auf die Welt-Übersicht und „Weiter entdecken“ mit gespeichertem Pass ausdehnen.
+- Für meine Anleitung: (1) Wird ein Teil statisch eingebunden, die berechneten Stile alt gegen neu vergleichen, nicht nur Maße; (2) in WebKit im Haltezustand nur messen, Ergebnisse je Fall als JSONL anhängen.
+
+### Was daraus wurde
+
+- W1: Das neue Bild gilt (wie alle Nachweise der Kacheln, 14 px); `app/discovery.css` nennt das Schaubild jetzt mit einem stärkeren Wähler, so ist die Reihenfolge im CSS egal, auch für große Schrift und die Tagesentdeckung. Die Lehre steht in `docs/fehler-nicht-wiederholen.md` („Teil oder Foto ohne Platz“).
+- W2 und Idee 2 (Welt-Übersicht): Die Kacheln bekommen ihre Fotodaten gleich mit (`immediatePhoto` in `app/world-view.tsx`), und `ladenOhneSprung` prüft den Fall „Tierwelt 390“. „Weiter entdecken“ mit gespeichertem Pass steht in `BACKLOG.md`.
+- F1 und Idee 1: in `BACKLOG.md` („Baustein „Bildplatz““); eine Fläche nur während des Ladens braucht einen Ladezustand in `WorldPhoto`, damit Zeichnungen mit durchsichtigem Grund danach nicht anders aussehen. Damit ist auch Befund 2 des Spieltests entschieden: kein kaputtes Bild, aber eine Lücke, die mit dem Bildplatz verschwindet.
+- F2: `color: transparent` für `.world-photo img` in `app/globals.css`; schlägt ein Bild fehl, zeigt `WorldPhoto` statt des Bildes seine eigene Meldung.
+- F3: nichts zu tun. F4: Der Text ist schon geändert („Alles bleibt an seinem Platz … wenn die Bilder kommen“); er spricht nur vom Laden der Bilder, Schriftwechsel und „Weiter entdecken“ sind etwas anderes. F5: Symbol „stern“.
+- Beide Vorschläge für die Anleitung übernommen in `.claude/agents/design-pruefer.md` („Ladezustand prüfen“, „Teil wird statisch eingebunden“).

@@ -52,7 +52,7 @@ export async function kernHuelle(ctx) {
   ctx.report.checks.push(`Schriften verzögert geladen (320): Absatz, Überschrift und Hauptknopf behalten ihre Zeilenhöhe (± ${ZEILE_GRENZE_PX} px), die Breite des Texts ändert sich um höchstens ${SPRUNG_GRENZE * 100} %`
     + `${sprung.ohneOptischeGroesse ? ' (WebKit ohne optische Größe: Breite nur beim Absatz)' : ''}; Startseite lädt genau die drei Startdateien, keine Erweiterung. Gemessen: ${JSON.stringify(sprung)}`);
   const ruhig = await ladenOhneSprung(ctx);
-  ctx.report.checks.push(`Laden ohne Sprung (Startseite 390, 1024 und 1440, Eisbär-Karte 320; Fotos und Schriften festgehalten): Sobald die Überschrift steht, bleibt der Fuß bis ${FUSS_SPRUNG_PX} px an seinem Platz, auch wenn die Fotos kommen und die Seite bis unten rollt. Gemessen: ${JSON.stringify(ruhig)}`);
+  ctx.report.checks.push(`Laden ohne Sprung (Startseite 390, 1024 und 1440, Eisbär-Karte 320, Tierwelt 390; Fotos und Schriften festgehalten): Sobald die Überschrift steht, bleibt der Fuß bis ${FUSS_SPRUNG_PX} px an seinem Platz, auch wenn die Fotos kommen und die Seite bis unten rollt. Gemessen: ${JSON.stringify(ruhig)}`);
   for (const view of [SCHMAL, BREIT]) {
     await withPage(ctx, view, async page => {
       const width = view.width;
@@ -336,6 +336,8 @@ const LADEN_FAELLE = [
   {name: 'Startseite 1024', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: {width: 1024, height: 768}},
   {name: 'Startseite 1440', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: BREIT},
   {name: 'Eisbär-Karte 320', hash: '#world/topic/animal-polar-bear', titel: '#world-topic-title', foto: '[data-foto] img', view: SCHMAL},
+  // Die Kacheln der Welt-Übersicht tragen ihren Nachweis; er muss mit dem Kartenverzeichnis kommen, nicht mit world-photos.json.
+  {name: 'Tierwelt 390', hash: '#world/animals', titel: '#world-category-title', foto: '.world-topic-tile .world-photo img', view: {width: 390, height: 844, touch: true}},
 ];
 const FUSS_SPRUNG_PX = 2;
 
