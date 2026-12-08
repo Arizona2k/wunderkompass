@@ -40,11 +40,13 @@ export function readyRuhig(marke) {
 // je Aufruf legt den Zähler neu an. Leitet die App eine ungültige Spiel-Adresse um, endet das Warten mit der neuen Adresse. Grenze:
 // Eine gemerkte Rollstelle, die erst mit ihrem Knopf kommt (scheduleRouteRestoreNachLaden in app/hash-route.ts), kann noch später
 // rollen (in der Probe mit sechs Bildern 9 von 9 gedeckt, sicher ist das nicht); solche Tests warten auf diesen Knopf.
-// Wer mit Absicht klickt, während das Spiel noch nachlädt, wartet nur mit `bedienbar` (unten).
+// Wer mit Absicht klickt, während das Spiel noch nachlädt, wartet nur mit `bedienbar` (unten). Nur eine echte Zeitüberschreitung
+// bekommt die eigene Meldung; ein anderer Fehler (Seite geschlossen, Lauf angehalten) kommt unverändert durch.
 let readyMarke = 0;
 export async function ready(page) {
   await bedienbar(page);
   await page.waitForFunction(readyRuhig, ++readyMarke, {timeout: 26000}).catch(fehler => {
+    if (fehler?.name !== 'TimeoutError') throw fehler;
     throw new Error('ready: Auf der Spiel-Adresse steht nach 26 s kein ruhiger Spielraum.', {cause: fehler});
   });
 }

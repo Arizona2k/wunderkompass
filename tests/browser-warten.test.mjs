@@ -6,7 +6,7 @@
 // Geprüft mit einer nachgebauten Seite, ohne Browser.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {ladeanfragen, readyRuhig, RUHEZEIT} from './browser/harness.mjs';
+import {ladeanfragen, ready, readyRuhig, RUHEZEIT} from './browser/harness.mjs';
 import {beobachteAnfragen, installiere} from '../scripts/seitenwechsel.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -398,4 +398,21 @@ test('ready: wartet auf den Spielraum, endet sofort außerhalb einer Spiel-Adres
   const seite = vm.createContext({});
   assert.equal(fertigBeiBild(readyRuhig, [109, 109, 109, 109, 109, 109], {seite, marke: 1}), 5);
   assert.equal(fertigBeiBild(readyRuhig, [109, 109, 109, 109, 109, 109], {seite, marke: 2}), 5, 'ein neuer Aufruf übernimmt den alten Zähler nicht');
+});
+
+// Nur eine echte Zeitüberschreitung heißt „nach 26 s“. Endet das Warten aus einem anderen Grund (Lauf angehalten, Seite oder Browser
+// geschlossen), kommt der Fehler unverändert durch: Die alte Meldung schickte die Suche nach einem roten Lauf, den der Lauf selbst nach
+// 3,8 s beendet hatte, auf die falsche Spur (PR #144).
+function seiteMitFehler(fehler) {
+  return {
+    locator: () => ({waitFor: async () => {}}),
+    waitForFunction: async () => { throw fehler; },
+  };
+}
+
+test('ready: nennt nur eine Zeitüberschreitung „nach 26 s“ und reicht jeden anderen Fehler unverändert weiter', async () => {
+  const zeit = Object.assign(new Error('page.waitForFunction: Timeout 26000ms exceeded.'), {name: 'TimeoutError'});
+  await assert.rejects(ready(seiteMitFehler(zeit)), fehler => fehler.message.includes('nach 26 s') && fehler.cause === zeit);
+  const zu = new Error('page.waitForFunction: Target page, context or browser has been closed');
+  await assert.rejects(ready(seiteMitFehler(zu)), fehler => fehler === zu);
 });
