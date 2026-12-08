@@ -8,6 +8,7 @@ Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG
 Für Kinder ändert sich nichts. Jeder Stand eines PR wird jetzt ganz geprüft (PR #146).
 
 - **CI bricht laufende Prüfungen nicht mehr ab:** `.github/workflows/quality.yml` hat keine concurrency-Gruppe mehr. Bisher brach ein neuer Push den laufenden Lauf ab, in 100 Läufen 31 von 82 PR-Läufen ([Vorausdenken zu PR #144](docs/entwurf/2026-12-08-technik-vorausdenken-spieltitel.md), B1). `cancel-in-progress: false` allein reichte nicht: Mit Gruppe warten die Läufe nacheinander, und ein wartender fällt weg, sobald ein dritter kommt. Fall im Workflow-Leser von `tests/ci-systempakete.test.mjs`, vier Gegenproben, alle erkannt.
+- **Playwright 1.65.2:** Der Firefox-Absturz bei Rollen-Locatoren mit `aria-labelledby` besteht weiter, die Umgehungen bleiben (BACKLOG). Der Playwright-Check in `/weiter` liest jetzt auch das Datum von `playwright-core`, das 53 Minuten nach `playwright` kam.
 - **Kommentar berichtigt:** `scripts/ci-systempakete.sh` verweist auf den Verlauf der Ideen-Sammlung statt auf den BACKLOG (Schlussprüfung zu D, S1).
 - **Messwerte von PR #145** (Nachführung): *späte Funde:* keine (Pflicht-Check und Engine-Schnellprüfung auf dem letzten Stand grün, Test-Seite gebaut); *Dauer:* rund 2¼ Stunden (08.12.2026, 15:06 bis 17:17 Uhr).
 - **Messwerte:** *Funde vor dem Merge:* folgt; *späte Funde:* folgt; *Dauer:* folgt (08.12.2026, ab 17:27 Uhr).
