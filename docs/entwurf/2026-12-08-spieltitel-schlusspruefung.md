@@ -55,7 +55,7 @@ Pass, IDs und Hash-Links unberührt; Wege gegen den Code (Kachel, Zurück und Vo
 - V7: Regel in die Anleitungen von `code-pruefer` und `schluss-pruefer` (siehe „Für meine Anleitung“).
 - S1, S2: im Test umgesetzt (Hinweis im Log, wenn die Halte-Hilfe nur nach ihrer Frist freigab; Titel auch unten im Bild).
 - S3, S4: im Bericht als nicht gemessen vermerkt; normale Bewegung und 390 px im BACKLOG-Punkt „Rollwege im Spiel aufräumen“.
-- Fragen: je drei gebremste Läufe in Firefox und WebKit und `playground` laufen, Ergebnis im CHANGELOG; Pixelwerte im Protokoll des Chats nachgesehen und im Bericht vermerkt.
+- Fragen: je drei gebremste Läufe in Firefox und WebKit 6 von 6 grün, ohne Freigabe nach Frist; `playground` (Satz `full`) grün; beides im CHANGELOG; Pixelwerte im Protokoll des Chats nachgesehen und im Bericht vermerkt.
 - Idee 1: übernommen in `.claude/skills/pruefen/SKILL.md` („Ihre Ausgabe (je Engine die Messwerte) gehört in den Bericht“); die Ausgaben dieser Proben stehen im Bericht.
 - Idee 2: im BACKLOG-Punkt „Rollwege im Spiel aufräumen“.
 - Für meine Anleitung 1 und 2: übernommen in `.claude/agents/schluss-pruefer.md` („Zähl je Weg alle Roller auf“, „wirken nur bei einem neuen Dokument“).
