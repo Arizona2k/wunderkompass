@@ -1,6 +1,6 @@
 # Werkzeug-PR D: `CLAUDE.md` alt → neu
 
-Stand: 08.12.2026. Die alte Fassung (50 782 Bytes, 222 Zeilen) liegt in Commit `11ab9671` auf `test-live` (`git show 11ab9671:CLAUDE.md`); die neue hat rund 26,6 kB. Grundsatz (Bauplan D, OK des Nutzers vom 02.12.2026): Jede Regel bleibt, in einem Satz; Abläufe und Befehle stehen nur noch in den Kurzbefehlen; Zitate des Nutzers fallen weg, das Datum bleibt und heißt jetzt immer „Wunsch oder Freigabe des Nutzers“ (Satz im Kopf von `CLAUDE.md`). Kein Gegenmittel, kein Test und kein Haken fällt weg.
+Stand: 08.12.2026. Die alte Fassung (53 319 Bytes, 220 Zeilen) liegt in Commit `11ab9671` auf `test-live` (`git show 11ab9671:CLAUDE.md`); nach Schritt 1 (Testregeln in den Kopf von `tests/browser/harness.mjs`) hatte sie 50 782 Bytes, die neue hat 26 865 Bytes und 159 Zeilen. Grundsatz (Bauplan D, OK des Nutzers vom 02.12.2026): Jede Regel bleibt, in einem Satz; Abläufe und Befehle stehen nur noch in den Kurzbefehlen; Zitate des Nutzers fallen weg, das Datum bleibt und heißt jetzt immer „Wunsch oder Freigabe des Nutzers“ (Satz im Kopf von `CLAUDE.md`). Kein Gegenmittel, kein Test und kein Haken fällt weg.
 
 So liest sich die Tabelle: „bleibt“ heißt gleicher Inhalt in kürzeren Worten im selben Abschnitt. Was woanders steht, nennt die Spalte „Jetzt“. „gestrichen“ steht nur bei Sätzen ohne eigene Regel (Begründung, Stand einer Zählung, doppelt).
 
