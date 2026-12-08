@@ -194,8 +194,9 @@ export async function bereichOeffnen(page, id, {tippen = false, danach} = {}) {
   const ziel = '#' + name;
   const lage = () => link.evaluate(el => { const r = el.getBoundingClientRect(); return {oben: Math.round(r.top), links: Math.round(r.left), scrollY: Math.round(scrollY)}; })
     .then(JSON.stringify, () => 'unbekannt');
-  const schonDa = await page.evaluate(ziel => location.hash === ziel || (ziel === '#home' && !location.hash), ziel);
-  if (schonDa && !danach) throw new Error(`bereichOeffnen: Die Seite steht schon auf ${ziel}; mit {danach} sagen, woran man sieht, dass der Klick auf „${wort}“ ankam`);
+  const jetzt = await page.evaluate(() => location.hash);
+  const schonDa = jetzt === ziel || (ziel === '#home' && !jetzt);
+  if (schonDa && !danach) throw new Error(`bereichOeffnen: Die Seite steht schon auf ${jetzt || 'der leeren Adresse (gilt als #home)'}; mit {danach} sagen, woran man sieht, dass der Klick auf „${wort}“ ankam`);
   await link.waitFor();
   const vorher = await lage();
   if (tippen) await link.tap(); else await link.click();
