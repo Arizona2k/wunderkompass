@@ -15,10 +15,10 @@
 # Welche Pakete fehlen, sagt Playwright selbst: „install-deps --dry-run“ simuliert mit apt-get die Installation
 # seiner Paketliste (deps[<Plattform>][<Browser>] und „tools“ in playwright-core/lib/coreBundle.js) und nennt, was
 # apt neu installieren würde. So bleibt die Liste dieselbe wie bei „install --with-deps“.
-# Belegte Ausfälle (BACKLOG, „Paketspiegel: hängende Einzelpakete“): 01.12.2026 einzelne Abrufe standen je rund 21 s
-# (Firefox-Job 142898188768); 02.12.2026 gewann ein Spiegel das Rennen und war danach auf rund 57 kB/s gedrosselt
-# (Pflicht-Check auf 936628c), eine Stunde später der andere auf 60 bis 75 kB/s (WebKit auf ffebf4b); beide Läufe
-# endeten an der Grenze ihres Schritts.
+# Belegte Ausfälle (Verlauf der Ideen-Sammlung, docs/archiv/ideen-sammlung-verlauf.md, „Paketspiegel: hängende
+# Einzelpakete“): 01.12.2026 einzelne Abrufe standen je rund 21 s (Firefox-Job 142898188768); 02.12.2026 gewann ein
+# Spiegel das Rennen und war danach auf rund 57 kB/s gedrosselt (Pflicht-Check auf 936628c), eine Stunde später der
+# andere auf 60 bis 75 kB/s (WebKit auf ffebf4b); beide Läufe endeten an der Grenze ihres Schritts.
 # Nicht abgedeckt: beide Spiegel langsam und kein Paketcache (z. B. neues Runner-Image, bevor paketcache.yml lief).
 # Dann endet der dritte Versuch erst an der Grenze des Schritts, mit Warnungen in der Zusammenfassung.
 #
