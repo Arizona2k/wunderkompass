@@ -25,8 +25,9 @@ export function newReport() {
 // Fund in WebKit, PR #144, `habitat-answer-semantics`; geprobt in drei Engines). Leitet die App eine ungültige Spiel-Adresse um,
 // endet das Warten mit der neuen Adresse. Grenze: Eine gemerkte Rollstelle, die erst mit ihrem Knopf kommt
 // (scheduleRouteRestoreNachLaden in app/hash-route.ts), kann noch später rollen; solche Tests warten auf diesen Knopf.
+// Wer mit Absicht klickt, während das Spiel noch nachlädt, wartet nur mit `bedienbar` (unten).
 export async function ready(page) {
-  await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor({timeout: 26000});
+  await bedienbar(page);
   await page.waitForFunction(() => {
     if (!location.hash.startsWith('#games/')) return true;
     const steht = Array.from(document.querySelectorAll('.game-room')).some(raum => raum.getClientRects().length);
@@ -36,6 +37,12 @@ export async function ready(page) {
   }, null, {timeout: 26000}).catch(fehler => {
     throw new Error('ready: Auf der Spiel-Adresse steht nach 26 s kein ruhiger Spielraum.', {cause: fehler});
   });
+}
+
+// Nur der erste Teil von `ready`: Der Entdeckerpass-Knopf ist aktiv, ein Spiel der Adresse kann noch nachladen. Für Schritte, die
+// genau dieses Rennen prüfen (`zurueckImSpiel` in tests/browser/spiel-auswahl.mjs, bei 390 px mit fester Leiste unten).
+export async function bedienbar(page) {
+  await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor({timeout: 26000});
 }
 
 // Öffnet die Suche, tippt `text` und wartet, bis die Trefferliste zu dieser Eingabe gehört. Gibt den Dialog zurück.
@@ -251,11 +258,15 @@ export function bildAbwarten(page, pause = 0) {
 // Stand darüber (später Fund in WebKit, PR #144: `offline-cold` sah nach dem Neuladen die alte Reihe). Darum wartet die Hilfe,
 // bis die Seite ruht: zweimal hintereinander nach einem Bild und einem Takt dasselbe Journal, und Journal und Datenbank tragen
 // dieselbe Fassung. So laufen auch Effekte vorher, die nach dem Laden ihren Stand schreiben (`useSavedGame`). Dann ändert sie in
-// einem Schritt und schreibt mit der nächsten Fassung und einer neueren Zeit (`updatedAt`). Grenze: Ein Effekt, der erst zwei
-// Bilder später schreibt, kann noch darüberschreiben. `aendern(save, arg)` läuft in der Seite; es darf nur `save` und `arg`
-// benutzen, sein Rückgabewert kommt zurück. Ruht der Pass nach 10 s nicht, hält die Hilfe mit beiden Fassungen an. Vor dem
-// ersten Laden (`addInitScript`) braucht es die Hilfe nicht. Den Ablauf prüft tests/pass-umschreiben.test.mjs gegen den echten
-// Speicher.
+// einem Schritt und schreibt mit der nächsten Fassung und einer neueren Zeit (`updatedAt`). `aendern(save, arg)` läuft in der
+// Seite; es darf nur `save` und `arg` benutzen, sein Rückgabewert kommt zurück. Ruht der Pass nach 10 s nicht, hält die Hilfe
+// mit beiden Fassungen an. Vor dem ersten Laden (`addInitScript`) braucht es die Hilfe nicht. Grenzen (Nachprüfung PR #144):
+// - Danach neu laden: Die Seite erfährt vom Schreiben im selben Tab nichts, die Datenbank bleibt eine Fassung zurück. Ein zweiter
+//   Aufruf ohne Neuladen dazwischen hält darum nach 10 s an.
+// - Ein Effekt, der erst zwei Bilder später schreibt, kann noch darüberschreiben. Gleich nach einem Wechsel auf eine nachgeladene
+//   Ansicht wäre die Hilfe fertig, bevor die Ansicht ihren Stand schreibt: erst auf die Ansicht warten.
+// - Ohne beschreibbare Datenbank (wie in tests/browser/storage-feedback.mjs) hält sie nach 10 s an.
+// Den Ablauf prüft tests/pass-umschreiben.test.mjs gegen den echten Speicher.
 export function passUmschreiben(page, aendern, arg) {
   const schluessel = JSON.stringify(SAVE_KEY);
   const schritt = new Function('arg', `return (async () => {
@@ -278,7 +289,7 @@ const dbFassung = () => typeof indexedDB === 'undefined' ? Promise.resolve(undef
 const ende = Date.now() + 10000;
 let ruhig = 0, letzte = null, journal = null, db = null;
 while (ruhig < 2) {
-  if (Date.now() > ende) throw new Error('passUmschreiben: Der Pass ruht nach 10 s nicht (Journal: Fassung ' + (journal ? journal.revision ?? 0 : 'fehlt') + ', Datenbank: Fassung ' + (db ?? 'fehlt') + ').');
+  if (Date.now() > ende) throw new Error('passUmschreiben: Der Pass ruht nach 10 s nicht (Journal: Fassung ' + (journal ? journal.revision ?? 0 : 'fehlt') + ', Datenbank: Fassung ' + (db ?? 'fehlt') + '). Schon einmal umgeschrieben? Danach erst neu laden.');
   await bild();
   db = await dbFassung();
   const roh = localStorage.getItem(${schluessel});

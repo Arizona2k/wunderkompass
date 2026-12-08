@@ -82,12 +82,17 @@ async function fall({imSpeicherfenster = false, effekt = '', datenbankVorJournal
   if (imSpeicherfenster) { halten = []; speichern = seite.flush(); await takt(); } else await seite.flush();
   // Der Effekt ist schon geplant, wenn der Test schreibt, und setzt die Favoriten auf seinen alten Stand.
   const effektSchreibt = () => seite.update(p => ({...p, favorites: []}));
-  if (effekt === 'sofort') setTimeout(effektSchreibt, 0);
-  if (effekt === 'ein Bild später') requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(effektSchreibt, 0)));
+  // Der Fall wartet unten, bis der Effekt gelaufen ist, statt auf eine feste Pause: Stockt der Rechner, käme der Effekt sonst erst
+  // nach dem letzten Speichern, und eine Vorprobe bliebe grün (Nachprüfung PR #144, V1: 3 von 78 Läufen rot unter Last).
+  let effektFertig = Promise.resolve();
+  const dann = fertig => () => { effektSchreibt(); fertig(); };
+  if (effekt === 'sofort') effektFertig = new Promise(fertig => setTimeout(dann(fertig), 0));
+  if (effekt === 'ein Bild später') effektFertig = new Promise(fertig => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(dann(fertig), 0))));
   const geschrieben = schreiben();
   // Die Seite bleibt 30 ms im Speicherfenster: genug für mehrere Durchgänge der Hilfe.
   if (imSpeicherfenster) { await new Promise(weiter => setTimeout(weiter, 30)); const offen = halten; halten = null; offen.forEach(weiter => weiter()); await speichern; }
   const ergebnis = await geschrieben;
+  await effektFertig;
   // Bis zum Neuladen läuft die alte Seite noch kurz weiter (geplante Effekte), beim Verlassen speichert sie noch einmal.
   await new Promise(weiter => setTimeout(weiter, 10));
   await seite.flush();

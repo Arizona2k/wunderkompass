@@ -87,4 +87,5 @@ Die ungesicherte Arbeitskopie (`ready`, `readyWartetAufSpielraum`) und die Ursac
 - S2 und S4: als Grenzen in den Kopfkommentar. S3: CHANGELOG und PR-Text nennen nur den Fassungsvergleich. S1 und S5: BACKLOG.
 - Fragen: siehe CHANGELOG und BACKLOG dieses PR.
 - Idee 1 und 2: offen (Entscheidung nach dem Bericht des `technik-pruefer` zum zweiten späten Fund).
-- Für meine Anleitung 1 und 2: offen (kommen in diesem PR in die Anleitung des `schluss-pruefer`).
+- Für meine Anleitung 1: übernommen in `.claude/agents/schluss-pruefer.md` („jeden Commit des geprüften Deltas“).
+- Für meine Anleitung 2: übernommen in `.claude/agents/schluss-pruefer.md` („30-mal unter Last“, „zweimal hintereinander ohne Seitenwechsel“).

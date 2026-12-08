@@ -5,7 +5,7 @@ import {NACHLADEN_HOECHSTENS_MS} from '../../app/hash-route.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
 import {STUFE_SCHLUESSEL} from '../../app/kern/stufe.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
-import {bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, passUmschreiben, tasteAuf} from './harness.mjs';
+import {bedienbar, bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, passUmschreiben, tasteAuf} from './harness.mjs';
 
 // Spielrunden wählen ihre Aufgaben mit dem gemeinsamen Helfer (Teil B, Aufgabe 7, app/kern/auswahl.ts):
 // falsch und fällig zuerst, schon gesehene, nicht fällige zuletzt; „Neue Runde“ oben merkt sich die vorige Runde.
@@ -312,9 +312,10 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
 
     // „Spielen“ gleich nach dem Neuladen, mit Absicht ohne Warten: Das Spiel lädt dann oft gerade fertig und startet aus seinem
     // Stand, während der Schritt zurück unterwegs ist. Früher blieb es so auf `#games` offen (Fund beim Bauen, Bauplan
-    // 2026-12-02, Teil 1; Ursache: Reihenfolge der Effekte in earth-explorer.tsx).
+    // 2026-12-02, Teil 1; Ursache: Reihenfolge der Effekte in earth-explorer.tsx). Darum `bedienbar` statt `ready`, das auf einer
+    // Spiel-Adresse wartet, bis der Spielraum steht. Bei 390 px liegt die Leiste unten fest, der Klick verpufft nicht (Probe).
     await page.reload();
-    await ready(page);
+    await bedienbar(page);
     await bereich(page, 'games').click();
     await amSpielplatz('„Spielen“ in der Leiste gleich nach dem Neuladen');
     assert.equal(await verlauf(), start + 1, '„Spielen“ geht einen Schritt zurück, statt einen Eintrag anzulegen');
@@ -437,7 +438,7 @@ async function readyWartetAufSpielraum({browser, base, ready, monitor, report}) 
     let fertig = false;
     const bereit = ready(page).then(() => { fertig = true; });
     bereit.catch(() => {}); // Scheitert der Test vorher, endet `ready` mit dem Kontext; den Fehler meldet dann die Prüfung oben.
-    await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();
+    await bedienbar(page);
     await page.waitForTimeout(500);
     assert.equal(festgehalten, 1, 'der Test hält die Datei des Weltspiels fest');
     assert.equal(fertig, false, 'ready wartet, solange das Spiel nachlädt');

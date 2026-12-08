@@ -53,7 +53,7 @@ Fall A und die Wirkung von +1 im echten Speicher nachgestellt; `updatedAt` mit `
 ## Was daraus wurde
 
 - Befund 1: `passUmschreiben` wartet jetzt, bis die Seite ruht (zweimal hintereinander nach einem Bild und einem Takt dasselbe Journal, Journal und Datenbank mit derselben Fassung), und schreibt dann in einem Schritt mit der nächsten Fassung. Die Annahme, dass eine lesende Transaktion auf die schreibende der Seite wartet, ist geprobt: in Chromium, Firefox und WebKit las sie erst nach dem Abschluss den neuen Wert. Damit ist „max(Journal, Datenbank) + 1“ überflüssig, denn bei Ruhe tragen beide dieselbe Fassung. Der Vergleich der Fassungen bleibt für den seltenen Weg, auf dem die Seite ihre Verbindung neu öffnet und erst nach dem Lesen der Hilfe schreibt. Grenze im Kommentar: Ein Effekt, der erst zwei Bilder später schreibt, kann noch darüberschreiben.
-- Befund 2: CHANGELOG sagt jetzt „in Chromium“.
+- Befund 2: Der zu weite Satz über `home` und `offline-cold-full` ist aus dem CHANGELOG gestrichen; beide laufen nur in Chromium (`chromiumOnly`), dort war die Aussage richtig (berichtigt nach der Nachprüfung, V4).
 - Befund 3: Die Sperrklinke lässt ein Init-Skript nur gelten, wenn `addInitScript(` der letzte Aufruf in die Seite vor der Stelle ist; der Einzeiler mit `evaluate` danach steht als Fall im Regel-Test.
 - Befund 4: nichts zu tun.
 - Befund 5: BACKLOG „Stresslauf auch für die Datenbank“ (erst proben).
