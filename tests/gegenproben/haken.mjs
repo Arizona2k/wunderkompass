@@ -157,7 +157,8 @@ export const fehler = [
     alt: "  if (programm.includes('$') && /", neu: '  if (false && /', erwartet: [PROBEN_U] },
   // Werkzeug-PR E, Schritt 3c: Shell-Eingaben (Heredoc, Here-String, Pipe), alias und Skripte anderer Sprachen.
   { kennung: 'e3c-here-string-ungelesen', name: 'Der Text eines Here-Strings wird nicht als Eingabe gemerkt', datei: BT,
-    alt: '      if (hereString) herkunftSetzen(woerter, { eingabe: `${wort}\\n` });\n', neu: '', erwartet: [EINGABE, PROBEN_U] },
+    // Die Zeile beginnt eine if/else-Kette; ganz gelöscht war die Datei unlesbar und alle Tests rot (Rennen-Paket, 08.12.2026).
+    alt: '      if (hereString) herkunftSetzen(woerter, { eingabe: `${wort}\\n` });\n', neu: '      if (hereString) {}\n', erwartet: [EINGABE, PROBEN_U] },
   { kennung: 'e3c-heredoc-koerper-ungelesen', name: 'Der Körper eines Heredocs wird nicht als Eingabe gemerkt', datei: BT,
     alt: '        herkunftSetzen(heredoc.teil, { eingabe: koerper[k] });\n', neu: '', erwartet: [EINGABE, PROBEN_U] },
   { kennung: 'e3c-heredoc-ersetzungen-ungelesen', name: '$(…) im Heredoc ohne zitierte Marke bleibt ungelesen', datei: BT,
@@ -541,7 +542,10 @@ export const fehler = [
   { kennung: 'e3h-rm-vor-cd', name: 'rm vor cd geht durch', datei: PW,
     alt: "new Set(['rm', 'mv', 'rmdir', 'ln'])", neu: "new Set(['mv', 'rmdir', 'ln'])", erwartet: [PW_CD] },
   { kennung: 'e3h-worktree-vor-cd', name: 'git worktree vor cd geht durch', datei: PW,
-    alt: "gitAufruf(w)?.unterbefehl === 'worktree'", neu: "gitAufruf(w)?.unterbefehl === 'nie'", erwartet: [PW_CD] },
+    alt: "gitAufruf(w)?.unterbefehl === 'worktree'", neu: "gitAufruf(w)?.unterbefehl === 'nie'", erwartet: [],
+    luecke: 'doppelt gesichert: Jedes git worktree vor dem Push hält schon REF_BEFEHLE an (Gegenprobe e3h-worktree-stand); diese Zeile wirkt erst, wenn das wegfällt (Rennen-Paket, 08.12.2026)' },
+  { kennung: 'e3h-worktree-stand', name: 'git worktree vor dem Push gilt nicht als Stand-Änderung', datei: PW,
+    alt: "'stash', 'worktree', ", neu: "'stash', ", erwartet: [PW_CD] },
   { kennung: 'e3h-wagenruecklauf', name: 'Wagenrücklauf im Befehl geht durch', datei: PW,
     alt: "if (befehl.includes('\\r')) stopp(", neu: "if (befehl.includes('nie\\r')) stopp(", erwartet: [PW_CD] },
   { kennung: 'e3h-laufzeit-vor-push', name: 'c${X}d vor dem Push geht durch', datei: PW,

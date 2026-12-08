@@ -3,6 +3,17 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 08.12.2026 – Rennen-Paket: Tests warten sicher auf Pass, Leiste und Dialog (Werkzeug)
+
+Für Kinder ändert sich nichts, an der App auch nichts. Die Browser-Tests warten jetzt an den drei Stellen sicher, an denen die letzten späten Funde lagen (PR #147, [Plan](docs/entwurf/2026-12-08-rennen-paket-plan.md), [Bericht](docs/entwurf/2026-12-08-rennen-paket-bericht.md)).
+
+- **Pass lesen mit `passWarten`** (`tests/browser/harness.mjs`, Regel 6): wartet, bis der Pass den erwarteten Stand hat, und meldet sonst, was drinsteht. Die Sperrklinke `tests/browser-pass-lesen.test.mjs` zählt jedes Lesen des Passes, auch über eigene Lesehilfen und ihre Hüllen (459 Stellen in 64 Dateien, die Liste sinkt nur). Umgestellt sind `spiel-auswahl` und die Warte-Kopien in fünf weiteren Suiten.
+- **Leiste mit `bereichOeffnen`:** klickt einen Bereich und verlangt in 2 s seine Adresse; 44 Stellen in 15 Dateien, die Sperre `leistenKlickStellen` hält neue Klicks an.
+- **Pass schließen mit `passSchliessen`:** 14 Stellen in 11 Dateien, die Sperre `passKnopfStellen` hält neue Klicks auf den Knopf an.
+- **Gegenproben:** 22 neue, alle erkannt. Vier Haken-Gegenproben prüften still nichts mehr und sind berichtigt; `node scripts/gegenprobe.mjs --betroffen <basis>` wählt jetzt die Listen, die ein Diff berührt (Pflicht in `/pruefen`, Schritt 2).
+- **Messwerte von PR #146** (Nachführung): *späte Funde:* keine (alle Stände grün, Test-Seite gebaut); *Dauer:* rund 3 Stunden (08.12.2026, 17:27 bis 20:24 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* 17 – `code-pruefer` 8 (B1 blockierend, V1 bis V3, K1 bis K4), eigene 1 (vier veraltete Haken-Gegenproben), nur der `schluss-pruefer` 8 (V1 bis V3 vor dem Merge, fünf kleinere ins BACKLOG); *späte Funde:* folgt; *Dauer:* folgt (08.12.2026, ab dem Plan um 16:42 Uhr, zum Teil neben PR #146).
+
 ## 08.12.2026 – Playwright 1.65.2, und die CI bricht nicht mehr ab (Werkzeug)
 
 Für Kinder ändert sich nichts. Jeder Stand eines PR wird jetzt ganz geprüft (PR #146).

@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {pendingRouteFocusFlow} from './route-focus.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {bereich,inSucheTippen} from './harness.mjs';
+import {bereichOeffnen,inSucheTippen,passSchliessen} from './harness.mjs';
 const budgets=JSON.parse(await fs.readFile(new URL('../../performance-budgets.json',import.meta.url),'utf8')).browser;
 const routes=[['home','','#discovery-title'],['world','world','.world-choice'],['games','games','.game-tile'],['labs','labs','.research-tile'],['journeys','journeys','.journey-tile'],['book','book','.word-card'],['updates','updates','#updates-title'],['topic','world/topic/animal-african-savanna-elephant','#world-topic-title']];
 // JS budget per entry: home and the knowledge card have their own, every other area shares one.
@@ -54,7 +54,7 @@ async function chooseLongContinuation(p){
  await inSucheTippen(p,'Wahrscheinlichkeit');
  await p.getByRole('option').filter({hasText:'Wahrscheinlichkeit: möglich ist nicht garantiert'}).click();
  await p.locator('#world-topic-title').waitFor();
- await bereich(p,'games').click();await p.locator('.game-tile').first().waitFor();
+ await bereichOeffnen(p,'games');await p.locator('.game-tile').first().waitFor();
 }
 async function continuationCardGeometry(p){
  const card=p.locator('.continue-card');assert.equal(await card.locator('p').innerText(),'Wahrscheinlichkeit: möglich ist nicht garantiert');await card.scrollIntoViewIfNeeded();
@@ -71,8 +71,8 @@ export async function componentFlow(browser,base,ready,monitor,report,shots){
   const c=await browser.newContext({viewport:{width,height},hasTouch:width<=390,reducedMotion:'reduce'}),p=await c.newPage();monitor(p);p.setDefaultTimeout(20000);
   try{
    await p.goto(base+'#labs');await ready(p);await p.locator('.research-tile').first().waitFor();await contracts(p);if(width===320||width===1440)await accessibility(p,'.research-world');await p.screenshot({path:shots+'/foundation-labs-'+width+'.png'});
-   await bereich(p,'world').click();await p.locator('.world-trip').first().waitFor();await contracts(p);
-   await bereich(p,'games').click();await p.locator('.game-tile').first().waitFor();
+   await bereichOeffnen(p,'world');await p.locator('.world-trip').first().waitFor();await contracts(p);
+   await bereichOeffnen(p,'games');await p.locator('.game-tile').first().waitFor();
    const details=p.locator('.playground-guide').filter({has:p.getByText('Welches Spiel passt heute?',{exact:true})}),summary=details.locator('summary');assert.equal(await details.count(),1,'specific existing game guidance remains uniquely accessible');assert.equal(await details.getAttribute('open'),null);await p.keyboard.press('Tab');await summary.focus();await p.keyboard.press('Enter');assert.equal(await details.evaluate(e=>e.open),true);assert.equal(await summary.evaluate(e=>getComputedStyle(e).outlineStyle==='solid'&&parseFloat(getComputedStyle(e).outlineWidth)>=2),true,'native disclosure visible keyboard focus');
    await p.screenshot({path:shots+'/foundation-details-'+width+'.png'});assert.equal(await summary.evaluate(e=>document.activeElement===e),true,'native disclosure retains keyboard focus across rendering');await p.keyboard.press('Enter');assert.equal(await details.evaluate(e=>e.open),false);
    const filters=p.locator('.playground-filter-panel'),filterSummary=filters.locator('summary');assert.equal(await filters.getAttribute('open'),null);await filterSummary.focus();await p.keyboard.press('Enter');assert.equal(await filters.evaluate(e=>e.open),true,'filters open through their visible native keyboard control');
@@ -87,7 +87,7 @@ export async function componentFlow(browser,base,ready,monitor,report,shots){
     await toggle(initial==='true'?'false':'true');await control.screenshot({animations:'disabled',path:shots+'/foundation-switch-changed-'+width+'.png'});assert.notDeepEqual(await visual(),before,'switch state visibly changes');
     await toggle(initial);await control.screenshot({animations:'disabled',path:shots+'/foundation-switch-restored-'+width+'.png'});assert.equal(await control.getAttribute('aria-checked'),initial);assert.deepEqual(await visual(),before,'stable switch graphic geometry and colors return without accumulated displacement');
    }
-   await p.getByRole('switch',{name:'Größere Schrift',exact:true}).click();await p.getByRole('button',{name:'Entdeckerpass schließen',exact:true}).click();const continuationLarge=await continuationCardGeometry(p);await p.locator('.continue-card').screenshot({path:shots+'/foundation-continuation-large-'+width+'.png',animations:'disabled'});const geometry=await contracts(p);await p.screenshot({path:shots+'/foundation-large-'+width+'.png'});
+   await p.getByRole('switch',{name:'Größere Schrift',exact:true}).click();await passSchliessen(p);const continuationLarge=await continuationCardGeometry(p);await p.locator('.continue-card').screenshot({path:shots+'/foundation-continuation-large-'+width+'.png',animations:'disabled'});const geometry=await contracts(p);await p.screenshot({path:shots+'/foundation-large-'+width+'.png'});
    if(width===320||width===1440){await p.emulateMedia({forcedColors:'active'});await p.keyboard.press('Tab');await summary.focus();assert.equal(await summary.evaluate(e=>getComputedStyle(e).outlineStyle==='solid'),true);await p.screenshot({path:shots+'/foundation-system-'+width+'.png'});}
    report.componentViews.push({width,height,geometry,continuationNormal,continuationLarge,states:['labs','world routes','native details open/closed and keyboard focus','empty/reset','large text',...(width===320||width===1440?['system colors']:[])]});
   }catch(error){report.componentFailure={width,height,message:error.message,context:await p.evaluate(()=>({route:location.hash,activeTag:document.activeElement?.tagName,activeId:document.activeElement?.id,guideOpen:[...document.querySelectorAll('.playground-guide')].find(e=>e.querySelector('summary')?.textContent?.trim()==='Welches Spiel passt heute?')?.open})).catch(()=>null)};try{const png=await p.screenshot({path:shots+'/foundation-failure-'+width+'.png',animations:'disabled'});report.componentFailure.screenshot={bytes:png.length,sha256:createHash('sha256').update(png).digest('hex')};}catch(captureError){report.componentFailure.captureError=captureError.message;}throw error;}finally{await c.close();}

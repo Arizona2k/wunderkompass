@@ -7,14 +7,15 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { listenLaden, musterFuer, roteTests, testLauf, urteil } from '../scripts/gegenprobe.mjs';
+import { betroffeneListen, listenLaden, musterFuer, roteTests, testLauf, urteil } from '../scripts/gegenprobe.mjs';
 
 const listen = await listenLaden();
 const festeKennungen = JSON.parse(readFileSync(new URL('./fixtures/gegenproben-kennungen.json', import.meta.url), 'utf8'));
 // Fehler, die bewusst keinen Test mehr erwarten (`luecke`) oder nicht mehr gelten (`entfallen`). Ein neuer Eintrag hier
 // schwächt einen Schutz ab und fällt so im Diff auf (Code-Prüfung A2, K3: sonst blieb der Unit-Test still grün).
 // a4-platzhalter-im-unterordner: `:(top)` im Beleg-Wächter entfiel als doppelte Sicherung neben gitOrt (Werkzeug-PR E).
-const ABGESCHWAECHT = ['a1-tausch-ohne-return-0', 'a4-platzhalter-im-unterordner'];
+// e3h-worktree-vor-cd: Jedes git worktree vor dem Push hält schon REF_BEFEHLE an; geprüft wird das mit e3h-worktree-stand (Rennen-Paket).
+const ABGESCHWAECHT = ['a1-tausch-ohne-return-0', 'a4-platzhalter-im-unterordner', 'e3h-worktree-vor-cd'];
 
 test('Gegenproben: jede Kennung ist eindeutig, steht in der festen Liste und keine geht verloren', () => {
   const kennungen = listen.flatMap(liste => liste.fehler.map(eintrag => eintrag.kennung));
@@ -67,6 +68,18 @@ test('Gegenproben: das Urteil zählt nur den erwarteten Test, nicht jedes Rot', 
   const name = 'Workflows: paketcache.yml (alle 6 Stunden) [Sätze] a+b?';
   assert.ok(new RegExp(musterFuer(name)).test(`${name}, und mehr`));
   assert.ok(!new RegExp(musterFuer('paketcache.yml')).test('paketcacheXyml'));
+});
+
+// Rennen-Paket, 08.12.2026: Vier Haken-Proben prüften nichts mehr, weil nach Änderungen am Haken niemand ihre Liste
+// laufen ließ. `--betroffen` wählt jede Liste, deren Liste, Testdatei oder Zieldatei der Diff berührt.
+test('Gegenproben: --betroffen wählt die Listen, die ein Diff berührt', () => {
+  const namen = geaendert => betroffeneListen(listen, geaendert).map(liste => liste.name);
+  assert.deepEqual(namen(['.claude/hooks/push-waechter.mjs']), ['haken']);
+  assert.deepEqual(namen(['tests/haken-schalter.test.mjs']), ['haken']);
+  assert.deepEqual(namen(['tests/gegenproben/tasten.mjs']), ['tasten']);
+  assert.ok(namen(['tests/browser/harness.mjs']).includes('tasten'), 'Zieldatei eines Fehlers');
+  assert.deepEqual(namen(['README.md', 'app/main.tsx']), []);
+  for (const liste of listen) assert.ok(namen([liste.tests[0]]).includes(liste.name), `${liste.name}: eigene Testdatei`);
 });
 
 // K-e aus der Schlussprüfung von Werkzeug-PR A2: Was ein Testlauf in os.tmpdir() anlegt, landet im eigenen Ordner des

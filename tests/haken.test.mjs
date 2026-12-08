@@ -289,6 +289,8 @@ test('Push-Wächter hält verbotene Pushes an, auch in versteckten Schreibweisen
     "su - root -c 'git push -u origin claude/x'", 'nsenter -t 1 git push -u origin claude/x', 'P=push; git $P -u origin claude/x',
     'git $(echo push) -u origin claude/x', "git -c alias.p='!git push origin main' p", 'git -c alias.p=push p origin main',
     'git -c Alias.p=push p origin main', 'git --config-env=alias.p=X p -u origin claude/x', 'git config alias.p push && git p origin main',
+    // Gegenprobe e3f-push-alias: Ein Alias nur anlegen (benutzt ihn erst ein späterer Befehl) hält allein die Alias-Prüfung an.
+    'git config alias.p push', "git config --global alias.p '!git push origin main'",
     'strace --quiet git push -u origin claude/x', 'P=pu; git ${P}sh -u origin claude/x',
     // Code-Prüfung E, Pakete A und B: Programm zur Laufzeit (V1), Muster im Programmnamen (V2), neuer Stand oder fremder
     // Autor im selben Aufruf (V3), abgekürzte Schalter (V4), Alias aus der Umgebung oder unbekannter Unterbefehl (B1),
@@ -1790,6 +1792,8 @@ test('Beleg-Wächter: Branches, ihr Schutz und ihre Regeln ändern sich nicht ü
     `curl -X POST https://api.github.com/graphql -d '{"query":"mutation{updateRef(input:{}){clientMutationId}}"}'`,
     `curl -X POST https://api.github.com/graphql -d '{"query":"mutation{mergePullRequest(input:{}){clientMutationId}}"}'`,
     `curl -X PATCH https://api.github.com/${W} -d '{"default_branch":"main"}'`,
+    // Gegenprobe e3g-branch-curl-standardbranch: Repository über seine Nummer, der Standardbranch steht nur im Inhalt.
+    `curl -X PATCH https://api.github.com/repositories/123 -d '{"default_branch":"main"}'`,
     `python3 -c "import os; os.system('gh api -X PATCH ${W}/git/refs/heads/test-live -f sha=${S}')"`,
     // Code-Prüfung E, Paket B: doppelter Schrägstrich, „.“ und Port liest GitHub wie den einfachen Pfad (B3); das
     // Repository selbst über curl (B5); gh alias versteckt den Aufruf (S2); GraphQL update-branch (S3).

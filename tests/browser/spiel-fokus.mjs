@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
-import {bereich, klickNachBild, ladeanfragen, tasteAuf} from './harness.mjs';
+import {bereichOeffnen, klickNachBild, ladeanfragen, tasteAuf} from './harness.mjs';
 await import('../../scripts/test-runtime.mjs');
 const {worldGameBank} = await import('../../app/world-game-bank.ts');
 const {CHALLENGE_BANK} = await import('../../app/knowledge-challenge.ts');
@@ -72,7 +72,7 @@ async function antworte(page, antworten, text, wo) {
 
 async function spiele(page, spiel, geraet) {
   await ladeanfragen(page)();
-  await bereich(page, 'games').click();
+  await bereichOeffnen(page, 'games');
   await page.locator(`[data-game-key="${spiel.key}"]`).click();
   const antworten = page.locator('.quiz-answers .quiz-answer');
   await antworten.first().waitFor();

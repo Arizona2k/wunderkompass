@@ -9,7 +9,7 @@ import {connectedDiscoveries} from './connected-discoveries.mjs';
 import {discoveryCentral} from './discovery-central.mjs';
 import {passDesign} from './pass-atlas.mjs';
 import {memoryRound, searchAndHistory} from './portable-flows.mjs';
-import {bereich} from './harness.mjs';
+import {bereichOeffnen} from './harness.mjs';
 import {ausprobieren} from './karte-hilfen.mjs';
 import KATALOG from '../../app/world-catalog.json' with {type: 'json'};
 
@@ -64,7 +64,7 @@ export async function core({browser, base, ready, monitor, report, shots}) {
         assert.ok(await p.evaluate(key => JSON.parse(localStorage.getItem(key)).progress.favorites.includes('topic:animal-polar-bear'), SAVE_KEY));
         report.checks.push('Favorite survives reload');
         for (const [id, selector] of HUBS) {
-          await bereich(p, id).click();
+          await bereichOeffnen(p, id);
           await p.locator(selector).first().waitFor();
         }
         report.checks.push('Four original learning hubs open');
