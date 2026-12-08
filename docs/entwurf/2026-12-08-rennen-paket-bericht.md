@@ -1,29 +1,31 @@
 # Bericht: Rennen-Paket (Werkzeug)
 
-Stand 08.12.2026, Claude. Grundlage: [Plan](2026-12-08-rennen-paket-plan.md). Nur Tests und Werkzeuge. An der App ändert sich nichts, für Kinder auch nichts. Helfer: `code-pruefer` (Bericht folgt), `schluss-pruefer` (folgt).
+Stand 08.12.2026, Claude. Grundlage: [Plan](2026-12-08-rennen-paket-plan.md). Nur Tests und Werkzeuge. An der App ändert sich nichts, für Kinder auch nichts. Helfer: `code-pruefer` ([Bericht mit Entscheidungen](2026-12-08-rennen-paket-codepruefung.md)), `schluss-pruefer` (folgt).
 
 ## Was gebaut ist
 
 1. **`passWarten(page, pruefung, arg, {meldung, timeout = 5000, zeige})`** in `tests/browser/harness.mjs`, Regel 6.
    - Die Hilfe wartet, bis die Prüfung im Pass der Seite etwas Wahres liefert, und gibt diesen Wert zurück.
    - Wirft die Prüfung, solange ein Feld noch fehlt, wartet sie weiter.
-   - Schlägt sie fehl, steht in der Meldung, was im Pass steht: Fassung, `updatedAt`, die Spielstände, der letzte Fehler der Prüfung und, mit `zeige`, ein eigener Ausschnitt. Ein Abbruch, etwa weil die Seite weg ist, heißt „Warten brach ab“ und nicht „Zeitgrenze“.
+   - Schlägt sie fehl, steht in der Meldung, was im Pass steht: Fassung, `updatedAt`, die Spielstände, der letzte Fehler der Prüfung und, mit `zeige`, ein eigener Ausschnitt. Ein Abbruch, etwa weil die Seite weg ist, heißt „Warten brach ab“ und nicht „Zeitgrenze“. Nach einem Neuladen fragt Playwright im neuen Dokument weiter. Der Fehler der Prüfung wird bei jeder Abfrage ohne Fehler gelöscht, damit die Meldung keinen alten Fehler zeigt (Code-Prüfung K2).
 2. **Sperrklinke `tests/browser-pass-lesen.test.mjs`** mit der Liste `tests/fixtures/pass-lesen.json`.
    - Gezählt wird jedes `localStorage.getItem(` in Browser-Suiten. Nicht gezählt werden Kommentare, die Vorgabe vor dem ersten Laden (`if (!`), andere Schlüssel und `harness.mjs`.
-   - Anfangs 170 Stellen in 64 Dateien, jetzt 134 in 64.
-3. **`bereichOeffnen(page, id, {tippen, danach})`**:
+   - Legt eine Lesestelle eine eigene Hilfe an (`const state = p => p.evaluate(…`), zählt jeder Aufruf `state(` und jede Übergabe `evaluate(state` mit, bis zur nächsten Anlage desselben Namens (Code-Prüfung V1). Sonst bliebe ein neues `await state(p)` direkt nach einem Klick grün, genau die Fehlerart der Fehlerliste.
+   - Nur nach `getItem(` gezählt: anfangs 170 Stellen, nach dem Umstellen 134. Mit den Aufrufen der Hilfen stehen 445 Stellen in 64 Dateien in der Liste; sie sinken nach und nach (BACKLOG, „Rest aus dem Rennen-Paket“).
+3. **`bereichOeffnen(page, id, {tippen, danach, wennNoetig})`**:
    - Die Hilfe klickt einen Bereich der Leiste und verlangt in 2 s seine Adresse. Gewartet wird im Takt von 50 ms, weil route-focus die Bilder der Seite anhält.
    - Die leere Adresse gilt als `#home`: „Start“ ändert sie nicht, sondern meldet nur `wunder-home` (`app/hash-route.ts`).
-   - Steht die Seite schon auf der Adresse, sagt `danach`, woran man sieht, dass der Klick ankam. Fehlt `danach`, hält die Hilfe gleich an.
+   - Steht die Seite schon auf der Adresse, sagt `danach`, woran man sieht, dass der Klick ankam. Fehlt `danach`, hält die Hilfe gleich an; ein `danach`, das schon vor dem Klick sichtbar ist, ebenso, denn es beweist nichts.
+   - Mit `wennNoetig` klickt sie auf der Zieladresse gar nicht. Das brauchen drei Stellen, die nach „Alle Spiele“ oder einem Pass-Import im offenen Spiel schon auf `#games` stehen (Code-Prüfung B1; im Chromium-Lauf vorher rot).
    - Umgestellt sind 44 Stellen in 15 Dateien. Der Plan nannte 42; das war nach Zeilen gezählt, nach Treffern sind es 44, und die Gegenprobe gegen den alten Stand bestätigt das.
-   - Die Sperre `leistenKlickStellen` in `tests/browser-tasten.test.mjs` hält `bereich(…).click(`/`.tap(` an, auch über einen Namen. Ein Name gilt bis zur nächsten Anlage desselben Namens; ohne diese Grenze gab es einen Fehlalarm in discovery-central, weil dort ein Knopf im Netz ebenfalls `start` heißt.
-4. **`passSchliessen(page, {art, oeffner, nachricht})`**: `art` ist `klick`, `tippen` oder `taste`. Umgestellt sind 14 Stellen in 11 Dateien. Eine Zeichenkette statt Optionen und eine unbekannte `art` lehnt die Hilfe mit klarer Meldung ab. Die Sperre `passKnopfStellen` hält Klick, Tippen, `activate(` und `tasteAuf(` auf „Entdeckerpass schließen“ außerhalb von `harness.mjs` an. Zwei Stellen bleiben:
+   - Die Sperre `leistenKlickStellen` in `tests/browser-tasten.test.mjs` hält `bereich(…).click(`/`.tap(` an, auch über einen Namen und in `klickNachRuhe(`, `klickNachBild(` und `tasteAuf(` (Code-Prüfung K1). Ein Name gilt bis zur nächsten Anlage desselben Namens; ohne diese Grenze gab es einen Fehlalarm in discovery-central, weil dort ein Knopf im Netz ebenfalls `start` heißt.
+4. **`passSchliessen(page, {art, oeffner, nachricht})`**: `art` ist `klick`, `tippen` oder `taste`. Umgestellt sind 14 Stellen in 11 Dateien. Eine Zeichenkette statt Optionen und eine unbekannte `art` lehnt die Hilfe mit klarer Meldung ab. Die Sperre `passKnopfStellen` hält Klick, Tippen, `activate(`, `tasteAuf(`, `klickNachRuhe(` und `klickNachBild(` auf „Entdeckerpass schließen“ außerhalb von `harness.mjs` an, auch mit dem Namen in Backticks. Zwei Stellen bleiben:
    - `pass-atlas` setzt nur den Fokus für den Fokusring.
    - `audit-ui:36` nimmt die eigene Hilfe `closeAndFocus`, der der Name als Argument übergeben wird; das erkennt die Sperre nicht (Grenze im Kopf).
 5. **Umstellen, wo es zählt** (Plan, Schritt 3):
-   - `spiel-auswahl`: 13 Stellen werden 4; `neueRunde` ist der erste Nutzer von `passWarten`.
+   - `spiel-auswahl`: 13 Stellen werden 4; `neueRunde` ist der erste Nutzer von `passWarten`. In `wissenVertiefenNachLaden` wartet die Suite nach dem Kachelklick zuerst auf die Oberfläche, damit die 5 s nur dem Pass gelten (Code-Prüfung V2).
    - Die Warte-Kopien in `backup` (11 werden 2), `research` (8 werden 1), `playground` (7 werden 1), `discovery-central` (14 werden 11) und `pass-spielstaende` (4 werden 2). Paare aus Warten und gleich danach Lesen sind zu einem Aufruf zusammengefasst, der den gelesenen Wert zurückgibt.
-6. **Gegenproben:** 14 neue Einträge, je 7 in `tests/gegenproben/pass-lesen.mjs` und in `tests/gegenproben/tasten.mjs` (Leiste und Pass-Knopf). Alle 14 sind erkannt, 0 Lücken.
+6. **Gegenproben:** 20 neue Einträge, je 10 in `tests/gegenproben/pass-lesen.mjs` und in `tests/gegenproben/tasten.mjs` (Leiste und Pass-Knopf), davon 6 nach der Code-Prüfung. Alle 20 sind erkannt, 0 Lücken.
 
 ## Entscheidungen in Schritt 3 (was nicht umgestellt ist)
 
@@ -35,7 +37,7 @@ Stand 08.12.2026, Claude. Grundlage: [Plan](2026-12-08-rennen-paket-plan.md). Nu
 
 **Frist:** `passWarten` wartet 5 s, die ersetzten `waitForFunction` warteten so lange, wie die Seite allgemein wartet (20 bis 25 s). Der Pass wird einen Durchgang nach dem Klick geschrieben, also in Millisekunden. Nur nach dem Einspielen der 2,6 MB großen Sicherung in `backup` bleibt es ausdrücklich bei 25 s.
 
-**Bekannte Schwäche, schon vorher da:** In `research` wartet die Stelle nach „Modell zurücksetzen“ auf einen Stand, der schon vor dem Klick galt. Unschädlich, weil dort nur geprüft wird, dass Felder erhalten bleiben: Liest die Stelle zu früh, stehen die alten, gleichen Werte da. Einen echten Fehler, bei dem das Zurücksetzen diese Felder löscht, könnte sie aber übersehen. Ins BACKLOG.
+**Bekannte Schwäche, schon vorher da (Code-Prüfung K3):** In `research` wartet die Stelle nach „Modell zurücksetzen“ auf einen Stand, der schon vor dem Klick galt. Unschädlich, weil dort nur geprüft wird, dass Felder erhalten bleiben: Liest die Stelle zu früh, stehen die alten, gleichen Werte da. Einen echten Fehler, bei dem das Zurücksetzen diese Felder löscht, könnte sie aber übersehen. Ins BACKLOG.
 
 ## Proben (in Chromium, eigene Testseite, nicht im Repository)
 
@@ -61,6 +63,7 @@ Stand 08.12.2026, Claude. Grundlage: [Plan](2026-12-08-rennen-paket-plan.md). Nu
 
 - Unit-Tests der Sperrklinken (`browser-pass-lesen`, `browser-tasten`, `browser-warten`, `browser-pass-schreiben`): 37 von 37 grün.
 - Lint der geänderten Dateien: ohne Befund.
-- Chromium: die 17 betroffenen Suiten (ermittelt über die Importe, mit `--liste` geprüft): folgt.
+- Chromium, Stand 905a85a3: Von 17 Suiten liefen 13 durch, dann habe ich den Lauf für die Korrektur angehalten. `habitat-answer-semantics` und `playground` waren rot („Die Seite steht schon auf #games“, B1), die übrigen 11 grün.
+- Chromium, Stand nach den Korrekturen: die 20 betroffenen Suiten (über die Importe ermittelt, mit `--liste` geprüft): folgt.
 - `spiel-auswahl` mit `passWarten` allein vorher in Chromium grün.
 - `pnpm run check`, Stresslauf in Firefox und WebKit für die umgestellten Suiten (`/pruefen`, Schritt 3): folgt nach dem Übertrag auf den Arbeitsbranch.
