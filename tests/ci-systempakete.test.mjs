@@ -1,5 +1,5 @@
 // scripts/ci-systempakete.sh und scripts/ci-browser.sh (CI, Installation der Browser): Paketcache, Weg über das Netz
-// mit Tempo-Wächter und Spiegeltausch, Probe, alter Weg als Rückfall. Ausfälle: BACKLOG, „Paketspiegel: hängende
+// mit Tempo-Wächter und Spiegeltausch, Probe, alter Weg als Rückfall. Ausfälle: Verlauf der Ideen-Sammlung, „Paketspiegel: hängende
 // Einzelpakete“ (01.12. und 02.12.2026). Ohne Netz: Ersatz-Programme im PATH schreiben jeden Aufruf mit. apt-get
 // „lädt“, indem es die empfangenen Bytes in einer Ersatz-Datei für /proc/net/dev erhöht, schnell (10 MB auf einmal),
 // langsam (1 kB je 50 ms) oder lahm (0,5 kB je 50 ms), oder endet mit Fehler; je Aufruf aus einer Liste.

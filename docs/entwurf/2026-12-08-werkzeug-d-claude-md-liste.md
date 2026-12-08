@@ -44,7 +44,7 @@ So liest sich die Tabelle: „bleibt“ heißt gleicher Inhalt in kürzeren Wort
 | Berichte an den Nutzer (vier Fragen) | bleibt |
 | Neuer Chat, Zusammengefasst wird erst spät (`autoCompactWindow`) | bleibt; Einzelheiten zum Cloud-Wert 276 000 gestrichen (Begründung, keine Regel) |
 | Übergabe beim Chatwechsel | bleibt; geändert in Schritt 3b: Wünsche und Ideen des Nutzers kommen in die passende Phase des `BACKLOG.md`, in die gedeckelte „Ideen-Sammlung“ nur eigene Ideen und die der Helfer (`/sichern`, Schritt 4, verweist jetzt darauf) |
-| Laufend sichern, Commits | bleiben |
+| Laufend sichern, Commits | bleiben; neu: Ein angekündigter roter Zwischenstand (Betreffzeile endet auf „(Zwischenstand, Tests rot)“, der Commit-Text nennt die roten Tests) steht im PR-Text und unter „späte Funde“, zählt aber nicht mehr als später Fund (`/pruefen`, Schritt 2; `/sichern`, Schritt 1; `/nach-merge` verweist darauf). Grund: Sonst bestrafte die Zählung das Sichern (Schlussprüfung, V2). |
 | Helfer melden nur Befunde | bleibt |
 | Neue Helfer, Helfer lernen mit, Vorausdenken (auch „Das gilt für alle Helfer“: Ideen höchstens zwei) | bleiben; wie Claude Vorschläge aus dem Vorausdenken behandelt, steht in `/nach-merge`, Schritt 6; neu: Ideen nur mit konkretem Nutzen für Kinder oder gegen einen echten Fehler (Bauplan D); „Am Phasenende prüft der `technik-pruefer`, ob die Anleitungen zum Stand der Seite passen“ steht in seiner Anleitung, Punkt 3, und in `/pruefen`, Schritt 7 |
 | Helfer parallel nutzen und Helfer überall am Start | zusammengefasst zu „Überall und parallel“; „Deckt kein Helfer eine Arbeit ab …“ steht bei „Neue Helfer“, „welcher Helfer gerade nichts zu tun hat“ in `/weiter`, Schritt 8 |

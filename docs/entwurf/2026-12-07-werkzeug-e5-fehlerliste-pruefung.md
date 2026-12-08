@@ -125,4 +125,4 @@ Jeder Vorschlag ist gemessen und bleibt unter 1000 Bytes; die Zahl in Klammern i
 | Später: Doppeltes als Vorrat | BACKLOG, „Weniger Papier, gleiche Strenge“ (Werkzeug-PR D) |
 | Idee 1 (eindeutige Punkt-Verweise mit Unit-Test) | BACKLOG, „Weniger Papier, gleiche Strenge“: wenn D die Anleitungen kürzt, gleich „Vorgehen N“ und „Prüfliste N“ einführen und den Test dazu bauen |
 | Idee 2 (Vorwarnung ab 36 kB, Kopfsatz) | übernommen in `tests/unterlagen.test.mjs`: „FEHLERLISTE_HINWEIS“; in `docs/fehler-nicht-wiederholen.md`: „ab 36 000 Bytes meldet der Test einen Hinweis“ |
-| Für meine Anleitung 1 und 2 | übernommen in `.claude/agents/technik-pruefer.md`: „der alte Stand der Vorgänger-Commit auf dem Branch“, „in der richtigen Liste nachsehen“ |
+| Für meine Anleitung 1 und 2 | übernommen in `.claude/agents/technik-pruefer.md`: „bei einem Commit der Vorgänger-Commit“ (Wortlaut seit der Nachprüfung zu Werkzeug-PR D, 08.12.2026), „in der richtigen Liste nachsehen“ |

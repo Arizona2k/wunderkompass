@@ -136,5 +136,5 @@ Davon rate ich ab: die Haken-Tabelle kürzen. Ihre Spalte „Kurz“ enthält Re
 | Kürzen 1 bis 3 | nicht übernommen: Die Hälfte ist erreicht. Adressen und „Wo was liegt“ braucht ein frischer Chat ohne Umweg; die zwei Regeln sagen Verschiedenes (wann ein Eintrag kommt, wie ein Gegenmittel aussieht) |
 | Idee 1: Test für Verweise auf Abschnitte und Schritte | BACKLOG, Technik, zusammen mit „Verweise auf Helfer-Punkte“ als „Verweise als Test“ |
 | Idee 2: doppelte Regelsätze suchen | nicht übernommen: viele Fehlalarme zu erwarten; Idee 1 fängt den häufigsten Fall |
-| Für meine Anleitung 1 | übernommen in `.claude/agents/technik-pruefer.md`: „nicht der Vorgänger-Commit, wenn die Kürzung über mehrere Commits geht“ |
+| Für meine Anleitung 1 | übernommen in `.claude/agents/technik-pruefer.md`: „über mehrere Commits `origin/test-live`“ (Wortlaut seit der [Nachprüfung](2026-12-08-werkzeug-d-technik-nachpruefung.md)) |
 | Für meine Anleitung 2 | übernommen in `.claude/agents/technik-pruefer.md`: „die neuen Regeln an den Zielorten suchen“ |
