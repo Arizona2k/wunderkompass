@@ -28,7 +28,7 @@ Führe diese Schritte der Reihe nach aus. Ändere dabei nichts außer dem Branch
    - Lies in `STATUS.md` den Abschnitt „Vorübergehende Modell-Ausnahmen“. Ist ein Enddatum vorbei: wieder das Modell aus `CLAUDE.md` nehmen, den Eintrag löschen und es dem Nutzer im Bericht sagen. Läuft eine Ausnahme noch, die Helfer so lange mit dem Ersatzmodell beauftragen.
    - **Fable:** Der `schluss-pruefer` läuft mit `fable` (`CLAUDE.md`, „Schlussprüfung mit Fable“). Gibt es keine laufende Fable-Ausnahme, wird Fable genommen. Schlägt ein Fable-Start fehl: Ersatzmodell nach `CLAUDE.md`, Ausnahme mit Enddatum eintragen, im Bericht sagen.
 8. **Bericht an den Nutzer** in der festen Form, kurz und ohne Fachjargon:
-   - Was ist fertig? (dazu: welche Helfer jetzt woran arbeiten)
+   - Was ist fertig? (dazu: welche Helfer jetzt woran arbeiten und welche gerade nichts zu tun haben)
    - Was kannst du dir ansehen?
    - Was musst du entscheiden?
    - Was kommt als Nächstes? (ein konkreter Vorschlag)
