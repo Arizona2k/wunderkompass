@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 import {NEUIGKEITEN} from '../../app/kern/neuigkeiten.ts';
 import {DISCOVERY_CONNECTIONS} from '../../app/discovery-data.ts';
 import {KNOWLEDGE_CONNECTIONS} from '../../app/knowledge-connections.ts';
-import {bereich,fokusZurueck,inSucheTippen,klickNachRuhe,ladeanfragen} from './harness.mjs';
+import {bereich,fokusZurueck,inSucheTippen,klickNachRuhe,ladeanfragen,passUmschreiben} from './harness.mjs';
 import {mehrErfahren,verbindungsKnopf,verbindungsSatz} from './karte-hilfen.mjs';
 const read=async p=>JSON.parse(await fs.readFile(new URL(p,import.meta.url),'utf8'));
 const topics=await read('../../app/world-catalog.json'),categories=await read('../../exports/content/world-categories.json');
@@ -372,7 +372,7 @@ export async function homepageOverview(browser,base,ready,monitor,report,shots){
    await bereich(p,'explore').click();await p.locator('.discovery-hero').waitFor();
    const homeAxe=await p.evaluate(async()=>{const r=await window.axe.run({include:[['.discovery-hero'],['.kern-leiste'],['.discovery-worlds'],['.discovery-pathways'],['.continue-card']]},{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}));});assert.deepEqual(homeAxe,[],'home WCAG axe '+width);
    if(width===320){
-    await p.evaluate(()=>{const save=JSON.parse(localStorage.getItem('erde-entdecken:save:v3'));save.progress.lastActivity={type:'game',id:'unknown-stale-session',family:'classic'};localStorage.setItem('erde-entdecken:save:v3',JSON.stringify(save));});await p.reload();await ready(p);assert.equal(await p.locator('.continue-card').count(),0,'stale activity without matching game never offers false resume');
+    await passUmschreiben(p,s=>{s.progress.lastActivity={type:'game',id:'unknown-stale-session',family:'classic'};});await p.reload();await ready(p);assert.equal(await p.locator('.continue-card').count(),0,'stale activity without matching game never offers false resume');
     await p.emulateMedia({forcedColors:'active'});await p.keyboard.press('Tab');await start.focus();assert.equal(await start.evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle==='solid'),true,'system colors retain focus');await p.screenshot({path:shots+'/home-system-colors-320.png',animations:'disabled'});
    }
    if(width===320||width===1440){await worldFilterKeyboardFocus(p,ready,report,width);(report.categoryTimelineNavigation??=[]).push(await categoryTimelineNavigation(p));(report.guideDialogs??=[]).push(await guideDialogView(p));}

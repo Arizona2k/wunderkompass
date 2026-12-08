@@ -9,6 +9,7 @@ import {browserErrorArrays} from '../../scripts/browser-errors.mjs';
 import {beobachteAnfragen, warteAufRuhe} from '../../scripts/seitenwechsel.mjs';
 export {RUHEZEIT} from '../../scripts/seitenwechsel.mjs';
 import {BEREICHE} from '../../app/kern/bereiche.ts';
+import {SAVE_KEY} from '../../app/progress-storage.ts';
 
 export const PROJECT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -17,9 +18,43 @@ export function newReport() {
   return {checks: [], views: [], ...browserErrorArrays()};
 }
 
-// Die Seite ist bedienbar, sobald der Entdeckerpass-Knopf aktiv ist.
-export function ready(page) {
-  return page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor({timeout: 26000});
+// Die Bedingung von `ready`, je Bild in der Seite abgefragt (waitForFunction schickt sie als Text; darum nur Seitenglobale).
+// Eigene Funktion, damit tests/browser-warten.test.mjs sie mit einer gemessenen Rollspur prüft, ohne Browser und ohne Zufall.
+export function readyRuhig(marke) {
+  if (!location.hash.startsWith('#games/')) return true;
+  const steht = Array.from(document.querySelectorAll('.game-room')).some(raum => raum.getClientRects().length);
+  const z = window.__wkReady;
+  if (!steht || z?.marke !== marke || z.y !== scrollY) {
+    window.__wkReady = {marke, y: steht ? scrollY : undefined, ruhig: 0};
+    return false;
+  }
+  return ++z.ruhig >= 5;
+}
+
+// Die Seite ist bedienbar, sobald der Entdeckerpass-Knopf aktiv ist. Auf einer Spiel-Adresse (`#games/<familie>/<id>`, etwa nach
+// dem Neuladen im Spiel) wartet sie dazu, bis der Spielraum steht und die Seite sechs Bilder hintereinander nicht mehr rollt: Das
+// Spiel lädt nach, und beim Einhängen rollt der Spielraum seinen Titel ins Bild (app/game-shell.tsx). Bei 1440 px rutscht die
+// Kopfleiste dabei um rund 100 px nach oben; ein Klick auf „Spielen“ in diesem Augenblick verpuffte still, und das Spiel blieb offen
+// (später Fund in WebKit, PR #144, `habitat-answer-semantics`; geprobt in drei Engines). Sechs statt zwei Bilder: Firefox zeigt beim
+// sanften Rollen (ohne `reduce`) oft zwei gleiche Bilder mitten im Rollen (Technik-Prüfung zum zweiten späten Fund, D1). Die Marke
+// je Aufruf legt den Zähler neu an. Leitet die App eine ungültige Spiel-Adresse um, endet das Warten mit der neuen Adresse. Grenze:
+// Eine gemerkte Rollstelle, die erst mit ihrem Knopf kommt (scheduleRouteRestoreNachLaden in app/hash-route.ts), kann noch später
+// rollen (in der Probe mit sechs Bildern 9 von 9 gedeckt, sicher ist das nicht); solche Tests warten auf diesen Knopf.
+// Wer mit Absicht klickt, während das Spiel noch nachlädt, wartet nur mit `bedienbar` (unten). Nur eine echte Zeitüberschreitung
+// bekommt die eigene Meldung; ein anderer Fehler (Seite geschlossen, Lauf angehalten) kommt unverändert durch.
+let readyMarke = 0;
+export async function ready(page) {
+  await bedienbar(page);
+  await page.waitForFunction(readyRuhig, ++readyMarke, {timeout: 26000}).catch(fehler => {
+    if (fehler?.name !== 'TimeoutError') throw fehler;
+    throw new Error('ready: Auf der Spiel-Adresse steht nach 26 s kein ruhiger Spielraum.', {cause: fehler});
+  });
+}
+
+// Nur der erste Teil von `ready`: Der Entdeckerpass-Knopf ist aktiv, ein Spiel der Adresse kann noch nachladen. Für Schritte, die
+// genau dieses Rennen prüfen (`zurueckImSpiel` in tests/browser/spiel-auswahl.mjs, bei 390 px mit fester Leiste unten).
+export async function bedienbar(page) {
+  await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor({timeout: 26000});
 }
 
 // Öffnet die Suche, tippt `text` und wartet, bis die Trefferliste zu dieser Eingabe gehört. Gibt den Dialog zurück.
@@ -227,6 +262,62 @@ function fokusLage(page) {
 // Bild angemeldet hat, läuft dabei zuerst, auch im Stresslauf (die Bremse in `stresslauf.mjs` hält die Reihenfolge).
 export function bildAbwarten(page, pause = 0) {
   return page.evaluate(pause => new Promise(fertig => requestAnimationFrame(() => setTimeout(fertig, pause))), pause);
+}
+
+// Schreibt den Pass um, während die Seite läuft. Kurz nach jedem Laden und nach jeder Änderung speichert die Seite selbst
+// (`flush` in app/local-progress-store.ts): erst ins Journal (localStorage), dann in die Datenbank, dann wieder ins Journal, und
+// dabei zählt sie die Fassung (`revision`) hoch. Eine Änderung des Tests mit alter Fassung hält sie für veraltet und schreibt ihren
+// Stand darüber (später Fund in WebKit, PR #144: `offline-cold` sah nach dem Neuladen die alte Reihe). Darum wartet die Hilfe,
+// bis die Seite ruht: zweimal hintereinander nach einem Bild und einem Takt dasselbe Journal, und Journal und Datenbank tragen
+// dieselbe Fassung. So laufen auch Effekte vorher, die nach dem Laden ihren Stand schreiben (`useSavedGame`). Dann ändert sie in
+// einem Schritt und schreibt mit der nächsten Fassung und einer neueren Zeit (`updatedAt`). `aendern(save, arg)` läuft in der
+// Seite; es darf nur `save` und `arg` benutzen, sein Rückgabewert kommt zurück. Ruht der Pass nach 10 s nicht, hält die Hilfe
+// mit beiden Fassungen an. Vor dem ersten Laden (`addInitScript`) braucht es die Hilfe nicht. Grenzen (Nachprüfung PR #144):
+// - Danach neu laden: Die Seite erfährt vom Schreiben im selben Tab nichts, die Datenbank bleibt eine Fassung zurück. Ein zweiter
+//   Aufruf ohne Neuladen dazwischen hält darum nach 10 s an.
+// - Ein Effekt, der erst zwei Bilder später schreibt, kann noch darüberschreiben. Gleich nach einem Wechsel auf eine nachgeladene
+//   Ansicht wäre die Hilfe fertig, bevor die Ansicht ihren Stand schreibt: erst auf die Ansicht warten.
+// - Ohne beschreibbare Datenbank (wie in tests/browser/storage-feedback.mjs) hält sie nach 10 s an.
+// Den Ablauf prüft tests/pass-umschreiben.test.mjs gegen den echten Speicher.
+export function passUmschreiben(page, aendern, arg) {
+  const schluessel = JSON.stringify(SAVE_KEY);
+  const schritt = new Function('arg', `return (async () => {
+const bild = () => new Promise(weiter => requestAnimationFrame(() => setTimeout(weiter, 0)));
+// Liest nur die Fassung in der Datenbank, ohne eine leere anzulegen. Eine lesende Transaktion wartet, bis eine schreibende
+// der Seite fertig ist (geprobt in Chromium, Firefox und WebKit, 08.12.2026). undefined: Der Browser hat keine Datenbank;
+// null: noch kein Pass darin.
+const dbFassung = () => typeof indexedDB === 'undefined' ? Promise.resolve(undefined) : new Promise((fertig, fehler) => {
+  const anfrage = indexedDB.open('earth-explorer');
+  anfrage.onupgradeneeded = () => anfrage.transaction.abort();
+  anfrage.onerror = () => fertig(null);
+  anfrage.onsuccess = () => {
+    const db = anfrage.result;
+    if (!db.objectStoreNames.contains('saves')) { db.close(); fertig(null); return; }
+    const lesen = db.transaction('saves', 'readonly').objectStore('saves').get('main');
+    lesen.onsuccess = () => { db.close(); fertig(lesen.result ? (lesen.result.revision ?? 0) : null); };
+    lesen.onerror = () => { db.close(); fehler(lesen.error); };
+  };
+});
+const ende = Date.now() + 10000;
+let ruhig = 0, letzte = null, journal = null, db = null;
+while (ruhig < 2) {
+  if (Date.now() > ende) throw new Error('passUmschreiben: Der Pass ruht nach 10 s nicht (Journal: Fassung ' + (journal ? journal.revision ?? 0 : 'fehlt') + ', Datenbank: Fassung ' + (db ?? 'fehlt') + '). Schon einmal umgeschrieben? Danach erst neu laden.');
+  await bild();
+  db = await dbFassung();
+  const roh = localStorage.getItem(${schluessel});
+  journal = roh ? JSON.parse(roh) : null;
+  const gleich = roh !== null && (db === undefined || db === (journal.revision ?? 0));
+  ruhig = !gleich ? 0 : roh === letzte ? ruhig + 1 : 1;
+  letzte = roh;
+}
+const save = JSON.parse(localStorage.getItem(${schluessel}));
+const ergebnis = (${aendern.toString()})(save, arg);
+save.revision = (save.revision ?? 0) + 1; // Journal und Datenbank tragen hier dieselbe Fassung.
+save.updatedAt = new Date(Math.max(Date.now(), (Date.parse(save.updatedAt) || 0) + 1)).toISOString();
+localStorage.setItem(${schluessel}, JSON.stringify(save));
+return ergebnis;
+})();`);
+  return page.evaluate(schritt, arg);
 }
 
 // Klickt (oder tippt, `{tippen: true}`) in einer Spielrunde erst nach dem nächsten Bild. Nach einer Antwort rollt die Seite im

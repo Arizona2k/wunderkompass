@@ -129,3 +129,64 @@ test('Klick in Spielrunden: die Regel erkennt die üblichen Schreibweisen', () =
     "const answers=room.locator('.quiz-answer');\n  await hint.click();",
   ]) assert.equal(klickStellen(text).length, 0, text);
 });
+
+// Sperrklinke für Klicks in den Fuß der Seite (Fehlerliste „Eingabe, während die Seite noch rollt oder den Fokus setzt“). Gleich
+// nach dem Laden kommen die unteren Teile einer Seite oft noch nach und schieben den Fuß nach unten. Kommt das zwischen Drücken
+// und Loslassen, verpufft der Klick, und Playwright meldet trotzdem Erfolg (CI-Lauf 45397127026, Firefox, 24.11.2026; später Fund
+// in `offline-cold`, CI-Lauf 48050055674, Firefox, PR #144). Darum gehen Klicks auf Ziele im Fuß über `klickNachRuhe`
+// (tests/browser/harness.mjs). Erkannt wird `await <Ausdruck>.click(` oder `.tap(`, wenn der Ausdruck den Fuß (`contentinfo`,
+// `'footer'`, `.kern-fuss`, `.offline-learning`, „Offline lernen“) oder einen seiner Knöpfe nennt („Für offline vorbereiten“,
+// „Neue Version laden“, „Auf dem Gerät installieren“, genau „Für Eltern“ oder „Was ist neu?“; Liste aus `app/kern/fusszeile.tsx`
+// und `app/learning-offline.tsx`, Technik-Prüfung zum dritten späten Fund, B1) oder mit einem Namen beginnt, der mit
+// `const x = …` aus so einem Ausdruck angelegt wurde. Nicht `footer` ohne Anführungszeichen: das träfe Variablen und `.pass-footer`. Grenzen wie bei den Spielrunden: Klicks ohne eigenes `await` und Ziele,
+// deren Name in einer Variablen steckt, sieht die Regel nicht; ebenso Ziele aus Listen und Schleifen, Hilfsfunktionen wie `tippe(ziel)`,
+// `page.click('…')` und Namen als Regex (BACKLOG „Klick-Sperrklinke für weitere Schreibweisen“).
+// Ausnahme mit Grund: `offline-resilience.mjs` hält im nativen Lauf der Suite `journeys` eine Anfrage der Seite absichtlich fest, darauf
+// würde `klickNachRuhe` 20 s warten und scheitern (BACKLOG „Klick in den Fuß bei festgehaltener Anfrage“). Die Zahl zählt nur
+// die Stellen, sie darf im Diff nur sinken: Wer dort eine Stelle umstellt und eine neue direkte dazuschreibt, bliebe sonst grün.
+const FUSS = /contentinfo|\.offline-learning|\.kern-fuss|(['"])footer\1|Für offline vorbereiten|(['"])(?:Für Eltern|Was ist neu\?)\2|Neue Version laden|Auf dem Gerät installieren|Offline lernen/;
+export const FUSS_AUSNAHMEN = {'offline-resilience.mjs': 3};
+
+export function fussKlickStellen(text) {
+  const namen = [...text.matchAll(/(?:const|let)\s+([\w$]+)\s*=\s*([^;\n]*)/g)].filter(m => FUSS.test(m[2])).map(m => m[1]);
+  const gefunden = [];
+  for (const treffer of text.matchAll(/\.(?:click|tap)\(/g)) {
+    const ausdruck = ausdruckVor(text, treffer.index);
+    if (ausdruck !== null && (FUSS.test(ausdruck) || namen.some(name => ausdruck === name || ausdruck.startsWith(name + '.')))) gefunden.push(ausdruck);
+  }
+  return gefunden;
+}
+
+test('Klick in den Fuß: nur über klickNachRuhe (Ausnahme mit Grund: offline-resilience.mjs)', () => {
+  const meldungen = [];
+  for (const datei of fs.readdirSync(ORDNER, {recursive: true}).filter(name => name.endsWith('.mjs')).sort()) {
+    const stellen = fussKlickStellen(fs.readFileSync(new URL(datei, ORDNER), 'utf8')), erlaubt = FUSS_AUSNAHMEN[datei] ?? 0;
+    if (stellen.length > erlaubt) for (const ausdruck of stellen) meldungen.push(`${datei}: ${ausdruck.slice(0, 120)} klickt direkt in den Fuß, bitte klickNachRuhe (tests/browser/harness.mjs)`);
+    else if (stellen.length < erlaubt) meldungen.push(`${datei}: nur noch ${stellen.length} direkte Klicks in den Fuß, die Ausnahme erlaubt ${erlaubt}. Zahl in FUSS_AUSNAHMEN senken${stellen.length ? '' : ' (Eintrag löschen)'}.`);
+  }
+  assert.deepEqual(meldungen, []);
+});
+
+test('Klick in den Fuß: die Regel erkennt die üblichen Schreibweisen', () => {
+  for (const text of [
+    "await page.getByRole('button', {name: 'Für offline vorbereiten', exact: true}).click();",
+    "await p.getByRole('contentinfo').getByRole('link',{name:'Was ist neu?',exact:true}).click();",
+    "const footer=page.getByRole('contentinfo').getByRole('button',{name:'Für Eltern',exact:true});\n await footer.click();",
+    "await page.getByRole('button',{name:'Für Eltern',exact:true}).tap();",
+    "await page.locator('.offline-learning button').click();",
+    "await page.locator('footer').getByRole('button').first().click();",
+    "await page.locator('.kern-fuss a').click();",
+    "await page.getByRole('link',{name:'Was ist neu?',exact:true}).click();",
+    "await page.getByRole('button',{name:'Neue Version laden'}).click();",
+    "const box=page.getByRole('complementary',{name:'Offline lernen'});\n await box.getByRole('button').click();",
+  ]) assert.equal(fussKlickStellen(text).length, 1, text);
+  for (const text of [
+    "await klickNachRuhe(page.getByRole('button', {name: 'Für offline vorbereiten', exact: true}));",
+    "const footer=page.getByRole('contentinfo').getByRole('button',{name:'Für Eltern',exact:true});\n await klickNachRuhe(footer);",
+    "await help.getByRole('button',{name:'Für Eltern & Lehrkräfte',exact:true}).click();",
+    "await footer.focus();await page.keyboard.press('Enter');",
+    "await page.getByRole('button',{name:'Merken',exact:true}).click();",
+    "const footer=page.locator('.pass-footer button');\n await footer.click();",
+    "await page.getByRole('heading',{name:'Was ist neu? Alles auf einen Blick'}).click();",
+  ]) assert.equal(fussKlickStellen(text).length, 0, text);
+});

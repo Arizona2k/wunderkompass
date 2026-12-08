@@ -5,7 +5,7 @@ import {NACHLADEN_HOECHSTENS_MS} from '../../app/hash-route.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
 import {STUFE_SCHLUESSEL} from '../../app/kern/stufe.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
-import {bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, tasteAuf} from './harness.mjs';
+import {bedienbar, bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, passUmschreiben, tasteAuf} from './harness.mjs';
 
 // Spielrunden wählen ihre Aufgaben mit dem gemeinsamen Helfer (Teil B, Aufgabe 7, app/kern/auswahl.ts):
 // falsch und fällig zuerst, schon gesehene, nicht fällige zuletzt; „Neue Runde“ oben merkt sich die vorige Runde.
@@ -102,7 +102,7 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
     await zeile.getByText(EXPERTEN_HINWEIS, {exact: true}).waitFor();
 
     // Stufe an anderer Stelle ändern (wie im Pass oder auf einer Karte): Die angefangene Runde läuft mit ihrer Stufe zu Ende.
-    await page.evaluate(({key, eintrag}) => { const s = JSON.parse(localStorage.getItem(key)); Object.assign(s.progress.gameSessions, eintrag); localStorage.setItem(key, JSON.stringify(s)); }, {key: SAVE_KEY, eintrag: stufeImPass('entdecker')});
+    await passUmschreiben(page, (s, eintrag) => { Object.assign(s.progress.gameSessions, eintrag); }, stufeImPass('entdecker'));
     await page.reload();
     await ready(page);
     await zeile.getByText('Diese Runde spielst du noch als Experte. Ab der nächsten Runde spielst du Entdecker.', {exact: true}).waitFor();
@@ -115,6 +115,8 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
   await oeffnetObenTrotzWeiterKarte({browser, base, ready, monitor, report});
   await zurueckImSpiel({browser, base, ready, monitor, report});
   await wissenVertiefenNachLaden({browser, base, ready, monitor, report});
+  await readyWartetAufSpielraum({browser, base, ready, monitor, report});
+  await readyRuhigBeiSanftemRollen({browser, base, ready, monitor, report});
   await stufenwechselNachFertigerRunde({browser, base, ready, monitor, report});
   await passNeuBeiOffenemSpiel({browser, base, ready, monitor, report});
   for (const geraet of [{width: 390, height: 900, touch: true}, {width: 1280, height: 800, touch: false}]) await spielAusDialog({browser, base, ready, monitor, report}, geraet);
@@ -158,7 +160,7 @@ async function weltSpielRunden({browser, base, ready, monitor, report}) {
     assert.equal(await zeile.locator('.stufen-hinweis').count(), 0);
 
     // Stufe an anderer Stelle ändern (wie im Pass oder auf einer Karte): Die angefangene Runde läuft mit ihrer Stufe zu Ende.
-    await page.evaluate(({key, eintrag}) => { const s = JSON.parse(localStorage.getItem(key)); Object.assign(s.progress.gameSessions, eintrag); localStorage.setItem(key, JSON.stringify(s)); }, {key: SAVE_KEY, eintrag: stufeImPass('profi')});
+    await passUmschreiben(page, (s, eintrag) => { Object.assign(s.progress.gameSessions, eintrag); }, stufeImPass('profi'));
     await page.reload();
     await ready(page);
     await brett.getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
@@ -311,9 +313,10 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
 
     // „Spielen“ gleich nach dem Neuladen, mit Absicht ohne Warten: Das Spiel lädt dann oft gerade fertig und startet aus seinem
     // Stand, während der Schritt zurück unterwegs ist. Früher blieb es so auf `#games` offen (Fund beim Bauen, Bauplan
-    // 2026-12-02, Teil 1; Ursache: Reihenfolge der Effekte in earth-explorer.tsx).
+    // 2026-12-02, Teil 1; Ursache: Reihenfolge der Effekte in earth-explorer.tsx). Darum `bedienbar` statt `ready`, das auf einer
+    // Spiel-Adresse wartet, bis der Spielraum steht. Bei 390 px liegt die Leiste unten fest, der Klick verpufft nicht (Probe).
     await page.reload();
-    await ready(page);
+    await bedienbar(page);
     await bereich(page, 'games').click();
     await amSpielplatz('„Spielen“ in der Leiste gleich nach dem Neuladen');
     assert.equal(await verlauf(), start + 1, '„Spielen“ geht einen Schritt zurück, statt einen Eintrag anzulegen');
@@ -383,11 +386,117 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
   }
 }
 
+// Läuft in der Seite vor ihren eigenen Skripten: Jedes Bild (requestAnimationFrame) wartet, bis der Spielraum steht, höchstens
+// 3 s. So kommt alles, was die Seite nach dem Laden für das nächste Bild anmeldet, sicher erst nach dem Rollen des Spielraums
+// (useLayoutEffect in app/game-shell.tsx), wie auf einem langsamen Gerät. Ungebremst kam die Wiederherstellung der alten
+// Rollstelle meist vorher, und der Fehler zeigte sich nur im Stresslauf (BACKLOG „Spieltitel nach dem Neuladen“, 08.12.2026).
+// Eigene Nummern sind negativ, damit Abbrechen sie nicht mit denen des Browsers verwechselt.
+function bilderBisZumSpielraum() {
+  const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
+  const wartend = new Map(), unterwegs = new Map();
+  let naechste = 0, frei = false;
+  window.requestAnimationFrame = rueckruf => {
+    if (frei) return raf(rueckruf);
+    wartend.set(--naechste, rueckruf);
+    return naechste;
+  };
+  window.cancelAnimationFrame = id => {
+    if (id >= 0) return caf(id);
+    wartend.delete(id);
+    if (unterwegs.has(id)) caf(unterwegs.get(id));
+    unterwegs.delete(id);
+  };
+  const freigeben = grund => {
+    if (frei) return;
+    frei = true;
+    window.__spielraumFreigabe = grund;
+    beobachter.disconnect();
+    clearTimeout(notfall);
+    for (const [id, rueckruf] of wartend) unterwegs.set(id, raf(zeit => { unterwegs.delete(id); rueckruf(zeit); }));
+    wartend.clear();
+  };
+  const beobachter = new MutationObserver(() => { if (document.querySelector('.game-room')) freigeben('Spielraum'); });
+  beobachter.observe(document, {childList: true, subtree: true});
+  const notfall = setTimeout(() => freigeben('Frist'), 3000);
+}
+
+// `ready` wartet auf einer Spiel-Adresse, bis der Spielraum steht (tests/browser/harness.mjs). Später Fund in PR #144: Bei 1440 px
+// rollt die Kopfleiste weg, wenn das Spiel nach dem Neuladen einhängt; ein Klick auf „Spielen“ in diesem Augenblick verpuffte, und
+// das Spiel blieb offen (`habitat-answer-semantics`, WebKit). Hier hält der Test die Datei des Weltspiels fest: Solange darf `ready`
+// nicht fertig sein, danach kommt „Spielen“ an. Der Test öffnet die Spiel-Adresse direkt in einem frischen Kontext, nicht per
+// Neuladen: WebKit holt die Datei beim Neuladen aus seinem Speicher, und page.route sieht sie dort nicht (Probe, 08.12.2026). Ohne
+// Service Worker aus demselben Grund. Den Weg über das Neuladen decken `habitat-answer-semantics` und `animal-game-saves`.
+async function readyWartetAufSpielraum({browser, base, ready, monitor, report}) {
+  const context = await browser.newContext({viewport: {width: 1440, height: 950}, reducedMotion: 'reduce', serviceWorkers: 'block'});
+  const page = await context.newPage();
+  monitor(page);
+  let freigeben = () => {};
+  try {
+    let festgehalten = 0;
+    let meldeAnfrage = () => {};
+    const frei = new Promise(weiter => { freigeben = weiter; });
+    const angefragt = new Promise(weiter => { meldeAnfrage = weiter; });
+    await page.route(/\/world-games-[^/]*\.js$/, async route => { festgehalten++; meldeAnfrage(); await frei; await route.continue(); });
+    // Nur bis `domcontentloaded`: Fragt WebKit die festgehaltene Datei vor `load` an, kommt `load` erst nach der Freigabe, und
+    // `goto` hinge 30 s (Schluss-Nachprüfung 2 zu PR #144, V1: 5 von 48 Läufen rot unter Last, mit `domcontentloaded` 48 von 48 grün).
+    await page.goto(base + '#games/world/habitats', {waitUntil: 'domcontentloaded'});
+    let fertig = false;
+    const bereit = ready(page).then(() => { fertig = true; });
+    bereit.catch(() => {}); // Scheitert der Test vorher, endet `ready` mit dem Kontext; den Fehler meldet dann die Prüfung oben.
+    await bedienbar(page);
+    // Die Seite fragt die Datei erst an, wenn sie das Spiel einhängt; das kann bis zu 0,7 s vor und unter Last auch nach `bedienbar`
+    // kommen (Probe in WebKit, 08.12.2026: −730 bis +96 ms). Darum auf die Anfrage warten, dann `ready` noch 500 ms Zeit lassen,
+    // fälschlich fertig zu werden.
+    await Promise.race([angefragt, page.waitForTimeout(26000).then(() => { throw new Error('Die Seite fragt die Datei des Weltspiels nach 26 s nicht an.'); })]);
+    await page.waitForTimeout(500);
+    assert.equal(festgehalten, 1, 'der Test hält die Datei des Weltspiels fest');
+    assert.equal(fertig, false, 'ready wartet, solange das Spiel nachlädt');
+    freigeben();
+    await bereit;
+    assert.ok(await page.locator('.world-game-room').isVisible(), 'nach ready steht der Spielraum');
+    await bereich(page, 'games').click();
+    await page.locator('[data-game-key="' + WELT + '"]').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), '#games');
+    report.checks.push('ready auf einer Spiel-Adresse (1440 px): wartet, bis das nachgeladene Spiel steht; danach kommt „Spielen“ in der Kopfleiste an');
+  } finally {
+    freigeben();
+    await context.close();
+  }
+}
+
+// Nach `ready` rollt die Seite auf einer Spiel-Adresse nicht mehr, auch bei sanftem Rollen (ohne `reduce`, `scroll-behavior: smooth`
+// in app/globals.css). Mit nur zwei ruhigen Bildern war `ready` in Firefox zu früh fertig: Firefox zeigt mitten im Rollen oft zwei
+// gleiche Bilder (Technik-Prüfung zum zweiten späten Fund in PR #144, D1). Der Weg ist ein Direktlink in einem frischen Kontext: Die
+// Seite steht oben, und der Spielraum rollt seinen Titel ins Bild. Mit der alten Fassung war `ready` so 5 von 5 Mal zu früh fertig
+// (Probe Firefox, 08.12.2026). Neuladen nach dem Öffnen über die Kachel taugt hier nicht: Der Runner wartet vor dem Neuladen, bis
+// die Seite ruht (scripts/seitenwechsel.mjs), danach steht das Spiel schon an seiner Stelle und nichts rollt mehr (Gegenprobe:
+// 3 von 3 Läufen grün trotz alter Fassung). Die Bedingung selbst prüft tests/browser-warten.test.mjs mit einer gemessenen Rollspur.
+async function readyRuhigBeiSanftemRollen({browser, base, ready, monitor, report}) {
+  const context = await browser.newContext({viewport: {width: 1440, height: 950}, reducedMotion: 'no-preference'});
+  const page = await context.newPage();
+  monitor(page);
+  try {
+    await page.goto(base + '#games/world/habitats');
+    await ready(page);
+    const gleich = await page.evaluate(() => scrollY);
+    // Erst belegen, dass gerollt wurde: Rollt der Spielraum seinen Titel einmal nicht mehr ins Bild (BACKLOG „Rollwege im Spiel
+    // aufräumen“, Punkt 4), prüfte der Schritt sonst still nichts mehr (Code-Prüfung der Korrekturen, PR #144, K1). Dann einen Weg wählen,
+    // auf dem die Seite noch rollt.
+    assert.ok(gleich > 0, `der Spielraum hat seinen Titel ins Bild gerollt (scrollY ${gleich}); sonst prüft der Schritt nichts`);
+    await page.waitForTimeout(1000);
+    assert.equal(await page.evaluate(() => scrollY), gleich, 'nach ready rollt die Seite nicht mehr');
+    report.checks.push('ready mit Direktlink auf ein Spiel bei sanftem Rollen (1440 px): danach rollt die Seite nicht mehr');
+  } finally {
+    await context.close();
+  }
+}
+
 // „Wissen vertiefen“ und Neuladen in allen drei Engines (vorher nur in playground, Satz full, nur Chromium).
 // Ziel vorhanden (Code-Prüfung „Zurück im Spiel“, W2): Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel,
 // auch wenn das Spiel erst nachlädt. Ziel fehlt (Schlussprüfung „Zurück im Spiel“, B1): Nach „Nächste Aufgabe“ gibt es den Knopf
 // nicht mehr, der Eintrag merkt ihn aber noch. Nach dem Neuladen rollte die Seite rund 2 s später auf die alte Rollstelle, der
 // Spieltitel lag über dem Bildrand. Gewartet wird darum mit Absicht länger als die Grenze der Warte-Hilfe (app/hash-route.ts).
+// Beim letzten Neuladen hält `bilderBisZumSpielraum` die Bilder an, bis der Spielraum steht (unten).
 // 1280 × 600, weil der Sprung dort in allen drei Engines zu sehen war.
 async function wissenVertiefenNachLaden({browser, base, ready, monitor, report}) {
   const context = await browser.newContext({viewport: {width: 1280, height: 600}, reducedMotion: 'reduce'});
@@ -420,21 +529,33 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
     await page.goBack();
     await raum.getByRole('heading', {name: erste.prompt, exact: true}).waitFor();
     await page.waitForFunction(id => document.activeElement?.dataset.routeFocus === 'game-knowledge-' + id, erste.id, {timeout: 5000});
+    // Neuladen noch vor „Nächste Aufgabe“: Nach dem Laden in ein Spiel stellt nur noch scheduleRouteRestoreNachLaden die gemerkte Stelle her (Code-Prüfung V1).
+    await page.reload();
+    await ready(page);
+    await raum.getByRole('heading', {name: erste.prompt, exact: true}).waitFor();
+    await page.waitForFunction(id => document.activeElement?.dataset.routeFocus === 'game-knowledge-' + id, erste.id, {timeout: 5000});
+    const knopf = await raum.getByRole('button', {name: /Wissen vertiefen:/}).boundingBox();
+    assert.ok(knopf && knopf.y >= 0 && knopf.y + knopf.height <= 600, `nach dem Neuladen steht „Wissen vertiefen“ im Bild (${JSON.stringify(knopf)})`);
 
     await klickNachBild(raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}));
     await raum.getByText(`AUFGABE 2 VON ${anzahl}`, {exact: true}).waitFor();
     await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.gameSessions.habitats?.learningRound?.index === 1, SAVE_KEY);
     assert.equal(await page.evaluate(() => history.state?.wunderFocus), 'game-knowledge-' + erste.id, 'der Eintrag merkt noch den Knopf der ersten Aufgabe');
+    await context.addInitScript(bilderBisZumSpielraum);
     await page.reload();
     await ready(page);
     await raum.getByText(`AUFGABE 2 VON ${anzahl}`, {exact: true}).waitFor();
     await stillstand();
     const vorher = await page.evaluate(() => scrollY);
     await page.waitForTimeout(NACHLADEN_HOECHSTENS_MS + 700);
-    const nachher = await page.evaluate(() => ({y: scrollY, titel: document.querySelector('.game-room h1').getBoundingClientRect().top}));
+    const nachher = await page.evaluate(() => ({y: scrollY, titel: document.querySelector('.game-room h1').getBoundingClientRect().top, hoehe: innerHeight, freigabe: window.__spielraumFreigabe}));
+    // Gab die Halte-Hilfe erst nach ihrer Frist frei, lief der Schritt wie ungebremst: grün, aber ohne Aussage (Schlussprüfung S1).
+    // Der Hinweis steht darum auch im Prüfbericht, nicht nur in der Konsole (Code-Prüfung der Korrekturen, PR #144, K4).
+    const ungebremst = nachher.freigabe === 'Spielraum' ? '' : ` (Halte-Hilfe frei durch ${nachher.freigabe}, der letzte Schritt lief wie ungebremst)`;
+    if (ungebremst) console.log(`Hinweis spiel-auswahl:${ungebremst}`);
     assert.equal(nachher.y, vorher, 'nach dem Neuladen rollt die Seite nicht mehr von selbst, wenn der gemerkte Knopf fehlt');
-    assert.ok(nachher.titel >= 0, `der Spieltitel bleibt im Bild (${Math.round(nachher.titel)} px)`);
-    report.checks.push('„Wissen vertiefen“ und Neuladen: Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel (W2); fehlt der Knopf nach „Nächste Aufgabe“ und Neuladen, rollt die Seite nicht mehr von selbst (B1)');
+    assert.ok(nachher.titel >= 0 && nachher.titel < nachher.hoehe, `der Spieltitel bleibt im Bild (${Math.round(nachher.titel)} px)`);
+    report.checks.push(`„Wissen vertiefen“ und Neuladen: Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel (W2); fehlt der Knopf nach „Nächste Aufgabe“ und Neuladen, rollt die Seite nicht mehr von selbst (B1${ungebremst}); Neuladen vor „Nächste Aufgabe“ bringt den Fokus auf den Knopf (Code-Prüfung V1)`);
   } finally {
     await context.close();
   }
