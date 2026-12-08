@@ -4,7 +4,8 @@
 // WebKit, PR #144). Bei laufender Seite schreibt ein Test darum nur mit `passUmschreiben` (tests/browser/harness.mjs).
 // Erlaubt bleibt `localStorage.setItem(` nur
 // - hinter `if (!localStorage.getItem(…))` auf derselben Zeile: der Pass wird vor dem ersten Laden vorgegeben (Init-Skript),
-// - in einem Init-Skript, dessen `addInitScript(` auf derselben Zeile steht: es läuft vor der Seite, bei jedem Laden,
+// - in einem Init-Skript, dessen `addInitScript(` auf derselben Zeile steht und dort der letzte Aufruf in die Seite davor ist
+//   (nicht `…addInitScript(…);await p.evaluate(()=>localStorage.setItem(…))`): es läuft vor der Seite, bei jedem Laden,
 // - mit einem anderen Schlüssel als Zeichenkette (nicht `erde-entdecken:…`),
 // - in der Hilfe selbst.
 // Grenzen: Ein Schlüssel in einer Variablen gilt immer als Pass. Andere Wege an den Speicher (IndexedDB, `storage`-Ereignis)
@@ -16,7 +17,9 @@ import test from 'node:test';
 const ORDNER = new URL('./browser/', import.meta.url);
 const SCHREIBEN = /localStorage\.setItem\(/g;
 const NUR_WENN_LEER = /if\s*\(\s*!localStorage\.getItem\(.*\)\)\s*$/;
-const IM_INIT_SKRIPT = /addInitScript\(/;
+// Der letzte Aufruf in die Seite vor der Stelle auf derselben Zeile.
+const IN_DIE_SEITE = /(addInitScript|evaluate|evaluateHandle|waitForFunction)\(/g;
+const imInitSkript = davor => [...davor.matchAll(IN_DIE_SEITE)].at(-1)?.[1] === 'addInitScript';
 const ANDERER_SPEICHER = /^\s*(['"])(?!erde-entdecken:)[^'"]+\1/;
 const DIE_HILFE = /^\$\{schluessel\}/;
 
@@ -26,7 +29,7 @@ export function ungeschuetzteStellen(text, datei = '') {
     const zeilenAnfang = text.lastIndexOf('\n', treffer.index) + 1;
     const davor = text.slice(zeilenAnfang, treffer.index);
     const danach = text.slice(treffer.index + treffer[0].length);
-    if (NUR_WENN_LEER.test(davor) || IM_INIT_SKRIPT.test(davor) || ANDERER_SPEICHER.test(danach)) continue;
+    if (NUR_WENN_LEER.test(davor) || imInitSkript(davor) || ANDERER_SPEICHER.test(danach)) continue;
     if (datei === 'harness.mjs' && DIE_HILFE.test(danach)) continue;
     stellen.push(text.slice(0, treffer.index).split('\n').length);
   }
@@ -49,6 +52,7 @@ test('Pass umschreiben: die Regel erkennt die üblichen Schreibweisen', () => {
     "await p.evaluate(()=>{const save=JSON.parse(localStorage.getItem('erde-entdecken:save:v3'));localStorage.setItem('erde-entdecken:save:v3',JSON.stringify(save));});",
     "await page.evaluate(k => {\n  const s = JSON.parse(localStorage.getItem(k));\n  localStorage.setItem(k, JSON.stringify(s));\n}, SAVE_KEY);",
     "await page.evaluate(() => localStorage.setItem(\"erde-entdecken:forscherpass:v2\", '{}'));",
+    "await c.addInitScript(()=>{window.x=1;});await p.goto(u);await p.evaluate(s=>localStorage.setItem('erde-entdecken:save:v3',JSON.stringify(s)),save);",
   ]) assert.equal(ungeschuetzteStellen(text).length, 1, text);
   for (const text of [
     "await c.addInitScript(({key,save})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(save));},{key:SAVE_KEY,save});",

@@ -230,19 +230,55 @@ export function bildAbwarten(page, pause = 0) {
   return page.evaluate(pause => new Promise(fertig => requestAnimationFrame(() => setTimeout(fertig, pause))), pause);
 }
 
-// Schreibt den Pass um, während die Seite läuft, und zählt dabei Fassung (`revision`) und Zeit (`updatedAt`) hoch wie ein echter
-// Schreibvorgang. Kurz nach jedem Laden speichert die Seite selbst (`flush` in app/local-progress-store.ts) und zählt die Fassung
-// hoch; eine Änderung mit der alten Fassung hält sie für veraltet und schreibt ihren Stand darüber (später Fund in WebKit, PR #144:
-// `offline-cold` sah nach dem Neuladen die alte Reihe). `aendern(save, arg)` läuft in der Seite, alles in einem Schritt; es darf
-// nur `save` und `arg` benutzen, sein Rückgabewert kommt zurück. Vor dem ersten Laden (`addInitScript`) braucht es die Hilfe nicht.
+// Schreibt den Pass um, während die Seite läuft. Kurz nach jedem Laden und nach jeder Änderung speichert die Seite selbst
+// (`flush` in app/local-progress-store.ts): erst ins Journal (localStorage), dann in die Datenbank, dann wieder ins Journal, und
+// dabei zählt sie die Fassung (`revision`) hoch. Eine Änderung des Tests mit alter Fassung hält sie für veraltet und schreibt ihren
+// Stand darüber (später Fund in WebKit, PR #144: `offline-cold` sah nach dem Neuladen die alte Reihe). Darum wartet die Hilfe,
+// bis die Seite ruht: zweimal hintereinander nach einem Bild und einem Takt dasselbe Journal, und Journal und Datenbank tragen
+// dieselbe Fassung. So laufen auch Effekte vorher, die nach dem Laden ihren Stand schreiben (`useSavedGame`). Dann ändert sie in
+// einem Schritt und schreibt mit der nächsten Fassung und einer neueren Zeit (`updatedAt`). Grenze: Ein Effekt, der erst zwei
+// Bilder später schreibt, kann noch darüberschreiben. `aendern(save, arg)` läuft in der Seite; es darf nur `save` und `arg`
+// benutzen, sein Rückgabewert kommt zurück. Ruht der Pass nach 10 s nicht, hält die Hilfe mit beiden Fassungen an. Vor dem
+// ersten Laden (`addInitScript`) braucht es die Hilfe nicht. Den Ablauf prüft tests/pass-umschreiben.test.mjs gegen den echten
+// Speicher.
 export function passUmschreiben(page, aendern, arg) {
   const schluessel = JSON.stringify(SAVE_KEY);
-  const schritt = new Function('arg', `const save = JSON.parse(localStorage.getItem(${schluessel}));
+  const schritt = new Function('arg', `return (async () => {
+const bild = () => new Promise(weiter => requestAnimationFrame(() => setTimeout(weiter, 0)));
+// Liest nur die Fassung in der Datenbank, ohne eine leere anzulegen. Eine lesende Transaktion wartet, bis eine schreibende
+// der Seite fertig ist (geprobt in Chromium, Firefox und WebKit, 08.12.2026). undefined: Der Browser hat keine Datenbank;
+// null: noch kein Pass darin.
+const dbFassung = () => typeof indexedDB === 'undefined' ? Promise.resolve(undefined) : new Promise((fertig, fehler) => {
+  const anfrage = indexedDB.open('earth-explorer');
+  anfrage.onupgradeneeded = () => anfrage.transaction.abort();
+  anfrage.onerror = () => fertig(null);
+  anfrage.onsuccess = () => {
+    const db = anfrage.result;
+    if (!db.objectStoreNames.contains('saves')) { db.close(); fertig(null); return; }
+    const lesen = db.transaction('saves', 'readonly').objectStore('saves').get('main');
+    lesen.onsuccess = () => { db.close(); fertig(lesen.result ? (lesen.result.revision ?? 0) : null); };
+    lesen.onerror = () => { db.close(); fehler(lesen.error); };
+  };
+});
+const ende = Date.now() + 10000;
+let ruhig = 0, letzte = null, journal = null, db = null;
+while (ruhig < 2) {
+  if (Date.now() > ende) throw new Error('passUmschreiben: Der Pass ruht nach 10 s nicht (Journal: Fassung ' + (journal ? journal.revision ?? 0 : 'fehlt') + ', Datenbank: Fassung ' + (db ?? 'fehlt') + ').');
+  await bild();
+  db = await dbFassung();
+  const roh = localStorage.getItem(${schluessel});
+  journal = roh ? JSON.parse(roh) : null;
+  const gleich = roh !== null && (db === undefined || db === (journal.revision ?? 0));
+  ruhig = !gleich ? 0 : roh === letzte ? ruhig + 1 : 1;
+  letzte = roh;
+}
+const save = JSON.parse(localStorage.getItem(${schluessel}));
 const ergebnis = (${aendern.toString()})(save, arg);
-save.revision = (save.revision ?? 0) + 1;
+save.revision = (save.revision ?? 0) + 1; // Journal und Datenbank tragen hier dieselbe Fassung.
 save.updatedAt = new Date(Math.max(Date.now(), (Date.parse(save.updatedAt) || 0) + 1)).toISOString();
 localStorage.setItem(${schluessel}, JSON.stringify(save));
-return ergebnis;`);
+return ergebnis;
+})();`);
   return page.evaluate(schritt, arg);
 }
 
