@@ -81,11 +81,12 @@ Die ungesicherte Arbeitskopie (`ready`, `readyWartetAufSpielraum`) und die Ursac
 ## Was daraus wurde
 
 - V1: übernommen (Versprechen statt fester Pause), Lastprobe wiederholt.
-- V2: in Arbeit im selben PR (neues `ready`, Sperrklinke `readyWartetAufSpielraum`, Unterlagen, `technik-pruefer`, Nachprüfung).
+- V2: behoben im selben PR (neues `ready`, Sperrklinke `readyWartetAufSpielraum`, Unterlagen, Bericht des `technik-pruefer` in `docs/entwurf/2026-12-08-spieltitel-technik-spaeter-fund-2.md`, Nachprüfung).
 - V3: Grenze in Kopfkommentar, Meldung und `CLAUDE.md`.
 - V4: Sätze berichtigt.
 - S2 und S4: als Grenzen in den Kopfkommentar. S3: CHANGELOG und PR-Text nennen nur den Fassungsvergleich. S1 und S5: BACKLOG.
 - Fragen: siehe CHANGELOG und BACKLOG dieses PR.
-- Idee 1 und 2: offen (Entscheidung nach dem Bericht des `technik-pruefer` zum zweiten späten Fund).
+- Idee 1: übernommen in `.claude/skills/pruefen/SKILL.md`: „Rote Läufe auf GitHub für jeden Commit des Branch“, und in `.claude/skills/nach-merge/SKILL.md`: „Rote Läufe für jeden Commit des PR listen“.
+- Idee 2: übernommen in `.claude/skills/pruefen/SKILL.md`: „30-mal unter Last“.
 - Für meine Anleitung 1: übernommen in `.claude/agents/schluss-pruefer.md` („jeden Commit des geprüften Deltas“).
 - Für meine Anleitung 2: übernommen in `.claude/agents/schluss-pruefer.md` („30-mal unter Last“, „zweimal hintereinander ohne Seitenwechsel“).

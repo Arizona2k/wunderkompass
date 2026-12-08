@@ -6,10 +6,11 @@ import {worldGameBank} from '../../app/world-game-bank.ts';
 import {worldGamePrompt} from '../../app/world-game-support.mjs';
 import {CHALLENGE_BANK,createChallenge} from '../../app/knowledge-challenge.ts';
 import {browserErrorArrays,monitorBrowserErrors,browserErrorsAssert} from '../../scripts/browser-errors.mjs';
-import {bereich,fokusZurueck,tasteAuf} from './harness.mjs';
+import {bereich,fokusZurueck,ready,tasteAuf} from './harness.mjs';
 import {antwortKnopf,falscheAntworten,hauptfrage,rateMal,richtigeAntwort,zeigtFrage} from './karte-hilfen.mjs';
 
-const ready=page=>page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();
+// ready aus harness.mjs: Nach dem Neuladen im Spiel klickt game() sofort auf „Spielen“; die eigene Kopie wartete nicht auf den
+// ruhigen Spielraum (Technik-Prüfung zum zweiten späten Fund in PR #144, D2).
 const saved=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).progress,SAVE_KEY);
 async function activate(page,control,touch){await control.scrollIntoViewIfNeeded();if(touch)await control.tap();else await tasteAuf(control);}
 // Antworten in der Reihenfolge, in der responses sie tippt: erst die falschen, die richtige zuletzt.

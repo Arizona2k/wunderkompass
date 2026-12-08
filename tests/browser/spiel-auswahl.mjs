@@ -116,6 +116,7 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
   await zurueckImSpiel({browser, base, ready, monitor, report});
   await wissenVertiefenNachLaden({browser, base, ready, monitor, report});
   await readyWartetAufSpielraum({browser, base, ready, monitor, report});
+  await readyRuhigBeiSanftemRollen({browser, base, ready, monitor, report});
   await stufenwechselNachFertigerRunde({browser, base, ready, monitor, report});
   await passNeuBeiOffenemSpiel({browser, base, ready, monitor, report});
   for (const geraet of [{width: 390, height: 900, touch: true}, {width: 1280, height: 800, touch: false}]) await spielAusDialog({browser, base, ready, monitor, report}, geraet);
@@ -432,13 +433,19 @@ async function readyWartetAufSpielraum({browser, base, ready, monitor, report}) 
   let freigeben = () => {};
   try {
     let festgehalten = 0;
+    let meldeAnfrage = () => {};
     const frei = new Promise(weiter => { freigeben = weiter; });
-    await page.route(/\/world-games-[^/]*\.js$/, async route => { festgehalten++; await frei; await route.continue(); });
+    const angefragt = new Promise(weiter => { meldeAnfrage = weiter; });
+    await page.route(/\/world-games-[^/]*\.js$/, async route => { festgehalten++; meldeAnfrage(); await frei; await route.continue(); });
     await page.goto(base + '#games/world/habitats');
     let fertig = false;
     const bereit = ready(page).then(() => { fertig = true; });
     bereit.catch(() => {}); // Scheitert der Test vorher, endet `ready` mit dem Kontext; den Fehler meldet dann die Prüfung oben.
     await bedienbar(page);
+    // Die Seite fragt die Datei erst an, wenn sie das Spiel einhängt; das kann bis zu 0,7 s vor und unter Last auch nach `bedienbar`
+    // kommen (Probe in WebKit, 08.12.2026: −730 bis +96 ms; eine feste Pause von 500 ms war einmal rot). Darum auf die Anfrage warten,
+    // dann `ready` noch 500 ms Zeit lassen, fälschlich fertig zu werden.
+    await Promise.race([angefragt, page.waitForTimeout(26000).then(() => { throw new Error('Die Seite fragt die Datei des Weltspiels nach 26 s nicht an.'); })]);
     await page.waitForTimeout(500);
     assert.equal(festgehalten, 1, 'der Test hält die Datei des Weltspiels fest');
     assert.equal(fertig, false, 'ready wartet, solange das Spiel nachlädt');
@@ -451,6 +458,29 @@ async function readyWartetAufSpielraum({browser, base, ready, monitor, report}) 
     report.checks.push('ready auf einer Spiel-Adresse (1440 px): wartet, bis das nachgeladene Spiel steht; danach kommt „Spielen“ in der Kopfleiste an');
   } finally {
     freigeben();
+    await context.close();
+  }
+}
+
+// Nach `ready` rollt die Seite auf einer Spiel-Adresse nicht mehr, auch bei sanftem Rollen (ohne `reduce`, `scroll-behavior: smooth`
+// in app/globals.css). Mit nur zwei ruhigen Bildern war `ready` in Firefox zu früh fertig: Firefox zeigt mitten im Rollen oft zwei
+// gleiche Bilder (Technik-Prüfung zum zweiten späten Fund in PR #144, D1). Der Weg ist ein Direktlink in einem frischen Kontext: Die
+// Seite steht oben, und der Spielraum rollt seinen Titel ins Bild. Mit der alten Fassung war `ready` so 5 von 5 Mal zu früh fertig
+// (Probe Firefox, 08.12.2026). Neuladen nach dem Öffnen über die Kachel taugt hier nicht: Der Runner wartet vor dem Neuladen, bis
+// die Seite ruht (scripts/seitenwechsel.mjs), danach steht das Spiel schon an seiner Stelle und nichts rollt mehr (Gegenprobe:
+// 3 von 3 Läufen grün trotz alter Fassung). Die Bedingung selbst prüft tests/browser-warten.test.mjs mit einer gemessenen Rollspur.
+async function readyRuhigBeiSanftemRollen({browser, base, ready, monitor, report}) {
+  const context = await browser.newContext({viewport: {width: 1440, height: 950}, reducedMotion: 'no-preference'});
+  const page = await context.newPage();
+  monitor(page);
+  try {
+    await page.goto(base + '#games/world/habitats');
+    await ready(page);
+    const gleich = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(1000);
+    assert.equal(await page.evaluate(() => scrollY), gleich, 'nach ready rollt die Seite nicht mehr');
+    report.checks.push('ready mit Direktlink auf ein Spiel bei sanftem Rollen (1440 px): danach rollt die Seite nicht mehr');
+  } finally {
     await context.close();
   }
 }

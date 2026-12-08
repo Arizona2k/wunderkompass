@@ -18,23 +18,33 @@ export function newReport() {
   return {checks: [], views: [], ...browserErrorArrays()};
 }
 
+// Die Bedingung von `ready`, je Bild in der Seite abgefragt (waitForFunction schickt sie als Text; darum nur Seitenglobale).
+// Eigene Funktion, damit tests/browser-warten.test.mjs sie mit einer gemessenen Rollspur prüft, ohne Browser und ohne Zufall.
+export function readyRuhig(marke) {
+  if (!location.hash.startsWith('#games/')) return true;
+  const steht = Array.from(document.querySelectorAll('.game-room')).some(raum => raum.getClientRects().length);
+  const z = window.__wkReady;
+  if (!steht || z?.marke !== marke || z.y !== scrollY) {
+    window.__wkReady = {marke, y: steht ? scrollY : undefined, ruhig: 0};
+    return false;
+  }
+  return ++z.ruhig >= 5;
+}
+
 // Die Seite ist bedienbar, sobald der Entdeckerpass-Knopf aktiv ist. Auf einer Spiel-Adresse (`#games/<familie>/<id>`, etwa nach
-// dem Neuladen im Spiel) wartet sie dazu, bis der Spielraum steht und die Seite zwei Bilder lang nicht mehr rollt: Das Spiel lädt
-// nach, und beim Einhängen rollt der Spielraum seinen Titel ins Bild (app/game-shell.tsx). Bei 1440 px rutscht die Kopfleiste
-// dabei um rund 100 px nach oben; ein Klick auf „Spielen“ in diesem Augenblick verpuffte still, und das Spiel blieb offen (später
-// Fund in WebKit, PR #144, `habitat-answer-semantics`; geprobt in drei Engines). Leitet die App eine ungültige Spiel-Adresse um,
-// endet das Warten mit der neuen Adresse. Grenze: Eine gemerkte Rollstelle, die erst mit ihrem Knopf kommt
-// (scheduleRouteRestoreNachLaden in app/hash-route.ts), kann noch später rollen; solche Tests warten auf diesen Knopf.
+// dem Neuladen im Spiel) wartet sie dazu, bis der Spielraum steht und die Seite sechs Bilder hintereinander nicht mehr rollt: Das
+// Spiel lädt nach, und beim Einhängen rollt der Spielraum seinen Titel ins Bild (app/game-shell.tsx). Bei 1440 px rutscht die
+// Kopfleiste dabei um rund 100 px nach oben; ein Klick auf „Spielen“ in diesem Augenblick verpuffte still, und das Spiel blieb offen
+// (später Fund in WebKit, PR #144, `habitat-answer-semantics`; geprobt in drei Engines). Sechs statt zwei Bilder: Firefox zeigt beim
+// sanften Rollen (ohne `reduce`) oft zwei gleiche Bilder mitten im Rollen (Technik-Prüfung zum zweiten späten Fund, D1). Die Marke
+// je Aufruf legt den Zähler neu an. Leitet die App eine ungültige Spiel-Adresse um, endet das Warten mit der neuen Adresse. Grenze:
+// Eine gemerkte Rollstelle, die erst mit ihrem Knopf kommt (scheduleRouteRestoreNachLaden in app/hash-route.ts), kann noch später
+// rollen (in der Probe mit sechs Bildern 9 von 9 gedeckt, sicher ist das nicht); solche Tests warten auf diesen Knopf.
 // Wer mit Absicht klickt, während das Spiel noch nachlädt, wartet nur mit `bedienbar` (unten).
+let readyMarke = 0;
 export async function ready(page) {
   await bedienbar(page);
-  await page.waitForFunction(() => {
-    if (!location.hash.startsWith('#games/')) return true;
-    const steht = Array.from(document.querySelectorAll('.game-room')).some(raum => raum.getClientRects().length);
-    const vorher = window.__wkReadyRollstelle;
-    window.__wkReadyRollstelle = steht ? scrollY : undefined;
-    return steht && vorher === scrollY;
-  }, null, {timeout: 26000}).catch(fehler => {
+  await page.waitForFunction(readyRuhig, ++readyMarke, {timeout: 26000}).catch(fehler => {
     throw new Error('ready: Auf der Spiel-Adresse steht nach 26 s kein ruhiger Spielraum.', {cause: fehler});
   });
 }
