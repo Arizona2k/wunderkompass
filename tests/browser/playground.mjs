@@ -86,7 +86,7 @@ export async function playgroundFlow(browser,base,ready,monitor,report,shots){
     if(game==='detective'&&stufe==='profi'&&i===1){
      const runde=(await state(p)).gameSessions.detective.learningRound;
      for(const umweg of [false,true]){
-      // Vor jedem Bereichswechsel warten, bis nichts mehr lädt (Regel „Seitenwechsel im Test“; Code-Nachprüfung PR 2, Klein 3).
+      // Vor jedem Bereichswechsel warten, bis nichts mehr lädt (Regel 2 im Kopf von harness.mjs; Code-Nachprüfung PR 2, Klein 3).
       if(umweg){await ladeanfragen(p)();await bereich(p,'world').click();await p.waitForFunction(()=>location.hash.startsWith('#world'));}
       await ladeanfragen(p)();await bereich(p,'games').click();await p.locator('[data-game-key="classic:detective"]').waitFor();
       await p.waitForFunction(()=>document.activeElement?.dataset.gameKey==='classic:detective');
