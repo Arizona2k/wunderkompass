@@ -23,10 +23,10 @@
 //     später zurück); Fokus im schließenden Dialog zählt wie kein Fokus. Wer danach rollt, misst oder weiter unten klickt, schließt
 //     Hilfe, Pass oder „Für Eltern“ mit `dialogSchliessen` (Escape) und den Pass per Knopf mit `passSchliessen`: Diese Dialoge rollen
 //     ihren Öffner beim Zurückgeben ins Bild.
-//  6. Pass lesen: Nach einer sichtbaren Änderung (neue Runde, neues Spiel, Stufenwechsel) auf den erwarteten Pass-Stand warten
-//     (`waitForFunction`, Muster `neueRunde` in tests/browser/spiel-auswahl.mjs), nie einmal lesen: Die Seite schreibt eine neue
-//     Runde erst in einem Effekt nach dem Zeichnen (Anfangszustand beim Öffnen, app/saved-games.tsx); nur der Setter von
-//     `useSavedGame` schreibt im selben Klick. Einmal lesen ist ein Rennen, das nur in einer Engine rot wird.
+//  6. Pass lesen: mit `passWarten` und dem erwarteten Stand, nie einmal lesen: Nach einer sichtbaren Änderung (neue Runde, neues
+//     Spiel, Stufenwechsel) schreibt die Seite den Pass erst in einem Effekt nach dem Zeichnen (Anfangszustand beim Öffnen,
+//     app/saved-games.tsx); nur der Setter von `useSavedGame` schreibt im selben Klick. Einmal lesen ist ein Rennen, das nur in
+//     einer Engine rot wird. tests/browser-pass-lesen.test.mjs zählt eigene Lesestellen je Datei, ihre Zahl darf nur sinken.
 //  7. Pass schreiben: bei laufender Seite nur mit `passUmschreiben` (tests/browser-pass-schreiben.test.mjs hält andere Stellen an);
 //     vor einem zweiten Aufruf neu laden. Vor dem ersten Laden (`addInitScript`) braucht es die Hilfe nicht.
 //  8. Messen: Jede Ansicht prüft vor dem Messen einen erwarteten Selektor. Wer die Startseite misst, setzt
@@ -360,6 +360,33 @@ localStorage.setItem(${schluessel}, JSON.stringify(save));
 return ergebnis;
 })();`);
   return page.evaluate(schritt, arg);
+}
+
+// Wartet, bis der Pass in der Seite den erwarteten Stand hat, und gibt zurück, was `pruefung` dann liefert (Regel 6).
+// `pruefung(save, arg)` läuft in der Seite, bekommt den Pass als Objekt und darf nur `save` und `arg` benutzen; solange es noch
+// keinen Pass gibt, wird sie nicht gefragt. Sie nennt den erwarteten Stand (die neue Runde, die zweite Antwort), nicht nur „da“:
+// Der alte Stand ist oft schon da. Wirft sie (der Spielstand fehlt noch), wartet die Hilfe weiter. Liefert sie nach `timeout` ms
+// nichts Wahres, hält die Hilfe mit `meldung` an und schreibt den Pass-Stand dazu: Fassung und Zeit des Journals, die Spielstände
+// in `gameSessions`, den letzten Fehler der Prüfung und, mit `zeige(save, arg)`, einen eigenen Ausschnitt (Muster `neueRunde` in
+// tests/browser/spiel-auswahl.mjs). Bricht das Warten aus einem anderen Grund ab (Seite weg, neu geladen), sagt die Meldung das.
+export async function passWarten(page, pruefung, arg, {meldung = 'der erwartete Stand', timeout = 5000, zeige} = {}) {
+  const lesen = `const roh = localStorage.getItem(${JSON.stringify(SAVE_KEY)}); const save = roh ? JSON.parse(roh) : null;`;
+  const warten = new Function('arg', `${lesen} if (!save) return false;
+try { return (${pruefung.toString()})(save, arg); } catch (fehler) { globalThis.__passWartenFehler = String(fehler); return false; }`);
+  try {
+    await page.evaluate(() => { delete globalThis.__passWartenFehler; });
+    const wert = await page.waitForFunction(warten, arg, {timeout});
+    return await wert.jsonValue();
+  } catch (fehler) {
+    const ausschnitt = zeige ? `try { stand.ausschnitt = (${zeige.toString()})(save, arg); } catch (f) { stand.ausschnitt = 'zeige warf: ' + f; }` : '';
+    const stand = await page.evaluate(new Function('arg', `${lesen} if (!save) return null;
+const stand = {revision: save.revision ?? 0, updatedAt: save.updatedAt, spiele: Object.keys(save.progress?.gameSessions ?? {})};
+if (globalThis.__passWartenFehler) stand.fehlerDerPruefung = globalThis.__passWartenFehler;
+${ausschnitt} return stand;`), arg)
+      .then(wert => wert === null ? 'noch kein Pass' : JSON.stringify(wert), grund => `unbekannt (${String(grund?.message ?? grund).split('\n')[0]})`);
+    const was = fehler?.name === 'TimeoutError' ? `${meldung} kam nach ${timeout} ms nicht im Pass an` : `Warten brach ab (${String(fehler?.message ?? fehler).split('\n')[0]}), erwartet war: ${meldung}`;
+    throw new Error(`passWarten: ${was}; dort steht ${stand}`, {cause: fehler});
+  }
 }
 
 // Klickt (oder tippt, `{tippen: true}`) in einer Spielrunde erst nach dem nächsten Bild. Nach einer Antwort rollt die Seite im
