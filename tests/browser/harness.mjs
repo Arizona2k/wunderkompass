@@ -1,5 +1,48 @@
 // Gemeinsame Bausteine für alle Browser-Suiten:
 // Vorschau-Server starten, auf die fertige Seite warten, eine Seite in einem frischen Kontext öffnen.
+//
+// REGELN FÜR BROWSER-TESTS (an diesem einen Ort; CLAUDE.md, Fehlerliste und Anleitungen verweisen hierher, Werkzeug-PR D).
+// Fast alle späten Funde der letzten Wochen waren Rennen im Test: Der Test fragte oder drückte, bevor die Seite fertig war.
+// Die Sperrklinken in tests/browser-*.test.mjs halten die üblichen Abweichungen an; was sie nicht sehen, steht als Grenze dabei.
+//  1. Testhilfen werden importiert, nie nachgebaut. Wer eine Hilfe korrigiert, sucht Kopien (tests/browser-warten.test.mjs zählt
+//     eigenes Warten auf den Pass-Knopf je Datei; die Zahl darf nur sinken). Übernommene Abläufe Zeile für Zeile gegen das Vorbild
+//     lesen: Ein `waitForFunction` auf `activeElement` ist ein Warte-Schritt.
+//  2. Seitenwechsel: `reload`, `goto` und `close` warten von selbst, bis die Seite nichts mehr lädt (scripts/seitenwechsel.mjs;
+//     Wartezeit im Log unter „Wartehilfe vor Seitenwechseln“). Danach `ready`; auf einer Spiel-Adresse wartet es, bis der Spielraum
+//     steht und die Seite ruht. Wer mit Absicht während des Ladens klickt, nimmt `bedienbar`. Vor einem Wechsel innerhalb der App
+//     (Klick auf einen Bereich, goBack, Hash-Wechsel) wartet der Test mit `ladeanfragen`. Nach `page.route` mit Warten nur bis
+//     `domcontentloaded` navigieren, und den Schritt allein viermal gleichzeitig in WebKit und Firefox proben: Eine festgehaltene
+//     Anfrage hält sonst `goto` auf (ein Rot rund 30 s nach Schrittbeginn ist eine Frist, kein `assert`).
+//  3. Klicks: auf etwas, das nachgeladene Teile noch verschieben können (vor allem den Fuß), mit `klickNachRuhe`; auf Antworten und
+//     Weiter-Knöpfe einer Spielrunde mit `klickNachBild` (die Seite rollt im nächsten Bild); auf einen Bereich der Leiste mit
+//     `bereichOeffnen` (verlangt die neue Adresse). tests/browser-tasten.test.mjs hält direkte Klicks in den Fuß, in Spielrunden
+//     und auf die Leiste an.
+//  4. Tasten: eine Taste auf ein eben fokussiertes Ziel (`focus()`, dann Enter) mit `tasteAuf`; nach einer richtigen Antwort erst
+//     `fokusNachAntwort`. Viele Wege der Seite setzen den Fokus erst im nächsten Bild. Neue Stellen mit `focus()` und gleich danach
+//     `press(` hält tests/browser-tasten.test.mjs an.
+//  5. Dialoge: Ob der Fokus zurückkommt, prüft `fokusZurueck`, nie sofort `document.activeElement` (Radix gibt ihn einen Takt
+//     später zurück); Fokus im schließenden Dialog zählt wie kein Fokus. Wer danach rollt, misst oder weiter unten klickt, schließt
+//     Hilfe, Pass oder „Für Eltern“ mit `dialogSchliessen` (Escape) und den Pass per Knopf mit `passSchliessen`: Diese Dialoge rollen
+//     ihren Öffner beim Zurückgeben ins Bild.
+//  6. Pass lesen: mit `passWarten` und dem erwarteten Stand, nie einmal lesen: Nach einer sichtbaren Änderung (neue Runde, neues
+//     Spiel, Stufenwechsel) schreibt die Seite den Pass erst in einem Effekt nach dem Zeichnen (Anfangszustand beim Öffnen,
+//     app/saved-games.tsx); nur der Setter von `useSavedGame` schreibt im selben Klick. Einmal lesen ist ein Rennen, das nur in
+//     einer Engine rot wird. tests/browser-pass-lesen.test.mjs zählt eigene Lesestellen je Datei, ihre Zahl darf nur sinken.
+//  7. Pass schreiben: bei laufender Seite nur mit `passUmschreiben` (tests/browser-pass-schreiben.test.mjs hält andere Stellen an);
+//     vor einem zweiten Aufruf neu laden. Vor dem ersten Laden (`addInitScript`) braucht es die Hilfe nicht.
+//  8. Messen: Jede Ansicht prüft vor dem Messen einen erwarteten Selektor. Wer die Startseite misst, setzt
+//     `festeTagesentdeckung`. Überlauf am Text selbst messen (`ueberlauf` in tests/browser/umbruch.mjs), Text gegen Rahmen mit
+//     `textAusserhalb` (tests/browser/text-geometry.mjs, senkrecht mindestens 1,3-mal die Schriftgröße; nie Abstand ins Layout
+//     setzen, nur weil eine Messung ohne diese Rechnung anschlägt); ist eine Prüfung nur in einer Engine rot, erst nachmessen, ob
+//     die anderen blind sind. Eine Suite „alle …“ zählt Seiten und Zustände in der App (Routen, Stufen, Reiter, Dialoge), nicht in
+//     der Datenliste, schreibt Ungemessenes in ihren Kommentar und klappt nach jedem Zustandswechsel Aufklappbares wieder auf.
+//  9. Meldungen: Eine Hilfe für eine seltene Lücke schreibt beim Fehlschlag den Zustand mit (Feld, Fokus, Überschrift,
+//     nachgeladene Teile; Fehlerbild über `withPage`), erst beim Fehlschlag. Eine eigene Meldung nennt nur ihren Fall.
+// 10. Nachstellen: `QA_FRAME_DELAY_MS=150 QA_TASTEN_PAUSE_MS=300` (Stresslauf in /pruefen), im Fuß Verschieben beim Drücken
+//     erzwingen. Fokuswege der Seite mit Bild: `grep -rn -A3 requestAnimationFrame app | grep -E 'focus|restoreRouteView'`.
+//     Ein Rennen, das nur beim Laden auftritt, bekommt einen Testschritt ohne Warten, einmal gegen einen Build mit dem Fehler
+//     geprobt. Eine korrigierte Erwartung gleich einzeln laufen lassen. Ein Fund, der nur als Kommentar in einer Suite steht,
+//     kommt in die Fehlerliste (docs/fehler-nicht-wiederholen.md).
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import net from 'node:net';
@@ -9,6 +52,7 @@ import {browserErrorArrays} from '../../scripts/browser-errors.mjs';
 import {beobachteAnfragen, warteAufRuhe} from '../../scripts/seitenwechsel.mjs';
 export {RUHEZEIT} from '../../scripts/seitenwechsel.mjs';
 import {BEREICHE} from '../../app/kern/bereiche.ts';
+import {SAVE_KEY} from '../../app/progress-storage.ts';
 
 export const PROJECT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -17,9 +61,43 @@ export function newReport() {
   return {checks: [], views: [], ...browserErrorArrays()};
 }
 
-// Die Seite ist bedienbar, sobald der Entdeckerpass-Knopf aktiv ist.
-export function ready(page) {
-  return page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor({timeout: 26000});
+// Die Bedingung von `ready`, je Bild in der Seite abgefragt (waitForFunction schickt sie als Text; darum nur Seitenglobale).
+// Eigene Funktion, damit tests/browser-warten.test.mjs sie mit einer gemessenen Rollspur prüft, ohne Browser und ohne Zufall.
+export function readyRuhig(marke) {
+  if (!location.hash.startsWith('#games/')) return true;
+  const steht = Array.from(document.querySelectorAll('.game-room')).some(raum => raum.getClientRects().length);
+  const z = window.__wkReady;
+  if (!steht || z?.marke !== marke || z.y !== scrollY) {
+    window.__wkReady = {marke, y: steht ? scrollY : undefined, ruhig: 0};
+    return false;
+  }
+  return ++z.ruhig >= 5;
+}
+
+// Die Seite ist bedienbar, sobald der Entdeckerpass-Knopf aktiv ist. Auf einer Spiel-Adresse (`#games/<familie>/<id>`, etwa nach
+// dem Neuladen im Spiel) wartet sie dazu, bis der Spielraum steht und die Seite sechs Bilder hintereinander nicht mehr rollt: Das
+// Spiel lädt nach, und beim Einhängen rollt der Spielraum seinen Titel ins Bild (app/game-shell.tsx). Bei 1440 px rutscht die
+// Kopfleiste dabei um rund 100 px nach oben; ein Klick auf „Spielen“ in diesem Augenblick verpuffte still, und das Spiel blieb offen
+// (später Fund in WebKit, PR #144, `habitat-answer-semantics`; geprobt in drei Engines). Sechs statt zwei Bilder: Firefox zeigt beim
+// sanften Rollen (ohne `reduce`) oft zwei gleiche Bilder mitten im Rollen (Technik-Prüfung zum zweiten späten Fund, D1). Die Marke
+// je Aufruf legt den Zähler neu an. Leitet die App eine ungültige Spiel-Adresse um, endet das Warten mit der neuen Adresse. Grenze:
+// Eine gemerkte Rollstelle, die erst mit ihrem Knopf kommt (scheduleRouteRestoreNachLaden in app/hash-route.ts), kann noch später
+// rollen (in der Probe mit sechs Bildern 9 von 9 gedeckt, sicher ist das nicht); solche Tests warten auf diesen Knopf.
+// Wer mit Absicht klickt, während das Spiel noch nachlädt, wartet nur mit `bedienbar` (unten). Nur eine echte Zeitüberschreitung
+// bekommt die eigene Meldung; ein anderer Fehler (Seite geschlossen, Lauf angehalten) kommt unverändert durch.
+let readyMarke = 0;
+export async function ready(page) {
+  await bedienbar(page);
+  await page.waitForFunction(readyRuhig, ++readyMarke, {timeout: 26000}).catch(fehler => {
+    if (fehler?.name !== 'TimeoutError') throw fehler;
+    throw new Error('ready: Auf der Spiel-Adresse steht nach 26 s kein ruhiger Spielraum.', {cause: fehler});
+  });
+}
+
+// Nur der erste Teil von `ready`: Der Entdeckerpass-Knopf ist aktiv, ein Spiel der Adresse kann noch nachladen. Für Schritte, die
+// genau dieses Rennen prüfen (`zurueckImSpiel` in tests/browser/spiel-auswahl.mjs, bei 390 px mit fester Leiste unten).
+export async function bedienbar(page) {
+  await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor({timeout: 26000});
 }
 
 // Öffnet die Suche, tippt `text` und wartet, bis die Trefferliste zu dieser Eingabe gehört. Gibt den Dialog zurück.
@@ -95,12 +173,48 @@ export async function klickNachRuhe(locator) {
   await locator.click();
 }
 
-// Öffnet einen der sechs Bereiche. id: 'explore'|'world'|'games'|'labs'|'journeys'|'book'.
-// Gibt den Playwright-Locator auf den Link in der Bereichsleiste zurück.
+// Der Link eines der sechs Bereiche in der Leiste, id: 'explore'|'world'|'games'|'labs'|'journeys'|'book'. Zum Öffnen
+// `bereichOeffnen` nehmen; den Locator selbst brauchen Prüfungen von Lage, Markierung und Fokus.
 export function bereich(page, id) {
   const eintrag = BEREICHE.find(b => b.id === id);
   if (!eintrag) throw Error('Unbekannter Bereich: ' + id);
   return page.getByRole('navigation', {name: 'Bereiche', exact: true}).getByRole('link', {name: eintrag.wort, exact: true});
+}
+
+// Öffnet einen Bereich über die Leiste und verlangt innerhalb von 2 s seine Adresse (`#` und `ziel` aus app/kern/bereiche.ts).
+// Rutscht der Link zwischen Drücken und Loslassen weg, verpufft der Klick still, und Playwright meldet trotzdem Erfolg (Regel 3);
+// dann hält die Hilfe mit der Lage des Links vor und nach dem Klick an, statt dass die nächste Zeile stumm in eine Zeitgrenze
+// läuft. Kein Wiederholen. Steht die Seite schon auf der Adresse (auch „Start“ auf der leeren Adresse; dort ändert der Klick sie
+// nicht, app/hash-route.ts), sagt `danach`, woran man sieht, dass der Klick ankam: ein Locator, der erst nach dem Klick
+// erscheint (schon vorher sichtbar beweist er nichts, die Hilfe hält dann an), oder eine Funktion, die höchstens 2 s wartet.
+// Ohne `danach` hält die Hilfe dort gleich mit klarer Meldung an. Mit `wennNoetig` klickt sie dort gar nicht und kehrt zurück:
+// für Schleifen und eigene Hilfen wie `open`, deren Weg davor mal auf der Adresse endet und mal nicht (nach „Alle Spiele“ oder
+// einem Pass-Import im offenen Spiel steht die Seite schon auf #games); der nächste Schritt muss dann selbst warten, etwa der
+// Klick auf eine Kachel. Gewartet wird im Takt von 50 ms, nicht Bild für Bild: Manche Suiten halten die Bilder der Seite
+// absichtlich an (route-focus).
+export async function bereichOeffnen(page, id, {tippen = false, danach, wennNoetig = false} = {}) {
+  const link = bereich(page, id);
+  const {ziel: name, wort} = BEREICHE.find(b => b.id === id);
+  const ziel = '#' + name;
+  const lage = () => link.evaluate(el => { const r = el.getBoundingClientRect(); return {oben: Math.round(r.top), links: Math.round(r.left), scrollY: Math.round(scrollY)}; }, undefined, {timeout: 1000})
+    .then(JSON.stringify, () => 'unbekannt');
+  const jetzt = await page.evaluate(() => location.hash);
+  const schonDa = jetzt === ziel || (ziel === '#home' && !jetzt);
+  if (schonDa && wennNoetig) return;
+  if (schonDa && !danach) throw new Error(`bereichOeffnen: Die Seite steht schon auf ${jetzt || 'der leeren Adresse (gilt als #home)'}; mit {danach} sagen, woran man sieht, dass der Klick auf „${wort}“ ankam`);
+  if (schonDa && typeof danach !== 'function' && await danach.isVisible()) throw new Error(`bereichOeffnen: {danach} ist schon vor dem Klick auf „${wort}“ sichtbar und beweist darum nichts`);
+  await link.waitFor();
+  const vorher = await lage();
+  if (tippen) await link.tap(); else await link.click();
+  try {
+    if (!schonDa) await page.waitForFunction(ziel => location.hash === ziel, ziel, {timeout: 2000, polling: 50});
+    else if (typeof danach === 'function') await danach();
+    else await danach.waitFor({timeout: 2000});
+  } catch (fehler) {
+    const adresse = await page.evaluate(() => location.hash).catch(() => 'unbekannt');
+    const fehlt = schonDa ? 'nicht eingetreten, was {danach} verlangt' : `die Adresse ${adresse || '(leer)'} statt ${ziel}`;
+    throw new Error(`bereichOeffnen: Klick auf „${wort}“ verpufft? Nach 2 s ist ${fehlt}; Link vorher ${vorher}, nachher ${await lage()}`, {cause: fehler});
+  }
 }
 
 // Öffnet die Hilfe so, wie ein Kind sie findet: „So geht’s“ auf der Startseite, in jeder Breite (kern.css). Gibt den Knopf
@@ -111,8 +225,7 @@ export function bereich(page, id) {
 export async function hilfeOeffnen(page) {
   const kurz = page.getByRole('button', {name: 'So geht’s', exact: true});
   await kurz.waitFor();
-  await kurz.focus();
-  await page.keyboard.press('Enter');
+  await tasteAuf(kurz);
   return kurz;
 }
 
@@ -183,13 +296,201 @@ export async function dialogSchliessen(page, dialog, oeffner, nachricht) {
   await fokusZurueck(oeffner, nachricht);
 }
 
-// Wie `dialogSchliessen`, nur für den Entdeckerpass und mit seinem Knopf „Entdeckerpass schließen“ (Klick oder Tippen statt Escape).
-// Nach „Pass neu beginnen“ springt die Seite hinter dem Pass 5 bis 14 ms nach dem Verschwinden an den Anfang, wenn der Fokus
-// auf „Entdeckerpass öffnen“ zurückkommt (Nachprüfung 2 „Zurück im Spiel“, T1, gemessen in drei Engines).
-export async function passSchliessen(page, nachricht = 'nach dem Schließen liegt der Fokus wieder auf „Entdeckerpass öffnen“') {
-  await page.getByRole('button', {name: 'Entdeckerpass schließen', exact: true}).click();
+// Wie `dialogSchliessen`, nur für den Entdeckerpass und mit seinem Knopf „Entdeckerpass schließen“ statt Escape: `art` ist
+// 'klick', 'tippen' oder 'taste' (Eingabetaste über `tasteAuf`). Wartet, bis der Pass weg ist und der Fokus wieder auf `oeffner`
+// liegt (sonst „Entdeckerpass öffnen“). Ein Klick, der verpufft, hält so gleich an, statt dass die nächsten Schritte hinter dem
+// offenen Pass ins Leere laufen. Nach „Pass neu beginnen“ springt die Seite hinter dem Pass 5 bis 14 ms nach dem Verschwinden an
+// den Anfang, wenn der Fokus auf „Entdeckerpass öffnen“ zurückkommt (Nachprüfung 2 „Zurück im Spiel“, T1, gemessen in drei
+// Engines). tests/browser-tasten.test.mjs hält Klick, Tippen und `activate(` auf den Knopf außerhalb dieser Datei an.
+export async function passSchliessen(page, optionen = {}) {
+  if (typeof optionen !== 'object') throw new Error('passSchliessen: Optionen als {art, oeffner, nachricht} angeben, nicht als ' + typeof optionen);
+  const {art = 'klick', oeffner = page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}),
+    nachricht = 'nach dem Schließen liegt der Fokus wieder auf „Entdeckerpass öffnen“'} = optionen;
+  const knopf = page.getByRole('button', {name: 'Entdeckerpass schließen', exact: true});
+  if (art === 'klick') await knopf.click();
+  else if (art === 'tippen') await knopf.tap();
+  else if (art === 'taste') await tasteAuf(knopf);
+  else throw new Error(`passSchliessen: unbekannte art „${art}“, erlaubt sind klick, tippen und taste`);
   await page.locator('.passport-dialog').waitFor({state: 'hidden'});
-  await fokusZurueck(page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}), nachricht);
+  await fokusZurueck(oeffner, nachricht);
+}
+
+// Nach einer richtigen Antwort setzt die Seite den Fokus erst im nächsten Bild in den Rückmeldekasten (`zurRueckmeldung` in
+// `app/kern/spiel-fokus.ts`). Wer danach mit der Tastatur weitermacht (`focus()` auf einen anderen Knopf, dann Enter), wartet
+// erst darauf. Kommt das Bild zwischen `focus()` und Enter, springt der Fokus auf „Nächste Aufgabe“, und Enter trifft diesen Knopf
+// (später Fund PR #135, Engine-Schnellprüfung WebKit). Der Stresslauf allein findet das nicht, er schiebt das Bild hinter den
+// Tastendruck. Nachstellen lässt es sich mit `QA_FRAME_DELAY_MS=150` und einer Pause zwischen `focus()` und Enter.
+// Nach einer falschen Antwort bleibt der Fokus auf der gewählten Antwort, dort gilt das nicht.
+// Schlägt das Warten fehl oder ist der Raum nicht genau einmal da, nennt die Meldung, wo der Fokus liegt (Fehlerliste: „Hilfe verspricht
+// eine klare Meldung“; Code-Prüfung B1, S5).
+// `raum` (ein Locator, z. B. der Spielraum) grenzt die Suche ein: `.lab-feedback` gibt es auch in Laboren, ein Rückmeldekasten
+// außerhalb des Raums zählt dann nicht (Nachprüfung 4 „Zurück im Spiel“, S1).
+export async function fokusNachAntwort(page, raum) {
+  let knoten = null;
+  try {
+    if (raum) knoten = await raum.elementHandle();
+    await page.waitForFunction(raum => {
+      const aktiv = document.activeElement;
+      return !!aktiv?.closest('.lab-feedback, .game-feedback') && (!raum || raum.contains(aktiv));
+    }, knoten, {timeout: 5000});
+  } catch (fehler) {
+    const fokus = await fokusLage(page);
+    const grund = raum && !knoten ? 'Der Raum war nicht genau einmal zu finden' : `Der Fokus kam nach 5 s nicht in den Rückmeldekasten${raum ? ' im Raum' : ''}`;
+    throw new Error(`fokusNachAntwort: ${grund}, der Fokus liegt auf ${fokus}`, {cause: fehler});
+  } finally {
+    await knoten?.dispose().catch(() => {});
+  }
+}
+
+// Wo der Fokus gerade liegt, kurz für Fehlermeldungen; ist die Seite weg, sagt die Antwort das.
+function fokusLage(page) {
+  return page.evaluate(() => !document.activeElement || document.activeElement === document.body ? 'BODY' : document.activeElement.outerHTML.slice(0, 90)).catch(() => 'unbekannt (Seite weg)');
+}
+
+// Wartet das nächste Bild der Seite ab und danach einen Takt (plus `pause` Millisekunden). Was die Seite vorher für das nächste
+// Bild angemeldet hat, läuft dabei zuerst, auch im Stresslauf (die Bremse in `stresslauf.mjs` hält die Reihenfolge).
+export function bildAbwarten(page, pause = 0) {
+  return page.evaluate(pause => new Promise(fertig => requestAnimationFrame(() => setTimeout(fertig, pause))), pause);
+}
+
+// Schreibt den Pass um, während die Seite läuft. Kurz nach jedem Laden und nach jeder Änderung speichert die Seite selbst
+// (`flush` in app/local-progress-store.ts): erst ins Journal (localStorage), dann in die Datenbank, dann wieder ins Journal, und
+// dabei zählt sie die Fassung (`revision`) hoch. Eine Änderung des Tests mit alter Fassung hält sie für veraltet und schreibt ihren
+// Stand darüber (später Fund in WebKit, PR #144: `offline-cold` sah nach dem Neuladen die alte Reihe). Darum wartet die Hilfe,
+// bis die Seite ruht: zweimal hintereinander nach einem Bild und einem Takt dasselbe Journal, und Journal und Datenbank tragen
+// dieselbe Fassung. So laufen auch Effekte vorher, die nach dem Laden ihren Stand schreiben (`useSavedGame`). Dann ändert sie in
+// einem Schritt und schreibt mit der nächsten Fassung und einer neueren Zeit (`updatedAt`). `aendern(save, arg)` läuft in der
+// Seite; es darf nur `save` und `arg` benutzen, sein Rückgabewert kommt zurück. Ruht der Pass nach 10 s nicht, hält die Hilfe
+// mit beiden Fassungen an. Vor dem ersten Laden (`addInitScript`) braucht es die Hilfe nicht. Grenzen (Nachprüfung PR #144):
+// - Danach neu laden: Die Seite erfährt vom Schreiben im selben Tab nichts, die Datenbank bleibt eine Fassung zurück. Ein zweiter
+//   Aufruf ohne Neuladen dazwischen hält darum nach 10 s an.
+// - Ein Effekt, der erst zwei Bilder später schreibt, kann noch darüberschreiben. Gleich nach einem Wechsel auf eine nachgeladene
+//   Ansicht wäre die Hilfe fertig, bevor die Ansicht ihren Stand schreibt: erst auf die Ansicht warten.
+// - Ohne beschreibbare Datenbank (wie in tests/browser/storage-feedback.mjs) hält sie nach 10 s an.
+// Den Ablauf prüft tests/pass-umschreiben.test.mjs gegen den echten Speicher.
+export function passUmschreiben(page, aendern, arg) {
+  const schluessel = JSON.stringify(SAVE_KEY);
+  const schritt = new Function('arg', `return (async () => {
+const bild = () => new Promise(weiter => requestAnimationFrame(() => setTimeout(weiter, 0)));
+// Liest nur die Fassung in der Datenbank, ohne eine leere anzulegen. Eine lesende Transaktion wartet, bis eine schreibende
+// der Seite fertig ist (geprobt in Chromium, Firefox und WebKit, 08.12.2026). undefined: Der Browser hat keine Datenbank;
+// null: noch kein Pass darin.
+const dbFassung = () => typeof indexedDB === 'undefined' ? Promise.resolve(undefined) : new Promise((fertig, fehler) => {
+  const anfrage = indexedDB.open('earth-explorer');
+  anfrage.onupgradeneeded = () => anfrage.transaction.abort();
+  anfrage.onerror = () => fertig(null);
+  anfrage.onsuccess = () => {
+    const db = anfrage.result;
+    if (!db.objectStoreNames.contains('saves')) { db.close(); fertig(null); return; }
+    const lesen = db.transaction('saves', 'readonly').objectStore('saves').get('main');
+    lesen.onsuccess = () => { db.close(); fertig(lesen.result ? (lesen.result.revision ?? 0) : null); };
+    lesen.onerror = () => { db.close(); fehler(lesen.error); };
+  };
+});
+const ende = Date.now() + 10000;
+let ruhig = 0, letzte = null, journal = null, db = null;
+while (ruhig < 2) {
+  if (Date.now() > ende) throw new Error('passUmschreiben: Der Pass ruht nach 10 s nicht (Journal: Fassung ' + (journal ? journal.revision ?? 0 : 'fehlt') + ', Datenbank: Fassung ' + (db ?? 'fehlt') + '). Schon einmal umgeschrieben? Danach erst neu laden.');
+  await bild();
+  db = await dbFassung();
+  const roh = localStorage.getItem(${schluessel});
+  journal = roh ? JSON.parse(roh) : null;
+  const gleich = roh !== null && (db === undefined || db === (journal.revision ?? 0));
+  ruhig = !gleich ? 0 : roh === letzte ? ruhig + 1 : 1;
+  letzte = roh;
+}
+const save = JSON.parse(localStorage.getItem(${schluessel}));
+const ergebnis = (${aendern.toString()})(save, arg);
+save.revision = (save.revision ?? 0) + 1; // Journal und Datenbank tragen hier dieselbe Fassung.
+save.updatedAt = new Date(Math.max(Date.now(), (Date.parse(save.updatedAt) || 0) + 1)).toISOString();
+localStorage.setItem(${schluessel}, JSON.stringify(save));
+return ergebnis;
+})();`);
+  return page.evaluate(schritt, arg);
+}
+
+// Wartet, bis der Pass in der Seite den erwarteten Stand hat, und gibt zurück, was `pruefung` dann liefert (Regel 6).
+// `pruefung(save, arg)` läuft in der Seite, bekommt den Pass als Objekt und darf nur `save` und `arg` benutzen; solange es noch
+// keinen Pass gibt, wird sie nicht gefragt. Sie nennt den erwarteten Stand (die neue Runde, die zweite Antwort), nicht nur „da“:
+// Der alte Stand ist oft schon da. Wirft sie (der Spielstand fehlt noch), wartet die Hilfe weiter. Liefert sie nach `timeout` ms
+// nichts Wahres, hält die Hilfe mit `meldung` an und schreibt den Pass-Stand dazu: Fassung und Zeit des Journals, die Spielstände
+// in `gameSessions`, den letzten Fehler der Prüfung und, mit `zeige(save, arg)`, einen eigenen Ausschnitt (Muster `neueRunde` in
+// tests/browser/spiel-auswahl.mjs). Bricht das Warten aus einem anderen Grund ab (etwa Seite geschlossen), sagt die Meldung
+// das; nach einem Neuladen fragt Playwright im neuen Dokument weiter.
+export async function passWarten(page, pruefung, arg, {meldung = 'der erwartete Stand', timeout = 5000, zeige} = {}) {
+  const lesen = `const roh = localStorage.getItem(${JSON.stringify(SAVE_KEY)}); const save = roh ? JSON.parse(roh) : null;`;
+  const warten = new Function('arg', `${lesen} if (!save) return false;
+try { const wert = (${pruefung.toString()})(save, arg); delete globalThis.__passWartenFehler; return wert; } catch (fehler) { globalThis.__passWartenFehler = String(fehler); return false; }`);
+  try {
+    await page.evaluate(() => { delete globalThis.__passWartenFehler; });
+    const handle = await page.waitForFunction(warten, arg, {timeout});
+    const wert = await handle.jsonValue();
+    await handle.dispose();
+    return wert;
+  } catch (fehler) {
+    const ausschnitt = zeige ? `try { stand.ausschnitt = (${zeige.toString()})(save, arg); } catch (f) { stand.ausschnitt = 'zeige warf: ' + f; }` : '';
+    const stand = await page.evaluate(new Function('arg', `${lesen} if (!save) return null;
+const stand = {revision: save.revision ?? 0, updatedAt: save.updatedAt, spiele: Object.keys(save.progress?.gameSessions ?? {})};
+if (globalThis.__passWartenFehler) stand.fehlerDerPruefung = globalThis.__passWartenFehler;
+${ausschnitt} return stand;`), arg)
+      .then(wert => wert === null ? 'noch kein Pass' : JSON.stringify(wert), grund => `unbekannt (${String(grund?.message ?? grund).split('\n')[0]})`);
+    const was = fehler?.name === 'TimeoutError' ? `${meldung} kam nach ${timeout} ms nicht im Pass an` : `Warten brach ab (${String(fehler?.message ?? fehler).split('\n')[0]}), erwartet war: ${meldung}`;
+    throw new Error(`passWarten: ${was}; dort steht ${stand}`, {cause: fehler});
+  }
+}
+
+// Klickt (oder tippt, `{tippen: true}`) in einer Spielrunde erst nach dem nächsten Bild. Nach einer Antwort rollt die Seite im
+// nächsten Bild den Rückmeldekasten ins Bild (`zurRueckmeldung`), nach „Nächste Aufgabe“ und „Noch eine Runde“ zum Spielbrett
+// (`zurFrage`, beide in app/kern/spiel-fokus.ts). Rollt sie zwischen Drücken und Loslassen, trifft das Loslassen ein anderes
+// Ziel: Der Klick verpufft still, und Playwright meldet trotzdem Erfolg (Firefox mit `QA_FRAME_DELAY_MS=150` und zwei Suiten
+// gleichzeitig: spiel-auswahl in 3 von 8 Läufen, animal-game-saves in 2 von 8, 08.12.2026). Darum nehmen Klicks auf Antworten
+// und auf die Weiter-Knöpfe einer Spielrunde diese Hilfe (`tests/browser-tasten.test.mjs` hält neue Stellen an).
+// Grenze: Sie wartet genau ein Bild. Ketten aus mehreren Bildern (`zurSpielkarte`) fängt sie nicht.
+export async function klickNachBild(ziel, {tippen = false} = {}) {
+  await bildAbwarten(ziel.page());
+  await (tippen ? ziel.tap() : ziel.click());
+}
+
+// Pause in Millisekunden, die `tasteAuf` nach dem Bild zusätzlich wartet: `QA_TASTEN_PAUSE_MS`, sonst 0.
+// Der Stresslauf in /pruefen setzt sie neben `QA_FRAME_DELAY_MS`: So kommen auch Ketten aus mehreren Bildern
+// und kurze Takte vor dem Tastendruck an (Nachprüfung 4 „Zurück im Spiel“, Idee 1). `run.mjs` prüft den Wert beim Start.
+export function tastenPauseMs(wert = process.env.QA_TASTEN_PAUSE_MS) {
+  if (wert === undefined) return 0;
+  if (!/^\d+$/.test(wert)) throw new Error('QA_TASTEN_PAUSE_MS muss eine ganze Zahl ab 0 sein (Millisekunden, ohne Einheit), nicht ' + JSON.stringify(wert));
+  return Number(wert);
+}
+
+// Drückt eine Taste (meist Enter) auf `ziel`, aber erst, wenn der Fokus dort ruhig liegt. Viele Wege der Seite setzen den
+// Fokus erst im nächsten Bild (requestAnimationFrame). Kommt dieses Bild zwischen `focus()` und dem Tastendruck, trifft die
+// Taste ein anderes Ziel (später Fund PR #135: Enter traf „Nächste Aufgabe“; Fehlerliste „Eingabe, während die Seite noch rollt
+// oder den Fokus setzt“). Fokuswege mit Bild, Stand 07.12.2026
+// (finden mit `grep -rn -A3 requestAnimationFrame app | grep -E 'focus|restoreRouteView'`):
+//   - nach einer Antwort `zurRueckmeldung` und `zurFrage` (app/kern/spiel-fokus.ts), „Noch einmal raten“ (app/kern/karte/rate-mal.tsx)
+//   - am Spielende „Spielstempel sammeln“ (world-games.tsx, knowledge-challenge-game.tsx, classic-reason-game.tsx),
+//     am Reiseende „Reisestempel sammeln“ (learning-journeys.tsx), „Zur nächsten Station“ (world-reader.tsx)
+//   - Ordnen (app/kern/karte/ordne-richtig.tsx, learning-games.tsx), nächste Quizfrage am Globus (earth-explorer.tsx)
+//   - zurück zur Spielkarte (`zurSpielkarte`, earth-explorer.tsx, bis zu 20 Bilder) und Rücksprung nach dem Laden
+//     (`scheduleRouteRestoreNachLaden`, app/hash-route.ts), Neuigkeiten (app/kern/neuigkeiten-ansicht.tsx)
+// Ablauf: `focus()`, ein Bild und danach einen Takt abwarten (plus `QA_TASTEN_PAUSE_MS`), prüfen, dass der Fokus noch auf
+// `ziel` liegt, erst dann drücken; sonst hält die Hilfe mit Meldung an. Der Rückruf der Seite wurde vor dem eigenen angemeldet
+// und läuft darum zuerst, auch im Stresslauf (`QA_FRAME_DELAY_MS`, die Bremse hält die Reihenfolge).
+// Grenze: Ketten aus mehreren Bildern (`zurSpielkarte`) und spätere Takte fängt sie nur, wenn sie vor dem Ende der Pause fertig
+// sind; darum setzt der Stresslauf eine Pause. Mausklicks und Tippen hängen nicht am Fokus, wohl aber am Rollen: `klickNachBild`.
+// Neue Stellen mit `focus()` und gleich danach `press(` hält `tests/browser-tasten.test.mjs` an.
+export async function tasteAuf(ziel, taste = 'Enter') {
+  const page = ziel.page();
+  await ziel.focus();
+  await bildAbwarten(page, tastenPauseMs());
+  // Ist das Ziel nach dem Bild weg (neu gezeichnet, Seite gewechselt), meldet die Hilfe nach 5 s, wo der Fokus liegt (Code-Prüfung B1, S5).
+  const lage = await ziel.evaluate(el => {
+    const aktiv = document.activeElement;
+    const kurz = knoten => !knoten || knoten === document.body ? 'BODY' : knoten.outerHTML.slice(0, 90);
+    return {ruhig: el === aktiv, ziel: kurz(el), fokus: kurz(aktiv)};
+  }, undefined, {timeout: 5000}).catch(async fehler => {
+    throw new Error(`tasteAuf: Vor ${taste} war das Ziel nicht mehr genau einmal da, der Fokus liegt auf ${await fokusLage(page)}`, {cause: fehler});
+  });
+  if (!lage.ruhig) throw new Error(`tasteAuf: Vor ${taste} sprang der Fokus von ${lage.ziel} auf ${lage.fokus}`);
+  await page.keyboard.press(taste);
 }
 
 // Öffnet die Startseite in einem frischen Kontext, wartet auf Bereitschaft und ruft `fn(page)` auf.

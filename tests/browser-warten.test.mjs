@@ -6,8 +6,10 @@
 // Geprüft mit einer nachgebauten Seite, ohne Browser.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {ladeanfragen, RUHEZEIT} from './browser/harness.mjs';
+import {ladeanfragen, ready, readyRuhig, RUHEZEIT} from './browser/harness.mjs';
 import {beobachteAnfragen, installiere} from '../scripts/seitenwechsel.mjs';
+import fs from 'node:fs';
+import vm from 'node:vm';
 
 // So lange hält React 19 das Einblenden nachgeladener Teile höchstens zurück (FALLBACK_THROTTLE_MS).
 const REACT_SAMMELZEIT = 300;
@@ -304,4 +306,116 @@ test('jede neue Seite wird gleich beobachtet; der Bericht kommt mit der Überwac
   seite.sende('request', bild('http://127.0.0.1/photos/haengt.jpg'));
   await seite.close();
   assert.match(proof.errors[0] ?? '', /^\[webkit\] Vor dem gewollten Seitenwechsel \(Schließen\)/);
+});
+
+// Sperrklinke gegen eigene Kopien der Wartehilfe (Fehlerliste „Eigene Kopie einer Testhilfe“). `ready` und `bedienbar` in
+// tests/browser/harness.mjs warten auf den aktiven Pass-Knopf; `ready` wartet auf einer Spiel-Adresse dazu auf den ruhigen
+// Spielraum. Eine Suite mit eigener Kopie (`const ready=page=>….waitFor()`) oder direktem Warten auf den Pass-Knopf bekam diese
+// Korrektur nicht mit und klickte nach dem Neuladen im Spiel zu früh (Technik-Prüfung zum zweiten späten Fund in PR #144, D2).
+// Die alten Stellen (keine auf einer Spiel-Adresse) stehen je Datei in tests/fixtures/warten-auf-pass-knopf.json, ihre Zahl darf
+// nur sinken; neue Stellen nehmen `ready` oder `bedienbar`. Grenzen: Ein Locator in einer Variablen (`const pass=…; pass.waitFor()`)
+// und `expect(…).toBeEnabled()` werden nicht erkannt, ebenso `waitForSelector(…)`, `….first().waitFor()` (auch `.nth()`, `.filter()`),
+// eine über Zeilen umgebrochene Kette und `waitForFunction` mit `querySelector` (Code-Prüfung der Korrekturen, PR #144, K2; heute
+// kommt keine davon vor, BACKLOG „Gemeinsamer Leser für die Sperrklinken“); eine umgestellte und eine neue Stelle in derselben
+// Datei heben sich auf.
+const BROWSER_ORDNER = new URL('./browser/', import.meta.url);
+const PASS_LISTE = new URL('./fixtures/warten-auf-pass-knopf.json', import.meta.url);
+export const WARTEN_AUF_PASS_KNOPF = /Entdeckerpass öffnen[^()\n]{0,30}(?:\(\[disabled\]\))?[^()\n]{0,20}\)\.waitFor\(/g;
+const passWarten = text => (text.match(WARTEN_AUF_PASS_KNOPF) ?? []).length;
+
+test('Wartehilfe: je Datei so viele alte Stellen mit eigenem Warten auf den Pass-Knopf wie in der Liste, neue nehmen ready', () => {
+  const gezaehlt = {};
+  for (const datei of fs.readdirSync(BROWSER_ORDNER, {recursive: true}).filter(name => name.endsWith('.mjs')).sort()) {
+    if (datei === 'harness.mjs') continue;
+    const zahl = passWarten(fs.readFileSync(new URL(datei, BROWSER_ORDNER), 'utf8'));
+    if (zahl) gezaehlt[datei] = zahl;
+  }
+  const liste = JSON.parse(fs.readFileSync(PASS_LISTE, 'utf8'));
+  const meldungen = [];
+  for (const datei of new Set([...Object.keys(gezaehlt), ...Object.keys(liste)])) {
+    const ist = gezaehlt[datei] ?? 0, soll = liste[datei] ?? 0;
+    if (ist > soll) meldungen.push(`${datei}: ${ist} Stellen warten selbst auf den Pass-Knopf, erlaubt ${soll}. Neue Stellen nehmen ready oder bedienbar (tests/browser/harness.mjs).`);
+    else if (ist < soll) meldungen.push(`${datei}: nur noch ${ist} Stellen, die Liste erlaubt ${soll}. Zahl in tests/fixtures/warten-auf-pass-knopf.json senken${ist ? '' : ' (Eintrag löschen)'}.`);
+  }
+  assert.deepEqual(meldungen, []);
+  assert.deepEqual(Object.keys(liste), Object.keys(liste).sort(), 'die Liste ist nach Dateinamen sortiert');
+  assert.ok(Object.values(liste).every(zahl => Number.isInteger(zahl) && zahl > 0), 'jede Zahl in der Liste ist eine ganze Zahl über 0');
+});
+
+test('Wartehilfe: die Regel erkennt die üblichen Schreibweisen', () => {
+  for (const text of [
+    `const ready=page=>page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();`,
+    `await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor({timeout: 26000});`,
+    `await p.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).waitFor();`,
+    `await page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}).waitFor();`,
+    `await page.locator('[aria-label="Entdeckerpass öffnen"]').waitFor();`,
+  ]) assert.equal(passWarten(text), 1, text);
+  for (const text of [
+    'await ready(page);',
+    'await bedienbar(page);',
+    `await page.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();`,
+    `await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').click();`,
+  ]) assert.equal(passWarten(text), 0, text);
+});
+
+// Die Bedingung von `ready` (readyRuhig in tests/browser/harness.mjs) mit einer gemessenen Rollspur: Firefox bei 1440 px und sanftem
+// Rollen zeigte mitten im Rollen zwei gleiche Bilder (Technik-Prüfung zum zweiten späten Fund in PR #144, D1). Die Bedingung läuft
+// wie bei waitForFunction als Text in einem eigenen Kontext; so fällt auch ein Bezug auf etwas außerhalb der Seite auf.
+const SPIEL = '#games/world/habitats';
+function fertigBeiBild(bedingung, spur, {hash = SPIEL, marke = 1, seite} = {}) {
+  seite ??= {};
+  Object.assign(seite, {location: {hash}, steht: true});
+  seite.document = {querySelectorAll: () => [{getClientRects: () => (seite.steht ? [{}] : [])}]};
+  seite.window = seite;
+  const kontext = vm.isContext(seite) ? seite : vm.createContext(seite);
+  const abfrage = vm.runInContext('(' + bedingung.toString() + ')', kontext);
+  for (const [i, bild] of spur.entries()) {
+    if (bild === null) seite.steht = false;
+    else { seite.steht = true; seite.scrollY = bild; }
+    if (abfrage(marke)) return i;
+  }
+  return -1;
+}
+// Anfang und Endlage gemessen (Probe des technik-pruefer, Firefox, 08.12.2026: Doppelbild bei 283, Endlage 109), Mitte nachgebildet.
+const FIREFOX_SPUR = [284, 283, 283, 276, 262, 238, 205, 170, 140, 121, 112, 109, 109, 109, 109, 109, 109, 109, 109, 109];
+const ENDE = FIREFOX_SPUR.indexOf(109) + 5;
+
+test('ready: endet erst nach sechs gleichen Bildern, nicht beim Doppelbild mitten im Rollen', () => {
+  assert.equal(fertigBeiBild(readyRuhig, FIREFOX_SPUR), ENDE);
+  assert.equal(FIREFOX_SPUR[ENDE], 109, 'fertig erst in der Endlage');
+  // Die Spur trennt: Die alte Bedingung (zwei gleiche Abfragen) wäre beim Doppelbild fertig gewesen.
+  const zweiAbfragen = function () {
+    const steht = Array.from(document.querySelectorAll('.game-room')).some(raum => raum.getClientRects().length);
+    const vorher = window.__wkReadyRollstelle;
+    window.__wkReadyRollstelle = steht ? scrollY : undefined;
+    return steht && vorher === scrollY;
+  };
+  assert.equal(fertigBeiBild(zweiAbfragen, FIREFOX_SPUR), 2);
+});
+
+test('ready: wartet auf den Spielraum, endet sofort außerhalb einer Spiel-Adresse und zählt je Aufruf neu', () => {
+  assert.equal(fertigBeiBild(readyRuhig, [null, null, 0, 0, 0, 0, 0, 0]), 7, 'erst ab dem Bild, in dem der Spielraum steht');
+  assert.equal(fertigBeiBild(readyRuhig, [0, 0, null, 0, 0, 0, 0, 0, 0]), 8, 'verschwindet der Spielraum, beginnt das Zählen neu');
+  assert.equal(fertigBeiBild(readyRuhig, [500], {hash: '#games'}), 0);
+  assert.equal(fertigBeiBild(readyRuhig, [500], {hash: '#world/topic/animal-honey-bee'}), 0);
+  const seite = vm.createContext({});
+  assert.equal(fertigBeiBild(readyRuhig, [109, 109, 109, 109, 109, 109], {seite, marke: 1}), 5);
+  assert.equal(fertigBeiBild(readyRuhig, [109, 109, 109, 109, 109, 109], {seite, marke: 2}), 5, 'ein neuer Aufruf übernimmt den alten Zähler nicht');
+});
+
+// Nur eine echte Zeitüberschreitung heißt „nach 26 s“. Endet das Warten aus einem anderen Grund (Lauf angehalten, Seite oder Browser
+// geschlossen), kommt der Fehler unverändert durch: Die alte Meldung schickte die Suche nach einem roten Lauf, den der Lauf selbst nach
+// 3,8 s beendet hatte, auf die falsche Spur (PR #144).
+function seiteMitFehler(fehler) {
+  return {
+    locator: () => ({waitFor: async () => {}}),
+    waitForFunction: async () => { throw fehler; },
+  };
+}
+
+test('ready: nennt nur eine Zeitüberschreitung „nach 26 s“ und reicht jeden anderen Fehler unverändert weiter', async () => {
+  const zeit = Object.assign(new Error('page.waitForFunction: Timeout 26000ms exceeded.'), {name: 'TimeoutError'});
+  await assert.rejects(ready(seiteMitFehler(zeit)), fehler => fehler.message.includes('nach 26 s') && fehler.cause === zeit);
+  const zu = new Error('page.waitForFunction: Target page, context or browser has been closed');
+  await assert.rejects(ready(seiteMitFehler(zu)), fehler => fehler === zu);
 });

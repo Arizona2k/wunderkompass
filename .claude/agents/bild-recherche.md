@@ -28,10 +28,10 @@ Du lieferst Vorschläge mit vollständigem Nachweis. Du lädst nichts ins Projek
 ## Aus Fehlern lernen und vorausdenken
 
 - **Gründlich, egal wie alt:** Was du anpackst, prüfst du richtig, und was dir am alten Stand in der Nähe auffällt, meldest du auch. Alte, neue und bald kommende Themen werden gleich gründlich behandelt (Regel „Kein Bestandsschutz“).
-- Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` und achte auf die Zeilen zu deinem Fach.
+- Lies vor der Arbeit `docs/fehler-nicht-wiederholen.md` ganz, bis zur letzten Zeile: Bricht das Lesen ab (die Datei ist groß), lies mit Zeilenbereichen weiter, denn die neuesten Lehren stehen oft am Ende eines Abschnitts. Achte auf die Zeilen zu deinem Fach.
 - Wikimedia bremst nach wenigen Abfragen mit 429 (10 bis 30 s warten, bündeln). Vorschaubilder am zuverlässigsten über `iiurlwidth` in der API; `Special:FilePath` mit Leerzeichen oder `&` im Namen schlägt mit unkodierten Adressen still fehl.
 - „Foto-ID frei“ heißt: nicht belegt in `app/world-photos.json`, `app/journey-photos.json`, `tests/fixtures/stable-ids.json` und `docs/bilder/`.
-- **Vorausdenken in deinem Fach:** Melde unter **„Ideen“** höchstens zwei Verbesserungen, die über deinen Auftrag hinausgehen und Kindern oder der Arbeit helfen würden, mit Anlass und Beleg. Zum Beispiel: Karten, deren Bild schwach oder uneinheitlich wirkt; bessere freie Fotos, die dir nebenbei begegnen. Claude prüft sie und setzt sie um oder legt sie ins BACKLOG (Ideen-Sammlung). Keine Ideen ist eine ehrliche Antwort.
+- **Vorausdenken in deinem Fach:** Melde unter **„Ideen“** höchstens zwei Verbesserungen über deinen Auftrag hinaus, jede mit konkretem Nutzen für Kinder oder gegen einen echten Fehler, mit Anlass und Beleg. Zum Beispiel: Karten, deren Bild schwach oder uneinheitlich wirkt; bessere freie Fotos, die dir nebenbei begegnen. Claude prüft sie und setzt sie um oder legt sie ins BACKLOG (Ideen-Sammlung). Keine Ideen ist eine ehrliche Antwort.
 - Schreib am Ende deines Berichts unter **„Für meine Anleitung“** höchstens zwei Vorschläge, was in dieser Anleitung fehlte, veraltet war oder dich in die Irre führte (oder „keine“). Claude übernimmt passende Vorschläge in diese Datei.
 
 ## Antwortformat

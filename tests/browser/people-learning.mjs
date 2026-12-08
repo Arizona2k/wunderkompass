@@ -1,4 +1,4 @@
-import {inSucheTippen} from './harness.mjs';
+import {inSucheTippen,klickNachBild} from './harness.mjs';
 import {retainedPeopleSourceView} from './retained-people-learning.mjs';
 import assert from 'node:assert/strict';
 import {capturePeopleFigureTree,assertPeopleFigureSemanticPair,rejectFourActualDOMCountercases} from './fourteen-actual-dom-semantic-laws.mjs';
@@ -60,8 +60,8 @@ export async function peopleSourceView(page,{width,shots,engine='chromium',nativ
   for(let level=0;level<3;level++){
    const task=entry.tasks[level],button=box.locator('.people-evidence-levels button').nth(level);if(touch)await button.tap();else{await button.focus();await page.keyboard.press('Enter');}
    assert.equal(await button.getAttribute('aria-pressed'),'true');const activity=box.locator('[data-person-evidence-task="'+task.age+'"]');await activity.getByText(task.example,{exact:true}).waitFor();await activity.getByRole('heading',{name:task.prompt,exact:true}).waitFor();await reveal(activity.locator('details'));await activity.getByText(task.hint,{exact:true}).waitFor();
-   for(let i=0;i<3;i++)if(i!==task.correct){await activity.locator('.quiz-answer').nth(i).click();await activity.locator('.lab-feedback').getByText(task.wrongReasons[i],{exact:true}).waitFor();assert.equal(await activity.locator('.lab-feedback').getByText(task.why,{exact:true}).count(),0,'wrong explanation does not reveal the separate correct-feedback paragraph');}
-   await activity.locator('.quiz-answer').nth(task.correct).click();await activity.locator('.lab-feedback').getByText(task.why,{exact:true}).waitFor();
+   for(let i=0;i<3;i++)if(i!==task.correct){await klickNachBild(activity.locator('.quiz-answer').nth(i));await activity.locator('.lab-feedback').getByText(task.wrongReasons[i],{exact:true}).waitFor();assert.equal(await activity.locator('.lab-feedback').getByText(task.why,{exact:true}).count(),0,'wrong explanation does not reveal the separate correct-feedback paragraph');}
+   await klickNachBild(activity.locator('.quiz-answer').nth(task.correct));await activity.locator('.lab-feedback').getByText(task.why,{exact:true}).waitFor();
   }
   assert.equal(await page.evaluate(({id,key})=>JSON.parse(localStorage.getItem(key)).progress.discoveries.includes('learned:'+id),{id:entry.id,key:saveKey}),learnedBefore,'voluntary activities cannot award a canonical mini-question stamp');
   // „Ganz einfach“ an seinem Ort (ganzEinfach), „Selbst beobachten“ und Mehr-Wissen in „Mehr erfahren“, Quellen unter „Für Erwachsene“.

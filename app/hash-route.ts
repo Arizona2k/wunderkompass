@@ -102,7 +102,8 @@ export const NACHLADEN_HOECHSTENS_MS=3000;
 // Kommt der Knopf nicht, tut sie nichts: Nach „Nächste Aufgabe“ gibt es ihn nicht mehr, und die gemerkte Rollstelle gehörte zur
 // alten Aufgabe. Früher rollte die Seite nach 2 s doch noch dorthin, der Spieltitel lag dann über dem Bildrand (Schlussprüfung, B1).
 // Rollstelle und Ersatz-Fokus stellt bei Zurück und Vor schon useHashRoute sofort her, nach dem Neuladen ebenso, wenn der Eintrag aus
-// der App stammt (`wunderRoute`); nur ein Eintrag ohne diese Marke behält beim ersten Laden den Fokus mit Absicht.
+// der App stammt (`wunderRoute`); nur ein Eintrag ohne diese Marke behält beim ersten Laden den Fokus mit Absicht. Nach dem Neuladen
+// in einem Spiel stellt useHashRoute nichts her (Kommentar über fokusImFrischenSpiel), dann kommt die gemerkte Stelle nur von hier.
 // Jede Eingabe in der Wartezeit gewinnt, auch Mausrad und Wischen: Sie lösen weder keydown noch pointerdown aus (Schlussprüfung, B1).
 export function scheduleRouteRestoreNachLaden(path:string){
  const bis=performance.now()+NACHLADEN_HOECHSTENS_MS;
@@ -126,8 +127,13 @@ export function scheduleRouteRestoreNachLaden(path:string){
 // den Lernbereich statt auf <body> (Code-Prüfung Spiel-Adresse, H2). Kam das Spiel aus einem Dialog (Suche, Pass), steht der
 // Fokus in diesem Takt noch auf dem Knopf im schließenden Dialog und fiele danach ins Leere (Nachprüfung „Zurück im Spiel“, F1).
 // Eine Eingabe in der Zwischenzeit gewinnt.
+// Nach dem Neuladen in einem Spiel stellt useHashRoute auch eine gemerkte Rollstelle nicht her: Sie gehört zu dem Stand, als man das
+// Spiel verließ (oft die Aufgabe davor), und der Spielraum rollt seinen Titel selbst ins Bild, sobald das Spiel nachgeladen ist.
+// Liefen beide, gewann je nach Tempo der eine oder der andere; auf langsamen Geräten lag der Titel danach über dem Bildrand
+// (Stresslauf zu B1, 08.12.2026). Die gemerkte Stelle kommt dann nur mit dem gemerkten Knopf (scheduleRouteRestoreNachLaden),
+// und der steht erst da, wenn der Spielraum schon gerollt hat.
 function fokusImFrischenSpiel(path:string){
  const frame=requestAnimationFrame(()=>{const aktiv=document.activeElement as HTMLElement|null;if(read()===path&&(!aktiv||aktiv===document.body||!aktiv.getClientRects().length||aktiv.closest('[role="dialog"],[role="alertdialog"]')))focusLearningMain();});
  return()=>cancelAnimationFrame(frame);
 }
-export function useHashRoute(restore=true){const first=useRef(true);const path=useSyncExternalStore(subscribe,read,()=> 'home');useEffect(()=>{if(/^news(?:\/|$)/.test(path)){replaceHash('home');return;}const initial=first.current;first.current=false;if(!restore||path==='home'||path==='globe'||path==='updates')return;if(path.startsWith('games/')&&typeof history.state?.wunderScroll!=='number')return initial?undefined:fokusImFrischenSpiel(path);return scheduleRouteRestore(path,!initial||!!history.state?.wunderRoute);},[path,restore]);return path;}
+export function useHashRoute(restore=true){const first=useRef(true);const path=useSyncExternalStore(subscribe,read,()=> 'home');useEffect(()=>{if(/^news(?:\/|$)/.test(path)){replaceHash('home');return;}const initial=first.current;first.current=false;if(!restore||path==='home'||path==='globe'||path==='updates')return;if(path.startsWith('games/')&&(initial||typeof history.state?.wunderScroll!=='number'))return initial?undefined:fokusImFrischenSpiel(path);return scheduleRouteRestore(path,!initial||!!history.state?.wunderRoute);},[path,restore]);return path;}

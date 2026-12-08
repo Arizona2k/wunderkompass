@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import {createSave,SAVE_KEY} from '../../app/progress-storage.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
 import legacy from '../fixtures/legacy-habitat-three-actual-questions.json' with {type:'json'};
-import {bereich} from './harness.mjs';
+import {bereichOeffnen,klickNachBild} from './harness.mjs';
 // Im Spielebereich lädt die App die Weltkarte (world.json) im Hintergrund, nach jedem Neuladen erneut;
 // vor einem gewollten Neuladen wartet Playwright, bis keine Anfrage mehr läuft (scripts/seitenwechsel.mjs).
 // Ungültige alte Reihenfolgen ersetzt die App seit Teil B durch Antworten aus der Fallenliste je Tier (rundenAntworten):
@@ -12,7 +12,7 @@ import {bereich} from './harness.mjs';
 const game='world:habitats',pool=worldGameBank('habitats');
 const ids=['animal-walrus','animal-orca','animal-blue-whale','animal-koala','animal-lion'];
 const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).progress,SAVE_KEY);
-async function open(p,key=game){await bereich(p,'games').click();await p.locator('[data-game-key="'+key+'"]').click();await p.locator('.world-game-room').waitFor();}
+async function open(p,key=game){await bereichOeffnen(p,'games',{wennNoetig:true});await p.locator('[data-game-key="'+key+'"]').click();await p.locator('.world-game-room').waitFor();}
 async function importPass(p,file,key=game){await p.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await p.locator('input[type=file]').setInputFiles(file);await p.getByRole('button',{name:'Pass wiederherstellen',exact:true}).click();await p.locator('.passport-dialog').waitFor({state:'hidden'});await open(p,key);}
 function unchanged(progress,pass){
  for(const key of ['notes','favorites'])assert.deepEqual(progress[key],pass.progress[key]);
@@ -37,8 +37,8 @@ export async function habitatAnswerSemantics(browser,base,ready,monitor,report,s
    await context.close();context=await browser.newContext({viewport:{width,height:950},hasTouch:width===320,reducedMotion:'reduce',acceptDownloads:true});p=await context.newPage();monitor(p);p.setDefaultTimeout(20000);await p.goto(base);await ready(p);await importPass(p,downloaded);const restored=p.locator('.world-game-room');await restored.getByText('Richtig!',{exact:true}).waitFor();await restored.screenshot({path:shots+'/habitat-accepted-old-arctic-'+width+'.png'});
    for(let index=0;index<ids.length;index++){
     const q=pool.find(q=>q.id===ids[index]);await restored.getByRole('heading',{name:q.prompt,exact:true}).waitFor();assert.equal((await state(p)).games.includes(game),false,'no game stamp before all five tasks');
-    if(index){const shown=await restored.locator('.quiz-answer>span:nth-of-type(2)').allInnerTexts(),wrong=shown.find(a=>a!==q.answers[q.correct]);assert.equal(shown.length,3,'alte Runde ohne Stufe: Entdecker mit drei Antworten');assert(wrong&&shown.includes(q.answers[q.correct]));await restored.locator('.quiz-answer').filter({has:p.getByText(wrong,{exact:true})}).click();await restored.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();assert.equal(await restored.getByRole('button',{name:'Nächste Aufgabe',exact:true}).count(),0);await restored.locator('.quiz-answer').filter({has:p.getByText(q.answers[q.correct],{exact:true})}).click();await restored.getByText('Richtig!',{exact:true}).waitFor();}
-    await restored.getByRole('button',{name:index===4?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}).click();
+    if(index){const shown=await restored.locator('.quiz-answer>span:nth-of-type(2)').allInnerTexts(),wrong=shown.find(a=>a!==q.answers[q.correct]);assert.equal(shown.length,3,'alte Runde ohne Stufe: Entdecker mit drei Antworten');assert(wrong&&shown.includes(q.answers[q.correct]));await klickNachBild(restored.locator('.quiz-answer').filter({has:p.getByText(wrong,{exact:true})}));await restored.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();assert.equal(await restored.getByRole('button',{name:'Nächste Aufgabe',exact:true}).count(),0);await klickNachBild(restored.locator('.quiz-answer').filter({has:p.getByText(q.answers[q.correct],{exact:true})}));await restored.getByText('Richtig!',{exact:true}).waitFor();}
+    await klickNachBild(restored.getByRole('button',{name:index===4?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}));
    }
    await restored.getByRole('heading',{name:'Eine ganze Runde gelöst!',exact:true}).waitFor();progress=await state(p);unchanged(progress,pass);assert(progress.games.includes(game));assert(progress.games.includes('memory'));assert.equal(progress.review['world-game:habitats:animal-walrus'].correct,true);assert.equal(progress.review['world-game:habitats:animal-walrus'].seen,pass.progress.review['world-game:habitats:animal-walrus'].seen+1,'only the actual accepted-old-answer advance records one new review');for(const id of ids.slice(1)){assert.equal(progress.review['world-game:habitats:'+id].seen,1,'wrong/correct/advance is one attempt');assert.equal(progress.review['world-game:habitats:'+id].correct,false,'a first mistake remains visible to voluntary review');}assert.equal(progress.gameSessions[game].roundDone,true);
    await p.reload();await ready(p);await open(p);await p.locator('.world-game-room').getByRole('heading',{name:'Eine ganze Runde gelöst!',exact:true}).waitFor();assert((await state(p)).games.includes(game));
@@ -69,8 +69,8 @@ async function foodOldAnswer(browser,base,ready,monitor,report,shots){
   await p.reload();await ready(p);await room.getByText('Richtig!',{exact:true}).waitFor();assert.equal((await state(p)).gameSessions[food].roundAnswer,'Fleisch');
   for(let index=0;index<foodIds.length;index++){
    const q=foodPool.find(q=>q.id===foodIds[index]);await room.getByRole('heading',{name:q.prompt,exact:true}).waitFor();assert.equal((await state(p)).games.includes(food),false,'kein Stempel vor der fünften Aufgabe');
-   if(index){await room.locator('.quiz-answer').filter({has:p.getByText(richtig(q.id),{exact:true})}).click();await room.getByText('Richtig!',{exact:true}).waitFor();}
-   await room.getByRole('button',{name:index===4?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}).click();
+   if(index){await klickNachBild(room.locator('.quiz-answer').filter({has:p.getByText(richtig(q.id),{exact:true})}));await room.getByText('Richtig!',{exact:true}).waitFor();}
+   await klickNachBild(room.getByRole('button',{name:index===4?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}));
   }
   await room.getByRole('heading',{name:'Eine ganze Runde gelöst!',exact:true}).waitFor();progress=await state(p);assert(progress.games.includes(food));assert(progress.games.includes('memory'));assert.deepEqual(progress.notes,pass.progress.notes);assert.equal(progress.review['world-game:food:animal-lion']?.seen,1,'die angenommene alte Antwort zählt beim Weitergehen genau einmal');assert.equal(progress.review['world-game:food:animal-lion'].correct,true);assert.deepEqual(progress.gameSessions.memory,pass.progress.gameSessions.memory);
   const giraffe=structuredClone(pass);giraffe.progress.gameSessions[food].index=1;giraffe.progress.gameSessions[food].roundAnswer='Pflanzen';const giraffeFile=shots+'/synthetic-old-food-giraffe-'+width+'.json';await fs.writeFile(giraffeFile,JSON.stringify(giraffe,null,2)+'\n');

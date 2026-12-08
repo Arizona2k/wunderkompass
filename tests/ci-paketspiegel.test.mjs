@@ -1,19 +1,19 @@
-// scripts/ci-paketspiegel.sh und scripts/ci-browser.sh (CI, vor der Browser-Installation): Rennen der beiden
-// Ubuntu-Spiegel, Warnungen, Dauer der Installation. Ausfälle: 24.11.2026 Spiegel des Rechenzentrums langsam
-// (Lauf 45330432651), 01.12.2026 offizieller Spiegel erst langsam (Lauf 46653912166), dann stumm (PR #127,
-// Lauf 46665612991). Ohne Netz: Ein Ersatz-curl im PATH antwortet je Spiegel mit festem Tempo und Exit-Code und
-// schreibt jeden Aufruf mit; ein Ersatz-pnpm tut dasselbe für die Installation.
+// scripts/ci-paketspiegel.sh (CI, vor dem Holen der Paketlisten): Rennen der beiden Ubuntu-Spiegel und Warnungen.
+// Ausfälle: 24.11.2026 Spiegel des Rechenzentrums langsam (Lauf 45330432651), 01.12.2026 offizieller Spiegel erst
+// langsam (Lauf 46653912166), dann stumm (PR #127, Lauf 46665612991). Ohne Netz: Ein Ersatz-curl im PATH antwortet
+// je Spiegel mit festem Tempo und Exit-Code und schreibt jeden Aufruf mit. Die Installation selbst (ci-browser.sh,
+// ci-systempakete.sh) prüft tests/ci-systempakete.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SPIEGEL = fileURLToPath(new URL('../scripts/ci-paketspiegel.sh', import.meta.url));
-const BROWSER = fileURLToPath(new URL('../scripts/ci-browser.sh', import.meta.url));
 const ORDNER = mkdtempSync(path.join(tmpdir(), 'wk-paketspiegel-'));
+test.after(() => rmSync(ORDNER, { recursive: true, force: true }));
 const BIN = path.join(ORDNER, 'bin');
 mkdirSync(BIN);
 writeFileSync(path.join(BIN, 'curl'), `#!/bin/sh
@@ -29,12 +29,7 @@ printf '%s' "$1"
 [ "$2" = 0 ] || echo "curl: ($2) Testfehler" >&2
 exit "$2"
 `);
-writeFileSync(path.join(BIN, 'pnpm'), `#!/bin/sh
-printf 'pnpm %s\\n' "$*" >> "$WK_TEST_LOG"
-exit "\${WK_TEST_PNPM_EXIT:-0}"
-`);
 chmodSync(path.join(BIN, 'curl'), 0o755);
-chmodSync(path.join(BIN, 'pnpm'), 0o755);
 
 const GITHUB = [
   '# Spiegel des Rechenzentrums',
@@ -55,7 +50,7 @@ const mitPrioritaeten = (azure, archive, security) => [
 
 let nummer = 0;
 // offiziell und rechner: „Tempo in Bytes je Sekunde, Exit-Code von curl“, so wie das Skript sie von curl bekommt.
-function lauf(inhalt, { offiziell = '2000000 0', rechner = '500000 0', umgebung = {}, skript = SPIEGEL, args } = {}) {
+function lauf(inhalt, { offiziell = '2000000 0', rechner = '500000 0', umgebung = {} } = {}) {
   nummer += 1;
   const datei = path.join(ORDNER, `liste-${nummer}.txt`);
   const log = path.join(ORDNER, `aufrufe-${nummer}.txt`);
@@ -73,7 +68,7 @@ function lauf(inhalt, { offiziell = '2000000 0', rechner = '500000 0', umgebung 
     ...umgebung,
   };
   const beginn = Date.now();
-  const ergebnis = spawnSync('bash', [skript, ...(args ?? [datei])], { encoding: 'utf8', env });
+  const ergebnis = spawnSync('bash', [SPIEGEL, datei], { encoding: 'utf8', env });
   return {
     exit: ergebnis.status,
     dauer: Date.now() - beginn,
@@ -151,23 +146,4 @@ test('nichts zu tun: keine Spiegelliste oder kein zweiter Spiegel, dann auch kei
   assert.equal(nurOffiziell.liste, allein);
   assert.match(nurOffiziell.text, /Kein zweiter Spiegel/);
   assert.equal(nurOffiziell.aufrufe, '');
-});
-
-test('ci-browser.sh: erst Spiegelwahl, dann Installation mit Systempaketen, Dauer in die Zusammenfassung, ab der Grenze eine Warnung', () => {
-  const ruhig = lauf(GITHUB, { skript: BROWSER, args: ['chromium', 'webkit'] });
-  assert.equal(ruhig.exit, 0, ruhig.text);
-  assert.match(ruhig.aufrufe, /^curl [^\n]*\ncurl [^\n]*\npnpm exec playwright install --with-deps chromium webkit\n$/);
-  assert.match(ruhig.text, /Spiegelliste für apt/);
-  assert.match(ruhig.zusammenfassung, /- Installation von chromium webkit mit Systempaketen: 0:0\d min/);
-  assert.doesNotMatch(ruhig.text, /::warning|abgebrochen/);
-
-  const langsam = lauf(GITHUB, { skript: BROWSER, args: ['firefox'], umgebung: { WK_WARNUNG_AB_S: '0' } });
-  assert.match(langsam.text, /::warning title=Paketspiegel::Installation von firefox mit Systempaketen: 0:0\d min, gewöhnlich unter 2 min/);
-
-  // Scheitert die Installation, schlägt der Fehler durch, und Dauer und Warnung kommen trotzdem (Code-Prüfung, k7).
-  const kaputt = lauf(GITHUB, { skript: BROWSER, args: ['webkit'], umgebung: { WK_TEST_PNPM_EXIT: '3' } });
-  assert.equal(kaputt.exit, 3, 'Fehler der Installation schlägt durch');
-  assert.match(kaputt.zusammenfassung, /- Installation von webkit mit Systempaketen: 0:0\d min, abgebrochen \(Exit 3\)/);
-  assert.match(kaputt.text, /::warning title=Paketspiegel::Installation von webkit .*abgebrochen \(Exit 3\)\. Langsamer oder stummer Spiegel\?/);
-  assert.equal(lauf(GITHUB, { skript: BROWSER, args: [] }).exit, 2, 'ohne Browser kein Aufruf');
 });

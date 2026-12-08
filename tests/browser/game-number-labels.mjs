@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {passSchliessen} from './harness.mjs';
 
 export async function assertGameNumberLabels(svg,count,minimum=16){
  const geometry=await svg.evaluate(svg=>{const v=svg.viewBox.baseVal;return{viewBox:{x:v.x,y:v.y,width:v.width,height:v.height},labels:[...svg.querySelectorAll('text')].map(el=>{const b=el.getBBox(),m=el.getScreenCTM();return{text:el.textContent,x:b.x,y:b.y,width:b.width,height:b.height,effectiveFont:parseFloat(getComputedStyle(el).fontSize)*Math.hypot(m.c,m.d)};})};});
@@ -16,7 +17,7 @@ export async function gameNumberLabelView(page,report,{shots=null}={}){
    await page.waitForFunction(selector=>[...document.querySelectorAll('.game-board '+selector+' text')].every(el=>getComputedStyle(el).fontSize==='18px'),selector);
    await assert.rejects(()=>assertGameNumberLabels(svg,count),/visible SVG number font/,'equivalent original18unit labels remain detected as too small');
   }finally{await originalScale.evaluate(el=>el.remove());}
-  await page.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await page.getByRole('switch',{name:'Größere Schrift',exact:true}).check();await page.getByRole('button',{name:'Entdeckerpass schließen',exact:true}).click();const large=await assertGameNumberLabels(svg,count,20);if(shots)await svg.screenshot({path:shots+'/game-number-'+id+'-large-320.png'});(report.numberedGameDiagrams??=[]).push({id,normal,large,original18UnitCountercaseRejected:true});await page.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await page.getByRole('switch',{name:'Größere Schrift',exact:true}).uncheck();await page.getByRole('button',{name:'Entdeckerpass schließen',exact:true}).click();await page.getByRole('button',{name:'Alle Spiele',exact:true}).click();await page.locator('.playground-grid').waitFor();
+  await page.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await page.getByRole('switch',{name:'Größere Schrift',exact:true}).check();await passSchliessen(page);const large=await assertGameNumberLabels(svg,count,20);if(shots)await svg.screenshot({path:shots+'/game-number-'+id+'-large-320.png'});(report.numberedGameDiagrams??=[]).push({id,normal,large,original18UnitCountercaseRejected:true});await page.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await page.getByRole('switch',{name:'Größere Schrift',exact:true}).uncheck();await passSchliessen(page);await page.getByRole('button',{name:'Alle Spiele',exact:true}).click();await page.locator('.playground-grid').waitFor();
  }
  report.checks.push('All three actual numbered game diagrams retain16px mobile labels/20px large text, original18unit countercase rejected, SVG viewBox bounds preserved');
 }

@@ -1,7 +1,7 @@
 // Rundgang durch die Hauptansichten: gemeinsam für kontrast (Schriftkontrast) und umbruch (Wortbrüche und Überlauf),
 // damit beide dieselben Ansichten sehen und eine neue Ansicht in beiden landet.
 import assert from 'node:assert/strict';
-import {ladeanfragen, ready} from './harness.mjs';
+import {klickNachBild, ladeanfragen, ready} from './harness.mjs';
 
 // klick: erst die Übersicht öffnen, dann das erste Element dieser Art antippen. schritte: weitere Bedienung danach.
 // erwartet: Baustein, den es nur in dieser Ansicht gibt; ohne ihn misst die Suite womöglich eine andere Ansicht (vorher führte
@@ -11,7 +11,7 @@ import {ladeanfragen, ready} from './harness.mjs';
 // jedem Zustand aus und warten nach „Weiter“, bis der alte Kasten weg ist.
 const quizAntwort = async page => {
   const kasten = page.locator('#quiz-feedback');
-  if (!(await kasten.isVisible())) await page.locator('.quiz-answer:not([disabled])').first().click();
+  if (!(await kasten.isVisible())) await klickNachBild(page.locator('.quiz-answer:not([disabled])').first());
   await kasten.waitFor();
 };
 const quizBisZumErgebnis = async page => {

@@ -213,20 +213,32 @@
 @media(max-width:560px){.discovery-pair{grid-template-columns:1fr;gap:16px}.discovery-pair>span{display:none}.discovery-pair>article{display:block}.discovery-pair :is(.world-photo img,.world-photo.media-contain img,.discovery-context-photo img,.discovery-model-preview>svg){height:190px}.discovery-feature>a{padding-block:8px}}
 
 /* These reused article diagrams sit on Home's light surface. */
-.discovery-pair .topic-illustration figcaption{font-size:14px;line-height:1.6;padding:8px 0;color:var(--wk-muted);background:transparent}
+/* Schaubild-Nachweise wie alle Nachweise der Kacheln; der zweite Wähler schlägt science-diagram.css unabhängig von der Reihenfolge im CSS (PR #148). */
+.discovery-pair .topic-illustration figcaption,.discovery-pair .science-explanation-diagram:not(.compact) figcaption{font-size:14px;line-height:1.6;padding:8px 0;color:var(--wk-muted);background:transparent}
 .discovery-pair .topic-illustration .topic-diagram-label{color:var(--wk-ink)}
 .discovery-pair .moon-diagram svg circle[r="42"]{stroke:var(--wk-ink);stroke-width:1.5px}
-.large-reading .discovery-pair .topic-illustration figcaption{font-size:18px}
+.large-reading .discovery-pair .topic-illustration figcaption,.large-reading .discovery-pair .science-explanation-diagram:not(.compact) figcaption{font-size:18px}
 .daily-discovery.discovery-daily{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:center;gap:40px;padding:28px 0;border:0;border-top:1px solid var(--wk-line);border-radius:0;background:transparent}
 .discovery-daily>div{min-width:0}.discovery-daily h2{font-size:clamp(24px,3vw,34px);line-height:1.25;margin:12px 0}
 .discovery-daily .discovery-text-link{margin-top:14px}
 .discovery-daily :is(.world-photo,.topic-map,.topic-illustration,.discovery-model-preview){margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 .discovery-daily .world-photo{width:fit-content;max-width:100%;margin:auto}.discovery-daily .world-photo img{display:block;width:auto;max-width:100%;height:auto;max-height:320px;object-fit:contain;border-radius:10px}
-.discovery-daily .topic-illustration figcaption,.discovery-daily .topic-map figcaption,.discovery-daily .discovery-model-preview figcaption{font-size:14px;line-height:1.6;padding:8px 0;color:var(--wk-muted);background:transparent}
+.discovery-daily .topic-illustration figcaption,.discovery-daily .science-explanation-diagram:not(.compact) figcaption,.discovery-daily .topic-map figcaption,.discovery-daily .discovery-model-preview figcaption{font-size:14px;line-height:1.6;padding:8px 0;color:var(--wk-muted);background:transparent}
 .discovery-daily .topic-illustration .topic-diagram-label{color:var(--wk-ink)}
 .discovery-daily .topic-diagram{background:#f1f3ef}.discovery-daily .moon-diagram svg circle[r="42"]{stroke:var(--wk-ink);stroke-width:1.5px}
-.large-reading .discovery-daily figcaption{font-size:18px}
+.large-reading .discovery-daily figcaption,.large-reading .discovery-daily .science-explanation-diagram:not(.compact) figcaption{font-size:18px}
 @media(max-width:700px){.daily-discovery.discovery-daily{grid-template-columns:1fr;gap:18px;padding:24px 0}.discovery-daily .world-photo img{height:auto;max-height:280px}.discovery-daily h2{font-size:26px}}
+/* Platz vor dem Laden: Ein Foto ohne feste Höhe war bis zum Laden 0 px hoch, und alles darunter sprang, am Handy um über
+   200 px (docs/entwurf/2026-12-08-startseite-ruhig-laden.md). Jetzt hat es schon vorher seine fertige Breite: die kleinste aus
+   dem Platz im Kasten, der Eigenbreite (bei srcset der Platz aus dem sizes-Attribut von WorldPhoto, sonst die Breite der Datei,
+   app/world-media.tsx) und der Höchsthöhe mal Seitenverhältnis. Fotos mit „contain“ haben schon eine feste Höhe. */
+.discovery-daily-media,.discovery-hero-art{container-type:inline-size}
+.discovery-daily .world-photo img,.discovery-hero-art>.world-photo img{--foto-platz:480px}
+@media(max-width:1100px){.discovery-daily .world-photo img,.discovery-hero-art>.world-photo img{--foto-platz:50vw}}
+@media(max-width:640px){.discovery-daily .world-photo img,.discovery-hero-art>.world-photo img{--foto-platz:calc(100vw - 40px)}}
+.discovery-daily .world-photo:not(.media-contain) img{width:min(100cqw,var(--foto-platz),calc(320px*var(--foto-b)/var(--foto-h)))}
+@media(max-width:700px){.discovery-daily .world-photo:not(.media-contain) img{width:min(100cqw,var(--foto-platz),calc(280px*var(--foto-b)/var(--foto-h)))}}
+@media not all and (max-width:800px){.discovery-composed .discovery-hero-art>.world-photo:not(.media-contain) img{width:min(100cqw,var(--foto-platz),calc(430px*var(--foto-b)/var(--foto-h)))}}
 .world-photo .photo-disclosure{font-size:14px;line-height:1.6}
 .large-reading .world-photo .photo-disclosure{font-size:18px}
 .book-inventory,.lab-inventory{font-size:14px;line-height:1.6;color:var(--wk-muted);margin:0 0 16px}

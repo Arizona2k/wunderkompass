@@ -1,0 +1,38 @@
+unverändert 1: grün
+unverändert 2: grün
+unverändert 3: grün
+rot wie erwartet: APT_CONFIG nicht gesetzt -> Paketcache geholt: Installation ohne Netz aus dem Cache-Ordner, dann die Probe (+3 weitere)
+rot wie erwartet: Spiegeltausch tut nichts -> Spiegel wird beim Herunterladen langsam: Abbruch nach dem Fenster, Tausch, zweit (+1 weitere)
+rot wie erwartet: Probe meldet immer ok -> dreimal Fehler: Abbruch mit dem Fehler von apt; Probe rot, wenn danach noch etwa
+rot wie erwartet: lo wird mitgezählt -> Spiegel wird beim Herunterladen langsam: Abbruch nach dem Fenster, Tausch, zweit (+1 weitere)
+rot wie erwartet: Gegenprobe fehlt -> Paketcache anlegen: erst alle Sätze herunterladen, dann jeden ohne Netz aus dem
+rot wie erwartet: APT_CONFIG bleibt nach Cache-Fehler -> Paketcache geholt, aber unvollständig: Warnung, dann der Weg über das Netz ohne
+rot wie erwartet: dritter Versuch bricht auch ab -> beide Spiegel langsam: der dritte Versuch läuft ohne Abbruch über den schnellere
+rot wie erwartet: keine Grenze für stehende Abrufe -> ohne Paketcache: Rennen, Listen holen und Herunterladen mit kurzer Grenze für st
+rot wie erwartet: Schlüssel ohne Prüfsumme -> Schlüssel des Paketcaches: Runner-Image, Architektur, Playwright-Version aus pac
+rot wie erwartet: Schlüssel nur über das Skript -> Schlüssel des Paketcaches: ändert sich paketcache.yml, ändert sich der Schlüssel (+1 weitere)
+rot wie erwartet: Phased Updates fehlen -> Paketcache geholt: Installation ohne Netz aus dem Cache-Ordner, dann die Probe
+rot wie erwartet: Parser prüft die Zahl nicht -> Ausgabe von Playwright nicht verstanden: Exit 3, nichts installiert
+rot wie erwartet: Wächter wartet ganzen Takt -> Tempo-Wächter: ein schneller Schritt wartet keinen ganzen Takt (echte Probe: jed
+rot wie erwartet: Tempo-Grenze zu niedrig -> Spiegel wird beim Herunterladen langsam: Abbruch nach dem Fenster, Tausch, zweit (+2 weitere)
+rot wie erwartet: kein Rückfall in ci-browser.sh -> ci-browser.sh: scheitert der eigene Weg, installiert Playwright die Systempakete
+rot wie erwartet: Treffer fehlt in einem Job -> Workflows: jeder Browser-Job holt den Paketcache mit Grenzen und sagt der Instal
+rot wie erwartet: Satz firefox fehlt im Anlegen -> Workflows: Paketcache passt zu den Browser-Jobs (Sätze, Fassung von actions/cach
+rot wie erwartet: Auslöser package.json fehlt -> Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 Stunden
+rot wie erwartet: Einheit falsch -> gesunder Download, der länger dauert als das Fenster: kein Abbruch, kein Tausch (+1 weitere)
+GRÜN (erwartete Lücke): Tausch ohne || return 0 (erwartete Lücke)
+rot wie erwartet: anlegen leert den Ordner nicht -> Paketcache anlegen: erst alle Sätze herunterladen, dann jeden ohne Netz aus dem
+rot wie erwartet: Teilstück-Grenze fehlt (alle) -> Workflows: jeder Browser-Job holt den Paketcache mit Grenzen und sagt der Instal
+rot wie erwartet: Schrittgrenze 5 min fehlt (alle) -> Workflows: jeder Browser-Job holt den Paketcache mit Grenzen und sagt der Instal
+rot wie erwartet: id paketcache-holen falsch (alle) -> Workflows: jede Ausgabe, auf die ein Schritt sich bezieht, gibt es im selben Job (+1 weitere)
+rot wie erwartet: id paketcache falsch (alle) -> Workflows: jede Ausgabe, auf die ein Schritt sich bezieht, gibt es im selben Job (+1 weitere)
+rot wie erwartet: lookup-only fehlt -> Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 Stunden
+rot wie erwartet: Speichern mit festem Schlüssel -> Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 Stunden
+rot wie erwartet: Speichern auch bei Treffer -> Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 Stunden
+rot wie erwartet: fail-on-cache-miss fehlt -> Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 Stunden
+rot wie erwartet: push nach test-live fehlt -> Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 Stunden
+rot wie erwartet: Zeitplan fehlt -> Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 Stunden
+rot wie erwartet: Probe nimmt Netzweg -> Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 Stunden
+rot wie erwartet: Probe-if falsch -> Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 Stunden
+rot wie erwartet: Holen-Pfad der Probe anders -> Workflows: Paketcache passt zu den Browser-Jobs (Sätze, Fassung von actions/cach
+Lücken, falsche Tests oder nicht anwendbar (ohne erwartete): 0 von 34

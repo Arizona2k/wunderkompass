@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createSave,SAVE_KEY} from '../../app/progress-storage.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
 import retained from '../fixtures/retained-animal-game-before-expansion.json' with {type:'json'};
-import {bereich} from './harness.mjs';
+import {bereichOeffnen,klickNachBild} from './harness.mjs';
 // Im Spielebereich lädt die App die Weltkarte (world.json) im Hintergrund, nach jedem Neuladen erneut;
 // vor einem gewollten Neuladen wartet Playwright, bis keine Anfrage mehr läuft (scripts/seitenwechsel.mjs).
 
@@ -13,7 +13,11 @@ assert.equal(affected.length,9);
 const groups=[affected.slice(0,5),[...affected.slice(5),retained.animalDetective[0]]];
 const game='world:animal-detective';
 const state=p=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)).progress,SAVE_KEY);
-const open=async p=>{await bereich(p,'games').click();await p.locator('[data-game-key="'+game+'"]').click();await p.locator('.world-game-room').waitFor();};
+// Öffnet das Spiel über „Spielen“ und die Kachel. Hängt das, nennt die Meldung, was die Seite zeigt: Ein roter Firefox-Lauf der
+// Engine-Schnellprüfung (PR #142) fand nach dem Neuladen im Spiel die Kachel unsichtbar; in über 30 gebremsten Läufen lokal kam das
+// nicht wieder (BACKLOG und Verlauf der Ideen-Sammlung, „Spielen gleich nach dem Neuladen“). Mitschreiben schon vorher verschob den Takt, darum nur beim Fehler.
+const zustand=p=>p.evaluate(key=>{const k=document.querySelector('[data-game-key="'+key+'"]'),r=document.querySelector('.world-game-room'),versteckt=[];for(let e=k;e;e=e.parentElement)if(e.hidden)versteckt.push(e.tagName+'.'+e.className);return JSON.stringify({hash:location.hash,verlauf:history.state,kachelSichtbar:!!k?.getClientRects().length,versteckt,raumSichtbar:!!r?.getClientRects().length});},game).catch(()=>'unbekannt (Seite weg)');
+const open=async p=>{try{await bereichOeffnen(p,'games');await p.locator('[data-game-key="'+game+'"]').click();await p.locator('.world-game-room').waitFor();}catch(fehler){throw new Error('open: Das Spiel ging nicht auf, die Seite zeigt '+await zustand(p),{cause:fehler});}};
 async function exactRound(p,old,orders,{wrong=false}={}){
  const current=pool.find(q=>q.id===old.id),room=p.locator('.world-game-room');
  await room.getByRole('heading',{name:current.prompt,exact:true}).waitFor();
@@ -57,10 +61,10 @@ export async function retainedAnimalRounds(browser,base,ready,monitor,report,sho
    const room=restore.locator('.world-game-room');
    for(let index=0;index<old.length;index++){
     const q=old[index];await exactRound(restore,q,orders);
-    if(index){await room.locator('.quiz-answer').filter({has:restore.getByText(q.answers[2],{exact:true})}).click();await room.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();}
+    if(index){await klickNachBild(room.locator('.quiz-answer').filter({has:restore.getByText(q.answers[2],{exact:true})}));await room.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();}
     assert.equal((await state(restore)).games.includes(game),false,'no stamp before completing all five tasks');
-    await room.locator('.quiz-answer').filter({has:restore.getByText(q.answers[q.correct],{exact:true})}).click();await room.getByText('Richtig!',{exact:true}).waitFor();
-    await room.getByRole('button',{name:index===4?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}).click();
+    await klickNachBild(room.locator('.quiz-answer').filter({has:restore.getByText(q.answers[q.correct],{exact:true})}));await room.getByText('Richtig!',{exact:true}).waitFor();
+    await klickNachBild(room.getByRole('button',{name:index===4?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}));
    }
    await room.getByRole('heading',{name:'Eine ganze Runde gelöst!',exact:true}).waitFor();
    const after=await state(restore);assert.equal(after.gameSessions[game].roundDone,true);assert.ok(after.games.includes(game));

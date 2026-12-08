@@ -2,7 +2,7 @@
 // tests/browser/run.mjs legt für jeden Lauf gegen einen Build-Ordner eine Marke in .qa-output/laeufe/<pid>.json ab und
 // räumt sie am Ende weg. `pnpm run build` beginnt mit diesem Skript: Prüft gerade ein lebender Lauf dist/, hält der
 // Build an. Sonst baut er dist/ unter dem laufenden Test neu, und der Lauf belegt keinen Commit mehr
-// (docs/fehler-nicht-wiederholen.md, „Während eines laufenden Tests committet oder neu gebaut“; zweimal passiert,
+// (docs/fehler-nicht-wiederholen.md, Eintrag „grün“ für einen anderen Commit; zweimal passiert,
 // ein Satz in der Fehlerliste reichte nicht).
 // Marken toter Läufe (Abbruch, Absturz) zählen nicht und werden weggeräumt. Unter Linux zählt eine lebende PID nur,
 // wenn ihr Befehl run.mjs enthält: So sperrt eine wiederverwendete PID nicht. Ordner werden mit realpath verglichen,

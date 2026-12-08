@@ -1,4 +1,5 @@
 import {AXE_FILE} from './axe-loader.mjs';
+import {klickNachBild} from './harness.mjs';
 import {natureLearningView} from './nature-learning-view.mjs';
 import {natureNavigationView} from './nature-navigation-view.mjs';
 import {natureProofComplete} from '../../scripts/nature-learning-evidence.mjs';
@@ -171,8 +172,8 @@ export async function journeysFlow(browser,base,ready,monitor,report,shots,nativ
   for(let level=0;level<3;level++){
    const q=c.tasks[level];await inquiry.locator('.journey-levels button').nth(level).click();await inquiry.getByRole('heading',{name:q.prompt,exact:true}).waitFor();
    const hint=inquiry.locator('.journey-task summary');if(await hint.evaluate(el=>el.parentElement.open))await hint.click();await hint.click();await inquiry.getByText(q.hint,{exact:true}).waitFor();
-   await inquiry.locator('.quiz-answer').nth((q.correct+1)%3).click();await inquiry.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();assert.equal(await inquiry.getByText(q.why,{exact:true}).count(),0);
-   await inquiry.locator('.quiz-answer').nth(q.correct).click();await inquiry.getByText(q.why,{exact:true}).waitFor();
+   await klickNachBild(inquiry.locator('.quiz-answer').nth((q.correct+1)%3));await inquiry.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();assert.equal(await inquiry.getByText(q.why,{exact:true}).count(),0);
+   await klickNachBild(inquiry.locator('.quiz-answer').nth(q.correct));await inquiry.getByText(q.why,{exact:true}).waitFor();
   }
   if(c.index>0){const visual=p.locator('[data-chapter-visual="'+c.id+'"]');await visual.waitFor();for(const choice of await visual.locator('button').all()){await choice.click();assert.equal(await choice.getAttribute('aria-pressed'),'true');}}
   assert.equal(await p.locator('.journey-chapter-link a').getAttribute('href'),'#'+CHAPTER_LINKS[c.journeyId][c.index]);
@@ -184,7 +185,7 @@ export async function journeysFlow(browser,base,ready,monitor,report,shots,nativ
  await p.locator('.journey-levels button').nth(2).focus();await p.keyboard.press('Enter');assert.equal(await p.locator('.journey-levels button').nth(2).getAttribute('aria-pressed'),'true');
  await p.getByRole('button',{name:'Vorheriges Kapitel',exact:true}).click();await p.locator('[data-chapter-inquiry="water:2"]').waitFor();await p.goBack();await p.locator('[data-chapter-inquiry="water:3"]').waitFor();
  await p.locator('.journey-chapter-link a').click();await p.locator('.wissenskarte').waitFor();await mehrErfahren(p);await p.locator('.journey-topic-links a[href="#journeys/water/2"]').click();await p.locator('[data-chapter-inquiry="water:1"]').waitFor();
- for(const j of JOURNEYS){await p.evaluate(id=>location.hash='journeys/'+id+'/6',j.id);await p.getByRole('heading',{name:'Jetzt bist du der Forscher'}).waitFor();await p.locator('.chapter-card .quiz-answer').nth((j.question.correct+1)%3).click();assert.equal(await p.getByRole('button',{name:'Reisestempel sammeln',exact:true}).isEnabled(),false);assert.equal(await p.getByText(j.question.why,{exact:true}).count(),0);await p.locator('.chapter-card .quiz-answer').nth(j.question.correct).click();await p.getByRole('button',{name:'Reisestempel sammeln',exact:true}).click();await p.getByRole('button',{name:'Nächste Reise aussuchen',exact:true}).waitFor();}
+ for(const j of JOURNEYS){await p.evaluate(id=>location.hash='journeys/'+id+'/6',j.id);await p.getByRole('heading',{name:'Jetzt bist du der Forscher'}).waitFor();await klickNachBild(p.locator('.chapter-card .quiz-answer').nth((j.question.correct+1)%3));assert.equal(await p.getByRole('button',{name:'Reisestempel sammeln',exact:true}).isEnabled(),false);assert.equal(await p.getByText(j.question.why,{exact:true}).count(),0);await klickNachBild(p.locator('.chapter-card .quiz-answer').nth(j.question.correct));await p.getByRole('button',{name:'Reisestempel sammeln',exact:true}).click();await p.getByRole('button',{name:'Nächste Reise aussuchen',exact:true}).waitFor();}
  await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).progress.journeys.length===16,saveKey);await p.reload();await ready(p);
  const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),saveKey);assert.equal(saved.progress.journeys.length,16);assert.equal(Object.keys(saved.progress.gameSessions).filter(id=>id.startsWith('journey:')).length,16);
  await context.close();report.checks.push('Legacy resume, deep chapter/back navigation, reciprocal knowledge links, all 16 unchanged final stamp gates and reload');

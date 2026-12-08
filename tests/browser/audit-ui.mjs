@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createSave,SAVE_KEY} from '../../app/progress-storage.ts';
 import {browserErrorArrays,monitorBrowserErrors,browserErrorsAssert} from '../../scripts/browser-errors.mjs';
 import {fallbackSelectedFocusAndBookReturn} from './fallback-selected-focus.mjs';
-import {fokusZurueck,hilfeOeffnen} from './harness.mjs';
+import {fokusZurueck,hilfeOeffnen,klickNachRuhe,passSchliessen,tasteAuf} from './harness.mjs';
 
 const ready=page=>page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();
 const settle=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
@@ -30,11 +30,11 @@ export async function auditGuideReturnPage(page,base,{shots=null,engine='chromiu
  await help.getByRole('button',{name:'Für Eltern & Lehrkräfte',exact:true}).click();await parents.waitFor();
  await parents.getByRole('button',{name:'So funktioniert die Lernwelt',exact:true}).click();await help.waitFor();
  await closeAndFocus(page,help,helpOpener,'Los geht’s');
- await footer.click();await parents.waitFor();await parents.getByRole('button',{name:'Pass und Einstellungen öffnen',exact:true}).click();await passport.waitFor();
+ await klickNachRuhe(footer);await parents.waitFor();await parents.getByRole('button',{name:'Pass und Einstellungen öffnen',exact:true}).click();await passport.waitFor();
  await closeAndFocus(page,passport,footer);
  const passOpener=page.getByRole('button',{name:'Entdeckerpass öffnen',exact:true});await passOpener.focus();await page.keyboard.press('Enter');await passport.waitFor();
  await closeAndFocus(page,passport,passOpener,'Entdeckerpass schließen');
- await footer.click();await parents.waitFor();await parents.getByRole('button',{name:'Gemeinsame Lernreise starten',exact:true}).click();await parents.waitFor({state:'detached'});await page.locator('.journey-reader').waitFor();await settle(page);
+ await klickNachRuhe(footer);await parents.waitFor();await parents.getByRole('button',{name:'Gemeinsame Lernreise starten',exact:true}).click();await parents.waitFor({state:'detached'});await page.locator('.journey-reader').waitFor();await settle(page);
  assert.match(await page.evaluate(()=>location.hash),/^#journeys\//);
  assert.equal(await footer.evaluate(e=>e===document.activeElement),false,'intentional navigation does not restore the old guide opener');
  assert(await page.evaluate(()=>document.activeElement?.id==='learning-main'||!!document.activeElement?.closest('.journey-reader')),'new journey receives focus');
@@ -83,7 +83,7 @@ export async function auditCountryNamesPage(page,base,{shots=null,engine='chromi
 
 export async function auditPassNavigationPage(page,{width=page.viewportSize().width}={}){
  const cases=[],coarse=await page.evaluate(()=>matchMedia('(pointer:coarse)').matches);
- const activate=async control=>{if(coarse)await control.tap();else{await control.focus();await page.keyboard.press('Enter');}};
+ const activate=async control=>{if(coarse)await control.tap();else await tasteAuf(control);};
  const opener=page.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}),pass=page.locator('.passport-dialog');
  const home=async()=>{if(await page.evaluate(()=>location.hash)!=='#home')await activate(page.getByRole('link',{name:'WunderKompass – Startseite',exact:true}));await page.locator('.discovery-hero').waitFor();};
  const open=async()=>{await activate(opener);await pass.waitFor();await pass.evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{}))));};
@@ -106,7 +106,7 @@ export async function auditPassNavigationPage(page,{width=page.viewportSize().wi
  await home();await open();await missions();await activate(pass.locator('.world-missions article').nth(1).getByRole('button',{name:'Mission beginnen',exact:true}));await page.getByRole('heading',{name:'Sortiere die Zeit',exact:true}).waitFor();await result('world-mission-game','#games/world/chronology');
  await open();await missions();await activate(pass.locator('.world-missions article').nth(1).getByRole('button',{name:'Mission beginnen',exact:true}));await page.getByRole('heading',{name:'Sortiere die Zeit',exact:true}).waitFor();await result('world-mission-game-same-address','#games/world/chronology');
  await home();await open();const routes=pass.locator('.world-progress>details').last();if(!await routes.evaluate(e=>e.open))await activate(routes.locator(':scope>summary'));const route=routes.locator('.world-route-links button').first(),title=(await route.innerText()).trim();await activate(route);await page.getByRole('heading',{name:title,exact:true}).waitFor();await result('world-route',/^#world\/route\//);
- await open();await activate(pass.getByRole('button',{name:'Entdeckerpass schließen',exact:true}));await pass.waitFor({state:'detached'});await settle(page);await fokusZurueck(opener,'closing the pass restores its opener');assert(await opener.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
+ await open();await passSchliessen(page,{art:coarse?'tippen':'taste',oeffner:opener,nachricht:'closing the pass restores its opener'});await settle(page);assert(await opener.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
  return {width,inputMethod:coarse?'actual-browser-touch':'actual-keyboard',cases,allSevenPassNavigationCallbacks:true,sameAddressCountryNotesAndGame:true,subsequentCloseReturnsToFreshOpener:true};
 }
 
