@@ -3,6 +3,16 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 08.12.2026 – Spieltitel bleibt nach dem Neuladen im Bild (kleine Fehlerkorrektur)
+
+Lädt man ein Spiel neu, nachdem man schon „Nächste Aufgabe“ getippt hat, steht der Spieltitel jetzt immer im Bild. Vorher konnte die Seite auf langsamen Geräten zu einer alten Stelle rollen, und der Titel lag über dem Bildrand (PR #NNN, [Bericht mit Wege-Tabelle](docs/entwurf/2026-12-08-spieltitel-nach-neuladen.md)). So war es seit „Zurück aus dem Spiel“ gedacht; einen neuen Eintrag in „Was ist neu?“ gibt es darum nicht.
+
+- **Ein Rollweg nach dem Laden** (`app/hash-route.ts`): Nach dem Laden der Seite in einem Spiel stellt `useHashRoute` die gemerkte Rollstelle nicht mehr her. Das tut nur noch `scheduleRouteRestoreNachLaden`, und nur, wenn der gemerkte Knopf erscheint (Zurück von einer Karte nach „Wissen vertiefen“). Vorher rollten nach dem Laden zwei Wege ohne feste Reihenfolge: die Wiederherstellung zur alten Stelle und der Spielraum zu seinem Titel. Nach dem Neuladen mit gemerkter Rollstelle, aber ohne gemerkten Spielknopf, bleibt der Fokus auf der Seite, wie schon beim Neuladen eines frisch geöffneten Spiels.
+- **Test, der den Fehler ohne Bremse zeigt:** `wissenVertiefenNachLaden` in `spiel-auswahl` hält vor dem letzten Neuladen die Bilder der Seite an, bis der Spielraum steht, wie auf einem langsamen Gerät. Gegen den alten Stand ist der Schritt in Chromium, Firefox und WebKit rot (Titel 206 bis 234 px über dem Bildrand), mit der Korrektur grün, dazu dreimal gebremst in WebKit grün. Zwei Proben haben die übrigen Wege gemessen (Zurück nach Neuladen auf einer Karte, Neuladen vor „Nächste Aufgabe“): unverändert.
+- **Fehlerliste:** neue Zeile „Zwei Rollwege ohne feste Reihenfolge“. Dafür sind drei doppelte Paare zusammengelegt und drei Anlässe gekürzt; der gestrichene Verlauf steht im Bericht.
+- **Messwerte von PR #143** (Nachführung zu B1): *Funde vor dem Merge:* keine (nur Unterlagen); *späte Funde:* keine; Test-Seite gebaut. *Dauer:* rund 20 Minuten (08.12.2026, 05:09 bis 05:28 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* folgen; *späte Funde:* folgen; *Dauer:* folgt (08.12.2026, ab 08:07 Uhr).
+
 ## 08.12.2026 – Stabiler und schneller prüfen (Werkzeug-PR B1, Arbeitsweise)
 
 Prüfungen, die hier grün und auf GitHub rot waren oder nur manchmal rot wurden, laufen jetzt gleich (PR #142, [Bauplan](docs/entwurf/2026-12-02-werkzeug-prs-bauplan.md), Zeile B1, „Gekürzt am 07.12.2026“). Für Kinder und Eltern ändert sich nichts Sichtbares.
