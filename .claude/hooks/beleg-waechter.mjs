@@ -139,7 +139,7 @@ function lesart(woerter, stelle) {
     return null;
   }
   if (pfad === 'graphql') {
-    if (GRAPHQL_MERGE.test(text)) stopp('Merge oder Auto-Merge über GraphQL umgeht die Prüfung (und GraphQL geht hier nicht). Bitte die REST-Aufrufe aus CLAUDE.md nehmen.');
+    if (GRAPHQL_MERGE.test(text)) stopp('Merge oder Auto-Merge über GraphQL umgeht die Prüfung (und GraphQL geht hier nicht). Bitte die REST-Aufrufe aus dem Kurzbefehl /pr nehmen.');
     if (GRAPHQL_BRANCH.test(text)) stopp(`Diese GraphQL-Änderung trifft einen Branch, seine Regeln oder das Repository (und GraphQL geht hier nicht). ${BRANCH_WEG}`);
     if (eingabe || dateiFelder.has('query')) stopp('Eine GraphQL-Abfrage aus einer Datei kann ich nicht prüfen. Bitte die Abfrage ausschreiben (GraphQL geht hier ohnehin nicht).');
     return null;

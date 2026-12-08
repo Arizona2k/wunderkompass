@@ -9,7 +9,7 @@ Was jeder Chat und jeder Helfer vor der Arbeit liest, ist kürzer. Keine Regel, 
 
 - **`CLAUDE.md` halb so lang** (26,8 statt 50,8 kB): Jede Regel steht in einem Satz an einem Ort. Abläufe und `gh api`-Befehle stehen im neuen Kurzbefehl `/pr`, die Zusatzläufe je Änderung in `/pruefen`, Schritt 2. Neu ist „Neue Regel nur mit Prüfung“.
 - **Regeln für Browser-Tests an einem Ort:** im Kopf von `tests/browser/harness.mjs` (Regeln 1 bis 10). Die Fehlerliste schrumpft dadurch von 39,6 auf 34,0 kB.
-- **Deckel mit Test** (`tests/unterlagen.test.mjs`): Die Ideen-Sammlung hat höchstens 30 Ideen mit je höchstens 700 Bytes (vorher 149 Ideen, 108 kB; der Rest steht wörtlich im Verlauf `docs/archiv/ideen-sammlung-verlauf.md`). Neue CHANGELOG-Einträge haben höchstens 2500 Bytes. Helfer melden Ideen nur mit konkretem Nutzen für Kinder oder gegen einen echten Fehler.
+- **Deckel mit Test** (`tests/unterlagen.test.mjs`): Die Ideen-Sammlung hat höchstens 30 Ideen mit je höchstens 700 Bytes (vorher 149 Einträge, 108 kB; jetzt 29 Ideen, [Auswahl](docs/entwurf/2026-12-08-werkzeug-d-ideen-auswahl.md)). Wünsche des Nutzers stehen in ihrer Phase, die alte Sammlung wörtlich im Verlauf `docs/archiv/ideen-sammlung-verlauf.md`. Neue CHANGELOG-Einträge haben höchstens 2500 Bytes. Helfer melden Ideen nur mit konkretem Nutzen für Kinder oder gegen einen echten Fehler.
 - **Messwerte von PR #144** (Nachführung): *Dauer:* rund 5¾ Stunden (08.12.2026, 08:07 bis 13:53 Uhr).
 - **Messwerte:** *Funde vor dem Merge:* folgt; *späte Funde:* folgt; *Dauer:* folgt (08.12.2026, ab 15:06 Uhr).
 

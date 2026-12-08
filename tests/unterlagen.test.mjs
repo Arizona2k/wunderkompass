@@ -204,10 +204,13 @@ test('Fehlerliste: der Deckel selbst (feste Fälle)', () => {
 
 // Werkzeug-PR D, Schritt 3 (OK des Nutzers vom 02.12.2026, BACKLOG „Weniger Papier, gleiche Strenge“): Die Ideen-Sammlung
 // wuchs in zwölf Tagen auf 149 Ideen und 108 kB, gebaut wurde davon wenig. Darum ein Deckel: höchstens 30 Ideen, je Idee
-// eine Zeile von höchstens 700 Bytes, keine Folgezeilen und keine Unterpunkte. Eine neue Idee kommt nur hinein, wenn eine
-// schwächere erledigt ist oder rausgeht; was die Sammlung verlässt, zieht wörtlich in IDEEN_VERLAUF.
+// eine Zeile von höchstens 700 Bytes, keine Folgezeilen und keine Unterpunkte; außer den Ideen höchstens sechs Zeilen
+// (Kopf und Gruppen), damit keine Idee als Absatz am Deckel vorbeigeht. Eine neue Idee kommt nur hinein, wenn eine
+// schwächere erledigt ist oder rausgeht; was die Sammlung verlässt (auch eine erledigte, durchgestrichene), zieht
+// wörtlich in IDEEN_VERLAUF. Wünsche des Nutzers stehen in den Phasen und zählen nicht mit.
 const IDEEN_HOECHSTENS = 30;
 const IDEE_BYTES = 700;
+const ANDERE_ZEILEN_HOECHSTENS = 6;
 const IDEEN_VERLAUF = 'docs/archiv/ideen-sammlung-verlauf.md';
 
 function ideenFunde(text) {
@@ -216,13 +219,17 @@ function ideenFunde(text) {
   if (start < 0) return ['Abschnitt „## Ideen-Sammlung“ fehlt'];
   const funde = [];
   let ideen = 0;
+  let andere = 0;
   for (let i = start + 1; i < zeilen.length && !zeilen[i].startsWith('## '); i++) {
     const zeile = zeilen[i];
     const bytes = Buffer.byteLength(zeile, 'utf8');
-    if (bytes > IDEE_BYTES) funde.push(`Zeile ${i + 1}: ${bytes} Bytes, erlaubt sind ${IDEE_BYTES}`);
+    if (bytes > IDEE_BYTES) funde.push(`Zeile ${i + 1}: ${bytes} Bytes, erlaubt sind ${IDEE_BYTES}; kürzen, Einzelheiten in den Bericht`);
     if (/^\s+\S/.test(zeile)) funde.push(`Zeile ${i + 1}: Folgezeile oder Unterpunkt; jede Idee steht in einer Zeile`);
-    if (zeile.startsWith('- ')) ideen++;
+    else if (zeile.startsWith('- ')) ideen++;
+    else if (zeile.trim()) andere++;
+    if (zeile.includes('~~')) funde.push(`Zeile ${i + 1}: erledigt: in den Verlauf verschieben (${IDEEN_VERLAUF})`);
   }
+  if (andere > ANDERE_ZEILEN_HOECHSTENS) funde.unshift(`${andere} Zeilen ohne „- “, erlaubt sind ${ANDERE_ZEILEN_HOECHSTENS} (Kopf und Gruppen): jede Idee steht als „- “-Zeile`);
   if (ideen > IDEEN_HOECHSTENS) funde.unshift(`${ideen} Ideen, erlaubt sind ${IDEEN_HOECHSTENS}: eine schwächere nach ${IDEEN_VERLAUF} verschieben`);
   return funde;
 }
@@ -236,9 +243,15 @@ test('BACKLOG: der Deckel der Ideen-Sammlung selbst (feste Fälle)', () => {
   assert.deepEqual(ideenFunde(`${kopf}${'- *Idee*: x\n'.repeat(30)}`), []);
   assert.match(ideenFunde(`${kopf}${'- *Idee*: x\n'.repeat(31)}`)[0], /^31 Ideen, erlaubt sind 30/);
   assert.match(ideenFunde(`${kopf}- *Idee*: ${'ä'.repeat(350)}\n`)[0], /Zeile 13: 710 Bytes/, 'Bytes zählen, nicht Zeichen');
+  assert.deepEqual(ideenFunde(`${kopf}- *Idee*: ${'x'.repeat(690)}\n`), [], 'genau 700 Bytes gehen');
+  assert.match(ideenFunde(`${kopf}- *Idee*: ${'x'.repeat(691)}\n`)[0], /Zeile 13: 701 Bytes/);
+  assert.match(ideenFunde(`${kopf}### Untergruppe\n${'- *Idee*: x\n'.repeat(31)}`)[0], /^31 Ideen/, '### beendet die Sammlung nicht');
   assert.match(ideenFunde(`${kopf}- *Idee*: x\n  - Unterpunkt\n`)[0], /Zeile 14: Folgezeile oder Unterpunkt/);
   assert.match(ideenFunde(`${kopf}- *Idee*: x\n  weiter\n`)[0], /Folgezeile/);
   assert.deepEqual(ideenFunde(`${kopf}- *Idee*: x\n\n## Danach\n\n${'- frei\n'.repeat(40)}`), [], 'der Abschnitt endet an der nächsten Überschrift');
+  assert.deepEqual(ideenFunde(`${kopf}${'**Gruppe.**\n- *Idee*: x\n\n'.repeat(4)}`), [], 'Kopf und fünf Gruppen gehen');
+  assert.match(ideenFunde(`${kopf}${'**Gruppe.**\n- *Idee*: x\n\n'.repeat(5)}`)[0], /^7 Zeilen ohne „- “, erlaubt sind 6/, 'eine Idee als Absatz');
+  assert.match(ideenFunde(`${kopf}- ~~*Idee*~~ erledigt am 01.01.2027.\n`)[0], /^Zeile 13: erledigt: in den Verlauf verschieben/);
   assert.deepEqual(ideenFunde('# BACKLOG\n\n## Ideen\n'), ['Abschnitt „## Ideen-Sammlung“ fehlt']);
 });
 
@@ -269,6 +282,9 @@ test('CHANGELOG: der Deckel selbst (feste Fälle)', () => {
   assert.deepEqual(changelogFunde(`${kopf}## 09.12.2026 – Neu\n\nkurz\n\n${alt}`), [], 'alte Einträge zählen nicht');
   assert.match(changelogFunde(`${kopf}## 09.12.2026 – Neu\n\n${'ä'.repeat(1250)}\n\n${alt}`)[0], /^## 09\.12\.2026 – Neu: 2523 Bytes/, 'Bytes zählen, nicht Zeichen');
   assert.equal(changelogFunde(`${kopf}## B\n\n${'x'.repeat(2600)}\n\n## A\n\nkurz\n\n${alt}`).length, 1, 'jeder Eintrag für sich');
+  assert.deepEqual(changelogFunde(`${kopf}## N\n\n${'x'.repeat(2494)}\n\n${alt}`), [], 'genau 2500 Bytes gehen');
+  assert.match(changelogFunde(`${kopf}## N\n\n${'x'.repeat(2495)}\n\n${alt}`)[0], /^## N: 2501 Bytes/);
+  assert.equal(changelogFunde(`${kopf}## 09.12.2026 – Neu\n\n### Teil 1\n\n${'x'.repeat(1300)}\n\n### Teil 2\n\n${'x'.repeat(1300)}\n\n${alt}`).length, 1, '### teilt keinen Eintrag');
   assert.match(changelogFunde(`${kopf}## 09.12.2026 – Neu\n\nkurz\n`)[0], /fehlt; ältere Einträge nicht umbenennen/);
 });
 
@@ -383,6 +399,11 @@ function verweise(zeile) {
   return gefunden;
 }
 
+// Was eine Datei wörtlich in ein Archiv abgibt, bleibt für Stichwörter in „Was daraus wurde“ auffindbar: ein Bericht
+// mit „übernommen in `BACKLOG.md`: „…““ bleibt grün, wenn seine Idee später in den Verlauf zieht (Werkzeug-PR D,
+// Code-Prüfung V2). Ein neues Archiv kommt hier dazu.
+const ARCHIVE = { 'BACKLOG.md': [IDEEN_VERLAUF], 'docs/fehler-nicht-wiederholen.md': ['docs/archiv/fehler-verlauf-bis-2026-12-07.md'] };
+
 function berichtFunde(datei, text, dateiLesen) {
   const teile = abschnitte(text);
   const soll = { Idee: 0, Anleitung: 0 };
@@ -404,7 +425,7 @@ function berichtFunde(datei, text, dateiLesen) {
       ...[...zeile.matchAll(/`([^`\s]+)`/g)].map(([, pfad]) => pfad.replace(/:\d+(?:[-–]\d+)?$/, '')),
       ...[...zeile.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g)].filter(([, ziel]) => !/^[a-z]+:/i.test(ziel)).map(([, ziel]) => join(dirname(datei), decodeURIComponent(ziel))),
     ].map(pfad => pfad.replace(/^\.\//, ''));
-    const inhalte = ziele.map(dateiLesen).filter(inhalt => inhalt !== null);
+    const inhalte = ziele.flatMap(pfad => [pfad, ...(ARCHIVE[pfad] ?? [])]).map(dateiLesen).filter(inhalt => inhalt !== null);
     const stichwoerter = [...zeile.matchAll(/„([^“]+)“/g)].map(([, wort]) => wort);
     const kurz = zeile.trim().slice(0, 70);
     if (!inhalte.length) funde.push(`${datei}: „übernommen“ ohne vorhandene Datei: ${kurz}`);
@@ -458,6 +479,10 @@ test('Berichte: Erkennen von Vorschlägen und „Was daraus wurde“ (feste Fäl
   assert.match(pruefe('\n## Was daraus wurde\n- Ideen 1, 2: offen\n- Anleitung 1: übernommen in `docs/a.md`: „Startzeit“, „Endzeit“\n').join(), /„Endzeit“ steht in keiner/, 'jedes Stichwort');
   assert.deepEqual(pruefe('\n## Was daraus wurde\n- Ideen 1, 2: offen\n- Anleitung 1: übernommen in [a](../a.md): „Startzeit eines Laufs“\n'), [], 'Link relativ zum Bericht');
   assert.deepEqual(pruefe('\n## Was daraus wurde\n- Ideen 1, 2 und Anleitung 1: nicht übernommen, weil …\n'), []);
+  dateien['BACKLOG.md'] = 'Phase 1\n';
+  dateien[IDEEN_VERLAUF] = 'Alte Idee: Startzeit im Verlauf.\n';
+  assert.deepEqual(pruefe('\n## Was daraus wurde\n- Ideen 1, 2: offen\n- Anleitung 1: übernommen in `BACKLOG.md`: „Startzeit im Verlauf“\n'), [], 'eine Idee, die in den Verlauf zog, bleibt auffindbar');
+  assert.match(pruefe('\n## Was daraus wurde\n- Ideen 1, 2: offen\n- Anleitung 1: übernommen in `BACKLOG.md`: „Endzeit“\n').join(), /„Endzeit“ steht in keiner/);
   assert.deepEqual(pruefe('\n## Was daraus wurde\n| B1 Zeitgrenze | übernommen |\n| Ideen 1 bis 2, Anleitung 1 | BACKLOG |\n'), [], 'Zeilen zu Befunden und „bis“');
   assert.deepEqual(berichtFunde('x.md', '## Ideen\nKeine.\n\n### Für meine Anleitung\n- keine\n', lies), [], '„keine“ braucht nichts');
   assert.deepEqual(berichtFunde('x.md', '## Ideen\n1. A\n2. B\n3. C\n\n## Was daraus wurde\n- Ideen 1–3: offen\n', lies), [], 'ein Bereich deckt die Mitte');
