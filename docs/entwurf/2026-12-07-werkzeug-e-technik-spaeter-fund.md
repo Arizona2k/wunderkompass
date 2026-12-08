@@ -86,7 +86,7 @@ Entschieden von Claude am 07.12.2026 (Regel „Technik frei nach Nutzen“). Die
 | Befund 3 | Keine Datei betroffen: Im Repository steht die falsche Aussage nicht mehr (Schlussprüfung E, K1); falsch war nur der Auftrag. Lehre in „Für meine Anleitung“ 1. |
 | Befund 4 | **BACKLOG**, nicht vorsorglich ändern: `BACKLOG.md`, „ohne Änderung im PR rot“. |
 | Befund 7 | Keine Verdichtung jetzt: Mit B1 fällt der Vorsatz in der Fehlerliste weg, das schafft Platz. |
-| Idee 1 | **übernommen** für B1 in `STATUS.md`: „PR schon nach dem ersten Schritt“. Passt zu `CLAUDE.md` („ist der PR schon offen, vor dem Einschalten von Auto-Merge“); der Platzhalter bekommt gleich nach dem Öffnen die echte Nummer. |
+| Idee 1 | **übernommen** für B1 in `STATUS.md`, seit Werkzeug-PR D (08.12.2026) fest in `.claude/skills/pr/SKILL.md`, Schritt 1: „gleich nach dem ersten Commit als Entwurf“. Passt zu `CLAUDE.md` („ist der PR schon offen, vor dem Einschalten von Auto-Merge“); der Platzhalter bekommt gleich nach dem Öffnen die echte Nummer. |
 | Idee 2 | **BACKLOG**: `BACKLOG.md`, „::notice::“. |
 | Für meine Anleitung 1 | **übernommen** in `.claude/agents/technik-pruefer.md`: „Container ist nicht gleich Runner“. |
 | Für meine Anleitung 2 | **übernommen** in `.claude/agents/technik-pruefer.md`: „mit veränderter Umgebung“. |
