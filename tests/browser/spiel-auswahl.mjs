@@ -5,7 +5,7 @@ import {NACHLADEN_HOECHSTENS_MS} from '../../app/hash-route.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
 import {STUFE_SCHLUESSEL} from '../../app/kern/stufe.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
-import {bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, ladeanfragen, passSchliessen, tasteAuf} from './harness.mjs';
+import {bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, tasteAuf} from './harness.mjs';
 
 // Spielrunden wählen ihre Aufgaben mit dem gemeinsamen Helfer (Teil B, Aufgabe 7, app/kern/auswahl.ts):
 // falsch und fällig zuerst, schon gesehene, nicht fällige zuletzt; „Neue Runde“ oben merkt sich die vorige Runde.
@@ -159,11 +159,11 @@ async function weltSpielRunden({browser, base, ready, monitor, report}) {
       const q = pool.find(q => q.id === neu.items[i]);
       await brett.getByText(`AUFGABE ${i + 1} VON 8`, {exact: true}).waitFor();
       assert.equal(await brett.locator('.quiz-answer').count(), 4, 'Profi zeigt vier Antworten');
-      await brett.locator('.quiz-answer').filter({has: page.getByText(q.answers[q.correct], {exact: true})}).click();
+      await klickNachBild(brett.locator('.quiz-answer').filter({has: page.getByText(q.answers[q.correct], {exact: true})}));
       // Die richtige Antwort wird gesperrt; der Fokus geht zum nächsten Schritt statt auf <body> (Design-Prüfung Welt-Spiele, Wichtig 2).
       const weiter = i === neu.items.length - 1 ? 'Spielstempel sammeln' : 'Nächste Aufgabe';
       await page.waitForFunction(text => document.activeElement?.textContent?.trim() === text, weiter);
-      await brett.getByRole('button', {name: weiter, exact: true}).click();
+      await klickNachBild(brett.getByRole('button', {name: weiter, exact: true}));
     }
     await brett.getByText('Alle 8 Aufgaben sind gelöst. Dein Spielstempel bleibt in deinem Entdeckerpass.', {exact: true}).waitFor();
     await page.waitForFunction(() => document.activeElement?.tagName === 'H2' && document.activeElement.textContent === 'Eine ganze Runde gelöst!');
@@ -271,8 +271,8 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
     // Eine Aufgabe lösen, damit es einen Stand gibt.
     const runde = (await sitzung()).items;
     const frage = worldGameBank('food').find(q => q.id === runde[0]);
-    await raum.locator('.quiz-answer').filter({has: page.getByText(frage.answers[frage.correct], {exact: true})}).click();
-    await raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}).click();
+    await klickNachBild(raum.locator('.quiz-answer').filter({has: page.getByText(frage.answers[frage.correct], {exact: true})}));
+    await klickNachBild(raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}));
     await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
     await page.waitForFunction(({key, spiel}) => JSON.parse(localStorage.getItem(key)).progress.gameSessions[spiel]?.index === 1, {key: SAVE_KEY, spiel: ESSEN});
 
@@ -390,7 +390,7 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
     const r = await runde(), anzahl = r.ids.length;
     const erste = CLASSIC_QUESTIONS.find(q => q.id === r.ids[0]);
     await raum.getByText(`AUFGABE 1 VON ${anzahl}`, {exact: true}).waitFor();
-    await raum.locator('.quiz-answer').filter({has: page.getByText(erste.correct, {exact: true})}).click();
+    await klickNachBild(raum.locator('.quiz-answer').filter({has: page.getByText(erste.correct, {exact: true})}));
     await fokusNachAntwort(page, raum);
     await tasteAuf(raum.getByRole('button', {name: /Wissen vertiefen:/}));
     await page.locator('.wissenskarte').waitFor();
@@ -402,7 +402,7 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
     await raum.getByRole('heading', {name: erste.prompt, exact: true}).waitFor();
     await page.waitForFunction(id => document.activeElement?.dataset.routeFocus === 'game-knowledge-' + id, erste.id, {timeout: 5000});
 
-    await raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}).click();
+    await klickNachBild(raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}));
     await raum.getByText(`AUFGABE 2 VON ${anzahl}`, {exact: true}).waitFor();
     await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.gameSessions.habitats?.learningRound?.index === 1, SAVE_KEY);
     assert.equal(await page.evaluate(() => history.state?.wunderFocus), 'game-knowledge-' + erste.id, 'der Eintrag merkt noch den Knopf der ersten Aufgabe');
@@ -626,7 +626,7 @@ async function spielAusDialog({browser, base, ready, monitor, report}, {width, h
     await raum.getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
     const runde = (await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress, SAVE_KEY)).gameSessions[ESSEN].items;
     const frage = worldGameBank('food').find(q => q.id === runde[0]);
-    await raum.locator('.quiz-answer').filter({has: page.getByText(frage.answers[frage.correct], {exact: true})}).click();
+    await klickNachBild(raum.locator('.quiz-answer').filter({has: page.getByText(frage.answers[frage.correct], {exact: true})}));
     await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.lastActivity?.type === 'game', SAVE_KEY);
     await fokusNachAntwort(page, raum);
     await nachStart();

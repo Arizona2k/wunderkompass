@@ -223,6 +223,24 @@ function fokusLage(page) {
   return page.evaluate(() => !document.activeElement || document.activeElement === document.body ? 'BODY' : document.activeElement.outerHTML.slice(0, 90)).catch(() => 'unbekannt (Seite weg)');
 }
 
+// Wartet das nächste Bild der Seite ab und danach einen Takt (plus `pause` Millisekunden). Was die Seite vorher für das nächste
+// Bild angemeldet hat, läuft dabei zuerst, auch im Stresslauf (die Bremse in `stresslauf.mjs` hält die Reihenfolge).
+export function bildAbwarten(page, pause = 0) {
+  return page.evaluate(pause => new Promise(fertig => requestAnimationFrame(() => setTimeout(fertig, pause))), pause);
+}
+
+// Klickt (oder tippt, `{tippen: true}`) in einer Spielrunde erst nach dem nächsten Bild. Nach einer Antwort rollt die Seite im
+// nächsten Bild den Rückmeldekasten ins Bild (`zurRueckmeldung`), nach „Nächste Aufgabe“ und „Noch eine Runde“ zum Spielbrett
+// (`zurFrage`, beide in app/kern/spiel-fokus.ts). Rollt sie zwischen Drücken und Loslassen, trifft das Loslassen ein anderes
+// Ziel: Der Klick verpufft still, und Playwright meldet trotzdem Erfolg (Firefox mit `QA_FRAME_DELAY_MS=150` und zwei Suiten
+// gleichzeitig: spiel-auswahl in 3 von 8 Läufen, animal-game-saves in 2 von 8, 08.12.2026). Darum nehmen Klicks auf Antworten
+// und auf die Weiter-Knöpfe einer Spielrunde diese Hilfe (`tests/browser-tasten.test.mjs` hält neue Stellen an).
+// Grenze: Sie wartet genau ein Bild. Ketten aus mehreren Bildern (`zurSpielkarte`) fängt sie nicht.
+export async function klickNachBild(ziel, {tippen = false} = {}) {
+  await bildAbwarten(ziel.page());
+  await (tippen ? ziel.tap() : ziel.click());
+}
+
 // Pause in Millisekunden, die `tasteAuf` nach dem Bild zusätzlich wartet: `QA_TASTEN_PAUSE_MS`, sonst 0.
 // Der Stresslauf in /pruefen setzt sie neben `QA_FRAME_DELAY_MS`: So kommen auch Ketten aus mehreren Bildern
 // und kurze Takte vor dem Tastendruck an (Nachprüfung 4 „Zurück im Spiel“, Idee 1). `run.mjs` prüft den Wert beim Start.
@@ -247,12 +265,12 @@ export function tastenPauseMs(wert = process.env.QA_TASTEN_PAUSE_MS) {
 // `ziel` liegt, erst dann drücken; sonst hält die Hilfe mit Meldung an. Der Rückruf der Seite wurde vor dem eigenen angemeldet
 // und läuft darum zuerst, auch im Stresslauf (`QA_FRAME_DELAY_MS`, die Bremse hält die Reihenfolge).
 // Grenze: Ketten aus mehreren Bildern (`zurSpielkarte`) und spätere Takte fängt sie nur, wenn sie vor dem Ende der Pause fertig
-// sind; darum setzt der Stresslauf eine Pause. Mausklicks und Tippen treffen ihr Ziel unabhängig vom Fokus, dort gilt das nicht.
+// sind; darum setzt der Stresslauf eine Pause. Mausklicks und Tippen hängen nicht am Fokus, wohl aber am Rollen: `klickNachBild`.
 // Neue Stellen mit `focus()` und gleich danach `press(` hält `tests/browser-tasten.test.mjs` an.
 export async function tasteAuf(ziel, taste = 'Enter') {
   const page = ziel.page();
   await ziel.focus();
-  await page.evaluate(pause => new Promise(fertig => requestAnimationFrame(() => setTimeout(fertig, pause))), tastenPauseMs());
+  await bildAbwarten(page, tastenPauseMs());
   // Ist das Ziel nach dem Bild weg (neu gezeichnet, Seite gewechselt), meldet die Hilfe nach 5 s, wo der Fokus liegt (Code-Prüfung B1, S5).
   const lage = await ziel.evaluate(el => {
     const aktiv = document.activeElement;

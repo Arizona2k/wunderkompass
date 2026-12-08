@@ -1,4 +1,4 @@
-import {inSucheTippen} from './harness.mjs';
+import {inSucheTippen,klickNachBild} from './harness.mjs';
 import {AXE_FILE} from './axe-loader.mjs';
 import{assertMeaningfulGraphicContrast}from'./text-geometry.mjs';
 // Additive current canonical older18 coverage; the existing four+fourteen proof remains separate and unchanged.
@@ -89,8 +89,8 @@ export async function retainedPeopleSourceView(page,{width,shots,engine='chromiu
   for(let level=0;level<3;level++){
    const task=entry.tasks[level],button=box.locator('.people-evidence-levels button').nth(level);if(touch)await button.tap();else{await button.focus();await page.keyboard.press('Enter');}
    assert.equal(await button.getAttribute('aria-pressed'),'true');const activity=box.locator('[data-person-evidence-task="'+task.age+'"]');await activity.getByText(task.example,{exact:true}).waitFor();await activity.getByRole('heading',{name:task.prompt,exact:true}).waitFor();await reveal(activity.locator('details'));await activity.getByText(task.hint,{exact:true}).waitFor();
-   for(let i=0;i<3;i++)if(i!==task.correct){await activity.locator('.quiz-answer').nth(i).click();await activity.locator('.lab-feedback').getByText(task.wrongReasons[i],{exact:true}).waitFor();assert.equal(await activity.locator('.lab-feedback').getByText(task.why,{exact:true}).count(),0,'wrong explanation does not reveal the separate correct-feedback paragraph');}
-   await activity.locator('.quiz-answer').nth(task.correct).click();await activity.locator('.lab-feedback').getByText(task.why,{exact:true}).waitFor();
+   for(let i=0;i<3;i++)if(i!==task.correct){await klickNachBild(activity.locator('.quiz-answer').nth(i));await activity.locator('.lab-feedback').getByText(task.wrongReasons[i],{exact:true}).waitFor();assert.equal(await activity.locator('.lab-feedback').getByText(task.why,{exact:true}).count(),0,'wrong explanation does not reveal the separate correct-feedback paragraph');}
+   await klickNachBild(activity.locator('.quiz-answer').nth(task.correct));await activity.locator('.lab-feedback').getByText(task.why,{exact:true}).waitFor();
   }
   assert.equal(await page.evaluate(({id,key})=>JSON.parse(localStorage.getItem(key)).progress.discoveries.includes('learned:'+id),{id:entry.id,key:saveKey}),learnedBefore,'voluntary activities cannot award a canonical mini-question stamp');
   // „Ganz einfach“ an seinem Ort (ganzEinfach; bei Karten mit Häppchen oben in „Ausprobieren“, Aufgabe 13),

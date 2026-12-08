@@ -1,4 +1,4 @@
-import {inSucheTippen} from './harness.mjs';
+import {inSucheTippen,klickNachBild} from './harness.mjs';
 import {AXE_FILE} from './axe-loader.mjs';
 import assert from 'node:assert/strict';
 import {CHALLENGE_BANK, emptyChallenge, restoreChallenge} from '../../app/knowledge-challenge.ts';
@@ -24,12 +24,12 @@ export async function offlineChallengeHints(page,report){
    await hint.getByText(q.hints[1],{exact:true}).waitFor();
   }else{assert.equal(await hint.getByRole('button',{name:'Noch ein Tipp',exact:true}).count(),0);assert.equal(await hint.locator('.challenge-second-hint').count(),0);}
   const answers=room.locator('.quiz-answer');
-  await answers.filter({has:page.getByText(q.answers.find((_,i)=>i!==q.correct),{exact:true})}).click();
+  await klickNachBild(answers.filter({has:page.getByText(q.answers.find((_,i)=>i!==q.correct),{exact:true})}));
   await room.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();
   assert.equal(await room.getByText(q.why,{exact:true}).count(),0);
-  await answers.filter({has:page.getByText(q.answers[q.correct],{exact:true})}).click();
+  await klickNachBild(answers.filter({has:page.getByText(q.answers[q.correct],{exact:true})}));
   await room.getByText(q.why,{exact:true}).waitFor();await assertHonestChallengeFeedback(room);
-  await room.getByRole('button',{name:'Nächste Aufgabe',exact:true}).click();
+  await klickNachBild(room.getByRole('button',{name:'Nächste Aufgabe',exact:true}));
   await room.getByRole('heading',{name:next.prompt,exact:true}).waitFor();
   assert.equal(await hint.getAttribute('open'),null);
   return {id:q.id,steps:q.hints.length,wrongRightExplanationAndNextReset:true};
@@ -126,7 +126,7 @@ export async function challengeHints(browser,base,ready,monitor,report,shots){
       await page.setViewportSize({width:360,height:800});
      }
      const answers=room.locator('.quiz-answer');
-     await answers.filter({has:page.getByText(q.answers.find((_,i)=>i!==q.correct),{exact:true})}).click();
+     await klickNachBild(answers.filter({has:page.getByText(q.answers.find((_,i)=>i!==q.correct),{exact:true})}));
      await room.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();
      assert.equal(await room.getByText(q.why,{exact:true}).count(),0,q.id+' wrong explanation');
      if(index===0){
@@ -138,10 +138,10 @@ export async function challengeHints(browser,base,ready,monitor,report,shots){
       assert.equal(await hint.getAttribute('open'),null);
       assert.equal(await hint.locator('.challenge-second-hint').count(),0);
      }
-     await answers.filter({has:page.getByText(q.answers[q.correct],{exact:true})}).click();
+     await klickNachBild(answers.filter({has:page.getByText(q.answers[q.correct],{exact:true})}));
      await room.getByText(q.why,{exact:true}).waitFor();await assertHonestChallengeFeedback(room);
      assert.equal(await hint.count(),0,q.id+' hint remains after success');covered.add(q.id);
-     await room.getByRole('button',{name:index===5?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}).click();
+     await klickNachBild(room.getByRole('button',{name:index===5?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}));
     }
     await room.getByRole('heading',{name:'Sechs Aufgaben gelöst!',exact:true}).waitFor();
     // Auch eine fertige Runde bleibt nach dem Neuladen offen (W2); „Fortsetzen“ gibt es für sie nicht mehr (F6).

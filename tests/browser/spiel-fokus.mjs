@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
-import {bereich, ladeanfragen, tasteAuf} from './harness.mjs';
+import {bereich, klickNachBild, ladeanfragen, tasteAuf} from './harness.mjs';
 await import('../../scripts/test-runtime.mjs');
 const {worldGameBank} = await import('../../app/world-game-bank.ts');
 const {CHALLENGE_BANK} = await import('../../app/knowledge-challenge.ts');
@@ -67,7 +67,7 @@ async function antworte(page, antworten, text, wo) {
   const i = await antworten.evaluateAll((knoepfe, text) => knoepfe.findIndex(b => b.querySelector('span:not([class])')?.textContent === text), text);
   assert.ok(i >= 0, `${wo}: Antwort „${text}“ steht nicht unter den Knöpfen`);
   await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
-  await antworten.nth(i).click();
+  await klickNachBild(antworten.nth(i));
 }
 
 async function spiele(page, spiel, geraet) {

@@ -1,4 +1,4 @@
-import {inSucheTippen} from './harness.mjs';
+import {inSucheTippen,klickNachBild} from './harness.mjs';
 import {AXE_FILE} from './axe-loader.mjs';
 import {antworteRichtig,ausprobierenAuf,verbindungsKnopf,verbindungsSatz} from './karte-hilfen.mjs';
 import {assertHonestChallengeFeedback} from './challenge-hints.mjs';
@@ -105,7 +105,7 @@ export async function connectedDiscoveries(page,ready,report,width){
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+2),false);
    const answers=room.locator('.quiz-answer');
    if(i===0){
-    await answers.filter({has:page.getByText(q.answers.find((_,j)=>j!==q.correct),{exact:true})}).click();
+    await klickNachBild(answers.filter({has:page.getByText(q.answers.find((_,j)=>j!==q.correct),{exact:true})}));
     await room.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor();
     assert.equal(await room.getByText(q.why,{exact:true}).count(),0);
     assert.equal(await room.getByRole('button',{name:'Nächste Aufgabe',exact:true}).count(),0);
@@ -115,15 +115,15 @@ export async function connectedDiscoveries(page,ready,report,width){
     assert.equal(await room.getByText(q.why,{exact:true}).count(),0);
     assert.deepEqual((await pass()).gameSessions['world:knowledge-challenge'].challenge.ids,previous);
    }
-   await answers.filter({has:page.getByText(q.answers[q.correct],{exact:true})}).click();
+   await klickNachBild(answers.filter({has:page.getByText(q.answers[q.correct],{exact:true})}));
    await room.getByText('Richtig!',{exact:true}).waitFor();await assertHonestChallengeFeedback(room);
    await room.getByText(q.why,{exact:true}).waitFor();
    assert.equal(await room.locator('.world-game-hint').count(),0);
-   await room.getByRole('button',{name:i===5?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}).click();
+   await klickNachBild(room.getByRole('button',{name:i===5?'Spielstempel sammeln':'Nächste Aufgabe',exact:true}));
   }
   await room.getByRole('heading',{name:'Sechs Aufgaben gelöst!',exact:true}).waitFor();
   assert.ok((await pass()).games.includes('world:knowledge-challenge'));
-  await room.getByRole('button',{name:'Noch eine Runde',exact:true}).click();
+  await klickNachBild(room.getByRole('button',{name:'Noch eine Runde',exact:true}));
   // Der Fokus geht auf die erste Frage der neuen Runde (Code-Prüfung PR 2, Hinweis 2; Nachprüfung, Klein 2).
   await page.waitForFunction(()=>document.activeElement?.id==='challenge-question');
   await page.waitForFunction(previous=>JSON.stringify(JSON.parse(localStorage.getItem('erde-entdecken:save:v3')).progress.gameSessions['world:knowledge-challenge'].challenge.ids)!==JSON.stringify(previous),previous);

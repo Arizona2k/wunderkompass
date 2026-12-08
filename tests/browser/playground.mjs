@@ -9,7 +9,7 @@ await import('../../scripts/test-runtime.mjs');
 const {PLAYGROUND_GAMES}=await import('../../app/playground-catalog.ts');
 const {CLASSIC_QUESTIONS,neueKlassikRunde,klassikStufe,klassikSpielStufe}=await import('../../app/classic-learning.ts');
 import {createSave,emptyProgress,SAVE_KEY} from '../../app/progress-storage.ts';
-import {bereich,ladeanfragen} from './harness.mjs';
+import {bereich,klickNachBild,ladeanfragen} from './harness.mjs';
 const {LAYERS}=await import('../../app/earth-data.ts');
 const state=p=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)).progress,SAVE_KEY);
 const select=p=>bereich(p,'games').click();
@@ -97,7 +97,7 @@ export async function playgroundFlow(browser,base,ready,monitor,report,shots){
     }
     assert.equal(await hint.getAttribute('open'),null);await hint.locator('summary').focus();await p.keyboard.press('Enter');await hint.getByText(q.hints[0],{exact:true}).waitFor();assert.equal(await room.getByText(q.why,{exact:true}).count(),0);
     await hint.getByRole('button',{name:'Noch ein Tipp',exact:true}).click();await hint.getByText(q.hints[1],{exact:true}).waitFor();assert.deepEqual((await state(p)).gameSessions[game].learningRound,snapshot);
-    const wrong=q.answers.find(a=>a!==q.correct);await room.locator('.quiz-answer').filter({has:p.getByText(wrong,{exact:true})}).tap();await room.getByText(q.wrongReasons[wrong],{exact:true}).waitFor();assert.equal(await room.getByText(q.why,{exact:true}).count(),0);
+    const wrong=q.answers.find(a=>a!==q.correct);await klickNachBild(room.locator('.quiz-answer').filter({has:p.getByText(wrong,{exact:true})}), {tippen: true});await room.getByText(q.wrongReasons[wrong],{exact:true}).waitFor();assert.equal(await room.getByText(q.why,{exact:true}).count(),0);
     assert.equal((await state(p)).review['classic:'+game+':'+q.id]?.correct,false,'die erste, falsche Antwort kommt in die Wiederholung');
     // Stufen-Vorschlag im Spiel (S8; Code-Nachprüfung PR 2, Klein 2): Nach dem Neuladen bei Aufgabe 1 zählen die ersten
     // Antworten von Aufgabe 2 und 3. Zwei falsche auf Profi oder Experte schlagen „leichter“ vor (nur Fragen der Stufe der
@@ -114,19 +114,19 @@ export async function playgroundFlow(browser,base,ready,monitor,report,shots){
     }
     // Neuladen im offenen Spiel zeigt dasselbe Spiel, ohne „Fortsetzen“ (eigene Adresse fürs Spiel, W2).
     if(i===0){const saved=(await state(p)).gameSessions[game].learningRound;await p.reload();await ready(p);await room.getByText(q.wrongReasons[wrong],{exact:true}).waitFor();assert.deepEqual((await state(p)).gameSessions[game].learningRound,saved);await p.screenshot({path:shots+'/playground-wrong-'+game+'-'+stufe+'-390.png',fullPage:true});}
-    await room.locator('.quiz-answer').filter({has:p.getByText(q.correct,{exact:true})}).click();await room.getByText(q.why,{exact:true}).waitFor();
+    await klickNachBild(room.locator('.quiz-answer').filter({has:p.getByText(q.correct,{exact:true})}));await room.getByText(q.why,{exact:true}).waitFor();
     // Nach der richtigen Antwort liegt der Fokus auf dem Weiter-Knopf, nicht auf der Seite (Spieltest PR 2, Befunde 2 und 3).
     await p.waitForFunction(name=>document.activeElement?.tagName==='BUTTON'&&document.activeElement.textContent===name,i===3?'Runde abschließen':'Nächste Aufgabe');
     if(i===0){await room.getByRole('button',{name:/Wissen vertiefen:/}).focus();await p.keyboard.press('Enter');await p.locator('.wissenskarte').waitFor();await p.goBack();await room.getByRole('heading',{name:q.prompt,exact:true}).waitFor();await p.waitForFunction(()=>document.activeElement?.dataset.routeFocus?.startsWith('game-knowledge-'));}
     // Dasselbe mit Neuladen auf der Karte (Code-Prüfung „Zurück im Spiel“, W2): Das Spiel lädt nach Zurück erst nach,
     // der Fokus muss trotzdem auf „Wissen vertiefen“ zurückkommen, nicht auf den Seiteninhalt fallen.
     if(i===0&&game==='habitats'&&stufe==='entdecker'){await room.getByRole('button',{name:/Wissen vertiefen:/}).focus();await p.keyboard.press('Enter');await p.locator('.wissenskarte').waitFor();await p.reload();await ready(p);await p.locator('.wissenskarte').waitFor();await p.goBack();await room.getByRole('heading',{name:q.prompt,exact:true}).waitFor();await p.waitForFunction(()=>document.activeElement?.dataset.routeFocus?.startsWith('game-knowledge-'),null,{timeout:5000});}
-    await room.getByRole('button',{name:i===3?'Runde abschließen':'Nächste Aufgabe',exact:true}).click();snapshot=(await state(p)).gameSessions[game].learningRound;
+    await klickNachBild(room.getByRole('button',{name:i===3?'Runde abschließen':'Nächste Aufgabe',exact:true}));snapshot=(await state(p)).gameSessions[game].learningRound;
    }
    await p.getByRole('heading',{name:'Zusammenhänge entdeckt!',exact:true}).waitFor();assert.equal(snapshot.done,true);assert.equal('firstCorrect' in snapshot,false);assert.ok((await state(p)).games.includes(game));
    assert.equal(await room.getByText(/beim ersten Versuch/).count(),0,'kein Zähler auf dem Abschlussbild (E13)');assert.equal(await room.getByRole('button',{name:/Unsichere Aufgaben/}).count(),0);
    await p.screenshot({path:shots+'/playground-finish-'+game+'-'+stufe+'-390.png',fullPage:true});
-   await room.getByRole('button',{name:'Noch eine Runde',exact:true}).click();
+   await klickNachBild(room.getByRole('button',{name:'Noch eine Runde',exact:true}));
    await p.waitForFunction(({key,game})=>{const r=JSON.parse(localStorage.getItem(key))?.progress.gameSessions[game]?.learningRound;return r&&!r.done&&r.index===0&&r.answer===null;},{key:SAVE_KEY,game});
    const neu=(await state(p)).gameSessions[game];assert.equal(neu.learningRound.done,false);assert.equal(neu.learningRound.stufe,gespielt);assert.deepEqual(neu.vorige,snapshot.ids,'die gespielte Runde ist gemerkt');
    if(gespielt==='profi')assert.equal(neu.learningRound.ids.some(id=>snapshot.ids.includes(id)),false,'die nächste Profi-Runde wiederholt die vorige nicht');
@@ -167,4 +167,4 @@ export async function prepareOfflinePlayground(p){
 }
 // Ein Tipp auf „Spiele“ führt aus einem offenen Spiel immer zur Übersicht (spielenOderBereich, useZurUebersicht). Das alte Brett
 // ist dabei noch einen Augenblick zu sehen; darum auf die Übersicht warten, statt das Brett zu zählen (der alte Zählweg war rot).
-export async function offlinePlayground(p,report,saved){await select(p);await p.locator('.playground-grid:visible').waitFor();assert.equal(await p.locator('[data-game-key]').count(),31);await open(p,'habitats');assert.deepEqual((await state(p)).gameSessions.habitats.learningRound,saved.habitats);const q=CLASSIC_QUESTIONS.find(q=>q.id===saved.habitats.ids[0]);await p.locator('.classic-learning .world-game-hint summary').click();await p.getByText(q.hints[0],{exact:true}).waitFor();await p.locator('.classic-learning .quiz-answer').filter({has:p.getByText(q.correct,{exact:true})}).click();await p.getByText(q.why,{exact:true}).waitFor();await back(p);await open(p,'order');assert.deepEqual((await state(p)).gameSessions.order,saved.order);await back(p);await open(p,'detective');await p.locator('#reason-question').waitFor();await p.locator('.classic-learning .stufen-wahl').waitFor();report.checks.push('New playground cold offline after browser closure and server stop: 31 cards, saved random question/order, hints, correct explanation and an unopened detective game starting on the pass level');}
+export async function offlinePlayground(p,report,saved){await select(p);await p.locator('.playground-grid:visible').waitFor();assert.equal(await p.locator('[data-game-key]').count(),31);await open(p,'habitats');assert.deepEqual((await state(p)).gameSessions.habitats.learningRound,saved.habitats);const q=CLASSIC_QUESTIONS.find(q=>q.id===saved.habitats.ids[0]);await p.locator('.classic-learning .world-game-hint summary').click();await p.getByText(q.hints[0],{exact:true}).waitFor();await klickNachBild(p.locator('.classic-learning .quiz-answer').filter({has:p.getByText(q.correct,{exact:true})}));await p.getByText(q.why,{exact:true}).waitFor();await back(p);await open(p,'order');assert.deepEqual((await state(p)).gameSessions.order,saved.order);await back(p);await open(p,'detective');await p.locator('#reason-question').waitFor();await p.locator('.classic-learning .stufen-wahl').waitFor();report.checks.push('New playground cold offline after browser closure and server stop: 31 cards, saved random question/order, hints, correct explanation and an unopened detective game starting on the pass level');}
