@@ -8,9 +8,11 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+# Keine concurrency-Gruppe: Jeder Stand eines PR läuft ganz und sofort, auch wenn schon der nächste gepusht ist.
+# Mit „cancel-in-progress: true“ brach die CI 31 von 82 PR-Läufen ab, zehn nach 8 Minuten oder mehr; einem Stand
+# fehlte so die Engine-Schnellprüfung (Vorausdenken zu PR #144, B1). Mit „false“ liefen die Läufe einer Gruppe
+# nacheinander, und ein wartender Lauf fiele weg, sobald ein dritter kommt. Minuten kostet das beim öffentlichen
+# Repository nichts; bei mehr als 20 Jobs gleichzeitig wartet einer in der Schlange (tests/ci-systempakete.test.mjs).
 
 jobs:
   # Pflichtprüfung für jeden PR. Der Jobname ist eine Required-Check-Regel und bleibt gleich.

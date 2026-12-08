@@ -1,5 +1,5 @@
 // Gegenproben zu den CI-Skripten und Workflows aus Werkzeug-PR A1 (übernommen aus
-// docs/entwurf/2026-12-03-werkzeug-a1-gegenproben/gegenprobe-a1.py, 03.12.2026) und A6. Lauf: node scripts/gegenprobe.mjs ci-systempakete
+// docs/entwurf/2026-12-03-werkzeug-a1-gegenproben/gegenprobe-a1.py, 03.12.2026) und A6, dazu „Laufende CI nicht mehr abbrechen“ (08.12.2026). Lauf: node scripts/gegenprobe.mjs ci-systempakete
 const SP = 'scripts/ci-systempakete.sh';
 const CB = 'scripts/ci-browser.sh';
 const Q = '.github/workflows/quality.yml';
@@ -61,4 +61,8 @@ export const fehler = [
   { kennung: "a6-rueckfall-schluessel-macht-rot", name: "Rückfall-Schlüssel macht den Schritt rot", datei: SP, alt: "    echo \"schluessel=wk-apt-ohne-version\"\n    exit 0\n", neu: "    echo \"schluessel=wk-apt-ohne-version\"\n    exit 1\n", erwartet: ["ohne exakt lesbare Playwright-Version"] },
   { kennung: "a6-pakete-auch-bei-treffer", name: "Pakete auch bei einem Treffer installiert", datei: P, alt: "      - name: Install with frozen lockfile\n        if: steps.nachsehen.outputs.cache-hit != 'true'\n", neu: "      - name: Install with frozen lockfile\n", erwartet: ["paketcache.yml legt"] },
   { kennung: "a6-anlegen-mit-pnpm-cache", name: "Anlegen mit pnpm-Cache bei setup-node trotz bedingter Installation", datei: P, alt: "        with:\n          node-version: '24'\n      # Erst nachsehen", neu: "        with:\n          node-version: '24'\n          cache: pnpm\n      # Erst nachsehen", erwartet: ["eine Paketinstallation mit Bedingung"] },
+  { kennung: "ci-abbruch-gruppe-mit-abbruch", name: "quality.yml bricht laufende Läufe wieder ab", datei: Q, alt: "\njobs:\n  # Pflichtprüfung", neu: "\nconcurrency:\n  group: quality-${{ github.ref }}\n  cancel-in-progress: true\n\njobs:\n  # Pflichtprüfung", erwartet: ["kein Lauf wird abgebrochen"] },
+  { kennung: "ci-abbruch-gruppe-ohne-abbruch", name: "quality.yml mit Gruppe und false (wartende Läufe fallen weg)", datei: Q, alt: "\njobs:\n  # Pflichtprüfung", neu: "\nconcurrency:\n  group: quality-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  # Pflichtprüfung", erwartet: ["kein Lauf wird abgebrochen"] },
+  { kennung: "ci-abbruch-gruppe-im-job", name: "Gruppe im Pflicht-Job", datei: Q, alt: "    name: Required quality checks\n", neu: "    name: Required quality checks\n    concurrency: checks-${{ github.ref }}\n", erwartet: ["kein Lauf wird abgebrochen"] },
+  { kennung: "ci-abbruch-paketcache-bricht-ab", name: "paketcache.yml bricht das Anlegen ab", datei: P, alt: "  cancel-in-progress: false\n", neu: "  cancel-in-progress: true\n", erwartet: ["kein Lauf wird abgebrochen"] },
 ];
