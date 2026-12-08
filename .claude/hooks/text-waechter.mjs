@@ -78,7 +78,7 @@ function apiLesart(woerter, stelle, befehl) {
   if (!TEXT_ENDPUNKT.test(pfad)) return null;
   if (eingabe) stopp(`--input an „${pfad}“ kann ich nicht prüfen. Texte bitte als -F title=@<datei> und -F body=@<datei> übergeben.`);
   if (methode.includes('$') || namen.some(name => name.includes('$'))) stopp(`Methode oder Feldname stehen erst zur Laufzeit fest („${pfad}“). Bitte ausschreiben.`);
-  if (unbekannt.length) stopp(`Den Schalter ${unbekannt.join(', ')} kenne ich nicht („${pfad}“). Bitte die Schreibweise aus CLAUDE.md nehmen oder den Wächter erweitern.`);
+  if (unbekannt.length) stopp(`Den Schalter ${unbekannt.join(', ')} kenne ich nicht („${pfad}“). Bitte die Schreibweise aus dem Kurzbefehl /pr nehmen oder den Wächter erweitern.`);
   const dateien = [];
   for (const feld of textfelder) {
     if (!dateiFelder.has(feld)) stopp(`Text für „${feld}“ steht direkt auf der Befehlszeile. Erst mit dem Datei-Werkzeug als Datei außerhalb des Repositorys schreiben, dann -F ${feld}=@/absoluter/pfad (CLAUDE.md).`);

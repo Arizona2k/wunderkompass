@@ -118,7 +118,7 @@ Proben (im Scratchpad der Sitzung, Ordner `sp-a2/`): `nnn/probe.mjs` (V1) und `n
 - **K-f** erledigt: Die beiden Zeilen in `STATUS.md` („Helfer beim Einstieg“) sind so gefasst, dass sie beim Merge stimmen.
 - **Fragen:** Den verwaisten Vorschau-Server (PID 31812) hat Claude mit `kill 31812` beendet. Ob Claude Code einem Haken beim Abbruch SIGTERM schickt, klärt PR E mit K-b. Ob `ImageVersion` auf dem Runner ankommt, zeigt das Job-Log des PR (Hinweis „Paketcache“).
 - **Idee 1:** ins BACKLOG für PR E (selber Eintrag wie K-a).
-- **Idee 2:** übernommen in `CLAUDE.md`: „bevor auf die CI gewartet wird“.
+- **Idee 2:** übernommen in `CLAUDE.md` (seit Werkzeug-PR D in `.claude/skills/pr/SKILL.md`): „bevor auf die CI gewartet wird“.
 - **Für meine Anleitung 1:** übernommen in `.claude/agents/schluss-pruefer.md` (seit Werkzeug-PR E als Matrix und Fallliste in `docs/haken-proben.md`): „Push- und Beleg-Wächter in jedem Git-Umfeld“.
 - **Für meine Anleitung 2:** übernommen in `.claude/agents/schluss-pruefer.md` (seit Werkzeug-PR E als Matrix und Fallliste in `docs/haken-proben.md`): „als Skriptdatei im Scratchpad“.
 
