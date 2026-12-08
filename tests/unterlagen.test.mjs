@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MODELLNAMEN } from '../.claude/hooks/befehl-teile.mjs';
@@ -202,6 +202,76 @@ test('Fehlerliste: der Deckel selbst (feste Fälle)', () => {
   assert.match(fehlerlisteFunde(`${kopf}${'- **T**: x\n'.repeat(4000)}`)[0], /^\d+ Bytes, erlaubt sind 40000/);
 });
 
+// Werkzeug-PR D, Schritt 3 (OK des Nutzers vom 02.12.2026, BACKLOG „Weniger Papier, gleiche Strenge“): Die Ideen-Sammlung
+// wuchs in zwölf Tagen auf 149 Ideen und 108 kB, gebaut wurde davon wenig. Darum ein Deckel: höchstens 30 Ideen, je Idee
+// eine Zeile von höchstens 700 Bytes, keine Folgezeilen und keine Unterpunkte. Eine neue Idee kommt nur hinein, wenn eine
+// schwächere erledigt ist oder rausgeht; was die Sammlung verlässt, zieht wörtlich in IDEEN_VERLAUF.
+const IDEEN_HOECHSTENS = 30;
+const IDEE_BYTES = 700;
+const IDEEN_VERLAUF = 'docs/archiv/ideen-sammlung-verlauf.md';
+
+function ideenFunde(text) {
+  const zeilen = text.split('\n');
+  const start = zeilen.indexOf('## Ideen-Sammlung');
+  if (start < 0) return ['Abschnitt „## Ideen-Sammlung“ fehlt'];
+  const funde = [];
+  let ideen = 0;
+  for (let i = start + 1; i < zeilen.length && !zeilen[i].startsWith('## '); i++) {
+    const zeile = zeilen[i];
+    const bytes = Buffer.byteLength(zeile, 'utf8');
+    if (bytes > IDEE_BYTES) funde.push(`Zeile ${i + 1}: ${bytes} Bytes, erlaubt sind ${IDEE_BYTES}`);
+    if (/^\s+\S/.test(zeile)) funde.push(`Zeile ${i + 1}: Folgezeile oder Unterpunkt; jede Idee steht in einer Zeile`);
+    if (zeile.startsWith('- ')) ideen++;
+  }
+  if (ideen > IDEEN_HOECHSTENS) funde.unshift(`${ideen} Ideen, erlaubt sind ${IDEEN_HOECHSTENS}: eine schwächere nach ${IDEEN_VERLAUF} verschieben`);
+  return funde;
+}
+
+test('BACKLOG: Ideen-Sammlung mit höchstens 30 Ideen, je Idee eine Zeile von höchstens 700 Bytes', () => {
+  assert.deepEqual(ideenFunde(lesen('BACKLOG.md')), []);
+});
+
+test('BACKLOG: der Deckel der Ideen-Sammlung selbst (feste Fälle)', () => {
+  const kopf = '# BACKLOG\n\n## Phase 1\n\n- geplant\n  - Unterpunkt außerhalb zählt nicht\n\n## Ideen-Sammlung\n\nKopfzeile.\n\n**Gruppe.**\n';
+  assert.deepEqual(ideenFunde(`${kopf}${'- *Idee*: x\n'.repeat(30)}`), []);
+  assert.match(ideenFunde(`${kopf}${'- *Idee*: x\n'.repeat(31)}`)[0], /^31 Ideen, erlaubt sind 30/);
+  assert.match(ideenFunde(`${kopf}- *Idee*: ${'ä'.repeat(350)}\n`)[0], /Zeile 13: 710 Bytes/, 'Bytes zählen, nicht Zeichen');
+  assert.match(ideenFunde(`${kopf}- *Idee*: x\n  - Unterpunkt\n`)[0], /Zeile 14: Folgezeile oder Unterpunkt/);
+  assert.match(ideenFunde(`${kopf}- *Idee*: x\n  weiter\n`)[0], /Folgezeile/);
+  assert.deepEqual(ideenFunde(`${kopf}- *Idee*: x\n\n## Danach\n\n${'- frei\n'.repeat(40)}`), [], 'der Abschnitt endet an der nächsten Überschrift');
+  assert.deepEqual(ideenFunde('# BACKLOG\n\n## Ideen\n'), ['Abschnitt „## Ideen-Sammlung“ fehlt']);
+});
+
+// Werkzeug-PR D, Schritt 3 (BACKLOG „Weniger Papier, gleiche Strenge“): Der CHANGELOG-Eintrag von PR #144 hatte für eine
+// kleine Fehlerkorrektur 15,9 kB, weil Einzelheiten aus Berichten und PR-Text noch einmal hineinkamen. Jeder neue Eintrag
+// hat höchstens 2500 Bytes: was sich ändert und die Messwerte; Einzelheiten stehen im Bericht. Einträge ab der festen
+// Überschrift CHANGELOG_ALT bleiben, wie sie sind (ältere Überschriften nie umbenennen).
+const CHANGELOG_BYTES = 2500;
+const CHANGELOG_ALT = '## 08.12.2026 – Spieltitel bleibt nach dem Neuladen im Bild (kleine Fehlerkorrektur)';
+
+function changelogFunde(text) {
+  const alt = text.split('\n').indexOf(CHANGELOG_ALT);
+  if (alt < 0) return [`Überschrift „${CHANGELOG_ALT}“ fehlt; ältere Einträge nicht umbenennen`];
+  return text.split('\n').slice(0, alt).join('\n').split(/^(?=## )/m)
+    .filter(eintrag => eintrag.startsWith('## '))
+    .map(eintrag => [eintrag.split('\n')[0], Buffer.byteLength(eintrag.trimEnd(), 'utf8')])
+    .filter(([, bytes]) => bytes > CHANGELOG_BYTES)
+    .map(([titel, bytes]) => `${titel}: ${bytes} Bytes, erlaubt sind ${CHANGELOG_BYTES}; Einzelheiten in den Bericht, hier bleiben Änderung und Messwerte`);
+}
+
+test('CHANGELOG: jeder neue Eintrag höchstens 2500 Bytes', () => {
+  assert.deepEqual(changelogFunde(lesen('CHANGELOG.md')), []);
+});
+
+test('CHANGELOG: der Deckel selbst (feste Fälle)', () => {
+  const kopf = '# CHANGELOG\n\nKopf.\n\n';
+  const alt = `${CHANGELOG_ALT}\n\n${'x'.repeat(9000)}\n`;
+  assert.deepEqual(changelogFunde(`${kopf}## 09.12.2026 – Neu\n\nkurz\n\n${alt}`), [], 'alte Einträge zählen nicht');
+  assert.match(changelogFunde(`${kopf}## 09.12.2026 – Neu\n\n${'ä'.repeat(1250)}\n\n${alt}`)[0], /^## 09\.12\.2026 – Neu: 2523 Bytes/, 'Bytes zählen, nicht Zeichen');
+  assert.equal(changelogFunde(`${kopf}## B\n\n${'x'.repeat(2600)}\n\n## A\n\nkurz\n\n${alt}`).length, 1, 'jeder Eintrag für sich');
+  assert.match(changelogFunde(`${kopf}## 09.12.2026 – Neu\n\nkurz\n`)[0], /fehlt; ältere Einträge nicht umbenennen/);
+});
+
 test('Unterlagen: die Pfadregeln selbst (feste Fälle)', () => {
   const git = { dateien: new Set(['CLAUDE.md', 'tests/a.test.mjs', '.claude/skills/weiter/SKILL.md']), ordner: new Set(['tests', '.claude', '.claude/skills', '.claude/skills/weiter']), oben: new Set(['CLAUDE.md', 'tests', '.claude']), namen: new Set(['CLAUDE.md', 'a.test.mjs', 'SKILL.md']) };
   const pruefe = zeile => pfadFunde(zeile, 'x.md', git);
@@ -218,16 +288,20 @@ test('Unterlagen: die Pfadregeln selbst (feste Fälle)', () => {
 });
 
 // Teil 2: Was ein Bericht ins BACKLOG schiebt, muss dort auffindbar sein. Ein Bericht in docs/entwurf/ mit einer
-// Tabelle, deren Kopf eine Spalte „Entscheidung“ hat, und einer Zeile darin mit „BACKLOG“ ist in BACKLOG.md verlinkt;
-// jeder Link aus BACKLOG.md auf eine Datei im Repository führt zu einer vorhandenen Datei.
+// Tabelle, deren Kopf eine Spalte „Entscheidung“ hat, und einer Zeile darin mit „BACKLOG“ ist in BACKLOG.md verlinkt
+// oder, wenn seine Idee die Ideen-Sammlung verlassen hat, im Verlauf IDEEN_VERLAUF; jeder Link aus beiden Dateien auf
+// eine Datei im Repository führt zu einer vorhandenen Datei. Links gelten wie auf GitHub vom Ordner der Datei aus.
 function backlogLinks() {
   const links = [];
-  lesen('BACKLOG.md').split('\n').forEach((zeile, i) => {
-    for (const [, ziel] of zeile.matchAll(/\]\(([^)\s]+)\)/g)) {
-      if (/^(?:[a-z]+:|#)/i.test(ziel)) continue;
-      links.push({ zeile: i + 1, ziel, pfad: decodeURIComponent(ziel.split('#')[0]).replace(/^\.\//, '').replace(/\/$/, '') });
-    }
-  });
+  for (const datei of ['BACKLOG.md', IDEEN_VERLAUF]) {
+    lesen(datei).split('\n').forEach((zeile, i) => {
+      for (const [, ziel] of zeile.matchAll(/\]\(([^)\s]+)\)/g)) {
+        if (/^(?:[a-z]+:|#)/i.test(ziel)) continue;
+        const pfad = posix.normalize(posix.join(posix.dirname(datei), decodeURIComponent(ziel.split('#')[0]))).replace(/\/$/, '');
+        links.push({ wo: `${datei}:${i + 1}`, ziel, pfad });
+      }
+    });
+  }
   return links;
 }
 
@@ -241,8 +315,8 @@ function schiebtInsBacklog(text) {
 }
 
 test('BACKLOG: jeder Link auf eine Datei im Repository führt zu einer vorhandenen Datei', () => {
-  const funde = backlogLinks().filter(link => !existsSync(new URL(`../${link.pfad}`, import.meta.url))).map(link => `Zeile ${link.zeile}: ${link.ziel}`);
-  assert.deepEqual(funde, [], 'Linkziel berichtigen (Pfad ab dem obersten Ordner, wie die übrigen Links im BACKLOG)');
+  const funde = backlogLinks().filter(link => !existsSync(new URL(`../${link.pfad}`, import.meta.url))).map(link => `${link.wo}: ${link.ziel}`);
+  assert.deepEqual(funde, [], 'Linkziel berichtigen (im BACKLOG ab dem obersten Ordner, im Verlauf der Ideen ab docs/archiv/, also ../entwurf/…)');
 });
 
 test('BACKLOG: jeder Bericht, dessen Entscheidungstabelle etwas ins BACKLOG schiebt, ist dort verlinkt', () => {
@@ -252,7 +326,7 @@ test('BACKLOG: jeder Bericht, dessen Entscheidungstabelle etwas ins BACKLOG schi
   const mitBacklog = berichte.filter(datei => schiebtInsBacklog(lesen(datei)));
   assert.ok(mitBacklog.length >= 30, `nur ${mitBacklog.length} Berichte mit Entscheidungstabelle und „BACKLOG“ erkannt; liest der Test die Tabellen noch?`);
   const fehlen = mitBacklog.filter(datei => !verlinkt.has(datei));
-  assert.deepEqual(fehlen, [], 'Link auf den Bericht beim passenden BACKLOG-Eintrag ergänzen (fehlt der Eintrag, ihn anlegen)');
+  assert.deepEqual(fehlen, [], 'Link auf den Bericht beim passenden BACKLOG-Eintrag ergänzen (fehlt der Eintrag, ihn anlegen; verlässt eine Idee die Sammlung, nimmt sie den Link in den Verlauf mit)');
 });
 
 test('BACKLOG: Erkennen der Entscheidungstabelle (feste Fälle)', () => {

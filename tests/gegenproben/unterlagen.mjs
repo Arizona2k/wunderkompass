@@ -12,6 +12,10 @@ const VORSCHLAG = 'Berichte: jeder Vorschlag';
 const ERKENNEN = 'Berichte: Erkennen von Vorschlägen';
 const DECKEL = 'Fehlerliste: höchstens 40 000 Bytes';
 const DECKELREGEL = 'Fehlerliste: der Deckel selbst';
+const IDEEN = 'BACKLOG: Ideen-Sammlung mit höchstens 30 Ideen';
+const IDEENREGEL = 'BACKLOG: der Deckel der Ideen-Sammlung selbst';
+const CHANGELOG_DECKEL = 'CHANGELOG: jeder neue Eintrag höchstens 2500 Bytes';
+const CHANGELOGREGEL = 'CHANGELOG: der Deckel selbst';
 const FEHLERLISTE = 'docs/fehler-nicht-wiederholen.md';
 const TEST = 'tests/unterlagen.test.mjs';
 const MODELL_BERICHT = 'docs/entwurf/2026-12-07-modell-pruefung-helfer.md';
@@ -102,4 +106,27 @@ export const fehler = [
     alt: " else if (inAbschnitt && zeile !== ''", neu: " else if (zeile !== ''", erwartet: [DECKEL, DECKELREGEL] },
   { kennung: 'e5-suite-mit-zusatz-unbekannt', name: 'Suite mit Zusatz „(ci, nur Chromium)“ gilt als unbekannt', datei: TEST,
     alt: '\\((?:smoke|ci|full)(?:, [^)]+)?\\)$/i', neu: '\\((?:smoke|ci|full)\\)$/i', erwartet: [SUITE] },
+  // Werkzeug-PR D, Schritt 3: Deckel der Ideen-Sammlung und neuer CHANGELOG-Einträge, Links im Verlauf der Ideen.
+  { kennung: 'd3-ideen-zu-viele', name: 'Mehr als 30 Ideen in der Ideen-Sammlung', datei: 'BACKLOG.md',
+    alt: '## Ideen-Sammlung\n', neu: `## Ideen-Sammlung\n${'- *Füllidee* (Probe): x.\n'.repeat(31)}`, erwartet: [IDEEN] },
+  { kennung: 'd3-ideen-zeichen-statt-bytes', name: 'Deckel der Ideen zählt Zeichen statt Bytes', datei: TEST,
+    alt: "    const bytes = Buffer.byteLength(zeile, 'utf8');\n", neu: '    const bytes = zeile.length;\n', erwartet: [IDEENREGEL] },
+  { kennung: 'd3-ideen-ohne-ende', name: 'Die Ideen-Sammlung endet nicht an der nächsten Überschrift', datei: TEST,
+    alt: "i < zeilen.length && !zeilen[i].startsWith('## '); i++", neu: 'i < zeilen.length; i++', erwartet: [IDEENREGEL] },
+  { kennung: 'd3-ideen-unterpunkt-egal', name: 'Unterpunkte unter einer Idee fallen nicht auf', datei: TEST,
+    alt: "    if (/^\\s+\\S/.test(zeile)) funde.push(", neu: '    if (false) funde.push(', erwartet: [IDEENREGEL] },
+  { kennung: 'd3-ideen-ohne-zahl', name: 'Die Zahl der Ideen wird nicht begrenzt', datei: TEST,
+    alt: '  if (ideen > IDEEN_HOECHSTENS) funde.unshift(', neu: '  if (false) funde.unshift(', erwartet: [IDEENREGEL] },
+  { kennung: 'd3-changelog-zeichen-statt-bytes', name: 'CHANGELOG-Deckel zählt Zeichen statt Bytes', datei: TEST,
+    alt: "Buffer.byteLength(eintrag.trimEnd(), 'utf8')", neu: 'eintrag.trimEnd().length', erwartet: [CHANGELOGREGEL] },
+  { kennung: 'd3-changelog-alte-zaehlen', name: 'Alte CHANGELOG-Einträge zählen mit', datei: TEST,
+    alt: "text.split('\\n').slice(0, alt).join('\\n')", neu: 'text', erwartet: [CHANGELOG_DECKEL, CHANGELOGREGEL] },
+  { kennung: 'd3-changelog-zu-lang', name: 'Neuer CHANGELOG-Eintrag über 2500 Bytes', datei: 'CHANGELOG.md',
+    alt: '## 08.12.2026 – Weniger Papier, gleiche Strenge (Werkzeug-PR D, Arbeitsweise)\n\n', neu: `## 08.12.2026 – Weniger Papier, gleiche Strenge (Werkzeug-PR D, Arbeitsweise)\n\n${'Einzelheit. '.repeat(200)}\n\n`, erwartet: [CHANGELOG_DECKEL] },
+  { kennung: 'd3-changelog-alt-umbenannt', name: 'Die feste alte Überschrift im CHANGELOG ist umbenannt', datei: 'CHANGELOG.md',
+    alt: '## 08.12.2026 – Spieltitel bleibt nach dem Neuladen im Bild (kleine Fehlerkorrektur)', neu: '## 08.12.2026 – Spieltitel bleibt im Bild', erwartet: [CHANGELOG_DECKEL] },
+  { kennung: 'd3-verlauf-nicht-gelesen', name: 'Links im Verlauf der Ideen zählen nicht', datei: TEST,
+    alt: "for (const datei of ['BACKLOG.md', IDEEN_VERLAUF])", neu: "for (const datei of ['BACKLOG.md'])", erwartet: [VERLINKT] },
+  { kennung: 'd3-links-vom-obersten-ordner', name: 'Links im Verlauf gelten vom obersten Ordner statt vom Ordner der Datei', datei: TEST,
+    alt: 'posix.join(posix.dirname(datei), ', neu: "posix.join('.', ", erwartet: [LINK] },
 ];

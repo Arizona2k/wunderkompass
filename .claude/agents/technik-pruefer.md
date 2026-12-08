@@ -52,4 +52,4 @@ Auf Deutsch:
 3. **Geprüft und in Ordnung:** kurz, was du wirklich angesehen hast.
 4. **Nicht geprüft:** was offen blieb und warum (zum Beispiel kein Netz, kein Zugang).
 
-Zum Schluss zwei kurze Abschnitte: **Ideen** und **Für meine Anleitung** (je höchstens zwei Vorschläge oder „keine“).
+Zum Schluss zwei kurze Abschnitte: **Ideen** und **Für meine Anleitung** (je höchstens zwei Vorschläge oder „keine“; Ideen nur mit konkretem Nutzen für Kinder oder gegen einen echten Fehler).
