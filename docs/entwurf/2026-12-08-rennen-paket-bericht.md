@@ -70,6 +70,7 @@ Stand 08.12.2026, Claude. Grundlage: [Plan](2026-12-08-rennen-paket-plan.md). Nu
 - Unit-Tests der Sperrklinken (`browser-pass-lesen`, `browser-tasten`, `browser-warten`, `browser-pass-schreiben`): 37 von 37 grün.
 - Lint der geänderten Dateien: ohne Befund.
 - Chromium, Stand 905a85a3: Von 17 Suiten liefen 13 durch, dann habe ich den Lauf für die Korrektur angehalten. `habitat-answer-semantics` und `playground` waren rot („Die Seite steht schon auf #games“, B1), die übrigen 11 grün.
-- Chromium, Stand nach den Korrekturen: die 20 betroffenen Suiten (über die Importe ermittelt, mit `--liste` geprüft): folgt.
+- Chromium, Stand nach den Korrekturen: Die 20 betroffenen Suiten (über die Importe ermittelt, mit `--liste` geprüft) sind 20 von 20 grün, in 3560 s mit 2 Jobs. Der Lauf startete auf 15e7577d mit den damals noch nicht committeten Änderungen von d348f0c7; danach änderte sich unter `tests/browser/` nichts mehr. Ein Beleg ist das nicht, der kommt mit `pnpm run check` auf dem Arbeitsbranch.
+- Gegenproben `haken` nach der Berichtigung: e3c, e3f (mit e3f-push-alias-lesen), e3g und e3h-worktree-stand erkannt, e3h-worktree-vor-cd als bekannte Lücke grün.
 - `spiel-auswahl` mit `passWarten` allein vorher in Chromium grün.
 - `pnpm run check`, Stresslauf in Firefox und WebKit für die umgestellten Suiten (`/pruefen`, Schritt 3): folgt nach dem Übertrag auf den Arbeitsbranch.
