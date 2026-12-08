@@ -24,8 +24,8 @@ Wer zuletzt kam, gewann. Auf schnellen Rechnern kam die Wiederherstellung meist 
 |---|---|
 | Neuer Test gegen den alten Stand (`a2fcb61`), ungebremst | rot in WebKit (−206 px), Chromium (−234 px), Firefox (−207 px) |
 | Alter Test gegen den alten Stand, mit `QA_FRAME_DELAY_MS=150` in WebKit | 1 von 3 rot (−206 px); im BACKLOG standen 3 von 3, der Zufall im Zeitablauf reicht also nicht als Beleg. Beim dritten Lauf ist nicht sicher, ob er schon die neue Testfassung las (sie entstand während der Läufe). |
-| Neuer Test mit Korrektur, ungebremst | grün in WebKit, Chromium und Firefox |
-| Neuer Test mit Korrektur, `QA_FRAME_DELAY_MS=150` in WebKit | 3 von 3 grün |
+| Neuer Test mit Korrektur, ungebremst | grün in WebKit, Chromium und Firefox (Stand `a2fcb61+geändert`, Code gleich wie in `fc9bd42`) |
+| Neuer Test mit Korrektur, `QA_FRAME_DELAY_MS=150` in WebKit | 3 von 3 grün (einer auf `fc9bd42`, zwei auf `fc9bd42+geändert`, wobei nur Unterlagen offen waren) |
 
 ## Alle Wege
 
@@ -35,12 +35,12 @@ Gemessen mit zwei Proben gegen den Build mit der Korrektur (1280 × 600 px, alle
 |---|---|---|
 | „Spielen“ auf einer Kachel | Titel oben, Fokus auf dem Lernbereich | unverändert |
 | Zurück oder Vor in ein Spiel, ohne Neuladen dazwischen | gemerkte Stelle | unverändert (kein erstes Laden) |
-| Zurück ins Spiel nach Neuladen auf einer anderen Seite (Leiste oder „Wissen vertiefen“) | wie Zurück | unverändert: Die Probe zeigt in allen drei Engines, dass dabei kein neues Dokument lädt (eine Marke am `window` blieb erhalten). Mit „Wissen vertiefen“ kommt der Fokus auf den Knopf (W2, Test grün). |
+| Zurück ins Spiel nach Neuladen auf einer anderen Seite (Leiste oder „Wissen vertiefen“) | wie Zurück | unverändert: Die Probe zeigt in allen drei Engines, dass dabei kein neues Dokument lädt (eine Marke am `window` blieb erhalten). Mit „Wissen vertiefen“ kommt der Fokus auf den Knopf (W2, Test grün). Über die Leiste rollen dort weiter zwei Wege ohne feste Reihenfolge, wenn das Spiel erst nachladen muss: Titel oben oder die eigene gemerkte Stelle, je nach Tempo (Code-Prüfung K2, nicht gemessen; die gehaltene Probe hielt hier nichts an, weil kein neues Dokument lädt). Beides ist eine Stelle aus diesem Spiel; Punkt im BACKLOG. |
 | Neuladen eines frisch geöffneten Spiels (Eintrag ohne gemerkte Rollstelle) | nichts, Titel oben | unverändert |
-| Neuladen vor „Nächste Aufgabe“, gemerkter Knopf da | beide Wege, Ende: gemerkte Stelle, Fokus auf dem Knopf | nur `scheduleRouteRestoreNachLaden`; Probe: gleiche Rollstelle wie vorher und Fokus auf dem Knopf, in allen drei Engines, ungebremst und gehalten |
+| Neuladen vor „Nächste Aufgabe“, gemerkter Knopf da | beide Wege, Ende: gemerkte Stelle, Fokus auf dem Knopf | nur `scheduleRouteRestoreNachLaden`; Probe: gleiche Rollstelle wie vorher und Fokus auf dem Knopf, in allen drei Engines, ungebremst und gehalten; seit der Code-Prüfung (V1) auch ein Schritt in `wissenVertiefenNachLaden` |
 | Neuladen nach „Nächste Aufgabe“ (der Fehler) | je nach Tempo Titel oder alte Stelle | Titel oben (Test) |
 | Neuladen mit gemerkter Rollstelle, ohne gemerkten Spielknopf | je nach Tempo Titel oder gemerkte Stelle | Titel oben, Fokus bleibt auf der Seite |
-| Stufenwechsel im Spiel | Spielraum rollt seinen Titel | unverändert (hängt an `title` in `game-shell.tsx`) |
+| Stufenwechsel im Spiel | niemand rollt (`title` ist der Spielname, der Spielraum hängt sich nicht neu ein) | unverändert |
 | Alte und fremde Links (`#games/…` von außen) | Eintrag ohne gemerkte Stelle, nichts | unverändert |
 
 Pass, IDs und Links ändern sich nicht.

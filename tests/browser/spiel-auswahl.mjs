@@ -403,17 +403,18 @@ function bilderBisZumSpielraum() {
     if (unterwegs.has(id)) caf(unterwegs.get(id));
     unterwegs.delete(id);
   };
-  const freigeben = () => {
+  const freigeben = grund => {
     if (frei) return;
     frei = true;
+    window.__spielraumFreigabe = grund;
     beobachter.disconnect();
     clearTimeout(notfall);
     for (const [id, rueckruf] of wartend) unterwegs.set(id, raf(zeit => { unterwegs.delete(id); rueckruf(zeit); }));
     wartend.clear();
   };
-  const beobachter = new MutationObserver(() => { if (document.querySelector('.game-room')) freigeben(); });
+  const beobachter = new MutationObserver(() => { if (document.querySelector('.game-room')) freigeben('Spielraum'); });
   beobachter.observe(document, {childList: true, subtree: true});
-  const notfall = setTimeout(freigeben, 3000);
+  const notfall = setTimeout(() => freigeben('Frist'), 3000);
 }
 
 // „Wissen vertiefen“ und Neuladen in allen drei Engines (vorher nur in playground, Satz full, nur Chromium).
@@ -454,6 +455,13 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
     await page.goBack();
     await raum.getByRole('heading', {name: erste.prompt, exact: true}).waitFor();
     await page.waitForFunction(id => document.activeElement?.dataset.routeFocus === 'game-knowledge-' + id, erste.id, {timeout: 5000});
+    // Neuladen noch vor „Nächste Aufgabe“: Nach dem Laden in ein Spiel stellt nur noch scheduleRouteRestoreNachLaden die gemerkte Stelle her (Code-Prüfung V1).
+    await page.reload();
+    await ready(page);
+    await raum.getByRole('heading', {name: erste.prompt, exact: true}).waitFor();
+    await page.waitForFunction(id => document.activeElement?.dataset.routeFocus === 'game-knowledge-' + id, erste.id, {timeout: 5000});
+    const knopf = await raum.getByRole('button', {name: /Wissen vertiefen:/}).boundingBox();
+    assert.ok(knopf && knopf.y >= 0 && knopf.y + knopf.height <= 600, `nach dem Neuladen steht „Wissen vertiefen“ im Bild (${JSON.stringify(knopf)})`);
 
     await klickNachBild(raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}));
     await raum.getByText(`AUFGABE 2 VON ${anzahl}`, {exact: true}).waitFor();
@@ -466,10 +474,12 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
     await stillstand();
     const vorher = await page.evaluate(() => scrollY);
     await page.waitForTimeout(NACHLADEN_HOECHSTENS_MS + 700);
-    const nachher = await page.evaluate(() => ({y: scrollY, titel: document.querySelector('.game-room h1').getBoundingClientRect().top}));
+    const nachher = await page.evaluate(() => ({y: scrollY, titel: document.querySelector('.game-room h1').getBoundingClientRect().top, hoehe: innerHeight, freigabe: window.__spielraumFreigabe}));
+    // Gab die Halte-Hilfe erst nach ihrer Frist frei, lief der Schritt wie ungebremst: grün, aber ohne Aussage (Schlussprüfung S1).
+    if (nachher.freigabe !== 'Spielraum') console.log(`Hinweis spiel-auswahl: Halte-Hilfe frei durch ${nachher.freigabe}, der letzte Schritt lief wie ungebremst.`);
     assert.equal(nachher.y, vorher, 'nach dem Neuladen rollt die Seite nicht mehr von selbst, wenn der gemerkte Knopf fehlt');
-    assert.ok(nachher.titel >= 0, `der Spieltitel bleibt im Bild (${Math.round(nachher.titel)} px)`);
-    report.checks.push('„Wissen vertiefen“ und Neuladen: Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel (W2); fehlt der Knopf nach „Nächste Aufgabe“ und Neuladen, rollt die Seite nicht mehr von selbst (B1)');
+    assert.ok(nachher.titel >= 0 && nachher.titel < nachher.hoehe, `der Spieltitel bleibt im Bild (${Math.round(nachher.titel)} px)`);
+    report.checks.push('„Wissen vertiefen“ und Neuladen: Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel (W2); fehlt der Knopf nach „Nächste Aufgabe“ und Neuladen, rollt die Seite nicht mehr von selbst (B1); Neuladen vor „Nächste Aufgabe“ bringt den Fokus auf den Knopf (Code-Prüfung V1)');
   } finally {
     await context.close();
   }
