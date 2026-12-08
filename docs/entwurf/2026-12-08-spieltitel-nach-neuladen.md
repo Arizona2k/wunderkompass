@@ -29,7 +29,7 @@ Ein dritter Roller ist die eigene Wiederherstellung des Browsers beim Neuladen (
 | Neuer Test mit Korrektur, ungebremst | grün in WebKit, Chromium und Firefox (Stand `a2fcb61+geändert`, Code gleich wie in `fc9bd42`) |
 | Neuer Test mit Korrektur, `QA_FRAME_DELAY_MS=150` in WebKit | 3 von 3 grün (einer auf `fc9bd42`, zwei auf `fc9bd42+geändert`, wobei nur Unterlagen offen waren) |
 | Schritt „Neuladen vor Nächste Aufgabe“ (Code-Prüfung V1) gegen einen Build, der die Wiederherstellung nur beim Laden in ein Spiel auslässt (Probe in einem Nebenordner, `__imSpielGeladen` in `app/earth-explorer.tsx`) | rot an genau diesem Schritt (Chromium, Warten auf den Fokus); der Schritt W2 davor blieb grün |
-| Derselbe Schritt mit Korrektur (`97eec6f`, Build von `2dc363e`, gleicher App-Code) | grün in Chromium, Firefox und WebKit, gebremst in WebKit grün; je drei gebremste Läufe in Firefox und WebKit: LAST |
+| Derselbe Schritt mit Korrektur (`97eec6f`, Build von `2dc363e`, gleicher App-Code) | grün in Chromium, Firefox und WebKit, gebremst in WebKit grün; je drei gebremste Läufe in Firefox und WebKit (`QA_FRAME_DELAY_MS=150`, `QA_TASTEN_PAUSE_MS=300`, auf `97eec6f` plus Unterlagen): 6 von 6 grün, kein Hinweis auf eine Freigabe nach Frist; die Frist von `scheduleRouteRestoreNachLaden` reicht also auch unter Last (Schlussprüfung, Frage 1) |
 
 ## Alle Wege
 
