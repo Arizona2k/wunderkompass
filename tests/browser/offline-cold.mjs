@@ -18,6 +18,7 @@ import {offlinePlayground, prepareOfflinePlayground} from './playground.mjs';
 import {offlineResearch} from './research.mjs';
 import {offlineSolar} from './solar-comparison.mjs';
 import {ausprobierenAuf} from './karte-hilfen.mjs';
+import {klickNachRuhe} from './harness.mjs';
 import {learningTaskOfflineSemantics} from './learning-task-offline.mjs';
 import {worldGameOfflineSemantics} from './world-game-offline-semantics.mjs';
 
@@ -45,7 +46,10 @@ export async function offlineCold(ctx, {full = false} = {}) {
         savedPlayground = await prepareOfflinePlayground(page);
         await prepareOfflineJourneys(page);
       }
-      await page.getByRole('button', {name: 'Für offline vorbereiten', exact: true}).click();
+      // Der Knopf steht im Fuß der Startseite. Gleich nach `ready` laden ihre unteren Teile oft noch nach und schieben den Fuß
+      // nach unten; kam das zwischen Drücken und Loslassen, verpuffte der Klick, Playwright meldete Erfolg, und erst das Warten
+      // unten lief nach 58,5 s ab (später Fund in Firefox, CI-Lauf 48050055674, PR #144; geprobt mit langsamem Netz).
+      await klickNachRuhe(page.getByRole('button', {name: 'Für offline vorbereiten', exact: true}));
       await page.getByText('Deine Lernwelt ist offline vorbereitet.', {exact: true}).waitFor({timeout: 58500});
       await page.waitForFunction(() => !!navigator.serviceWorker.controller);
       report.offlineCache = await page.evaluate(async () => {

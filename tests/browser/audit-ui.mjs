@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createSave,SAVE_KEY} from '../../app/progress-storage.ts';
 import {browserErrorArrays,monitorBrowserErrors,browserErrorsAssert} from '../../scripts/browser-errors.mjs';
 import {fallbackSelectedFocusAndBookReturn} from './fallback-selected-focus.mjs';
-import {fokusZurueck,hilfeOeffnen,tasteAuf} from './harness.mjs';
+import {fokusZurueck,hilfeOeffnen,klickNachRuhe,tasteAuf} from './harness.mjs';
 
 const ready=page=>page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();
 const settle=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
@@ -30,11 +30,11 @@ export async function auditGuideReturnPage(page,base,{shots=null,engine='chromiu
  await help.getByRole('button',{name:'Für Eltern & Lehrkräfte',exact:true}).click();await parents.waitFor();
  await parents.getByRole('button',{name:'So funktioniert die Lernwelt',exact:true}).click();await help.waitFor();
  await closeAndFocus(page,help,helpOpener,'Los geht’s');
- await footer.click();await parents.waitFor();await parents.getByRole('button',{name:'Pass und Einstellungen öffnen',exact:true}).click();await passport.waitFor();
+ await klickNachRuhe(footer);await parents.waitFor();await parents.getByRole('button',{name:'Pass und Einstellungen öffnen',exact:true}).click();await passport.waitFor();
  await closeAndFocus(page,passport,footer);
  const passOpener=page.getByRole('button',{name:'Entdeckerpass öffnen',exact:true});await passOpener.focus();await page.keyboard.press('Enter');await passport.waitFor();
  await closeAndFocus(page,passport,passOpener,'Entdeckerpass schließen');
- await footer.click();await parents.waitFor();await parents.getByRole('button',{name:'Gemeinsame Lernreise starten',exact:true}).click();await parents.waitFor({state:'detached'});await page.locator('.journey-reader').waitFor();await settle(page);
+ await klickNachRuhe(footer);await parents.waitFor();await parents.getByRole('button',{name:'Gemeinsame Lernreise starten',exact:true}).click();await parents.waitFor({state:'detached'});await page.locator('.journey-reader').waitFor();await settle(page);
  assert.match(await page.evaluate(()=>location.hash),/^#journeys\//);
  assert.equal(await footer.evaluate(e=>e===document.activeElement),false,'intentional navigation does not restore the old guide opener');
  assert(await page.evaluate(()=>document.activeElement?.id==='learning-main'||!!document.activeElement?.closest('.journey-reader')),'new journey receives focus');
