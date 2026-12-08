@@ -7,6 +7,7 @@ import path from 'node:path';
 import DATA from '../../app/journey-inquiries.json' with {type: 'json'};
 import {JOURNEYS} from '../../app/learning-data.ts';
 import {prepareAxe} from './axe-loader.mjs';
+import {klickNachBild} from './harness.mjs';
 import {neuigkeitenAnsicht} from './discovery-central.mjs';
 import {journeySupportView} from './journeys.mjs';
 
@@ -31,9 +32,9 @@ export async function engineJourneys({browser, base, ready, monitor, report, sho
       const chapter = DATA.chapters.find(c => c.id === journey.id + ':0');
       const task = chapter.tasks[2];
       await inquiry.locator('.journey-levels button').nth(2).click();
-      await inquiry.locator('.quiz-answer').nth((task.correct + 1) % 3).click();
+      await klickNachBild(inquiry.locator('.quiz-answer').nth((task.correct + 1) % 3));
       assert.equal(await inquiry.getByText(task.why, {exact: true}).count(), 0, chapter.id + ': falsche Antwort zeigt die Erklärung nicht');
-      await inquiry.locator('.quiz-answer').nth(task.correct).click();
+      await klickNachBild(inquiry.locator('.quiz-answer').nth(task.correct));
       await inquiry.getByText(task.why, {exact: true}).waitFor();
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2), false, chapter.id + ': kein waagerechter Überlauf');
       checked.push(chapter.id);

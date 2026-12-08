@@ -20,7 +20,8 @@ import { FRIST_JE_SATZ_MS, SAETZE } from '../scripts/suiten-im-text.mjs';
 import { uebertragbar } from '../scripts/beleg.mjs';
 
 // Wie auf dem Runner der CI: keine globalen Git-Einstellungen, also weder Name noch Mail. Der Container hat beides global;
-// ein Wegwerf-Repository ohne eigene Identität fiel darum erst im Pflicht-Check auf (PR #140, Fehlerliste).
+// ein Wegwerf-Repository ohne eigene Identität fiel darum erst im Pflicht-Check auf (PR #140, Fehlerliste). In `pnpm test`
+// erledigt das schon scripts/test-runtime.mjs; die Zeile bleibt für `node --test tests/haken.test.mjs` ohne sie.
 process.env.GIT_CONFIG_GLOBAL = '/dev/null';
 
 const HAKEN = fileURLToPath(new URL('../.claude/hooks/', import.meta.url));
@@ -1126,7 +1127,7 @@ test('Push-Wächter: Unit-Tests im Stand des Commits, Merker, Zwischenstand und 
   assert.equal(zahlLaeufe(), 0);
   mkdirSync(path.join(arbeit, 'node_modules'));
 
-  // Grün: Lauf mit Node aus /opt/node24/bin, wenn es ihn gibt (wie in der CI), auch wenn der Haken selbst mit einem
+  // Grün: Lauf mit Node aus /opt/node24/bin, wenn es ihn gibt (Node 24 wie in der CI), auch wenn der Haken selbst mit einem
   // anderen Node läuft (im Container liegt Node 22 daneben); Merker je Baum. Derselbe Baum läuft nicht noch einmal.
   zweig('claude/gruen', () => commit('notiz.txt', 'zwei\n'));
   const node24 = '/opt/node24/bin/node';

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {tasteAuf} from './harness.mjs';
 
 const ready=page=>page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();
 const save=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('erde-entdecken:save:v3')).progress);
@@ -9,7 +10,7 @@ const preserved=progress=>Object.fromEntries(['notes','favorites','settings','ch
 async function activate(page,control,touch){
  await control.scrollIntoViewIfNeeded();
  // A tap must establish its own actual opener: do not pre-focus a touch control.
- if(touch)await control.tap();else{await control.focus();await page.keyboard.press('Enter');}
+ if(touch)await control.tap();else await tasteAuf(control);
 }
 async function activateWithReadingPosition(page,control,touch){
  // Observe the real trusted activation before the application click handler.

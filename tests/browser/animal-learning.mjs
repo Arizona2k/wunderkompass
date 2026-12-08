@@ -3,6 +3,7 @@ import {retainedAnswerWordingFlow,offlineRetainedAnswerWording} from './retained
 import {worldPhotoFlow,offlineWorldPhotos,photoCardOpenerFlow,pendingPhotoBackFocusFlow} from './world-photos.mjs';
 import {journeySourceView,sourceRouteInputFlow} from './journey-sources.mjs';
 import {exerciseSolar} from './solar-comparison.mjs';
+import {klickNachBild} from './harness.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -152,8 +153,8 @@ export async function exerciseAnimal(p,data,{width,shots,keyboard=false,state='n
    const q=level===1?data.reason:data.transfer,task=root.locator('.animal-reason-task');
    await task.getByRole('heading',{name:q.prompt,exact:true}).waitFor();
    const hint=task.locator(':scope>details').first();if(!await hint.evaluate(e=>e.open))await hint.locator('summary').click();await hint.getByText(q.hint,{exact:true}).waitFor();
-   await task.locator('.quiz-answer').nth(1-q.correct).click();await Promise.all([task.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor(),task.locator('.lab-feedback').getByText(q.feedback[1-q.correct],{exact:true}).waitFor()]);
-   await task.locator('.quiz-answer').nth(q.correct).click();await Promise.all([task.getByText('Richtig!',{exact:true}).waitFor(),task.locator('.lab-feedback').getByText(q.feedback[q.correct],{exact:true}).waitFor()]);
+   await klickNachBild(task.locator('.quiz-answer').nth(1-q.correct));await Promise.all([task.getByText('Noch nicht ganz. Versuch es noch einmal!',{exact:true}).waitFor(),task.locator('.lab-feedback').getByText(q.feedback[1-q.correct],{exact:true}).waitFor()]);
+   await klickNachBild(task.locator('.quiz-answer').nth(q.correct));await Promise.all([task.getByText('Richtig!',{exact:true}).waitFor(),task.locator('.lab-feedback').getByText(q.feedback[q.correct],{exact:true}).waitFor()]);
    await assertAnimalSelectionFeedback(task);
    if(level===2&&q.reflection){const reflection=task.locator('.animal-transfer-reflection');await reflection.locator(':scope>summary').click();await reflection.getByText(q.reflection.prompt,{exact:true}).waitFor();assert.equal(await reflection.getByText(q.reflection.example,{exact:true}).isVisible(),false,'comparison example stays optional');await reflection.locator('details>summary').click();for(const text of [q.reflection.example,q.reflection.compare])await reflection.getByText(text,{exact:true}).waitFor();}
 

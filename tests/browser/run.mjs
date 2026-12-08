@@ -1,7 +1,8 @@
 // Startet die Browser-Suiten gegen einen gebauten Stand.
 // Aufruf: node tests/browser/run.mjs --suite smoke|ci|full [--browser chromium|firefox|webkit|all] [--jobs N] [--base URL] [--shard NAME] [--liste] [name …]
 //   --suite   smoke = nur Rauchtest; ci = smoke + ci; full = smoke + ci + full
-//   --jobs    so viele Suiten laufen gleichzeitig im selben Browser; solo-Suiten danach allein
+//   --jobs    so viele Suiten laufen gleichzeitig im selben Browser; solo-Suiten danach allein. Ab 2 startet die
+//             längste zuerst (Dauern aus zeiten-verlauf.jsonl, sonst Ersatz aus CI-Lauf 262; reihenfolge.mjs)
 //   --base    nur mit --suite smoke: eine schon laufende Adresse prüfen, kein eigener Server
 //   --shard   nur mit --suite full und einem Browser: eine Gruppe aus shards.mjs (CI-Job „Vollprüfung“)
 //   --liste   startet nichts: prüft die Namen und zeigt, welche Suiten liefen (Exit 2 bei einem unbekannten Namen).
@@ -10,7 +11,8 @@
 // Am Ende steht eine Zeiten-Datei in .qa-output/browser/zeiten-<suite>-<browser>[-<gruppe>].json
 // (mit Commit und Uhrzeit), dazu eine Zeile in .qa-output/browser/zeiten-verlauf.jsonl.
 // Umgebung: QA_DIST (anderer Build-Ordner), QA_PLAYWRIGHT_MODULE, QA_BROWSER_EXECUTABLE (nur Chromium),
-//   QA_FRAME_DELAY_MS (Stresslauf: jedes Bild der Seite kommt so viel später, stresslauf.mjs).
+//   QA_FRAME_DELAY_MS (Stresslauf: jedes Bild der Seite kommt so viel später, stresslauf.mjs),
+//   QA_TASTEN_PAUSE_MS (Pause vor jedem Tastendruck mit tasteAuf, harness.mjs).
 
 // Ohne Spracheinstellung (im Cloud-Container ist LANG leer, in der CI C.UTF-8) verschluckt Chromium Dateinamen
 // mit Umlauten beim Hochladen, z. B. den Testpass „…old-compass-Früher…“ in learning-tasks. Darum UTF-8 setzen.
@@ -20,7 +22,8 @@ if (!process.env.LC_ALL && !process.env.LANG) process.env.LANG = 'C.UTF-8';
 await import('../../scripts/test-runtime.mjs');
 const {SUITES} = await import('./suites.mjs');
 const {shardsOf, suitesInShard} = await import('./shards.mjs');
-const {PROJECT, newReport, ready, startPreview} = await import('./harness.mjs');
+const {ordne, UNBEKANNT_S} = await import('./reihenfolge.mjs');
+const {PROJECT, newReport, ready, startPreview, tastenPauseMs} = await import('./harness.mjs');
 const {browserErrorsComplete, browserErrorsSettled, BROWSER_ERROR_FIELDS, meldeBildabbrueche, monitorBrowserErrors} = await import('../../scripts/browser-errors.mjs');
 const {installiereSeitenwechsel, WARTEZEITEN} = await import('../../scripts/seitenwechsel.mjs');
 const fs = await import('node:fs/promises');
@@ -62,6 +65,11 @@ if (process.env.QA_FRAME_DELAY_MS !== undefined) {
   bremseBilder(playwright, bildVerzoegerungMs);
   console.log(`Stresslauf: Jedes Bild der Seite kommt ${bildVerzoegerungMs} ms später.`);
 }
+// Pause vor jedem Tastendruck mit tasteAuf (harness.mjs); ein ungültiger Wert hält hier an, nicht erst in einer Suite.
+const tastenPause = tastenPauseMs();
+if (tastenPause) console.log(`Tastenpause: tasteAuf wartet nach dem Bild noch ${tastenPause} ms, bevor es die Taste drückt.`);
+// Vor dem Lauf lesen: Am Ende hängt dieser Lauf selbst eine Zeile an.
+const verlauf = await fs.readFile(path.join(PROJECT, '.qa-output', 'browser', 'zeiten-verlauf.jsonl'), 'utf8').catch(() => '');
 const server = options.base ? null : await startPreview();
 const base = options.base ?? server.base;
 const times = [];
@@ -122,7 +130,7 @@ async function runEngine(engine) {
     // Neuladen, goto und Schließen warten ab jetzt, bis die Seite ruhig ist (scripts/seitenwechsel.mjs).
     await installiereSeitenwechsel(browser);
     const run = suite => runSuite(suite, {engine, browser, browserType, launchOptions});
-    const parallel = await inLanes(runnable.filter(suite => !suite.solo), options.jobs, run);
+    const parallel = await inLanes(reihenfolge(runnable.filter(suite => !suite.solo), engine), options.jobs, run);
     const solo = await inLanes(runnable.filter(suite => suite.solo), 1, run);
     return [...parallel, ...solo].filter(passed => !passed).length;
   } finally {
@@ -170,7 +178,7 @@ async function writeTimes() {
   const name = ['zeiten', options.suite, options.browser, options.shard].filter(Boolean).join('-') + '.json';
   const file = path.join(PROJECT, '.qa-output', 'browser', name);
   const sekunden = Number(((performance.now() - runStarted) / 1000).toFixed(1));
-  const data = {stufe: options.suite, browser: options.browser, gruppe: options.shard, jobs: options.jobs, ...(bildVerzoegerungMs ? {stresslaufMs: bildVerzoegerungMs} : {}), commit: standBeimStart, ...(gitStand() !== standBeimStart ? {commitAmEnde: gitStand()} : {}), ...(await buildZeit()), fertig: new Date().toISOString(), ...(options.base ? {adresse: options.base} : {}), sekunden, suiten: times};
+  const data = {stufe: options.suite, browser: options.browser, gruppe: options.shard, jobs: options.jobs, ...(bildVerzoegerungMs ? {stresslaufMs: bildVerzoegerungMs} : {}), ...(tastenPause ? {tastenPauseMs: tastenPause} : {}), commit: standBeimStart, ...(gitStand() !== standBeimStart ? {commitAmEnde: gitStand()} : {}), ...(await buildZeit()), fertig: new Date().toISOString(), ...(options.base ? {adresse: options.base} : {}), sekunden, suiten: times};
   await fs.mkdir(path.dirname(file), {recursive: true});
   await fs.writeFile(file, JSON.stringify(data, null, 2) + '\n');
   await fs.appendFile(path.join(path.dirname(file), 'zeiten-verlauf.jsonl'), JSON.stringify(data) + '\n');
@@ -201,6 +209,17 @@ function gitStand() {
   } catch {
     return 'unbekannt';
   }
+}
+
+// Bei --jobs > 1 die längste Suite zuerst (tests/browser/reihenfolge.mjs); ohne bekannte Dauern bleibt die Reihenfolge aus suites.mjs.
+function reihenfolge(liste, engine) {
+  if (options.jobs < 2) return liste;
+  const {liste: sortiert, dauern, ausVerlauf} = ordne(liste, verlauf, engine);
+  if (!dauern) return liste;
+  const dauerText = name => !dauern.has(name) ? `(ohne Dauer, ${UNBEKANNT_S} s angenommen)`
+    : `${Math.round(dauern.get(name))} s${ausVerlauf.has(name) ? '' : ' (CI-Lauf 262)'}`;
+  console.log(`Reihenfolge [${engine}], längste zuerst: ` + sortiert.map(suite => `${suite.name} ${dauerText(suite.name)}`).join(', '));
+  return sortiert;
 }
 
 // Führt `work` für alle Einträge aus, höchstens `limit` gleichzeitig. Ergebnisse in Eingabereihenfolge.
