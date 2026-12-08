@@ -227,6 +227,17 @@
 .discovery-daily .topic-diagram{background:#f1f3ef}.discovery-daily .moon-diagram svg circle[r="42"]{stroke:var(--wk-ink);stroke-width:1.5px}
 .large-reading .discovery-daily figcaption{font-size:18px}
 @media(max-width:700px){.daily-discovery.discovery-daily{grid-template-columns:1fr;gap:18px;padding:24px 0}.discovery-daily .world-photo img{height:auto;max-height:280px}.discovery-daily h2{font-size:26px}}
+/* Platz vor dem Laden: Ein Foto ohne feste Höhe war bis zum Laden 0 px hoch, und alles darunter sprang, am Handy um über
+   200 px (docs/entwurf/2026-12-08-startseite-ruhig-laden.md). Jetzt hat es schon vorher seine fertige Breite: die kleinste aus
+   dem Platz im Kasten, der Eigenbreite (bei srcset der Platz aus dem sizes-Attribut von WorldPhoto, sonst die Breite der Datei,
+   app/world-media.tsx) und der Höchsthöhe mal Seitenverhältnis. Fotos mit „contain“ haben schon eine feste Höhe. */
+.discovery-daily-media,.discovery-hero-art{container-type:inline-size}
+.discovery-daily .world-photo img,.discovery-hero-art>.world-photo img{--foto-platz:480px}
+@media(max-width:1100px){.discovery-daily .world-photo img,.discovery-hero-art>.world-photo img{--foto-platz:50vw}}
+@media(max-width:640px){.discovery-daily .world-photo img,.discovery-hero-art>.world-photo img{--foto-platz:calc(100vw - 40px)}}
+.discovery-daily .world-photo:not(.media-contain) img{width:min(100cqw,var(--foto-platz),calc(320px*var(--foto-b)/var(--foto-h)))}
+@media(max-width:700px){.discovery-daily .world-photo:not(.media-contain) img{width:min(100cqw,var(--foto-platz),calc(280px*var(--foto-b)/var(--foto-h)))}}
+@media not all and (max-width:800px){.discovery-composed .discovery-hero-art>.world-photo:not(.media-contain) img{width:min(100cqw,var(--foto-platz),calc(430px*var(--foto-b)/var(--foto-h)))}}
 .world-photo .photo-disclosure{font-size:14px;line-height:1.6}
 .large-reading .world-photo .photo-disclosure{font-size:18px}
 .book-inventory,.lab-inventory{font-size:14px;line-height:1.6;color:var(--wk-muted);margin:0 0 16px}

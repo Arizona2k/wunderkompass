@@ -5,7 +5,7 @@ import {useHashRoute,navigateHash,replaceHash,focusLearningMain,scheduleRouteRes
 import { localId } from "./local-id";
 
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import {DeferredContent,LearningStatus,useActivated} from "./learning-components";
+import {DeferredContent,LearningStatus,SpaeteMeldung,useActivated} from "./learning-components";
 import { ArrowRight, Globe2, Layers3, Sun, Moon, Sparkles, Trophy, Lightbulb, ZoomIn, ZoomOut, RotateCcw, Volume2, Compass, Check, Hand, MapPin, Play, Pause, BookOpen, X, Flag, Waves, Star, Gamepad2, Shuffle, Bookmark } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -43,6 +43,7 @@ import {bereichFuerRoute} from "./kern/bereiche";
 import {MISSION_RESEARCH} from "./mission-research";
 import {useDiscoverySelection} from "./discovery-selection";
 import {DiscoveryIntro,DiscoveryWorlds,DiscoveryConnections,DiscoveryActivities} from "./discovery-central";
+import DiscoveryDaily from "./discovery-daily";
 import LearningBoundary from "./learning-boundary";
 import LearningOffline from "./learning-offline";
 import {CountryPortrait,ContinentPortrait,GeographyNotes} from "./country-portrait";
@@ -62,7 +63,6 @@ const ResearchLabs=lazy(()=>import("./research-labs"));
 const AdvancedGames=lazy(()=>import("./advanced-games"));
 const LearningJourneys=lazy(()=>import("./learning-journeys"));
 const LearningGames=lazy(()=>import("./learning-games"));
-const DiscoveryDaily=lazy(()=>import('./discovery-daily'));
 const KnowledgeBook=lazy(()=>import("./knowledge-book"));
 const Globe = lazy(()=>import("./globe"));
 const EXPLORE_NAV=[{id:"globe",label:"Weltkugel",icon:Globe2},{id:"layers",label:"Erdschichten",icon:Layers3},{id:"day",label:"Tag & Nacht",icon:Sun}] as const;
@@ -336,7 +336,7 @@ export default function EarthExplorer(){
       <div className="learning-tabs">
       {mode==="home"?<DiscoveryIntro heroId={discovery.heroId} onChange={discovery.changeHero} onHelp={openGuide} onSearch={openSearch} onGlobe={()=>goMode("globe")}/>:mode==="journeys"||(mode==="games"&&gamePanel!==null)||["globe","layers","day"].includes(mode)||(mode==="labs"&&routePath.startsWith("labs/")&&!routePath.startsWith("labs/experiment/"))?null:mode==="world"?null:<div className="page-heading"><div><p className="eyebrow"><Compass size={15}/> DEINE WISSENSWELT</p><h1>{PAGE_HEADINGS[mode]?.title??"Deine nächste Entdeckung"}</h1><p>{PAGE_HEADINGS[mode]?.text??"Entdecken, ausprobieren und verstehen – in deinem Tempo."}</p></div></div>}
       {!online&&<p className="offline-note" role="status">Du bist gerade offline. Geladene Inhalte kannst du weiter nutzen. Dein Entdeckerpass bleibt auf diesem Gerät.</p>}
-      {!local.ready&&<p className="storage-status" role="status">Dein Entdeckerpass wird geladen …</p>}{/* F6: Im Spielplatz steht das Fortsetzen des Spiels schon dort; keine zweite Karte darüber. */}{local.ready&&lastText&&!(mode==="games"&&(gamePanel!==null||last?.type==="game"||last?.type==="quiz"))&&!activityIsOpen(last,{route:routePath,mode,gameFamily:gamePanel,gameId:resumeGame?.id,placeId:selected?.id})&&<div className="continue-card"><Compass size={25}/><div><strong>Weiter entdecken</strong><p>{lastText}</p></div><button className="primary-button" onClick={continueActivity}>{last?.type==="journey"?"Weiterlernen":"Fortsetzen"}</button></div>}
+      {!local.ready&&<SpaeteMeldung><p className="storage-status" role="status">Dein Entdeckerpass wird geladen …</p></SpaeteMeldung>}{/* F6: Im Spielplatz steht das Fortsetzen des Spiels schon dort; keine zweite Karte darüber. */}{local.ready&&lastText&&!(mode==="games"&&(gamePanel!==null||last?.type==="game"||last?.type==="quiz"))&&!activityIsOpen(last,{route:routePath,mode,gameFamily:gamePanel,gameId:resumeGame?.id,placeId:selected?.id})&&<div className="continue-card"><Compass size={25}/><div><strong>Weiter entdecken</strong><p>{lastText}</p></div><button className="primary-button" onClick={continueActivity}>{last?.type==="journey"?"Weiterlernen":"Fortsetzen"}</button></div>}
         <div className="learning-panel">
           {speechNotice&&area!=="explore"&&<p className="speech-notice" role="status">{speechNotice}</p>}
           {mode==="home"&&<DiscoveryWorlds onCategory={id=>navigateHash('world/'+id)} onAll={()=>goMode('world')}/>}
@@ -390,7 +390,7 @@ export default function EarthExplorer(){
         </div>
       </div>
       {mode==="home"&&<DiscoveryConnections trailId={discovery.trailId} onChange={discovery.changeTrail} onTopic={searchTopic} onRoute={searchRoute} onGame={()=>openWorldGame('knowledge-challenge')}/>}
-      {mode==="home"&&<><Suspense fallback={null}><DiscoveryActivities onNavigate={goMode}/></Suspense><LearningBoundary name="Die Tagesentdeckung"><Suspense fallback={<div className="daily-discovery" role="status">Die Tagesentdeckung wird geladen …</div>}><DiscoveryDaily topic={dailyWorld??undefined} place={dailyPlace} day={discovery.day.key} onOpen={()=>dailyWorld?searchTopic(dailyWorld.id):atlasAction(dailyPlace)}/></Suspense></LearningBoundary></>}
+      {mode==="home"&&<><DiscoveryActivities onNavigate={goMode}/><LearningBoundary name="Die Tagesentdeckung"><DiscoveryDaily topic={dailyWorld??undefined} place={dailyPlace} day={discovery.day.key} onOpen={()=>dailyWorld?searchTopic(dailyWorld.id):atlasAction(dailyPlace)}/></LearningBoundary></>}
       {area==="explore"&&mode!=="globe"&&mode!=="home"&&<div className="next-adventures"><button onClick={()=>goMode("journeys")}><Compass size={25}/><span><strong>Eine Lernreise starten</strong><small>16 Abenteuer von Erdinnerem bis zum Mond</small></span></button><button onClick={()=>goMode("games")}><Gamepad2 size={25}/><span><strong>Mit Wissen spielen</strong><small>Memory, Welt-Quiz und Rätsel zum Ausprobieren</small></span></button><button onClick={()=>goMode("world")}><Sparkles size={25}/><span><strong>Mehr von der Welt entdecken</strong><small>Tiere, Zeitreise, Erfindungen und große Fragen</small></span></button></div>}
     </>}
     </main>

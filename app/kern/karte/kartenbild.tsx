@@ -28,9 +28,11 @@ export default function Kartenbild({topic, groesse, nachweis = false}: Kartenbil
       data-bildart={art.art}
       data-foto={art.art === 'foto' ? art.photoId : undefined}
     >
+      {/* Die Fotodaten kommen mit dem Kartenverzeichnis (homePhoto, sonst world-photo-core.json): So steht das Foto samt
+          Nachweis gleich da, und die Seite rutscht nicht nach unten, wenn die Liste aller Nachweise nachkommt. */}
       {art.art === 'foto' && (kachel
-        ? <WorldPhoto id={art.photoId} compact credit={false}/>
-        : <WorldPhoto id={art.photoId} credit={nachweis} eager/>)}
+        ? <WorldPhoto id={art.photoId} compact credit={false} immediatePhoto={topic.homePhoto}/>
+        : <WorldPhoto id={art.photoId} credit={nachweis} eager immediatePhoto={topic.homePhoto}/>)}
       {art.art === 'zeichnung' && <TopicIllustration id={topic.id} compact={kachel}/>}
       {art.art === 'motiv' && <Motivkachel topic={topic}/>}
       {kennwort && <span className="kartenbild-kennwort">{kennwort}</span>}
