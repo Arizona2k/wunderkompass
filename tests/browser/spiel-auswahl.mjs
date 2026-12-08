@@ -17,6 +17,22 @@ const stufeVon = id => stufeDerFrage(CHALLENGE_BANK.find(q => q.id === id));
 const pool = CHALLENGE_BANK.filter(q => stufeDerFrage(q) === 'profi' && !q.ruht);
 const falsch = pool.at(-1), gesehen = pool.slice(0, 14);
 
+// Eine neue Runde kommt erst in einem Effekt nach dem Zeichnen in den Pass (app/saved-games.tsx): „Aufgabe 1 von …“ steht
+// schon, wenn dort noch die alte oder gar keine Runde liegt (WebKit in der Engine-Schnellprüfung, B1, 08.12.2026). Darum
+// wartet der Test auf die neue Runde: so viele Aufgaben wie erwartet und andere als `alt`.
+async function neueRunde(page, spiel, anzahl, alt = []) {
+  try {
+    const runde = await page.waitForFunction(({key, spiel, anzahl, alt}) => {
+      const s = JSON.parse(localStorage.getItem(key)).progress.gameSessions[spiel];
+      return s?.items?.length === anzahl && JSON.stringify(s.items) !== JSON.stringify(alt) ? s : null;
+    }, {key: SAVE_KEY, spiel, anzahl, alt}, {timeout: 5000});
+    return await runde.jsonValue();
+  } catch (fehler) {
+    const jetzt = await page.evaluate(({key, spiel}) => JSON.parse(localStorage.getItem(key)).progress.gameSessions[spiel], {key: SAVE_KEY, spiel}).catch(() => 'unbekannt (Seite weg)');
+    throw new Error(`Im Pass kam keine neue Runde mit ${anzahl} Aufgaben für ${spiel} an, dort steht ${JSON.stringify(jetzt)}`, {cause: fehler});
+  }
+}
+
 export async function spielAuswahl({browser, base, ready, monitor, report}) {
   const context = await browser.newContext({viewport: {width: 390, height: 900}, hasTouch: true, reducedMotion: 'reduce'});
   const save = createSave();
@@ -124,13 +140,13 @@ async function weltSpielRunden({browser, base, ready, monitor, report}) {
     await zeile.getByText('Experten-Aufgaben gibt es hier noch nicht. Du spielst Profi.', {exact: true}).waitFor();
     // Das Spiel öffnet oben, nicht mitten in der Spieleliste (Spieltest Welt-Spiele, G).
     await page.waitForFunction(() => { const oben = document.querySelector('.world-game-room')?.getBoundingClientRect().top; return oben !== undefined && oben >= 0 && oben <= 40; });
-    const profi = await sitzung();
+    const profi = await neueRunde(page, WELT, 8);
     assert.equal(profi.stufe, 'profi', 'Experte spielt in den Welt-Spielen Profi');
     assert.equal(profi.items.length, 8);
 
     await zeile.getByRole('button', {name: 'Zu schwer? Zurück zu Entdecker', exact: true}).click();
     await brett.getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
-    const entdecker = await sitzung();
+    const entdecker = await neueRunde(page, WELT, 5, profi.items);
     assert.equal(entdecker.stufe, 'entdecker', 'ein Wechsel in der Runde startet gleich eine neue Runde');
     assert.equal(entdecker.items.length, 5);
     assert.deepEqual(entdecker.vorige, profi.items, 'die abgebrochene Runde ist gemerkt');
@@ -148,7 +164,7 @@ async function weltSpielRunden({browser, base, ready, monitor, report}) {
 
     await page.locator('.world-game-room').getByRole('button', {name: 'Neue Runde', exact: true}).click();
     await brett.getByText('AUFGABE 1 VON 8', {exact: true}).waitFor();
-    const neu = await sitzung();
+    const neu = await neueRunde(page, WELT, 8, entdecker.items);
     assert.equal(neu.stufe, 'profi', '„Neue Runde“ nimmt die Stufe aus dem Pass, eine geschaffte Profi-Runde wird gemerkt und übersteht „Neue Runde“ und Stufenwechsel');
     assert.deepEqual(neu.vorige, entdecker.items);
     assert.equal(await zeile.locator('.stufen-hinweis').count(), 0);
@@ -177,7 +193,7 @@ async function weltSpielRunden({browser, base, ready, monitor, report}) {
     await zeile.getByRole('group', {name: 'Welche Stufe willst du spielen?', exact: true}).getByRole('button').filter({hasText: 'Experte'}).tap();
     await brett.getByText('AUFGABE 1 VON 8', {exact: true}).waitFor();
     await zeile.getByText('Experten-Aufgaben gibt es hier noch nicht. Du spielst Profi.', {exact: true}).waitFor();
-    const nachWechsel = await sitzung();
+    const nachWechsel = await neueRunde(page, WELT, 8, fertig);
     assert.equal(nachWechsel.roundDone, false, 'nach dem Wechsel ist die Endseite weg');
     assert.deepEqual(nachWechsel.vorige, fertig, 'die fertige Runde ist gemerkt');
     assert.deepEqual(nachWechsel.geschafft, {profi: heute}, 'ein Wechsel nach der Runde behält die geschaffte Stufe');
@@ -269,7 +285,7 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
     assert.equal(await verlauf(), start + 1, 'und einen eigenen Eintrag im Verlauf');
 
     // Eine Aufgabe lösen, damit es einen Stand gibt.
-    const runde = (await sitzung()).items;
+    const runde = (await neueRunde(page, ESSEN, 5)).items;
     const frage = worldGameBank('food').find(q => q.id === runde[0]);
     await klickNachBild(raum.locator('.quiz-answer').filter({has: page.getByText(frage.answers[frage.correct], {exact: true})}));
     await klickNachBild(raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}));
@@ -624,7 +640,7 @@ async function spielAusDialog({browser, base, ready, monitor, report}, {width, h
     await page.locator(`[data-game-key="${ESSEN}"]`).click();
     const raum = page.locator('.world-game-room');
     await raum.getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
-    const runde = (await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress, SAVE_KEY)).gameSessions[ESSEN].items;
+    const runde = (await neueRunde(page, ESSEN, 5)).items;
     const frage = worldGameBank('food').find(q => q.id === runde[0]);
     await klickNachBild(raum.locator('.quiz-answer').filter({has: page.getByText(frage.answers[frage.correct], {exact: true})}));
     await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.lastActivity?.type === 'game', SAVE_KEY);
