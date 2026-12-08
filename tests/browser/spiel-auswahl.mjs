@@ -115,6 +115,7 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
   await oeffnetObenTrotzWeiterKarte({browser, base, ready, monitor, report});
   await zurueckImSpiel({browser, base, ready, monitor, report});
   await wissenVertiefenNachLaden({browser, base, ready, monitor, report});
+  await readyWartetAufSpielraum({browser, base, ready, monitor, report});
   await stufenwechselNachFertigerRunde({browser, base, ready, monitor, report});
   await passNeuBeiOffenemSpiel({browser, base, ready, monitor, report});
   for (const geraet of [{width: 390, height: 900, touch: true}, {width: 1280, height: 800, touch: false}]) await spielAusDialog({browser, base, ready, monitor, report}, geraet);
@@ -415,6 +416,42 @@ function bilderBisZumSpielraum() {
   const beobachter = new MutationObserver(() => { if (document.querySelector('.game-room')) freigeben('Spielraum'); });
   beobachter.observe(document, {childList: true, subtree: true});
   const notfall = setTimeout(() => freigeben('Frist'), 3000);
+}
+
+// `ready` wartet auf einer Spiel-Adresse, bis der Spielraum steht (tests/browser/harness.mjs). Später Fund in PR #144: Bei 1440 px
+// rollt die Kopfleiste weg, wenn das Spiel nach dem Neuladen einhängt; ein Klick auf „Spielen“ in diesem Augenblick verpuffte, und
+// das Spiel blieb offen (`habitat-answer-semantics`, WebKit). Hier hält der Test die Datei des Weltspiels fest: Solange darf `ready`
+// nicht fertig sein, danach kommt „Spielen“ an. Der Test öffnet die Spiel-Adresse direkt in einem frischen Kontext, nicht per
+// Neuladen: WebKit holt die Datei beim Neuladen aus seinem Speicher, und page.route sieht sie dort nicht (Probe, 08.12.2026). Ohne
+// Service Worker aus demselben Grund. Den Weg über das Neuladen decken `habitat-answer-semantics` und `animal-game-saves`.
+async function readyWartetAufSpielraum({browser, base, ready, monitor, report}) {
+  const context = await browser.newContext({viewport: {width: 1440, height: 950}, reducedMotion: 'reduce', serviceWorkers: 'block'});
+  const page = await context.newPage();
+  monitor(page);
+  let freigeben = () => {};
+  try {
+    let festgehalten = 0;
+    const frei = new Promise(weiter => { freigeben = weiter; });
+    await page.route(/\/world-games-[^/]*\.js$/, async route => { festgehalten++; await frei; await route.continue(); });
+    await page.goto(base + '#games/world/habitats');
+    let fertig = false;
+    const bereit = ready(page).then(() => { fertig = true; });
+    bereit.catch(() => {}); // Scheitert der Test vorher, endet `ready` mit dem Kontext; den Fehler meldet dann die Prüfung oben.
+    await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();
+    await page.waitForTimeout(500);
+    assert.equal(festgehalten, 1, 'der Test hält die Datei des Weltspiels fest');
+    assert.equal(fertig, false, 'ready wartet, solange das Spiel nachlädt');
+    freigeben();
+    await bereit;
+    assert.ok(await page.locator('.world-game-room').isVisible(), 'nach ready steht der Spielraum');
+    await bereich(page, 'games').click();
+    await page.locator('[data-game-key="' + WELT + '"]').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), '#games');
+    report.checks.push('ready auf einer Spiel-Adresse (1440 px): wartet, bis das nachgeladene Spiel steht; danach kommt „Spielen“ in der Kopfleiste an');
+  } finally {
+    freigeben();
+    await context.close();
+  }
 }
 
 // „Wissen vertiefen“ und Neuladen in allen drei Engines (vorher nur in playground, Satz full, nur Chromium).

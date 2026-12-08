@@ -18,9 +18,24 @@ export function newReport() {
   return {checks: [], views: [], ...browserErrorArrays()};
 }
 
-// Die Seite ist bedienbar, sobald der Entdeckerpass-Knopf aktiv ist.
-export function ready(page) {
-  return page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor({timeout: 26000});
+// Die Seite ist bedienbar, sobald der Entdeckerpass-Knopf aktiv ist. Auf einer Spiel-Adresse (`#games/<familie>/<id>`, etwa nach
+// dem Neuladen im Spiel) wartet sie dazu, bis der Spielraum steht und die Seite zwei Bilder lang nicht mehr rollt: Das Spiel lädt
+// nach, und beim Einhängen rollt der Spielraum seinen Titel ins Bild (app/game-shell.tsx). Bei 1440 px rutscht die Kopfleiste
+// dabei um rund 100 px nach oben; ein Klick auf „Spielen“ in diesem Augenblick verpuffte still, und das Spiel blieb offen (später
+// Fund in WebKit, PR #144, `habitat-answer-semantics`; geprobt in drei Engines). Leitet die App eine ungültige Spiel-Adresse um,
+// endet das Warten mit der neuen Adresse. Grenze: Eine gemerkte Rollstelle, die erst mit ihrem Knopf kommt
+// (scheduleRouteRestoreNachLaden in app/hash-route.ts), kann noch später rollen; solche Tests warten auf diesen Knopf.
+export async function ready(page) {
+  await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor({timeout: 26000});
+  await page.waitForFunction(() => {
+    if (!location.hash.startsWith('#games/')) return true;
+    const steht = Array.from(document.querySelectorAll('.game-room')).some(raum => raum.getClientRects().length);
+    const vorher = window.__wkReadyRollstelle;
+    window.__wkReadyRollstelle = steht ? scrollY : undefined;
+    return steht && vorher === scrollY;
+  }, null, {timeout: 26000}).catch(fehler => {
+    throw new Error('ready: Auf der Spiel-Adresse steht nach 26 s kein ruhiger Spielraum.', {cause: fehler});
+  });
 }
 
 // Öffnet die Suche, tippt `text` und wartet, bis die Trefferliste zu dieser Eingabe gehört. Gibt den Dialog zurück.
