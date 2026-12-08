@@ -67,4 +67,4 @@ Claude, 08.12.2026. Der Chromium-Lauf nach 905a85a3 bestätigte B1: `habitat-ans
 | K4 | Behoben: `lage()` mit Frist 1 s; ein `danach`-Locator, der schon vor dem Klick sichtbar ist, hält an. `spiel-auswahl:313` lief im Chromium-Lauf grün. |
 | Idee 1 | Ins BACKLOG (Ideen-Sammlung, „Gegen späte Funde“). |
 | Idee 2 | Nicht jetzt: Seit V1 zählt die Sperrklinke die Aufrufe eigener Hilfen schon; eine Hilfe `passJetzt` brächte vor allem Umbau ohne neuen Schutz. |
-| Für meine Anleitung 1, 2 | In `.claude/agents/code-pruefer.md` übernommen. |
+| Für meine Anleitung 1, 2 | In `.claude/agents/code-pruefer.md` übernommen: „neue Vorbedingung“ (Prüfliste 5) und „im Hauptordner gegen“ (Vorgehen 3). |

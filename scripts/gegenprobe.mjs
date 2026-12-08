@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 // Gegenprobe der Unit-Tests: Fängt ein Test den Fehler, für den er gedacht ist?
 //
-// Aufruf: node scripts/gegenprobe.mjs [liste …] [--kennung <anfang>] [--frist <sekunden>]
+// Aufruf: node scripts/gegenprobe.mjs [liste … | --betroffen <basis>] [--kennung <anfang>] [--frist <sekunden>]
 //   liste      Name einer Datei in tests/gegenproben/ ohne „.mjs“ (ohne Angabe: alle Listen)
 //   --kennung  nur Fehler, deren Kennung so anfängt (zum Ausprobieren neuer Einträge)
 //   --frist    Zeitgrenze je Lauf in Sekunden (sonst das Vierfache des langsamsten
 //              unveränderten Laufs, mindestens 120 s)
+//   --betroffen nur die Listen, die der Arbeitsstand seit der gemeinsamen Basis berührt (Liste, Testdatei oder
+//              Zieldatei eines Fehlers); so läuft `/pruefen` sie bei jedem PR. Sonst veralten Einträge still: Vier
+//              Haken-Proben prüften nichts mehr, bis ein voller Lauf sie fand (Rennen-Paket, 08.12.2026).
 //
 // Jede Liste exportiert `tests` (Testdateien, die laufen) und `fehler` (absichtliche Fehler):
 //   { kennung, name, datei, alt, neu, erwartet: [Teil des Testnamens, …],
@@ -41,6 +44,14 @@ export async function listenLaden(namen = []) {
     listen.push({ name, tests: modul.tests, fehler: modul.fehler });
   }
   return listen;
+}
+
+// Listen, die ein Diff berührt: die Liste selbst, eine ihrer Testdateien oder eine Datei, in die sie Fehler setzt.
+// Hilfsdateien, die ein Test oder eine Zieldatei nur importiert (tests/haken/*.mjs), zählen nicht mit (Grenze).
+export function betroffeneListen(listen, geaendert) {
+  const pfade = new Set(geaendert);
+  return listen.filter(liste => pfade.has(`tests/gegenproben/${liste.name}.mjs`)
+    || liste.tests.some(test => pfade.has(test)) || liste.fehler.some(eintrag => pfade.has(eintrag.datei)));
 }
 
 // Rote Tests aus der Ausgabe des Testrunners (Reporter „spec“): Zeilen mit „✖ name (12ms)“.
@@ -188,11 +199,20 @@ async function hauptprogramm() {
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--kennung') optionen.kennung = args[++i];
     else if (args[i] === '--frist') optionen.frist_s = Number(args[++i]);
+    else if (args[i] === '--betroffen') optionen.basis = args[++i];
     else if (args[i].startsWith('--')) throw new Error(`Unbekannter Schalter: ${args[i]}`);
     else namen.push(args[i]);
   }
   if (optionen.frist_s !== undefined && !(optionen.frist_s > 0)) throw new Error('--frist braucht eine Zahl größer als 0');
-  const listen = await listenLaden(namen);
+  if ('basis' in optionen && !optionen.basis) throw new Error('--betroffen braucht eine Basis, zum Beispiel origin/test-live');
+  if (optionen.basis && namen.length) throw new Error('--betroffen wählt die Listen selbst; keine Liste dazu nennen');
+  let listen = await listenLaden(namen);
+  if (optionen.basis) {
+    // Arbeitsstand gegen die gemeinsame Basis, mit allem, was noch nicht committet ist (neue Dateien ohne git add nicht).
+    const geaendert = execFileSync('git', ['diff', '--name-only', '--merge-base', optionen.basis], { cwd: wurzel, encoding: 'utf8' }).split('\n').filter(Boolean);
+    listen = betroffeneListen(listen, geaendert);
+    console.log(`Betroffen seit ${optionen.basis}: ${listen.map(liste => liste.name).join(', ') || 'keine Liste'}`);
+  }
   let probleme = 0;
   let gesamt = 0;
   for (const liste of listen) {

@@ -26,6 +26,12 @@ Stand 08.12.2026, Claude. Grundlage: [Plan](2026-12-08-rennen-paket-plan.md). Nu
    - `spiel-auswahl`: 13 Stellen werden 4; `neueRunde` ist der erste Nutzer von `passWarten`. In `wissenVertiefenNachLaden` wartet die Suite nach dem Kachelklick zuerst auf die Oberfläche, damit die 5 s nur dem Pass gelten (Code-Prüfung V2).
    - Die Warte-Kopien in `backup` (11 werden 2), `research` (8 werden 1), `playground` (7 werden 1), `discovery-central` (14 werden 11) und `pass-spielstaende` (4 werden 2). Paare aus Warten und gleich danach Lesen sind zu einem Aufruf zusammengefasst, der den gelesenen Wert zurückgibt.
 6. **Gegenproben:** 20 neue Einträge, je 10 in `tests/gegenproben/pass-lesen.mjs` und in `tests/gegenproben/tasten.mjs` (Leiste und Pass-Knopf), davon 6 nach der Code-Prüfung. Alle 20 sind erkannt, 0 Lücken.
+7. **Vier veraltete Haken-Gegenproben berichtigt.** Beim Lauf aller Gegenproben fiel auf, dass vier Einträge in `tests/gegenproben/haken.mjs` nichts mehr prüften; auf `test-live` ist es genauso. Nach Änderungen an Push- und Beleg-Wächter hatte niemand diese Liste laufen lassen.
+   - `e3c-here-string-ungelesen`: Die gelöschte Zeile beginnt eine if/else-Kette, ohne sie war der Haken unlesbar und jeder Test rot. Jetzt bleibt ein leeres `if`.
+   - `e3f-push-alias`: Der Alias-Fall war doppelt gesichert, weil der Aufruf `git p` auch als unbekannter Unterbefehl anhält. Neuer Fall: einen Alias nur anlegen (`git config alias.p push`), das hält allein die Alias-Prüfung an.
+   - `e3g-branch-curl-standardbranch`: Auch diese Prüfung war doppelt gesichert, durch den Pfad `repos/<owner>/<repo>`. Neuer Fall: das Repository über seine Nummer (`/repositories/123`), dann steht der Standardbranch nur im Inhalt.
+   - `e3h-worktree-vor-cd`: ist jetzt eine bekannte Lücke, weil jedes `git worktree` vor dem Push schon als Stand-Änderung anhält. Das prüft die neue Gegenprobe `e3h-worktree-stand`.
+   - Gegenmittel: `node scripts/gegenprobe.mjs --betroffen <basis>` wählt jede Liste, deren Liste, Testdatei oder Zieldatei der Diff berührt. Der Lauf ist Pflicht in `/pruefen`, Schritt 2, die Lehre steht in der Fehlerliste. Ein Probelauf seit 7c09854f wählte `gegenprobe`, `haken`, `pass-lesen`, `tasten` und `unterlagen`.
 
 ## Entscheidungen in Schritt 3 (was nicht umgestellt ist)
 
