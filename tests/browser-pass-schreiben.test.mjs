@@ -5,7 +5,10 @@
 // Erlaubt bleibt `localStorage.setItem(` nur
 // - hinter `if (!localStorage.getItem(…))` auf derselben Zeile: der Pass wird vor dem ersten Laden vorgegeben (Init-Skript),
 // - in einem Init-Skript, dessen `addInitScript(` auf derselben Zeile steht und dort der letzte Aufruf in die Seite davor ist
-//   (nicht `…addInitScript(…);await p.evaluate(()=>localStorage.setItem(…))`): es läuft vor der Seite, bei jedem Laden,
+//   (nicht `…addInitScript(…);await p.evaluate(()=>localStorage.setItem(…))`): es läuft vor der Seite, bei jedem Laden;
+//   ohne Bedingung nur in einem frischen Kontext vor dem ersten Laden, denn danach gewinnt beim Start die neuere Datenbank
+//   (`app/local-progress-store.ts`, `start`). Ein Init-Skript mitten im Test mit `reload` danach erkennt die Regel nicht
+//   (Code-Prüfung der Korrekturen, PR #144, K3; heute kommt es nicht vor),
 // - mit einem anderen Schlüssel als Zeichenkette (nicht `erde-entdecken:…`),
 // - in der Hilfe selbst.
 // Grenzen: Ein Schlüssel in einer Variablen gilt immer als Pass. Andere Wege an den Speicher (IndexedDB, `storage`-Ereignis)

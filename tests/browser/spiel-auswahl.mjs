@@ -437,14 +437,16 @@ async function readyWartetAufSpielraum({browser, base, ready, monitor, report}) 
     const frei = new Promise(weiter => { freigeben = weiter; });
     const angefragt = new Promise(weiter => { meldeAnfrage = weiter; });
     await page.route(/\/world-games-[^/]*\.js$/, async route => { festgehalten++; meldeAnfrage(); await frei; await route.continue(); });
-    await page.goto(base + '#games/world/habitats');
+    // Nur bis `domcontentloaded`: Fragt WebKit die festgehaltene Datei vor `load` an, kommt `load` erst nach der Freigabe, und
+    // `goto` hinge 30 s (Schluss-Nachprüfung 2 zu PR #144, V1: 5 von 48 Läufen rot unter Last, mit `domcontentloaded` 48 von 48 grün).
+    await page.goto(base + '#games/world/habitats', {waitUntil: 'domcontentloaded'});
     let fertig = false;
     const bereit = ready(page).then(() => { fertig = true; });
     bereit.catch(() => {}); // Scheitert der Test vorher, endet `ready` mit dem Kontext; den Fehler meldet dann die Prüfung oben.
     await bedienbar(page);
     // Die Seite fragt die Datei erst an, wenn sie das Spiel einhängt; das kann bis zu 0,7 s vor und unter Last auch nach `bedienbar`
-    // kommen (Probe in WebKit, 08.12.2026: −730 bis +96 ms; eine feste Pause von 500 ms war einmal rot). Darum auf die Anfrage warten,
-    // dann `ready` noch 500 ms Zeit lassen, fälschlich fertig zu werden.
+    // kommen (Probe in WebKit, 08.12.2026: −730 bis +96 ms). Darum auf die Anfrage warten, dann `ready` noch 500 ms Zeit lassen,
+    // fälschlich fertig zu werden.
     await Promise.race([angefragt, page.waitForTimeout(26000).then(() => { throw new Error('Die Seite fragt die Datei des Weltspiels nach 26 s nicht an.'); })]);
     await page.waitForTimeout(500);
     assert.equal(festgehalten, 1, 'der Test hält die Datei des Weltspiels fest');
@@ -477,6 +479,10 @@ async function readyRuhigBeiSanftemRollen({browser, base, ready, monitor, report
     await page.goto(base + '#games/world/habitats');
     await ready(page);
     const gleich = await page.evaluate(() => scrollY);
+    // Erst belegen, dass gerollt wurde: Rollt der Spielraum seinen Titel einmal nicht mehr ins Bild (BACKLOG „Rollwege im Spiel
+    // aufräumen“, Punkt 4), prüfte der Schritt sonst still nichts mehr (Code-Prüfung der Korrekturen, PR #144, K1). Dann einen Weg wählen,
+    // auf dem die Seite noch rollt.
+    assert.ok(gleich > 0, `der Spielraum hat seinen Titel ins Bild gerollt (scrollY ${gleich}); sonst prüft der Schritt nichts`);
     await page.waitForTimeout(1000);
     assert.equal(await page.evaluate(() => scrollY), gleich, 'nach ready rollt die Seite nicht mehr');
     report.checks.push('ready mit Direktlink auf ein Spiel bei sanftem Rollen (1440 px): danach rollt die Seite nicht mehr');
@@ -544,10 +550,12 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
     await page.waitForTimeout(NACHLADEN_HOECHSTENS_MS + 700);
     const nachher = await page.evaluate(() => ({y: scrollY, titel: document.querySelector('.game-room h1').getBoundingClientRect().top, hoehe: innerHeight, freigabe: window.__spielraumFreigabe}));
     // Gab die Halte-Hilfe erst nach ihrer Frist frei, lief der Schritt wie ungebremst: grün, aber ohne Aussage (Schlussprüfung S1).
-    if (nachher.freigabe !== 'Spielraum') console.log(`Hinweis spiel-auswahl: Halte-Hilfe frei durch ${nachher.freigabe}, der letzte Schritt lief wie ungebremst.`);
+    // Der Hinweis steht darum auch im Prüfbericht, nicht nur in der Konsole (Code-Prüfung der Korrekturen, PR #144, K4).
+    const ungebremst = nachher.freigabe === 'Spielraum' ? '' : ` (Halte-Hilfe frei durch ${nachher.freigabe}, der letzte Schritt lief wie ungebremst)`;
+    if (ungebremst) console.log(`Hinweis spiel-auswahl:${ungebremst}`);
     assert.equal(nachher.y, vorher, 'nach dem Neuladen rollt die Seite nicht mehr von selbst, wenn der gemerkte Knopf fehlt');
     assert.ok(nachher.titel >= 0 && nachher.titel < nachher.hoehe, `der Spieltitel bleibt im Bild (${Math.round(nachher.titel)} px)`);
-    report.checks.push('„Wissen vertiefen“ und Neuladen: Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel (W2); fehlt der Knopf nach „Nächste Aufgabe“ und Neuladen, rollt die Seite nicht mehr von selbst (B1); Neuladen vor „Nächste Aufgabe“ bringt den Fokus auf den Knopf (Code-Prüfung V1)');
+    report.checks.push(`„Wissen vertiefen“ und Neuladen: Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel (W2); fehlt der Knopf nach „Nächste Aufgabe“ und Neuladen, rollt die Seite nicht mehr von selbst (B1${ungebremst}); Neuladen vor „Nächste Aufgabe“ bringt den Fokus auf den Knopf (Code-Prüfung V1)`);
   } finally {
     await context.close();
   }

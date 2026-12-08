@@ -314,7 +314,10 @@ test('jede neue Seite wird gleich beobachtet; der Bericht kommt mit der Überwac
 // Korrektur nicht mit und klickte nach dem Neuladen im Spiel zu früh (Technik-Prüfung zum zweiten späten Fund in PR #144, D2).
 // Die alten Stellen (keine auf einer Spiel-Adresse) stehen je Datei in tests/fixtures/warten-auf-pass-knopf.json, ihre Zahl darf
 // nur sinken; neue Stellen nehmen `ready` oder `bedienbar`. Grenzen: Ein Locator in einer Variablen (`const pass=…; pass.waitFor()`)
-// und `expect(…).toBeEnabled()` werden nicht erkannt; eine umgestellte und eine neue Stelle in derselben Datei heben sich auf.
+// und `expect(…).toBeEnabled()` werden nicht erkannt, ebenso `waitForSelector(…)`, `….first().waitFor()` (auch `.nth()`, `.filter()`),
+// eine über Zeilen umgebrochene Kette und `waitForFunction` mit `querySelector` (Code-Prüfung der Korrekturen, PR #144, K2; heute
+// kommt keine davon vor, BACKLOG „Gemeinsamer Leser für die Sperrklinken“); eine umgestellte und eine neue Stelle in derselben
+// Datei heben sich auf.
 const BROWSER_ORDNER = new URL('./browser/', import.meta.url);
 const PASS_LISTE = new URL('./fixtures/warten-auf-pass-knopf.json', import.meta.url);
 export const WARTEN_AUF_PASS_KNOPF = /Entdeckerpass öffnen[^()\n]{0,30}(?:\(\[disabled\]\))?[^()\n]{0,20}\)\.waitFor\(/g;
