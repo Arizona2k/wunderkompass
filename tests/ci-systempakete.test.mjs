@@ -729,3 +729,21 @@ test('Workflows: paketcache.yml legt bei jedem Push nach test-live und alle 6 St
   assert.equal(probeInstallieren.run, 'bash scripts/ci-systempakete.sh --nur-cache ${{ matrix.satz }}', 'nur aus dem Cache, ohne Netzweg und ohne Rückfall');
   assert.ok(Number(probeInstallieren['timeout-minutes']) > 0);
 });
+
+test('Workflows: kein Lauf wird abgebrochen oder fällt weg; quality.yml ohne Wartegruppe, paketcache.yml legt nacheinander an', () => {
+  // Vorausdenken zu PR #144, B1: Mit „cancel-in-progress: true“ brach die CI 31 von 82 PR-Läufen ab, einem Stand fehlte
+  // so die Engine-Schnellprüfung. „false“ mit Gruppe reicht nicht: Die Läufe einer Gruppe warten dann nacheinander, und
+  // ein wartender fällt weg, sobald ein dritter kommt (GitHub-Doku „Control workflow concurrency“). Darum hat
+  // quality.yml keine Gruppe, weder für den Workflow noch für einen Job. paketcache.yml behält seine Gruppe mit
+  // „false“: Dort legen Läufe einen Cache an, und ein abgebrochener ließe keinen zurück.
+  assert.equal(QUALITY.bloecke.concurrency, undefined, 'quality.yml: keine concurrency-Gruppe für den Workflow');
+  for (const [name, job] of Object.entries(QUALITY.jobs)) {
+    assert.equal(job.werte.concurrency, undefined, `quality.yml, Job ${name}: keine concurrency-Gruppe`);
+  }
+  assert.ok(Object.keys(QUALITY.jobs).length >= 3, 'quality.yml: Jobs gelesen; findet der Leser keine, ist der Test blind');
+  assert.match(PAKETCACHE.bloecke.concurrency ?? '', /^ {2}cancel-in-progress: false$/m, 'paketcache.yml: Gruppe mit cancel-in-progress: false');
+  for (const [datei, text] of [['quality.yml', readFileSync(path.join(REPO, '.github/workflows/quality.yml'), 'utf8')], ['paketcache.yml', readFileSync(PAKETCACHE_YML, 'utf8')]]) {
+    const ohneKommentare = text.split('\n').filter(z => !z.trimStart().startsWith('#')).join('\n');
+    assert.doesNotMatch(ohneKommentare, /cancel-in-progress:\s*(true|\$\{\{)/, `${datei}: kein Abbruch laufender Läufe`);
+  }
+});
