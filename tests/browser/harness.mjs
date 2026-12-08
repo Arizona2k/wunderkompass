@@ -9,6 +9,7 @@ import {browserErrorArrays} from '../../scripts/browser-errors.mjs';
 import {beobachteAnfragen, warteAufRuhe} from '../../scripts/seitenwechsel.mjs';
 export {RUHEZEIT} from '../../scripts/seitenwechsel.mjs';
 import {BEREICHE} from '../../app/kern/bereiche.ts';
+import {SAVE_KEY} from '../../app/progress-storage.ts';
 
 export const PROJECT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -227,6 +228,22 @@ function fokusLage(page) {
 // Bild angemeldet hat, läuft dabei zuerst, auch im Stresslauf (die Bremse in `stresslauf.mjs` hält die Reihenfolge).
 export function bildAbwarten(page, pause = 0) {
   return page.evaluate(pause => new Promise(fertig => requestAnimationFrame(() => setTimeout(fertig, pause))), pause);
+}
+
+// Schreibt den Pass um, während die Seite läuft, und zählt dabei Fassung (`revision`) und Zeit (`updatedAt`) hoch wie ein echter
+// Schreibvorgang. Kurz nach jedem Laden speichert die Seite selbst (`flush` in app/local-progress-store.ts) und zählt die Fassung
+// hoch; eine Änderung mit der alten Fassung hält sie für veraltet und schreibt ihren Stand darüber (später Fund in WebKit, PR #144:
+// `offline-cold` sah nach dem Neuladen die alte Reihe). `aendern(save, arg)` läuft in der Seite, alles in einem Schritt; es darf
+// nur `save` und `arg` benutzen, sein Rückgabewert kommt zurück. Vor dem ersten Laden (`addInitScript`) braucht es die Hilfe nicht.
+export function passUmschreiben(page, aendern, arg) {
+  const schluessel = JSON.stringify(SAVE_KEY);
+  const schritt = new Function('arg', `const save = JSON.parse(localStorage.getItem(${schluessel}));
+const ergebnis = (${aendern.toString()})(save, arg);
+save.revision = (save.revision ?? 0) + 1;
+save.updatedAt = new Date(Math.max(Date.now(), (Date.parse(save.updatedAt) || 0) + 1)).toISOString();
+localStorage.setItem(${schluessel}, JSON.stringify(save));
+return ergebnis;`);
+  return page.evaluate(schritt, arg);
 }
 
 // Klickt (oder tippt, `{tippen: true}`) in einer Spielrunde erst nach dem nächsten Bild. Nach einer Antwort rollt die Seite im

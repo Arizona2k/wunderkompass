@@ -67,3 +67,7 @@ Für die neue Zeile „Zwei Rollwege ohne feste Reihenfolge“ wurden Paare aus 
 - Aus „Pass gelesen, bevor die Seite ihn schrieb“ gestrichen: „vorher nur Kommentar in `learning-tasks`, `connected-discoveries`“.
 - Aus „CI-Skript nur mit Ersatzprogrammen geprüft“ gestrichen: „(hier `--anlegen`, dann ohne Netz mit `--nur-cache`)“.
 - Aus „Schließen läuft vor dem Start eines Kindes“ gestrichen: „nach Neuladen und „Spielen“ blieb das Spiel offen“ (steht im BACKLOG „Spielen gleich nach dem Neuladen“).
+
+Für den Schreibfall in „Pass gelesen, bevor die Seite ihn schrieb“ (später Fund im Pflicht-Check, siehe [Technik-Prüfung](2026-12-08-spieltitel-technik-spaeter-fund.md)) ging eine weitere Zeile kurz in „Haken auf angenommenen Schreibweisen“ auf; ihr alter Wortlaut:
+
+- „**Sicherheitsannahme über ein fremdes Werkzeug nicht geprobt** (Schlussprüfung Werkzeug-PR A1, 03.12.2026): apt vergleicht ein schon abgelegtes Paket nur nach der Größe, nicht nach der Prüfsumme. Gegenmittel: Eine Sicherheitsaussage über ein fremdes Werkzeug wird vor dem Bau echt geprobt oder als Annahme gekennzeichnet (Anleitung des `code-pruefer`, Punkt 4).“

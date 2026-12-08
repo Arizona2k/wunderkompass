@@ -5,7 +5,7 @@ import {NACHLADEN_HOECHSTENS_MS} from '../../app/hash-route.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
 import {STUFE_SCHLUESSEL} from '../../app/kern/stufe.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
-import {bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, tasteAuf} from './harness.mjs';
+import {bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, passUmschreiben, tasteAuf} from './harness.mjs';
 
 // Spielrunden wählen ihre Aufgaben mit dem gemeinsamen Helfer (Teil B, Aufgabe 7, app/kern/auswahl.ts):
 // falsch und fällig zuerst, schon gesehene, nicht fällige zuletzt; „Neue Runde“ oben merkt sich die vorige Runde.
@@ -102,7 +102,7 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
     await zeile.getByText(EXPERTEN_HINWEIS, {exact: true}).waitFor();
 
     // Stufe an anderer Stelle ändern (wie im Pass oder auf einer Karte): Die angefangene Runde läuft mit ihrer Stufe zu Ende.
-    await page.evaluate(({key, eintrag}) => { const s = JSON.parse(localStorage.getItem(key)); Object.assign(s.progress.gameSessions, eintrag); localStorage.setItem(key, JSON.stringify(s)); }, {key: SAVE_KEY, eintrag: stufeImPass('entdecker')});
+    await passUmschreiben(page, (s, eintrag) => { Object.assign(s.progress.gameSessions, eintrag); }, stufeImPass('entdecker'));
     await page.reload();
     await ready(page);
     await zeile.getByText('Diese Runde spielst du noch als Experte. Ab der nächsten Runde spielst du Entdecker.', {exact: true}).waitFor();
@@ -158,7 +158,7 @@ async function weltSpielRunden({browser, base, ready, monitor, report}) {
     assert.equal(await zeile.locator('.stufen-hinweis').count(), 0);
 
     // Stufe an anderer Stelle ändern (wie im Pass oder auf einer Karte): Die angefangene Runde läuft mit ihrer Stufe zu Ende.
-    await page.evaluate(({key, eintrag}) => { const s = JSON.parse(localStorage.getItem(key)); Object.assign(s.progress.gameSessions, eintrag); localStorage.setItem(key, JSON.stringify(s)); }, {key: SAVE_KEY, eintrag: stufeImPass('profi')});
+    await passUmschreiben(page, (s, eintrag) => { Object.assign(s.progress.gameSessions, eintrag); }, stufeImPass('profi'));
     await page.reload();
     await ready(page);
     await brett.getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
