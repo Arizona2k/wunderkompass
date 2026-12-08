@@ -52,7 +52,7 @@ export async function kernHuelle(ctx) {
   ctx.report.checks.push(`Schriften verzögert geladen (320): Absatz, Überschrift und Hauptknopf behalten ihre Zeilenhöhe (± ${ZEILE_GRENZE_PX} px), die Breite des Texts ändert sich um höchstens ${SPRUNG_GRENZE * 100} %`
     + `${sprung.ohneOptischeGroesse ? ' (WebKit ohne optische Größe: Breite nur beim Absatz)' : ''}; Startseite lädt genau die drei Startdateien, keine Erweiterung. Gemessen: ${JSON.stringify(sprung)}`);
   const ruhig = await ladenOhneSprung(ctx);
-  ctx.report.checks.push(`Laden ohne Sprung (Startseite 390 und 1440, Eisbär-Karte 320; Fotos und Schriften festgehalten): Sobald die Überschrift steht, bleibt der Fuß bis ${FUSS_SPRUNG_PX} px an seinem Platz, auch wenn die Fotos kommen und die Seite bis unten rollt. Gemessen: ${JSON.stringify(ruhig)}`);
+  ctx.report.checks.push(`Laden ohne Sprung (Startseite 390, 1024 und 1440, Eisbär-Karte 320; Fotos und Schriften festgehalten): Sobald die Überschrift steht, bleibt der Fuß bis ${FUSS_SPRUNG_PX} px an seinem Platz, auch wenn die Fotos kommen und die Seite bis unten rollt. Gemessen: ${JSON.stringify(ruhig)}`);
   for (const view of [SCHMAL, BREIT]) {
     await withPage(ctx, view, async page => {
       const width = view.width;
@@ -328,10 +328,14 @@ async function schriftenOhneSprungIn(ctx, browser) {
 // laden die übrigen Fotos). Gegen den alten Stand geprobt: rot in allen drei Engines (295 bis 2909 px), neu 0 px. Den Schriftwechsel
 // prüft `schriftenOhneSprung` eigens; er verschiebt den Fuß um bis zu 33 px und bleibt hier außen vor. Grenze: Ein Pass mit
 // gespeicherter Entdeckung (Karte „Weiter entdecken“, kommt erst mit dem Pass) ist hier nicht gemessen (BACKLOG).
+// `foto` ist das Foto, das nach der Freigabe sicher angekommen sein muss (sonst bliebe der Fuß aus dem falschen Grund ruhig).
+// 1024 px deckt die Regeln für 801 bis 1100 px (Kopfbild 50vw, Tagesentdeckung 320 px hoch) in `discovery.css`.
+const TAGESFOTO = '.discovery-daily .world-photo img';
 const LADEN_FAELLE = [
-  {name: 'Startseite 390', hash: '', titel: '#discovery-title', view: {width: 390, height: 844, touch: true}},
-  {name: 'Startseite 1440', hash: '', titel: '#discovery-title', view: BREIT},
-  {name: 'Eisbär-Karte 320', hash: '#world/topic/animal-polar-bear', titel: '#world-topic-title', view: SCHMAL},
+  {name: 'Startseite 390', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: {width: 390, height: 844, touch: true}},
+  {name: 'Startseite 1024', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: {width: 1024, height: 768}},
+  {name: 'Startseite 1440', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: BREIT},
+  {name: 'Eisbär-Karte 320', hash: '#world/topic/animal-polar-bear', titel: '#world-topic-title', foto: '[data-foto] img', view: SCHMAL},
 ];
 const FUSS_SPRUNG_PX = 2;
 
@@ -382,6 +386,8 @@ async function ladenOhneSprung(ctx) {
       await ladeanfragen(page)();
       await page.evaluate(() => scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'}));
       await ladeanfragen(page)();
+      const angekommen = await page.locator(fall.foto).first().evaluate(bild => bild.complete && bild.naturalWidth > 0);
+      assert.ok(angekommen, `Laden ohne Sprung, ${fall.name}: Das Foto ${fall.foto} ist nach der Freigabe nicht angekommen`);
       const spur = await page.evaluate(() => window.__fussSpur);
       assert.ok(spur.length > 0, `Laden ohne Sprung, ${fall.name}: keine Lage des Fußes aufgezeichnet`);
       const sprung = Math.max(...spur.map(punkt => Math.abs(punkt.y - spur[0].y)));

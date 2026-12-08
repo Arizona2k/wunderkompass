@@ -39,7 +39,9 @@ Eisbär-Karte (`#world/topic/animal-polar-bear`, Chromium, normales Netz): vorhe
 
 ## Test
 
-Neuer Schritt `ladenOhneSprung` in `tests/browser/kern-huelle.mjs` (CI-Satz, alle drei Engines): Startseite bei 390 und 1440 px, Eisbär-Karte bei 320 px. Fotos und Schriften werden festgehalten; ab der Überschrift zeichnet die Seite in jedem Bild die Lage des Fußes auf. Dann kommen die Fotos, und die Seite rollt bis unten. Grenze: 2 px.
+Neuer Schritt `ladenOhneSprung` in `tests/browser/kern-huelle.mjs` (CI-Satz, alle drei Engines): Startseite bei 390, 1024 und 1440 px, Eisbär-Karte bei 320 px. Fotos und Schriften werden festgehalten; ab der Überschrift zeichnet die Seite in jedem Bild die Lage des Fußes auf. Dann kommen die Fotos (der Test prüft, dass das Foto der Tagesentdeckung bzw. der Karte wirklich ankommt), und die Seite rollt bis unten. Grenze: 2 px. Den Fall 1024 px und die Ankunft des Fotos brachte die Code-Prüfung; sie deckt die Regeln für 801 bis 1100 px.
+
+Dazu zwei schnelle Sperren in `tests/laden-ohne-sprung.test.mjs` (Ideen der Code-Prüfung): Jedes `Suspense` in `app/` und `components/` hat einen Platzhalter (keiner zeigt nichts), und der Fotoplatz `--foto-platz` in `discovery.css` folgt genau den `sizes` der Fotos in `world-media.tsx`. Beide gegen einen absichtlich falschen Stand geprobt: rot.
 
 Probe mit einem Skript gleichen Ablaufs gegen beide Stände, je Engine ein Lauf:
 
@@ -63,7 +65,7 @@ Kein weiterer Testfall: Karten mit Zeichnung oder Motiv waren schon vorher ruhig
 
 ## Offen
 
-- **Karte „Weiter entdecken“:** Bei gespeichertem Pass erscheint sie erst, wenn der Pass gelesen ist, und schiebt alles darunter nach unten. Nicht gemessen im Test (frischer Pass). BACKLOG.
+- **Karte „Weiter entdecken“:** Bei gespeichertem Pass erscheint sie erst, wenn der Pass gelesen ist, und schiebt alles darunter nach unten: 45 bis 60 ms nach der Überschrift, der Fuß rutscht um 105 px (1440 px) bzw. 153 px (390 px) (Messung der Code-Prüfung, Chromium). Nicht im Test (frischer Pass). BACKLOG.
 - **Schriftwechsel:** 25 bis 33 px beim ersten Besuch. Die Ersatzschriften sind schon angeglichen (`size-adjust`, `app/kern/kern.css`); `schriftenOhneSprung` hält Zeilenhöhe und Breite fest. Ein weiterer Schritt lohnt erst, wenn Kinder ihn merken. BACKLOG.
 - **`FUSS_AUSNAHMEN` bleibt bei 3:** Die direkten Klicks in `offline-resilience.mjs` bleiben, weil der native Lauf von `journeys` selbst eine Anfrage festhält und `klickNachRuhe` darauf warten würde. Auf der Karte, auf der sie klicken, wandert der Fuß nach der Überschrift jetzt nicht mehr; das Zeitfenster für einen verlorenen Klick ist damit weg. Der Weg zu 0 (Warten auf eine ruhige Lage des Ziels) bleibt im BACKLOG.
 - Die gebremste Messung der Karte lief nicht bis zur fertigen Karte (das Messfenster war zu kurz); die Karte ist nur mit normalem Netz und mit festgehaltenen Fotos (Test) gemessen.
