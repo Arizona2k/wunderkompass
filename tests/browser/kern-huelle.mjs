@@ -534,7 +534,8 @@ async function dialogUeberLeiste(page) {
     ['Eltern-Dialog', page.getByRole('contentinfo').getByRole('button', {name: 'Für Eltern', exact: true}), '.parent-guide'],
   ];
   for (const [name, knopf, auswahl] of dialoge) {
-    await knopf.click();
+    // Nach Ruhe: „Für Eltern“ steht im Fuß, und den schieben nachgeladene Teile (Schluss-Nachprüfung 4 zu PR #144, V1).
+    await klickNachRuhe(knopf);
     const dialog = page.locator(auswahl);
     await dialog.waitFor();
     const treffer = await page.evaluate(leisteAuswahl => {

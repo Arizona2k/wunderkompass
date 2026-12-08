@@ -48,9 +48,20 @@ export async function offlineCold(ctx, {full = false} = {}) {
       }
       // Der Knopf steht im Fuß der Startseite. Gleich nach `ready` laden ihre unteren Teile oft noch nach und schieben den Fuß
       // nach unten; kam das zwischen Drücken und Loslassen, verpuffte der Klick, Playwright meldete Erfolg, und erst das Warten
-      // unten lief nach 58,5 s ab (später Fund in Firefox, CI-Lauf 48050055674, PR #144; geprobt mit langsamem Netz).
+      // unten lief nach 58,5 s ab (später Fund in Firefox, CI-Lauf 48050055674, PR #144; die Ursache ist gestützt, nicht bewiesen).
       await klickNachRuhe(page.getByRole('button', {name: 'Für offline vorbereiten', exact: true}));
-      await page.getByText('Deine Lernwelt ist offline vorbereitet.', {exact: true}).waitFor({timeout: 58500});
+      await page.getByText('Deine Lernwelt ist offline vorbereitet.', {exact: true}).waitFor({timeout: 58500}).catch(async error => {
+        // Den Zustand erst beim Fehlschlag aufzeichnen. Dann trennt das nächste Rot einen verpufften Klick (Box unverändert, kein Worker)
+        // von einem Fehler in `prepare()` (Box meldet „hat nicht geklappt“) und einem Hänger davor (Technik-Prüfung zum dritten späten Fund, V2).
+        const zustand = await page.evaluate(async () => ({
+          box: document.querySelector('.offline-learning')?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 300) ?? 'keine Box',
+          worker: await navigator.serviceWorker.getRegistration().then(anmeldung => anmeldung
+            ? {aktiv: !!anmeldung.active, wartend: !!anmeldung.waiting, installiert: !!anmeldung.installing}
+            : 'keine Anmeldung'),
+          caches: await caches.keys(),
+        })).catch(fehler => `nicht lesbar: ${fehler.message}`);
+        throw new Error(`${error.message}\nZustand beim Fehlschlag: ${JSON.stringify(zustand)}`);
+      });
       await page.waitForFunction(() => !!navigator.serviceWorker.controller);
       report.offlineCache = await page.evaluate(async () => {
         const result = [];

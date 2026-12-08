@@ -135,12 +135,16 @@ test('Klick in Spielrunden: die Regel erkennt die üblichen Schreibweisen', () =
 // und Loslassen, verpufft der Klick, und Playwright meldet trotzdem Erfolg (CI-Lauf 45397127026, Firefox, 24.11.2026; später Fund
 // in `offline-cold`, CI-Lauf 48050055674, Firefox, PR #144). Darum gehen Klicks auf Ziele im Fuß über `klickNachRuhe`
 // (tests/browser/harness.mjs). Erkannt wird `await <Ausdruck>.click(` oder `.tap(`, wenn der Ausdruck den Fuß (`contentinfo`,
-// `.offline-learning`), „Für offline vorbereiten“ oder „Für Eltern“ (genau dieser Name) nennt oder mit einem Namen beginnt, der
-// mit `const x = …` aus so einem Ausdruck angelegt wurde. Grenzen wie bei den Spielrunden: Klicks ohne eigenes `await` und Ziele,
-// deren Name in einer Variablen steckt, sieht die Regel nicht.
-// Ausnahme mit Grund: `offline-resilience.mjs` hält im nativen Lauf (journey-zoom) eine Anfrage der Seite absichtlich fest, darauf
-// würde `klickNachRuhe` 20 s warten und scheitern (BACKLOG „Klick in den Fuß bei festgehaltener Anfrage“).
-const FUSS = /contentinfo|\.offline-learning|Für offline vorbereiten|(['"])Für Eltern\1/;
+// `'footer'`, `.kern-fuss`, `.offline-learning`, „Offline lernen“) oder einen seiner Knöpfe nennt („Für offline vorbereiten“,
+// „Neue Version laden“, „Auf dem Gerät installieren“, genau „Für Eltern“ oder „Was ist neu?“; Liste aus `app/kern/fusszeile.tsx`
+// und `app/learning-offline.tsx`, Technik-Prüfung zum dritten späten Fund, B1) oder mit einem Namen beginnt, der mit
+// `const x = …` aus so einem Ausdruck angelegt wurde. Nicht `footer` ohne Anführungszeichen: das träfe Variablen und `.pass-footer`. Grenzen wie bei den Spielrunden: Klicks ohne eigenes `await` und Ziele,
+// deren Name in einer Variablen steckt, sieht die Regel nicht; ebenso Ziele aus Listen und Schleifen, Hilfsfunktionen wie `tippe(ziel)`,
+// `page.click('…')` und Namen als Regex (BACKLOG „Klick-Sperrklinke für weitere Schreibweisen“).
+// Ausnahme mit Grund: `offline-resilience.mjs` hält im nativen Lauf der Suite `journeys` eine Anfrage der Seite absichtlich fest, darauf
+// würde `klickNachRuhe` 20 s warten und scheitern (BACKLOG „Klick in den Fuß bei festgehaltener Anfrage“). Die Zahl zählt nur
+// die Stellen, sie darf im Diff nur sinken: Wer dort eine Stelle umstellt und eine neue direkte dazuschreibt, bliebe sonst grün.
+const FUSS = /contentinfo|\.offline-learning|\.kern-fuss|(['"])footer\1|Für offline vorbereiten|(['"])(?:Für Eltern|Was ist neu\?)\2|Neue Version laden|Auf dem Gerät installieren|Offline lernen/;
 export const FUSS_AUSNAHMEN = {'offline-resilience.mjs': 3};
 
 export function fussKlickStellen(text) {
@@ -170,6 +174,11 @@ test('Klick in den Fuß: die Regel erkennt die üblichen Schreibweisen', () => {
     "const footer=page.getByRole('contentinfo').getByRole('button',{name:'Für Eltern',exact:true});\n await footer.click();",
     "await page.getByRole('button',{name:'Für Eltern',exact:true}).tap();",
     "await page.locator('.offline-learning button').click();",
+    "await page.locator('footer').getByRole('button').first().click();",
+    "await page.locator('.kern-fuss a').click();",
+    "await page.getByRole('link',{name:'Was ist neu?',exact:true}).click();",
+    "await page.getByRole('button',{name:'Neue Version laden'}).click();",
+    "const box=page.getByRole('complementary',{name:'Offline lernen'});\n await box.getByRole('button').click();",
   ]) assert.equal(fussKlickStellen(text).length, 1, text);
   for (const text of [
     "await klickNachRuhe(page.getByRole('button', {name: 'Für offline vorbereiten', exact: true}));",
@@ -177,5 +186,7 @@ test('Klick in den Fuß: die Regel erkennt die üblichen Schreibweisen', () => {
     "await help.getByRole('button',{name:'Für Eltern & Lehrkräfte',exact:true}).click();",
     "await footer.focus();await page.keyboard.press('Enter');",
     "await page.getByRole('button',{name:'Merken',exact:true}).click();",
+    "const footer=page.locator('.pass-footer button');\n await footer.click();",
+    "await page.getByRole('heading',{name:'Was ist neu? Alles auf einen Blick'}).click();",
   ]) assert.equal(fussKlickStellen(text).length, 0, text);
 });
