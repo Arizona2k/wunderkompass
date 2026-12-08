@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createSave,SAVE_KEY} from '../../app/progress-storage.ts';
 import {browserErrorArrays,monitorBrowserErrors,browserErrorsAssert} from '../../scripts/browser-errors.mjs';
 import {fallbackSelectedFocusAndBookReturn} from './fallback-selected-focus.mjs';
-import {fokusZurueck,hilfeOeffnen,klickNachRuhe,tasteAuf} from './harness.mjs';
+import {fokusZurueck,hilfeOeffnen,klickNachRuhe,passSchliessen,tasteAuf} from './harness.mjs';
 
 const ready=page=>page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();
 const settle=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
@@ -106,7 +106,7 @@ export async function auditPassNavigationPage(page,{width=page.viewportSize().wi
  await home();await open();await missions();await activate(pass.locator('.world-missions article').nth(1).getByRole('button',{name:'Mission beginnen',exact:true}));await page.getByRole('heading',{name:'Sortiere die Zeit',exact:true}).waitFor();await result('world-mission-game','#games/world/chronology');
  await open();await missions();await activate(pass.locator('.world-missions article').nth(1).getByRole('button',{name:'Mission beginnen',exact:true}));await page.getByRole('heading',{name:'Sortiere die Zeit',exact:true}).waitFor();await result('world-mission-game-same-address','#games/world/chronology');
  await home();await open();const routes=pass.locator('.world-progress>details').last();if(!await routes.evaluate(e=>e.open))await activate(routes.locator(':scope>summary'));const route=routes.locator('.world-route-links button').first(),title=(await route.innerText()).trim();await activate(route);await page.getByRole('heading',{name:title,exact:true}).waitFor();await result('world-route',/^#world\/route\//);
- await open();await activate(pass.getByRole('button',{name:'Entdeckerpass schließen',exact:true}));await pass.waitFor({state:'detached'});await settle(page);await fokusZurueck(opener,'closing the pass restores its opener');assert(await opener.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
+ await open();await passSchliessen(page,{art:coarse?'tippen':'taste',oeffner:opener,nachricht:'closing the pass restores its opener'});await settle(page);assert(await opener.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
  return {width,inputMethod:coarse?'actual-browser-touch':'actual-keyboard',cases,allSevenPassNavigationCallbacks:true,sameAddressCountryNotesAndGame:true,subsequentCloseReturnsToFreshOpener:true};
 }
 

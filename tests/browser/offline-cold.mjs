@@ -18,7 +18,7 @@ import {offlinePlayground, prepareOfflinePlayground} from './playground.mjs';
 import {offlineResearch} from './research.mjs';
 import {offlineSolar} from './solar-comparison.mjs';
 import {ausprobierenAuf} from './karte-hilfen.mjs';
-import {klickNachRuhe} from './harness.mjs';
+import {klickNachRuhe,passSchliessen} from './harness.mjs';
 import {learningTaskOfflineSemantics} from './learning-task-offline.mjs';
 import {worldGameOfflineSemantics} from './world-game-offline-semantics.mjs';
 
@@ -134,7 +134,7 @@ export async function offlineCold(ctx, {full = false} = {}) {
       await page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}).click();
       await page.getByRole('button', {name: 'Pass sichern', exact: true}).click();
       await page.getByRole('heading', {name: 'Sichern & mitnehmen', exact: true}).waitFor();
-      await page.getByRole('button', {name: 'Entdeckerpass schließen', exact: true}).click();
+      await passSchliessen(page);
       report.checks.push('New pass shell and direct backup access work after actual cold offline restart');
 
       if (full) {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {bereich, inSucheTippen, ready} from './harness.mjs';
+import {bereichOeffnen, inSucheTippen, ready} from './harness.mjs';
 import {ausprobieren} from './karte-hilfen.mjs';
 
 // Kinder tippen Buchstabe für Buchstabe. Beim ersten Öffnen der Suche kommen die Kapiteltexte oft genau dann an
@@ -114,7 +114,7 @@ export async function geographyFacts(page, report) {
 }
 
 export async function memoryRound(page, ready, report) {
-  await bereich(page,'games').click();
+  await bereichOeffnen(page,'games');
   await page.locator('.game-tile').filter({
     has: page.getByRole('heading', { name: 'Länder-Memory', exact: true }),
   }).click();

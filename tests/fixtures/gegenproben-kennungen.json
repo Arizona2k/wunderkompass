@@ -470,5 +470,19 @@
   "e6-tilde-dahinter",
   "e6-umlenkung-gespeichert",
   "e6-unbekannter-unterbefehl",
-  "e6-ziel-test-live"
+  "e6-ziel-test-live",
+  "rennen-leiste-direkt",
+  "rennen-leiste-ohne-namen",
+  "rennen-leiste-ohne-tippen",
+  "rennen-lesen-harness-mitgezaehlt",
+  "rennen-lesen-liste-loeschen",
+  "rennen-lesen-liste-tausch",
+  "rennen-lesen-neue-stelle",
+  "rennen-lesen-ohne-anderen-speicher",
+  "rennen-lesen-ohne-init-ausnahme",
+  "rennen-lesen-ohne-kommentar-ausnahme",
+  "rennen-namen-ohne-grenze",
+  "rennen-passzu-direkt",
+  "rennen-passzu-ohne-activate",
+  "rennen-passzu-ohne-namen"
 ]

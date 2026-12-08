@@ -5,7 +5,7 @@ import {NACHLADEN_HOECHSTENS_MS} from '../../app/hash-route.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
 import {STUFE_SCHLUESSEL} from '../../app/kern/stufe.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
-import {bedienbar, bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, passUmschreiben, passWarten, tasteAuf} from './harness.mjs';
+import {bedienbar, bereichOeffnen, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, passUmschreiben, passWarten, tasteAuf} from './harness.mjs';
 
 // Spielrunden wählen ihre Aufgaben mit dem gemeinsamen Helfer (Teil B, Aufgabe 7, app/kern/auswahl.ts):
 // falsch und fällig zuerst, schon gesehene, nicht fällige zuletzt; „Neue Runde“ oben merkt sich die vorige Runde.
@@ -55,7 +55,7 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
     await page.goto(base);
     await ready(page);
     await ladeanfragen(page)();
-    await bereich(page, 'games').click();
+    await bereichOeffnen(page, 'games');
     await page.locator(`[data-game-key="${SPIEL}"]`).click();
     await zeile.locator('.stufen-zeile').filter({hasText: 'Stufe: Profi'}).waitFor();
     assert.equal(await page.locator('.challenge-levels').count(), 0, 'keine Auswahl Leicht/Mittel/Schwer mehr');
@@ -133,7 +133,7 @@ async function weltSpielRunden({browser, base, ready, monitor, report}) {
     await page.goto(base);
     await ready(page);
     await ladeanfragen(page)();
-    await bereich(page, 'games').click();
+    await bereichOeffnen(page, 'games');
     await page.locator(`[data-game-key="${WELT}"]`).click();
     await brett.getByText('AUFGABE 1 VON 8', {exact: true}).waitFor();
     await zeile.getByText('Experten-Aufgaben gibt es hier noch nicht. Du spielst Profi.', {exact: true}).waitFor();
@@ -224,7 +224,7 @@ async function oeffnetObenTrotzWeiterKarte({browser, base, ready, monitor, repor
     await page.goto(base);
     await ready(page);
     await ladeanfragen(page)();
-    await bereich(page, 'games').click();
+    await bereichOeffnen(page, 'games');
     await page.locator('.continue-card').waitFor();
     const kachel = page.locator('[data-game-key="classic:detective"]');
     await kachel.scrollIntoViewIfNeeded();
@@ -274,7 +274,7 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
     await page.goto(base);
     await ready(page);
     await ladeanfragen(page)();
-    await bereich(page, 'games').click();
+    await bereichOeffnen(page, 'games');
     await kachel.waitFor();
     const start = await verlauf();
     await kachel.click();
@@ -310,7 +310,7 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
     // Spiel-Adresse wartet, bis der Spielraum steht. Bei 390 px liegt die Leiste unten fest, der Klick verpufft nicht (Probe).
     await page.reload();
     await bedienbar(page);
-    await bereich(page, 'games').click();
+    await bereichOeffnen(page, 'games');
     await amSpielplatz('„Spielen“ in der Leiste gleich nach dem Neuladen');
     assert.equal(await verlauf(), start + 1, '„Spielen“ geht einen Schritt zurück, statt einen Eintrag anzulegen');
 
@@ -352,7 +352,7 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
     await kachel.click();
     await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
     await ladeanfragen(page)();
-    await bereich(page, 'world').click();
+    await bereichOeffnen(page, 'world');
     await page.waitForFunction(() => location.hash.startsWith('#world'));
     await ladeanfragen(page)();
     await page.evaluate(() => { location.hash = '#games/extra/flags'; });
@@ -447,7 +447,7 @@ async function readyWartetAufSpielraum({browser, base, ready, monitor, report}) 
     freigeben();
     await bereit;
     assert.ok(await page.locator('.world-game-room').isVisible(), 'nach ready steht der Spielraum');
-    await bereich(page, 'games').click();
+    await bereichOeffnen(page, 'games');
     await page.locator('[data-game-key="' + WELT + '"]').waitFor();
     assert.equal(await page.evaluate(() => location.hash), '#games');
     report.checks.push('ready auf einer Spiel-Adresse (1440 px): wartet, bis das nachgeladene Spiel steht; danach kommt „Spielen“ in der Kopfleiste an');
@@ -504,7 +504,7 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
     await page.goto(base);
     await ready(page);
     await ladeanfragen(page)();
-    await bereich(page, 'games').click();
+    await bereichOeffnen(page, 'games');
     await page.locator('[data-game-key="classic:habitats"]').click();
     const r = await passWarten(page, s => s.progress.gameSessions.habitats?.learningRound?.ids?.length && s.progress.gameSessions.habitats.learningRound, null, {meldung: 'eine Lernrunde für Lebensräume'}), anzahl = r.ids.length;
     const erste = CLASSIC_QUESTIONS.find(q => q.id === r.ids[0]);
@@ -580,7 +580,7 @@ async function stufenwechselNachFertigerRunde({browser, base, ready, monitor, re
       await page.goto(base);
       await ready(page);
       await ladeanfragen(page)();
-      await bereich(page, 'games').click();
+      await bereichOeffnen(page, 'games');
       await page.locator(`[data-game-key="${fall.kachel}"]`).click();
       await brett.getByRole('heading', {name: fall.ende, exact: true}).waitFor();
       await zeile.getByRole('button', {name: 'Stufe ändern', exact: true}).click();
@@ -625,7 +625,7 @@ async function passNeuBeiOffenemSpiel({browser, base, ready, monitor, report}) {
     await ready(page);
     const startseite = await adresse();
     await ladeanfragen(page)();
-    await bereich(page, 'games').click();
+    await bereichOeffnen(page, 'games');
     await kachel.click();
     await page.locator('.world-game-room').getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
     await passNeu();
@@ -665,11 +665,11 @@ async function passNeuBeiOffenemSpiel({browser, base, ready, monitor, report}) {
     await zweiter.goto(base);
     await ready(zweiter);
     await ladeanfragen(zweiter)();
-    await bereich(zweiter, 'games').click();
+    await bereichOeffnen(zweiter, 'games');
     await zweiter.locator(`[data-game-key="${ESSEN}"]`).click();
     await zweiter.locator('.world-game-room').getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();
     await page.bringToFront();
-    await bereich(page, 'games').click();
+    await bereichOeffnen(page, 'games');
     await passNeu();
     await zweiter.waitForFunction(() => location.hash === '#games');
     await zweiter.locator(`[data-game-key="${ESSEN}"]`).waitFor();
@@ -751,7 +751,7 @@ async function spielAusDialog({browser, base, ready, monitor, report}, {width, h
 
     // „Fortsetzen“ im Pass: Eine Antwort in „Wer frisst was?“ macht das Spiel zur letzten Aktivität.
     await nachStart();
-    await bereich(page, 'games').click();
+    await bereichOeffnen(page, 'games');
     await page.locator(`[data-game-key="${ESSEN}"]`).click();
     const raum = page.locator('.world-game-room');
     await raum.getByText('AUFGABE 1 VON 5', {exact: true}).waitFor();

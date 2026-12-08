@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import {createSave,SAVE_KEY} from '../../app/progress-storage.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
 import legacy from '../fixtures/legacy-habitat-three-actual-questions.json' with {type:'json'};
-import {bereich,klickNachBild} from './harness.mjs';
+import {bereichOeffnen,klickNachBild} from './harness.mjs';
 // Im Spielebereich lädt die App die Weltkarte (world.json) im Hintergrund, nach jedem Neuladen erneut;
 // vor einem gewollten Neuladen wartet Playwright, bis keine Anfrage mehr läuft (scripts/seitenwechsel.mjs).
 // Ungültige alte Reihenfolgen ersetzt die App seit Teil B durch Antworten aus der Fallenliste je Tier (rundenAntworten):
@@ -12,7 +12,7 @@ import {bereich,klickNachBild} from './harness.mjs';
 const game='world:habitats',pool=worldGameBank('habitats');
 const ids=['animal-walrus','animal-orca','animal-blue-whale','animal-koala','animal-lion'];
 const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).progress,SAVE_KEY);
-async function open(p,key=game){await bereich(p,'games').click();await p.locator('[data-game-key="'+key+'"]').click();await p.locator('.world-game-room').waitFor();}
+async function open(p,key=game){await bereichOeffnen(p,'games');await p.locator('[data-game-key="'+key+'"]').click();await p.locator('.world-game-room').waitFor();}
 async function importPass(p,file,key=game){await p.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await p.locator('input[type=file]').setInputFiles(file);await p.getByRole('button',{name:'Pass wiederherstellen',exact:true}).click();await p.locator('.passport-dialog').waitFor({state:'hidden'});await open(p,key);}
 function unchanged(progress,pass){
  for(const key of ['notes','favorites'])assert.deepEqual(progress[key],pass.progress[key]);

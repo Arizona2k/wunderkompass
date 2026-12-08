@@ -2,7 +2,7 @@
 // Die Grundlage läuft schmal mit Touch (320 × 568) und breit (1440 × 900),
 // die Hülle bei 320 und 390 px mit Touch sowie bei 768 und 1440 px.
 import assert from 'node:assert/strict';
-import {withPage, ready, ladeanfragen, klickNachRuhe, bereich, festeTagesentdeckung, dialogSchliessen} from './harness.mjs';
+import {withPage, ready, ladeanfragen, klickNachRuhe, festeTagesentdeckung, dialogSchliessen, bereichOeffnen} from './harness.mjs';
 import {homeContrast} from './discovery-central.mjs';
 import {BEREICHE} from '../../app/kern/bereiche.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
@@ -149,7 +149,7 @@ async function bausteineUeberall(page, width) {
   // Spiel (nachgeladen): „Wer war das?“
   const fertig = ladeanfragen(page);
   await fertig();
-  await bereich(page, 'games').click();
+  await bereichOeffnen(page, 'games');
   await page.locator('[data-game-key="world:people"]').click();
   await page.locator('.world-game-room .quiz-answers .quiz-answer').first().waitFor();
   await bausteine(page, `Spiel ${width}`, '.world-game-room', ['.speech-button', '.quiz-answer:not(:disabled)']);

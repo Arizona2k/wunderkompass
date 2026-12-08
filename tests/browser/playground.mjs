@@ -9,10 +9,10 @@ await import('../../scripts/test-runtime.mjs');
 const {PLAYGROUND_GAMES}=await import('../../app/playground-catalog.ts');
 const {CLASSIC_QUESTIONS,neueKlassikRunde,klassikStufe,klassikSpielStufe}=await import('../../app/classic-learning.ts');
 import {createSave,emptyProgress,SAVE_KEY} from '../../app/progress-storage.ts';
-import {bereich,klickNachBild,ladeanfragen} from './harness.mjs';
+import {bereichOeffnen,klickNachBild,ladeanfragen,passSchliessen} from './harness.mjs';
 const {LAYERS}=await import('../../app/earth-data.ts');
 const state=p=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)).progress,SAVE_KEY);
-const select=p=>bereich(p,'games').click();
+const select=p=>bereichOeffnen(p,'games');
 const open=(p,id)=>p.locator('[data-game-key="classic:'+id+'"]').click();
 const back=p=>p.getByRole('button',{name:'Alle Spiele',exact:true}).click();
 async function geometry(p,selector){
@@ -47,8 +47,8 @@ export async function playgroundFlow(browser,base,ready,monitor,report,shots){
     await p.locator('.classic-learning .world-game-hint summary').click();await p.locator('.classic-learning').scrollIntoViewIfNeeded();await geometry(p,'.classic-learning h2,.classic-learning button,.classic-learning p');
     await p.screenshot({path:shots+'/playground-'+id+'-'+width+'.png',fullPage:true});
     if(width===320||width===1440){await axe(p,'.classic-learning');await p.locator('.classic-learning .world-game-hint summary').focus();await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.matches(':focus-visible')&&parseFloat(getComputedStyle(document.activeElement).outlineWidth)>=2),true);await p.screenshot({path:shots+'/playground-focus-'+id+'-'+width+'.png'});await p.emulateMedia({forcedColors:'active'});assert.equal(await p.evaluate(()=>parseFloat(getComputedStyle(document.activeElement).outlineWidth)>=2),true);await p.emulateMedia({forcedColors:'none'});}
-    await p.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await p.getByRole('switch',{name:'Größere Schrift',exact:true}).check();await p.getByRole('button',{name:'Entdeckerpass schließen',exact:true}).click();await geometry(p,'.classic-learning h2,.classic-learning button,.classic-learning p');await p.locator('.classic-learning').scrollIntoViewIfNeeded();await p.screenshot({path:shots+'/playground-large-'+id+'-'+width+'.png',fullPage:true});
-    await p.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await p.getByRole('switch',{name:'Größere Schrift',exact:true}).uncheck();await p.getByRole('button',{name:'Entdeckerpass schließen',exact:true}).click();await back(p);
+    await p.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await p.getByRole('switch',{name:'Größere Schrift',exact:true}).check();await passSchliessen(p);await geometry(p,'.classic-learning h2,.classic-learning button,.classic-learning p');await p.locator('.classic-learning').scrollIntoViewIfNeeded();await p.screenshot({path:shots+'/playground-large-'+id+'-'+width+'.png',fullPage:true});
+    await p.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await p.getByRole('switch',{name:'Größere Schrift',exact:true}).uncheck();await passSchliessen(p);await back(p);
    }
    if(width===320)await gameNumberLabelView(p,report);
    if(width===320){report.globeMissions=await globeMissionFlow(p);report.checks.push('All12 globe missions: progressive hints and revealed place/region do not earn stamps, actual selections earn all12; next focus, reload and voluntary repeat retain earned progress');}
@@ -87,8 +87,8 @@ export async function playgroundFlow(browser,base,ready,monitor,report,shots){
      const runde=(await state(p)).gameSessions.detective.learningRound;
      for(const umweg of [false,true]){
       // Vor jedem Bereichswechsel warten, bis nichts mehr lädt (Regel 2 im Kopf von harness.mjs; Code-Nachprüfung PR 2, Klein 3).
-      if(umweg){await ladeanfragen(p)();await bereich(p,'world').click();await p.waitForFunction(()=>location.hash.startsWith('#world'));}
-      await ladeanfragen(p)();await bereich(p,'games').click();await p.locator('[data-game-key="classic:detective"]').waitFor();
+      if(umweg){await ladeanfragen(p)();await bereichOeffnen(p,'world');await p.waitForFunction(()=>location.hash.startsWith('#world'));}
+      await ladeanfragen(p)();await bereichOeffnen(p,'games');await p.locator('[data-game-key="classic:detective"]').waitFor();
       await p.waitForFunction(()=>document.activeElement?.dataset.gameKey==='classic:detective');
       assert.equal(await room.count(),0,'die Spielfläche ist zu');assert.deepEqual((await state(p)).gameSessions.detective.learningRound,runde,'der Stand bleibt');
       assert.equal(await p.locator('.continue-card').count(),0,'keine zweite „Fortsetzen“-Karte im Spielplatz');
@@ -152,7 +152,7 @@ export async function playgroundFlow(browser,base,ready,monitor,report,shots){
  }
  report.checks.push('Legacy habitat object arrays and detective mixed tuples remain unchanged through production UI and reload');
  const routeProgress=emptyProgress(),r=neueKlassikRunde('habitats','entdecker');r.ids=[...r.ids.filter(id=>id!=='habitats-easy-coral'),'habitats-easy-coral'];r.index=3;r.answer=CLASSIC_QUESTIONS.find(q=>q.id===r.ids[3]).correct;r.done=true;routeProgress.gameSessions.habitats={learningRound:r};routeProgress.games=['habitats'];routeProgress.lastActivity={type:'game',id:'habitats',family:'classic'};
- const routeContext=await browser.newContext({viewport:{width:320,height:720},reducedMotion:'reduce'});await routeContext.addInitScript(({key,save})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(save));},{key:SAVE_KEY,save:createSave(routeProgress)});const routePage=await routeContext.newPage();monitor(routePage);try{await routePage.goto(base);await ready(routePage);/* Eine fertige Runde bietet kein „Fortsetzen“ an (F6): Das Kind öffnet sie über die Kachel. */await ladeanfragen(routePage)();await bereich(routePage,'games').click();await routePage.locator('[data-game-key="classic:habitats"]').click();await routePage.getByRole('button',{name:/Wissensroute:/}).focus();await routePage.keyboard.press('Enter');await routePage.locator('.wissenskarte').waitFor();assert.equal(new URL(routePage.url()).hash,'#world/route/moon-to-sea');await routePage.goBack();await routePage.locator('.game-finish').waitFor();await routePage.waitForFunction(()=>document.activeElement?.dataset.routeFocus==='game-route-habitats');assert.equal(await routePage.evaluate(()=>document.activeElement.matches(':focus-visible')),true);assert.deepEqual((await state(routePage)).gameSessions.habitats.learningRound,r);}finally{await routeContext.close();}
+ const routeContext=await browser.newContext({viewport:{width:320,height:720},reducedMotion:'reduce'});await routeContext.addInitScript(({key,save})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(save));},{key:SAVE_KEY,save:createSave(routeProgress)});const routePage=await routeContext.newPage();monitor(routePage);try{await routePage.goto(base);await ready(routePage);/* Eine fertige Runde bietet kein „Fortsetzen“ an (F6): Das Kind öffnet sie über die Kachel. */await ladeanfragen(routePage)();await bereichOeffnen(routePage,'games');await routePage.locator('[data-game-key="classic:habitats"]').click();await routePage.getByRole('button',{name:/Wissensroute:/}).focus();await routePage.keyboard.press('Enter');await routePage.locator('.wissenskarte').waitFor();assert.equal(new URL(routePage.url()).hash,'#world/route/moon-to-sea');await routePage.goBack();await routePage.locator('.game-finish').waitFor();await routePage.waitForFunction(()=>document.activeElement?.dataset.routeFocus==='game-route-habitats');assert.equal(await routePage.evaluate(()=>document.activeElement.matches(':focus-visible')),true);assert.deepEqual((await state(routePage)).gameSessions.habitats.learningRound,r);}finally{await routeContext.close();}
  report.checks.push('Completed modern game opens an actually existing knowledge route and browser Back restores its visible keyboard opener without changing the round');
 
 }

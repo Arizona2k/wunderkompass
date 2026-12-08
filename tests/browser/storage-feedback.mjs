@@ -1,6 +1,7 @@
 import fs from'node:fs/promises';
 import assert from'node:assert/strict';
 import {createSave} from'../../app/progress-storage.ts';
+import {passSchliessen} from './harness.mjs';
 
 export async function storageFeedbackFlow(browser,base,ready,monitor,report,shots,{width=320,height=568}={}){
  report.storageFeedback??=[];
@@ -9,7 +10,7 @@ export async function storageFeedbackFlow(browser,base,ready,monitor,report,shot
   if(mode==='denied')await context.addInitScript(()=>{Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('Synthetic browser storage denial','SecurityError');}});Object.defineProperty(window,'indexedDB',{configurable:true,value:undefined});});
   const page=await context.newPage();monitor(page);page.setDefaultTimeout(20000);
   const pass=async()=>{await page.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await page.getByRole('button',{name:'Pass sichern',exact:true}).click();await page.getByRole('button',{name:'Entdeckerpass sichern',exact:true}).waitFor();};
-  const close=async()=>{await page.getByRole('button',{name:'Entdeckerpass schließen',exact:true}).click();await page.locator('.passport-dialog').waitFor({state:'detached'});};
+  const close=async()=>{await passSchliessen(page);};
   const download=async label=>{const event=page.waitForEvent('download');await page.getByRole('button',{name:'Entdeckerpass sichern',exact:true}).click();const file=shots+'/synthetic-storage-'+mode+'-'+width+(large?'-large':'')+'-'+label+'.json';await(await event).saveAs(file);return JSON.parse(await fs.readFile(file,'utf8'));};
   try{
    await page.goto(base+'/#home');await ready(page);await pass();await page.getByRole('switch',{name:'Größere Schrift',exact:true}).setChecked(large);await close();

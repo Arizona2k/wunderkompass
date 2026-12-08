@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createSave,SAVE_KEY} from '../../app/progress-storage.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
 import retained from '../fixtures/retained-animal-game-before-expansion.json' with {type:'json'};
-import {bereich,klickNachBild} from './harness.mjs';
+import {bereichOeffnen,klickNachBild} from './harness.mjs';
 // Im Spielebereich lädt die App die Weltkarte (world.json) im Hintergrund, nach jedem Neuladen erneut;
 // vor einem gewollten Neuladen wartet Playwright, bis keine Anfrage mehr läuft (scripts/seitenwechsel.mjs).
 
@@ -17,7 +17,7 @@ const state=p=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)).progress,SA
 // Engine-Schnellprüfung (PR #142) fand nach dem Neuladen im Spiel die Kachel unsichtbar; in über 30 gebremsten Läufen lokal kam das
 // nicht wieder (BACKLOG und Verlauf der Ideen-Sammlung, „Spielen gleich nach dem Neuladen“). Mitschreiben schon vorher verschob den Takt, darum nur beim Fehler.
 const zustand=p=>p.evaluate(key=>{const k=document.querySelector('[data-game-key="'+key+'"]'),r=document.querySelector('.world-game-room'),versteckt=[];for(let e=k;e;e=e.parentElement)if(e.hidden)versteckt.push(e.tagName+'.'+e.className);return JSON.stringify({hash:location.hash,verlauf:history.state,kachelSichtbar:!!k?.getClientRects().length,versteckt,raumSichtbar:!!r?.getClientRects().length});},game).catch(()=>'unbekannt (Seite weg)');
-const open=async p=>{try{await bereich(p,'games').click();await p.locator('[data-game-key="'+game+'"]').click();await p.locator('.world-game-room').waitFor();}catch(fehler){throw new Error('open: Das Spiel ging nicht auf, die Seite zeigt '+await zustand(p),{cause:fehler});}};
+const open=async p=>{try{await bereichOeffnen(p,'games');await p.locator('[data-game-key="'+game+'"]').click();await p.locator('.world-game-room').waitFor();}catch(fehler){throw new Error('open: Das Spiel ging nicht auf, die Seite zeigt '+await zustand(p),{cause:fehler});}};
 async function exactRound(p,old,orders,{wrong=false}={}){
  const current=pool.find(q=>q.id===old.id),room=p.locator('.world-game-room');
  await room.getByRole('heading',{name:current.prompt,exact:true}).waitFor();
