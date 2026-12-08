@@ -3,6 +3,17 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 08.12.2026 – Startseite und Wissenskarte laden ruhig
+
+Beim Öffnen springt nichts mehr nach unten. Vorher rutschte der Fuß der Startseite am Handy um rund 2700 px, und ein Tipp genau dazwischen ging ins Leere (PR #148, [Bericht](docs/entwurf/2026-12-08-startseite-ruhig-laden.md)).
+
+- **Startseite:** Tagesentdeckung, Kopfbild und Aktivitäten kommen mit dem Startpaket statt nachgeladen (11,8 kB gzip mehr; die Ortskarte rechnet ihre Projektion selbst statt mit `d3-geo`, ein Unit-Test vergleicht beide). Fotos halten ihren Platz schon vor dem Laden frei. Die Ladezeile des Passes erscheint erst nach 800 ms.
+- **Wissenskarte:** Das Foto bringt seinen Nachweis gleich mit; die Stufe von 269 px nach dem Laden ist weg.
+- **Test:** `ladenOhneSprung` in `kern-huelle` hält Fotos und Schriften fest und verlangt, dass der Fuß ab der Überschrift an seinem Platz bleibt (Startseite 390 und 1440 px, Eisbär-Karte 320 px, alle drei Engines; gegen den alten Stand rot).
+- **Offen** (BACKLOG): die Karte „Weiter entdecken“ bei gespeichertem Pass, der Schriftwechsel (25 bis 33 px beim ersten Besuch); `FUSS_AUSNAHMEN` bleibt bei 3.
+- **Messwerte von PR #147** (Nachführung): *späte Funde:* keine (CI auf `test-live` grün, Test-Seite gebaut); *Dauer:* rund 5¼ Stunden (08.12.2026, 16:42 bis 22:03 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* folgt; *späte Funde:* folgt; *Dauer:* folgt (08.12.2026, ab 22:23 Uhr).
+
 ## 08.12.2026 – Rennen-Paket: Tests warten sicher auf Pass, Leiste und Dialog (Werkzeug)
 
 Für Kinder ändert sich nichts, an der App auch nichts. Die Browser-Tests warten jetzt an den drei Stellen sicher, an denen die letzten späten Funde lagen (PR #147, [Plan](docs/entwurf/2026-12-08-rennen-paket-plan.md), [Bericht](docs/entwurf/2026-12-08-rennen-paket-bericht.md)).

@@ -11,6 +11,7 @@ export const NEUSTART = '2026-11-21';
 const OBEN_HOECHSTENS = 6;
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
+  {id: 'nichts-springt', datum: '2026-12-08', symbol: 'kompass', titel: 'Nichts springt mehr', text: 'Öffnest du die Startseite oder eine Wissenskarte, rutscht nichts mehr nach unten. Jedes Bild hat seinen Platz, schon bevor es da ist.'},
   {id: 'zurueck-im-spiel', datum: '2026-12-02', symbol: 'kompass', titel: 'Zurück aus dem Spiel', text: 'Gehst du zurück, landest du dort, wo du vorher warst. Lädst du die Seite neu, bleibst du im Spiel.'},
   {id: 'pflanzenfresser-profi', datum: '2026-12-01', symbol: 'lupe', titel: 'Mehr Tiere bei „Wer frisst was?“', text: 'Als Profi oder Experte triffst du jetzt auch Giraffe, Panda und Biber. Mit ihrer langen Zunge zupft die Giraffe Blätter zwischen spitzen Dornen ab.'},
   {id: 'lese-schrift', datum: '2026-12-01', symbol: 'kompass', titel: 'Eine Schrift zum Lesenlernen', text: 'Die Texte haben jetzt eine Schrift für alle, die lesen lernen. Schau mal: Das kleine „a“ sieht fast aus wie von Hand geschrieben.'},
