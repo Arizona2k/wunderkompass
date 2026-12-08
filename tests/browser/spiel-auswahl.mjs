@@ -5,7 +5,7 @@ import {NACHLADEN_HOECHSTENS_MS} from '../../app/hash-route.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
 import {STUFE_SCHLUESSEL} from '../../app/kern/stufe.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
-import {bedienbar, bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, passUmschreiben, tasteAuf} from './harness.mjs';
+import {bedienbar, bereich, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, passUmschreiben, passWarten, tasteAuf} from './harness.mjs';
 
 // Spielrunden wählen ihre Aufgaben mit dem gemeinsamen Helfer (Teil B, Aufgabe 7, app/kern/auswahl.ts):
 // falsch und fällig zuerst, schon gesehene, nicht fällige zuletzt; „Neue Runde“ oben merkt sich die vorige Runde.
@@ -20,20 +20,14 @@ const falsch = pool.at(-1), gesehen = pool.slice(0, 14);
 // Eine neue Runde kommt erst in einem Effekt nach dem Zeichnen in den Pass (app/saved-games.tsx): „Aufgabe 1 von …“ steht
 // schon, wenn dort noch die alte oder gar keine Runde liegt (WebKit in der Engine-Schnellprüfung, B1, 08.12.2026). Darum
 // wartet der Test auf die neue Runde: so viele Aufgaben wie erwartet und andere als `alt`.
-async function neueRunde(page, spiel, anzahl, alt = []) {
-  try {
-    const runde = await page.waitForFunction(({key, spiel, anzahl, alt}) => {
-      const s = JSON.parse(localStorage.getItem(key)).progress.gameSessions[spiel];
-      return s?.items?.length === anzahl && JSON.stringify(s.items) !== JSON.stringify(alt) ? s : null;
-    }, {key: SAVE_KEY, spiel, anzahl, alt}, {timeout: 5000});
-    return await runde.jsonValue();
-  } catch (fehler) {
-    const jetzt = await page.evaluate(({key, spiel}) => {
-      const s = JSON.parse(localStorage.getItem(key)).progress.gameSessions[spiel];
-      return s && {items: s.items, stufe: s.stufe, index: s.index, roundDone: s.roundDone};
-    }, {key: SAVE_KEY, spiel}).catch(() => 'unbekannt (Seite weg)');
-    throw new Error(`Im Pass kam keine neue Runde mit ${anzahl} Aufgaben für ${spiel} an, dort steht ${JSON.stringify(jetzt)}`, {cause: fehler});
-  }
+function neueRunde(page, spiel, anzahl, alt = []) {
+  return passWarten(page, (s, {spiel, anzahl, alt}) => {
+    const r = s.progress.gameSessions[spiel];
+    return r?.items?.length === anzahl && JSON.stringify(r.items) !== JSON.stringify(alt) && r;
+  }, {spiel, anzahl, alt}, {
+    meldung: `eine neue Runde mit ${anzahl} Aufgaben für ${spiel}`,
+    zeige: (s, {spiel}) => { const r = s.progress.gameSessions[spiel]; return r && {items: r.items, stufe: r.stufe, index: r.index, roundDone: r.roundDone}; },
+  });
 }
 
 export async function spielAuswahl({browser, base, ready, monitor, report}) {
@@ -53,9 +47,9 @@ export async function spielAuswahl({browser, base, ready, monitor, report}) {
   const zeile = page.locator('.knowledge-challenge .stufen-wahl');
   // Wartet, bis im Pass eine neue Runde der Stufe liegt, die nicht `alt` ist, und gibt ihre Fragen zurück.
   const neueKreuzRunde = async (stufe, alt = []) => {
-    await page.waitForFunction(({key, spiel, stufe, alt}) => { const r = JSON.parse(localStorage.getItem(key)).progress.gameSessions[spiel]?.challenge; return r?.stufe === stufe && r.ids?.length === 6 && JSON.stringify(r.ids) !== JSON.stringify(alt); }, {key: SAVE_KEY, spiel: SPIEL, stufe, alt});
+    const ids = await passWarten(page, (s, {spiel, stufe, alt}) => { const r = s.progress.gameSessions[spiel]?.challenge; return r?.stufe === stufe && r.ids?.length === 6 && JSON.stringify(r.ids) !== JSON.stringify(alt) && r.ids; }, {spiel: SPIEL, stufe, alt}, {meldung: `eine neue Runde in Kreuz und quer (${stufe})`, zeige: (s, {spiel}) => s.progress.gameSessions[spiel]?.challenge});
     await page.locator('.knowledge-challenge .quiz-answer').first().waitFor();
-    return (await runde()).ids;
+    return ids;
   };
   try {
     await page.goto(base);
@@ -246,8 +240,7 @@ async function oeffnetObenTrotzWeiterKarte({browser, base, ready, monitor, repor
     await page.locator('.game-room').getByRole('button', {name: 'Alle Spiele', exact: true}).click();
     await page.waitForFunction(() => location.hash === '#games');
     await kachel.waitFor();
-    const letzte = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress.lastActivity, SAVE_KEY);
-    assert.deepEqual([letzte?.type, letzte?.id], ['game', 'detective'], 'das geöffnete Spiel ist die letzte Aktivität');
+    await passWarten(page, s => s.progress.lastActivity?.type === 'game' && s.progress.lastActivity.id === 'detective', null, {meldung: 'das geöffnete Spiel als letzte Aktivität', zeige: s => s.progress.lastActivity});
     assert.equal(await page.locator('.continue-card').count(), 0, 'nach „Alle Spiele“ keine Karte „Weiter entdecken“ über dem Spielplatz');
     report.checks.push('Spiel öffnet oben auch mit weichem Scrollen und Karte „Weiter entdecken“ (zu einer Wissenskarte) darüber; die Karte ist im offenen Spiel weg und kommt nach „Alle Spiele“ nicht zurück, weil der Spielplatz das Spiel selbst anbietet');
   } finally {
@@ -295,7 +288,7 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
     await klickNachBild(raum.locator('.quiz-answer').filter({has: page.getByText(frage.answers[frage.correct], {exact: true})}));
     await klickNachBild(raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}));
     await raum.getByText('AUFGABE 2 VON 5', {exact: true}).waitFor();
-    await page.waitForFunction(({key, spiel}) => JSON.parse(localStorage.getItem(key)).progress.gameSessions[spiel]?.index === 1, {key: SAVE_KEY, spiel: ESSEN});
+    await passWarten(page, (s, spiel) => s.progress.gameSessions[spiel]?.index === 1, ESSEN, {meldung: 'Aufgabe 2 im Spielstand'});
 
     await page.reload();
     await ready(page);
@@ -506,7 +499,6 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
   const page = await context.newPage();
   monitor(page);
   const raum = page.locator('.game-room .classic-learning');
-  const runde = async () => (await page.evaluate(key => JSON.parse(localStorage.getItem(key)).progress, SAVE_KEY)).gameSessions.habitats?.learningRound;
   const stillstand = () => page.evaluate(() => new Promise(fertig => { let y = scrollY, ruhig = 0; const bild = () => { if (scrollY === y) { if (++ruhig >= 10) return fertig(true); } else { y = scrollY; ruhig = 0; } requestAnimationFrame(bild); }; requestAnimationFrame(bild); }));
   try {
     await page.goto(base);
@@ -514,8 +506,7 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
     await ladeanfragen(page)();
     await bereich(page, 'games').click();
     await page.locator('[data-game-key="classic:habitats"]').click();
-    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.gameSessions.habitats?.learningRound?.ids?.length, SAVE_KEY);
-    const r = await runde(), anzahl = r.ids.length;
+    const r = await passWarten(page, s => s.progress.gameSessions.habitats?.learningRound?.ids?.length && s.progress.gameSessions.habitats.learningRound, null, {meldung: 'eine Lernrunde für Lebensräume'}), anzahl = r.ids.length;
     const erste = CLASSIC_QUESTIONS.find(q => q.id === r.ids[0]);
     await raum.getByText(`AUFGABE 1 VON ${anzahl}`, {exact: true}).waitFor();
     await klickNachBild(raum.locator('.quiz-answer').filter({has: page.getByText(erste.correct, {exact: true})}));
@@ -539,7 +530,7 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
 
     await klickNachBild(raum.getByRole('button', {name: 'Nächste Aufgabe', exact: true}));
     await raum.getByText(`AUFGABE 2 VON ${anzahl}`, {exact: true}).waitFor();
-    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.gameSessions.habitats?.learningRound?.index === 1, SAVE_KEY);
+    await passWarten(page, s => s.progress.gameSessions.habitats?.learningRound?.index === 1, null, {meldung: 'Aufgabe 2 der Lernrunde'});
     assert.equal(await page.evaluate(() => history.state?.wunderFocus), 'game-knowledge-' + erste.id, 'der Eintrag merkt noch den Knopf der ersten Aufgabe');
     await context.addInitScript(bilderBisZumSpielraum);
     await page.reload();
@@ -767,7 +758,7 @@ async function spielAusDialog({browser, base, ready, monitor, report}, {width, h
     const runde = (await neueRunde(page, ESSEN, 5)).items;
     const frage = worldGameBank('food').find(q => q.id === runde[0]);
     await klickNachBild(raum.locator('.quiz-answer').filter({has: page.getByText(frage.answers[frage.correct], {exact: true})}));
-    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.lastActivity?.type === 'game', SAVE_KEY);
+    await passWarten(page, s => s.progress.lastActivity?.type === 'game', null, {meldung: 'das Spiel als letzte Aktivität'});
     await fokusNachAntwort(page, raum);
     await nachStart();
     await passAuf();
