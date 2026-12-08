@@ -127,5 +127,5 @@ Eigene Proben und Logs liegen in `/tmp/claude-0/s/904634017233/scratchpad/np4/` 
 - S5: übernommen in `CLAUDE.md`: „Direkte Klicks in den Fuß hält“.
 - Frage 1 (wartet `klickNachRuhe` im nativen Lauf wirklich 20 s?): offen, im BACKLOG-Eintrag „Klick in den Fuß bei festgehaltener Anfrage“ als „aus dem Code gelesen, nicht gemessen“ vermerkt. Frage 2 (`journeys`): Ergebnis im PR-Text.
 - Idee 1: übernommen in `BACKLOG.md`: „pointerdown“ (als zweite Bauart beim „Klick-Wächter im Runner“).
-- Idee 2: übernommen in `BACKLOG.md`: „Kartenseite gleich mit ansehen“.
+- Idee 2: übernommen in `BACKLOG.md`: „auf der Eisbär-Karte fällt die Stufe von 269 px weg“ (gebaut in PR #148).
 - Für meine Anleitung 1 und 2: übernommen in `.claude/agents/schluss-pruefer.md`: „Klicks über Listen, Schleifen und abgeleitete Variablen“, „Änderungszeiten der Testdateien“.
