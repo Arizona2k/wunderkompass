@@ -2,7 +2,7 @@
 // echten Browser Import, Neuladen und Sicherung, ohne dass ein Spielstand verloren geht. Der Pass ist ausgedacht.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {FOKUS_NACH_KLICK, ready} from './harness.mjs';
+import {FOKUS_NACH_KLICK, passWarten, ready} from './harness.mjs';
 import catalog from '../../app/world-catalog.json' with {type: 'json'};
 import spiele from '../../app/game-index.json' with {type: 'json'};
 import reisen from '../../app/journey-index.json' with {type: 'json'};
@@ -135,7 +135,7 @@ export async function stufeImPass(ctx) {
     await knoepfe.nth(2).tap();
     await expectText(wahl.locator('.stufen-zeile'), 'Stufe: Experte');
     await zurueck.waitFor();
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('erde-entdecken:save:v3')).progress.gameSessions['kern:stufe']?.stufe === 'experte');
+    await passWarten(page, save => save.progress.gameSessions['kern:stufe']?.stufe === 'experte', null, {meldung: 'die Stufe Experte'});
     const nachWahl = await gespeichert();
     assert.equal(nachWahl.lastActivity, null, 'die Stufenwahl ändert „Weiter entdecken“ nicht');
     assert.equal(nachWahl.difficulty, 'tricky', 'die alte Quiz-Stufe bleibt unverändert im Pass');
@@ -158,7 +158,7 @@ export async function stufeImPass(ctx) {
     // Auch hier am Ende des Klicks (Enter löst ein click aus) und sofort, aus demselben Grund.
     assert.equal(await aendern.evaluate(el => el === window.__fokusNachKlick), true, 'der Fokus ist schon am Ende des Klicks zurück auf „Ändern“');
     assert.equal(await aendern.evaluate(el => el === document.activeElement && el.matches(':focus-visible')), true, 'sichtbarer Fokus zurück auf „Ändern“');
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('erde-entdecken:save:v3')).progress.gameSessions['kern:stufe']?.stufe === 'profi');
+    await passWarten(page, save => save.progress.gameSessions['kern:stufe']?.stufe === 'profi', null, {meldung: 'die Stufe Profi'});
     // Neuladen
     await page.reload();
     await ready(page);

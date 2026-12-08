@@ -9,7 +9,7 @@ await import('../../scripts/test-runtime.mjs');
 const {PLAYGROUND_GAMES}=await import('../../app/playground-catalog.ts');
 const {CLASSIC_QUESTIONS,neueKlassikRunde,klassikStufe,klassikSpielStufe}=await import('../../app/classic-learning.ts');
 import {createSave,emptyProgress,SAVE_KEY} from '../../app/progress-storage.ts';
-import {bereichOeffnen,klickNachBild,ladeanfragen,passSchliessen} from './harness.mjs';
+import {bereichOeffnen,klickNachBild,ladeanfragen,passSchliessen,passWarten} from './harness.mjs';
 const {LAYERS}=await import('../../app/earth-data.ts');
 const state=p=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)).progress,SAVE_KEY);
 const select=p=>bereichOeffnen(p,'games');
@@ -70,7 +70,7 @@ export async function playgroundFlow(browser,base,ready,monitor,report,shots){
    if(!(await zeile.locator('.stufen-zeile').filter({hasText:'Stufe: '+name}).count())){await zeile.getByRole('button',{name:'Stufe ändern',exact:true}).tap();await zeile.getByRole('group',{name:'Welche Stufe willst du spielen?',exact:true}).getByRole('button').filter({hasText:name}).tap();}
    await zeile.locator('.stufen-zeile').filter({hasText:'Stufe: '+name}).waitFor();
    const gespielt=klassikSpielStufe(game,stufe),erlaubt=gespielt==='experte'?['experte','profi']:[gespielt];
-   await p.waitForFunction(({key,game,gespielt})=>{const r=JSON.parse(localStorage.getItem(key))?.progress.gameSessions[game]?.learningRound;return r?.stufe===gespielt&&r.index===0&&r.answer===null;},{key:SAVE_KEY,game,gespielt});
+   await passWarten(p,(s,{game,gespielt})=>{const r=s.progress.gameSessions[game]?.learningRound;return r?.stufe===gespielt&&r.index===0&&r.answer===null;},{game,gespielt},{meldung:`eine neue Runde auf der Stufe ${gespielt}`,zeige:(s,{game})=>s.progress.gameSessions[game]?.learningRound});
    if(stufe==='experte'&&gespielt==='profi')await zeile.getByText('Experten-Aufgaben gibt es hier noch nicht. Du spielst Profi.',{exact:true}).waitFor();
    let snapshot=(await state(p)).gameSessions[game].learningRound;assert.equal(snapshot.level,null);assert.equal(snapshot.ids.length,4);assert.ok(snapshot.ids.every(id=>erlaubt.includes(klassikStufe(CLASSIC_QUESTIONS.find(q=>q.id===id)))));
    for(let i=0;i<4;i++){
@@ -127,7 +127,7 @@ export async function playgroundFlow(browser,base,ready,monitor,report,shots){
    assert.equal(await room.getByText(/beim ersten Versuch/).count(),0,'kein Zähler auf dem Abschlussbild (E13)');assert.equal(await room.getByRole('button',{name:/Unsichere Aufgaben/}).count(),0);
    await p.screenshot({path:shots+'/playground-finish-'+game+'-'+stufe+'-390.png',fullPage:true});
    await klickNachBild(room.getByRole('button',{name:'Noch eine Runde',exact:true}));
-   await p.waitForFunction(({key,game})=>{const r=JSON.parse(localStorage.getItem(key))?.progress.gameSessions[game]?.learningRound;return r&&!r.done&&r.index===0&&r.answer===null;},{key:SAVE_KEY,game});
+   await passWarten(p,(s,game)=>{const r=s.progress.gameSessions[game]?.learningRound;return r&&!r.done&&r.index===0&&r.answer===null;},game,{meldung:'eine neue Runde ab Aufgabe 1',zeige:(s,game)=>s.progress.gameSessions[game]?.learningRound});
    const neu=(await state(p)).gameSessions[game];assert.equal(neu.learningRound.done,false);assert.equal(neu.learningRound.stufe,gespielt);assert.deepEqual(neu.vorige,snapshot.ids,'die gespielte Runde ist gemerkt');
    if(gespielt==='profi')assert.equal(neu.learningRound.ids.some(id=>snapshot.ids.includes(id)),false,'die nächste Profi-Runde wiederholt die vorige nicht');
    await p.waitForFunction(()=>document.activeElement?.id==='reason-question');// Fokus nach „Noch eine Runde“ (Hinweis 2)
@@ -136,7 +136,7 @@ export async function playgroundFlow(browser,base,ready,monitor,report,shots){
    if(gespielt==='profi'){
     const alt=neu.learningRound.ids;assert.ok(Object.keys(neu.geschafft??{}).length,'die geschaffte Stufe steht im Pass');
     await p.getByRole('button',{name:'Neu mischen',exact:true}).click();
-    await p.waitForFunction(({key,game,alt})=>{const r=JSON.parse(localStorage.getItem(key))?.progress.gameSessions[game]?.learningRound;return r?.ids?.length===4&&r.ids.join()!==alt;},{key:SAVE_KEY,game,alt:alt.join()});
+    await passWarten(p,(s,{game,alt})=>{const r=s.progress.gameSessions[game]?.learningRound;return r?.ids?.length===4&&r.ids.join()!==alt;},{game,alt:alt.join()},{meldung:'eine neue Runde mit vier anderen Karten',zeige:(s,{game})=>s.progress.gameSessions[game]?.learningRound?.ids});
     const gemischt=(await state(p)).gameSessions[game];assert.deepEqual(gemischt.vorige,alt,'„Neu mischen“ merkt die laufende Runde');assert.deepEqual(gemischt.geschafft,neu.geschafft,'„Neu mischen“ behält die geschaffte Stufe');
     assert.equal(gemischt.learningRound.ids.some(id=>alt.includes(id)),false);
    }
@@ -158,11 +158,11 @@ export async function playgroundFlow(browser,base,ready,monitor,report,shots){
 }
 export async function prepareOfflinePlayground(p){
  await select(p);await open(p,'habitats');await p.locator('.classic-learning .stufen-wahl').waitFor();
- await p.waitForFunction(key=>{const r=JSON.parse(localStorage.getItem(key))?.progress.gameSessions.habitats?.learningRound;return !!r?.stufe&&r.ids?.length===4;},SAVE_KEY);
+ await passWarten(p,s=>{const r=s.progress.gameSessions.habitats?.learningRound;return !!r?.stufe&&r.ids?.length===4;},null,{meldung:'die Lebensraum-Runde mit Stufe und vier Karten',zeige:s=>s.progress.gameSessions.habitats?.learningRound});
  const r=(await state(p)).gameSessions.habitats.learningRound;await back(p);await open(p,'order');await p.locator('.ordering-game').waitFor();
- await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key))?.progress.gameSessions.order?.pool?.length===4,SAVE_KEY);
+ await passWarten(p,s=>s.progress.gameSessions.order?.pool?.length===4,null,{meldung:'vier Karten im Ordnen-Spiel',zeige:s=>s.progress.gameSessions.order});
  const name=(await state(p)).gameSessions.order.pool[0].name;await p.locator('.order-pool button').filter({hasText:name}).click();
- await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key))?.progress.gameSessions.order?.chosen?.length===1,SAVE_KEY);
+ await passWarten(p,s=>s.progress.gameSessions.order?.chosen?.length===1,null,{meldung:'eine gewählte Karte im Ordnen-Spiel',zeige:s=>s.progress.gameSessions.order});
  await back(p);return {habitats:r,order:(await state(p)).gameSessions.order};
 }
 // Ein Tipp auf „Spiele“ führt aus einem offenen Spiel immer zur Übersicht (spielenOderBereich, useZurUebersicht). Das alte Brett

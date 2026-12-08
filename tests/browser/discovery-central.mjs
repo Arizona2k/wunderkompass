@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 import {NEUIGKEITEN} from '../../app/kern/neuigkeiten.ts';
 import {DISCOVERY_CONNECTIONS} from '../../app/discovery-data.ts';
 import {KNOWLEDGE_CONNECTIONS} from '../../app/knowledge-connections.ts';
-import {bereich,bereichOeffnen,fokusZurueck,inSucheTippen,klickNachRuhe,ladeanfragen,passSchliessen,passUmschreiben} from './harness.mjs';
+import {bereich,bereichOeffnen,fokusZurueck,inSucheTippen,klickNachRuhe,ladeanfragen,passSchliessen,passUmschreiben,passWarten} from './harness.mjs';
 import {mehrErfahren,verbindungsKnopf,verbindungsSatz} from './karte-hilfen.mjs';
 const read=async p=>JSON.parse(await fs.readFile(new URL(p,import.meta.url),'utf8'));
 const topics=await read('../../app/world-catalog.json'),categories=await read('../../exports/content/world-categories.json');
@@ -198,9 +198,8 @@ export async function discoveryCentral(page,ready,report,width,shots){
  // Kreuz und quer öffnet gleich eine Runde auf der Stufe aus dem Pass (Teil B, Aufgabe 9).
  await openTrailPicker(page);await page.locator('.discovery-network').getByRole('button',{name:'Biene & Blüte',exact:true}).click();await page.getByRole('link',{name:'Kreuz und quer öffnen',exact:true}).click();
  await page.locator('.knowledge-challenge .quiz-answer').first().waitFor();
- await page.waitForFunction(()=>JSON.parse(localStorage.getItem('erde-entdecken:save:v3')).progress.gameSessions['world:knowledge-challenge']?.challenge?.ids?.length===6);
+ const runde=await passWarten(page,s=>s.progress.gameSessions['world:knowledge-challenge']?.challenge?.ids?.length===6&&s.progress.gameSessions['world:knowledge-challenge'].challenge.ids,null,{meldung:'die Runde „Kreuz und quer“ mit sechs Karten'});
  assert.equal(await page.locator('.challenge-levels').count(),0);
- const runde=await page.evaluate(()=>JSON.parse(localStorage.getItem('erde-entdecken:save:v3')).progress.gameSessions['world:knowledge-challenge'].challenge.ids);
  await page.reload();await ready(page);await home();
  await page.getByRole('button',{name:'Fortsetzen',exact:true}).click();
  await page.locator('.knowledge-challenge .quiz-answer').first().waitFor();
@@ -275,7 +274,7 @@ export async function mainNavigation(page,ready,report,width,shots){
  const topic=page.locator('.world-topic-tile').first();const topicName=await topic.getAttribute('aria-label'),topicFocus=await topic.getAttribute('data-route-focus');await topic.click();await page.locator('#world-topic-title').waitFor();await selected('Welten');await page.goBack();await page.getByRole('heading',{name:categoryName,exact:true}).waitFor();
  await page.waitForFunction(id=>document.activeElement?.dataset.routeFocus===id,topicFocus);assert.equal(await page.getByRole('button',{name:topicName,exact:true}).evaluate(el=>el===document.activeElement),true,'category Back restores the actual card opener');
  await page.goBack();await page.locator('.world-view .world-choice').first().waitFor();await page.waitForFunction(()=>document.activeElement?.dataset.routeFocus==='world-category-animals');assert.equal(await page.locator('.world-view .world-choice').first().evaluate(el=>el===document.activeElement),true,'world hub Back restores category opener');
- await page.evaluate(()=>location.hash='world/topic/science-moon-phases');await page.locator('.world-mini-question').waitFor();await selected('Welten');await page.getByRole('button',{name:'Merken',exact:true}).click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('erde-entdecken:save:v3')).progress.favorites.includes('topic:science-moon-phases'));
+ await page.evaluate(()=>location.hash='world/topic/science-moon-phases');await page.locator('.world-mini-question').waitFor();await selected('Welten');await page.getByRole('button',{name:'Merken',exact:true}).click();await passWarten(page,s=>s.progress.favorites.includes('topic:science-moon-phases'),null,{meldung:'die Mondphasen-Karte unter den Favoriten',zeige:s=>s.progress.favorites});
  // Weitere Verbindungen und Lernrouten stehen in „Mehr erfahren“; nach dem Zurück ist es wieder offen.
  await mehrErfahren(page);const connected=page.locator('.connection-card .knowledge-link').first(),connectionFocus=await connected.getAttribute('data-route-focus');await connected.click();await page.locator('.world-mini-question').waitFor();await page.goBack();await page.waitForFunction(()=>location.hash==='#world/topic/science-moon-phases');await page.locator('.world-mini-question').waitFor();
  await page.waitForFunction(id=>document.activeElement?.dataset.routeFocus===id,connectionFocus);assert.equal(await page.locator('.connection-card .knowledge-link').first().evaluate(el=>el===document.activeElement),true,'article Back restores its knowledge link');
