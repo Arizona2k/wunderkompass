@@ -12,7 +12,7 @@ import {bereichOeffnen,klickNachBild} from './harness.mjs';
 const game='world:habitats',pool=worldGameBank('habitats');
 const ids=['animal-walrus','animal-orca','animal-blue-whale','animal-koala','animal-lion'];
 const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).progress,SAVE_KEY);
-async function open(p,key=game){await bereichOeffnen(p,'games');await p.locator('[data-game-key="'+key+'"]').click();await p.locator('.world-game-room').waitFor();}
+async function open(p,key=game){await bereichOeffnen(p,'games',{wennNoetig:true});await p.locator('[data-game-key="'+key+'"]').click();await p.locator('.world-game-room').waitFor();}
 async function importPass(p,file,key=game){await p.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();await p.locator('input[type=file]').setInputFiles(file);await p.getByRole('button',{name:'Pass wiederherstellen',exact:true}).click();await p.locator('.passport-dialog').waitFor({state:'hidden'});await open(p,key);}
 function unchanged(progress,pass){
  for(const key of ['notes','favorites'])assert.deepEqual(progress[key],pass.progress[key]);

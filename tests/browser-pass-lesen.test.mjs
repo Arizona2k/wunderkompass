@@ -1,4 +1,4 @@
-// Sperrklinke für das Lesen des Passes in Browser-Tests (Fehlerliste „Pass gelesen, bevor die Seite ihn schrieb“, dreimal;
+// Sperrklinke für das Lesen des Passes in Browser-Tests (Fehlerliste „Pass gelesen, bevor die Seite ihn schrieb“, fünfmal;
 // Regel 6 im Kopf von tests/browser/harness.mjs). Nach einer sichtbaren Änderung schreibt die Seite den Pass erst in einem Effekt
 // (app/saved-games.tsx); wer gleich einmal liest, sieht den alten Stand. Neue Stellen lesen den Pass mit `passWarten`
 // (tests/browser/harness.mjs): Sie nennen den erwarteten Stand, und ein Fehlschlag zeigt, was im Pass steht.
@@ -9,8 +9,12 @@
 // - direkt hinter `if (!` (der Pass wird vor dem ersten Laden vorgegeben, tests/browser-pass-schreiben.test.mjs),
 // - mit einem anderen Schlüssel als Zeichenkette (nicht `erde-entdecken:…`),
 // - in tests/browser/harness.mjs (die Hilfen selbst).
+// Legt eine Lesestelle eine eigene Hilfe an (`const state = p => p.evaluate(… localStorage.getItem(…` in derselben Zeile), zählt
+// dazu jeder Aufruf `state(` und jede Übergabe `evaluate(state` bis zur nächsten Anlage desselben Namens: Sonst bliebe ein neues
+// `await state(p)` gleich nach einem Klick grün (Code-Prüfung des Rennen-Pakets, V1).
 // Grenzen: Lesen über IndexedDB, `localStorage[…]`, `localStorage.key(` oder `Object.entries(localStorage)` erkennt die Regel
-// nicht; ein Schlüssel in einer Variablen gilt immer als Pass.
+// nicht; ein Schlüssel in einer Variablen gilt immer als Pass. Eine Hilfe, deren Anlage über mehrere Zeilen geht, die in eine
+// andere Datei exportiert oder anders weitergereicht wird (`.then(state)`), zählt nur mit ihrer Lesestelle.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
@@ -21,6 +25,16 @@ const LESEN = /localStorage\.getItem\(/g;
 const KOMMENTAR = /^\s*\/\//;
 const NUR_WENN_LEER = /if\s*\(\s*!\s*$/;
 const ANDERER_SPEICHER = /^\s*(['"`])(?!erde-entdecken:)[^'"`$]+\1/;
+const HILFE = /(?:(?:const|let)\s+|,\s*)([\w$]+)\s*=\s*(?:async\s*)?(?:\([^()]*\)|[\w$]+)\s*=>|function\s+([\w$]+)\s*\(/g;
+const zeileVon = (text, stelle) => text.slice(0, stelle).split('\n').length;
+
+// Aufrufe einer Lesehilfe ab ihrer Lesestelle bis zur nächsten Anlage desselben Namens (als Zeilennummern).
+function hilfeAufrufe(text, name, ab) {
+  const n = name.replaceAll('$', '\\$'), rest = text.slice(ab);
+  const naechste = rest.search(new RegExp(`(?:const|let|function)\\s+${n}(?![\\w$])|,\\s*${n}\\s*=(?!=)`));
+  const bereich = rest.slice(0, naechste < 0 ? undefined : naechste);
+  return [...bereich.matchAll(new RegExp(`(?<![\\w$.])${n}\\s*\\(|evaluate\\(\\s*${n}(?![\\w$])`, 'g'))].map(m => zeileVon(text, ab + m.index));
+}
 
 export function lesestellen(text) {
   const stellen = [];
@@ -29,7 +43,9 @@ export function lesestellen(text) {
     const davor = text.slice(zeilenAnfang, treffer.index);
     const danach = text.slice(treffer.index + treffer[0].length);
     if (KOMMENTAR.test(davor) || NUR_WENN_LEER.test(davor) || ANDERER_SPEICHER.test(danach)) continue;
-    stellen.push(text.slice(0, treffer.index).split('\n').length);
+    stellen.push(zeileVon(text, treffer.index));
+    const hilfe = [...davor.matchAll(HILFE)].pop();
+    if (hilfe) stellen.push(...hilfeAufrufe(text, hilfe[1] ?? hilfe[2], treffer.index));
   }
   return stellen;
 }
@@ -66,6 +82,15 @@ test('Pass lesen: die Regel erkennt die üblichen Schreibweisen', () => {
     "await page.evaluate(k => localStorage.getItem(`${k}`), SAVE_KEY);",
     "await c.addInitScript(({key})=>{const alt=localStorage.getItem(key);window.alt=alt;},{key:SAVE_KEY});",
   ]) assert.equal(lesestellen(text).length, 1, text);
+  // Eigene Lesehilfen: die Anlage und jeder Aufruf oder jede Übergabe zählen, bis derselbe Name neu angelegt wird.
+  for (const [text, zahl] of [
+    ["const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).progress,SAVE_KEY);\nawait klick();assert.ok((await state(p)).games);\nconst s = await state (p);", 3],
+    ["const saved = ([key, id]) => (JSON.parse(localStorage.getItem(key)) ?? {})[id];\nawait page.evaluate(saved, [SAVE_KEY, 'x']);", 2],
+    ["const key='erde-entdecken:save:v3',read=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);\nawait read();", 2],
+    ["async function pass(p){return p.evaluate(k=>JSON.parse(localStorage.getItem(k)),SAVE_KEY);}\nawait pass(page);", 2],
+    ["const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),SAVE_KEY);await state(p);\nconst state=p=>p.locator('.x');await state(p).click();", 2],
+    ["const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),SAVE_KEY);\nobj.state(p);other.state;mystate(p);", 1],
+  ]) assert.equal(lesestellen(text).length, zahl, text);
   for (const text of [
     "// Früher: JSON.parse(localStorage.getItem(SAVE_KEY))",
     "  // localStorage.getItem(k) liest den Pass",

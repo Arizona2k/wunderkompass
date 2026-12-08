@@ -185,18 +185,24 @@ export function bereich(page, id) {
 // Rutscht der Link zwischen Drücken und Loslassen weg, verpufft der Klick still, und Playwright meldet trotzdem Erfolg (Regel 3);
 // dann hält die Hilfe mit der Lage des Links vor und nach dem Klick an, statt dass die nächste Zeile stumm in eine Zeitgrenze
 // läuft. Kein Wiederholen. Steht die Seite schon auf der Adresse (auch „Start“ auf der leeren Adresse; dort ändert der Klick sie
-// nicht, app/hash-route.ts), sagt `danach`, woran man sieht, dass der Klick ankam: ein Locator, der erscheint, oder eine
-// Funktion, die höchstens 2 s wartet. Ohne `danach` hält die Hilfe dort gleich mit klarer Meldung an. Gewartet wird im Takt
-// von 50 ms, nicht Bild für Bild: Manche Suiten halten die Bilder der Seite absichtlich an (route-focus).
-export async function bereichOeffnen(page, id, {tippen = false, danach} = {}) {
+// nicht, app/hash-route.ts), sagt `danach`, woran man sieht, dass der Klick ankam: ein Locator, der erst nach dem Klick
+// erscheint (schon vorher sichtbar beweist er nichts, die Hilfe hält dann an), oder eine Funktion, die höchstens 2 s wartet.
+// Ohne `danach` hält die Hilfe dort gleich mit klarer Meldung an. Mit `wennNoetig` klickt sie dort gar nicht und kehrt zurück:
+// für Schleifen und eigene Hilfen wie `open`, deren Weg davor mal auf der Adresse endet und mal nicht (nach „Alle Spiele“ oder
+// einem Pass-Import im offenen Spiel steht die Seite schon auf #games); der nächste Schritt muss dann selbst warten, etwa der
+// Klick auf eine Kachel. Gewartet wird im Takt von 50 ms, nicht Bild für Bild: Manche Suiten halten die Bilder der Seite
+// absichtlich an (route-focus).
+export async function bereichOeffnen(page, id, {tippen = false, danach, wennNoetig = false} = {}) {
   const link = bereich(page, id);
   const {ziel: name, wort} = BEREICHE.find(b => b.id === id);
   const ziel = '#' + name;
-  const lage = () => link.evaluate(el => { const r = el.getBoundingClientRect(); return {oben: Math.round(r.top), links: Math.round(r.left), scrollY: Math.round(scrollY)}; })
+  const lage = () => link.evaluate(el => { const r = el.getBoundingClientRect(); return {oben: Math.round(r.top), links: Math.round(r.left), scrollY: Math.round(scrollY)}; }, undefined, {timeout: 1000})
     .then(JSON.stringify, () => 'unbekannt');
   const jetzt = await page.evaluate(() => location.hash);
   const schonDa = jetzt === ziel || (ziel === '#home' && !jetzt);
+  if (schonDa && wennNoetig) return;
   if (schonDa && !danach) throw new Error(`bereichOeffnen: Die Seite steht schon auf ${jetzt || 'der leeren Adresse (gilt als #home)'}; mit {danach} sagen, woran man sieht, dass der Klick auf „${wort}“ ankam`);
+  if (schonDa && typeof danach !== 'function' && await danach.isVisible()) throw new Error(`bereichOeffnen: {danach} ist schon vor dem Klick auf „${wort}“ sichtbar und beweist darum nichts`);
   await link.waitFor();
   const vorher = await lage();
   if (tippen) await link.tap(); else await link.click();
@@ -409,15 +415,18 @@ return ergebnis;
 // Der alte Stand ist oft schon da. Wirft sie (der Spielstand fehlt noch), wartet die Hilfe weiter. Liefert sie nach `timeout` ms
 // nichts Wahres, hält die Hilfe mit `meldung` an und schreibt den Pass-Stand dazu: Fassung und Zeit des Journals, die Spielstände
 // in `gameSessions`, den letzten Fehler der Prüfung und, mit `zeige(save, arg)`, einen eigenen Ausschnitt (Muster `neueRunde` in
-// tests/browser/spiel-auswahl.mjs). Bricht das Warten aus einem anderen Grund ab (Seite weg, neu geladen), sagt die Meldung das.
+// tests/browser/spiel-auswahl.mjs). Bricht das Warten aus einem anderen Grund ab (etwa Seite geschlossen), sagt die Meldung
+// das; nach einem Neuladen fragt Playwright im neuen Dokument weiter.
 export async function passWarten(page, pruefung, arg, {meldung = 'der erwartete Stand', timeout = 5000, zeige} = {}) {
   const lesen = `const roh = localStorage.getItem(${JSON.stringify(SAVE_KEY)}); const save = roh ? JSON.parse(roh) : null;`;
   const warten = new Function('arg', `${lesen} if (!save) return false;
-try { return (${pruefung.toString()})(save, arg); } catch (fehler) { globalThis.__passWartenFehler = String(fehler); return false; }`);
+try { const wert = (${pruefung.toString()})(save, arg); delete globalThis.__passWartenFehler; return wert; } catch (fehler) { globalThis.__passWartenFehler = String(fehler); return false; }`);
   try {
     await page.evaluate(() => { delete globalThis.__passWartenFehler; });
-    const wert = await page.waitForFunction(warten, arg, {timeout});
-    return await wert.jsonValue();
+    const handle = await page.waitForFunction(warten, arg, {timeout});
+    const wert = await handle.jsonValue();
+    await handle.dispose();
+    return wert;
   } catch (fehler) {
     const ausschnitt = zeige ? `try { stand.ausschnitt = (${zeige.toString()})(save, arg); } catch (f) { stand.ausschnitt = 'zeige warf: ' + f; }` : '';
     const stand = await page.evaluate(new Function('arg', `${lesen} if (!save) return null;

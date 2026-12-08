@@ -506,6 +506,8 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
     await ladeanfragen(page)();
     await bereichOeffnen(page, 'games');
     await page.locator('[data-game-key="classic:habitats"]').click();
+    // Erst auf die Oberfläche: Im frischen Kontext lädt das Spiel nach, und die 5 s von passWarten gelten nur dem Pass.
+    await raum.locator('.quiz-answer').first().waitFor();
     const r = await passWarten(page, s => s.progress.gameSessions.habitats?.learningRound?.ids?.length && s.progress.gameSessions.habitats.learningRound, null, {meldung: 'eine Lernrunde für Lebensräume'}), anzahl = r.ids.length;
     const erste = CLASSIC_QUESTIONS.find(q => q.id === r.ids[0]);
     await raum.getByText(`AUFGABE 1 VON ${anzahl}`, {exact: true}).waitFor();
