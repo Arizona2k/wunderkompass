@@ -383,11 +383,45 @@ async function zurueckImSpiel({browser, base, ready, monitor, report}) {
   }
 }
 
+// Läuft in der Seite vor ihren eigenen Skripten: Jedes Bild (requestAnimationFrame) wartet, bis der Spielraum steht, höchstens
+// 3 s. So kommt alles, was die Seite nach dem Laden für das nächste Bild anmeldet, sicher erst nach dem Rollen des Spielraums
+// (useLayoutEffect in app/game-shell.tsx), wie auf einem langsamen Gerät. Ungebremst kam die Wiederherstellung der alten
+// Rollstelle meist vorher, und der Fehler zeigte sich nur im Stresslauf (BACKLOG „Spieltitel nach dem Neuladen“, 08.12.2026).
+// Eigene Nummern sind negativ, damit Abbrechen sie nicht mit denen des Browsers verwechselt.
+function bilderBisZumSpielraum() {
+  const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
+  const wartend = new Map(), unterwegs = new Map();
+  let naechste = 0, frei = false;
+  window.requestAnimationFrame = rueckruf => {
+    if (frei) return raf(rueckruf);
+    wartend.set(--naechste, rueckruf);
+    return naechste;
+  };
+  window.cancelAnimationFrame = id => {
+    if (id >= 0) return caf(id);
+    wartend.delete(id);
+    if (unterwegs.has(id)) caf(unterwegs.get(id));
+    unterwegs.delete(id);
+  };
+  const freigeben = () => {
+    if (frei) return;
+    frei = true;
+    beobachter.disconnect();
+    clearTimeout(notfall);
+    for (const [id, rueckruf] of wartend) unterwegs.set(id, raf(zeit => { unterwegs.delete(id); rueckruf(zeit); }));
+    wartend.clear();
+  };
+  const beobachter = new MutationObserver(() => { if (document.querySelector('.game-room')) freigeben(); });
+  beobachter.observe(document, {childList: true, subtree: true});
+  const notfall = setTimeout(freigeben, 3000);
+}
+
 // „Wissen vertiefen“ und Neuladen in allen drei Engines (vorher nur in playground, Satz full, nur Chromium).
 // Ziel vorhanden (Code-Prüfung „Zurück im Spiel“, W2): Karte → Neuladen → Zurück bringt den Fokus auf den Knopf im Spiel,
 // auch wenn das Spiel erst nachlädt. Ziel fehlt (Schlussprüfung „Zurück im Spiel“, B1): Nach „Nächste Aufgabe“ gibt es den Knopf
 // nicht mehr, der Eintrag merkt ihn aber noch. Nach dem Neuladen rollte die Seite rund 2 s später auf die alte Rollstelle, der
 // Spieltitel lag über dem Bildrand. Gewartet wird darum mit Absicht länger als die Grenze der Warte-Hilfe (app/hash-route.ts).
+// Beim letzten Neuladen hält `bilderBisZumSpielraum` die Bilder an, bis der Spielraum steht (unten).
 // 1280 × 600, weil der Sprung dort in allen drei Engines zu sehen war.
 async function wissenVertiefenNachLaden({browser, base, ready, monitor, report}) {
   const context = await browser.newContext({viewport: {width: 1280, height: 600}, reducedMotion: 'reduce'});
@@ -425,6 +459,7 @@ async function wissenVertiefenNachLaden({browser, base, ready, monitor, report})
     await raum.getByText(`AUFGABE 2 VON ${anzahl}`, {exact: true}).waitFor();
     await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).progress.gameSessions.habitats?.learningRound?.index === 1, SAVE_KEY);
     assert.equal(await page.evaluate(() => history.state?.wunderFocus), 'game-knowledge-' + erste.id, 'der Eintrag merkt noch den Knopf der ersten Aufgabe');
+    await context.addInitScript(bilderBisZumSpielraum);
     await page.reload();
     await ready(page);
     await raum.getByText(`AUFGABE 2 VON ${anzahl}`, {exact: true}).waitFor();
