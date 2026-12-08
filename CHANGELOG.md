@@ -11,7 +11,7 @@ Für Kinder ändert sich nichts. Jeder Stand eines PR wird jetzt ganz geprüft (
 - **Playwright 1.65.2:** Der Firefox-Absturz bei Rollen-Locatoren mit `aria-labelledby` besteht weiter, die Umgehungen bleiben (BACKLOG). Der Playwright-Check in `/weiter` liest jetzt auch das Datum von `playwright-core`, das 53 Minuten nach `playwright` kam.
 - **Kommentar berichtigt:** `scripts/ci-systempakete.sh` verweist auf den Verlauf der Ideen-Sammlung statt auf den BACKLOG (Schlussprüfung zu D, S1).
 - **Messwerte von PR #145** (Nachführung): *späte Funde:* keine (Pflicht-Check und Engine-Schnellprüfung auf dem letzten Stand grün, Test-Seite gebaut); *Dauer:* rund 2¼ Stunden (08.12.2026, 15:06 bis 17:17 Uhr).
-- **Messwerte:** *Funde vor dem Merge:* folgt; *späte Funde:* folgt; *Dauer:* folgt (08.12.2026, ab 17:27 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* 3 vor dem Merge behoben, alle nur vom `schluss-pruefer` (falsche Paketcache-Zahlen in `STATUS.md`, fehlende Nachträge in PR-Text und CHANGELOG, Rennen-Paket nur lokal ohne Vermerk), dazu 3 kleine (Browser „neu geholt“, obwohl der Bau gleich blieb; ein Komma; Zahlen im Rennen-Plan) und 1 eigener (falsche Uhrzeit fürs Update, pnpm lehnte ab); *späte Funde:* bis zum Merge keine (Nachtrag mit dem nächsten PR); *Dauer:* folgt (08.12.2026, ab 17:27 Uhr).
 
 ## 08.12.2026 – Weniger Papier, gleiche Strenge (Werkzeug-PR D, Arbeitsweise)
 
