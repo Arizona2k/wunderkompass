@@ -30,4 +30,9 @@ export const fehler = [
     alt: "      await page.reload();\n", neu: "      await page.evaluate(saved, [SAVE_KEY, 'topic:' + TOPIC]);\n      await page.reload();\n", erwartet: [SPERRE] },
   { kennung: 'rennen-lesen-ohne-hilfe-zaehlung', name: 'Regel zählt Aufrufe eigener Lesehilfen nicht mehr', datei: T,
     alt: '    if (hilfe) stellen.push(...hilfeAufrufe(', neu: '    if (false) stellen.push(...hilfeAufrufe(', erwartet: [SPERRE, REGEL] },
+  // Schlussprüfung PR #147, V1: Aufrufe einer Hülle um eine Lesehilfe (`runde()` um `pass()`) zählen mit.
+  { kennung: 'rennen-lesen-huelle-neuer-aufruf', name: 'spiel-auswahl liest die Runde mit der Hülle runde() einmal mehr', datei: 'tests/browser/spiel-auswahl.mjs',
+    alt: "    assert.deepEqual((await runde()).ids, experte, 'Neuladen behält die Runde und ihre Stufe');", neu: "    await runde();\n    assert.deepEqual((await runde()).ids, experte, 'Neuladen behält die Runde und ihre Stufe');", erwartet: [SPERRE] },
+  { kennung: 'rennen-lesen-ohne-huellen-zaehlung', name: 'Regel zählt Aufrufe einer Hülle um eine Lesehilfe nicht mehr', datei: T,
+    alt: '    if (!neu || gesehen.has(neu)) continue;', neu: '    continue;', erwartet: [SPERRE, REGEL] },
 ];

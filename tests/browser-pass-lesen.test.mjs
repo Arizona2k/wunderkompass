@@ -11,7 +11,8 @@
 // - in tests/browser/harness.mjs (die Hilfen selbst).
 // Legt eine Lesestelle eine eigene Hilfe an (`const state = p => p.evaluate(… localStorage.getItem(…` in derselben Zeile), zählt
 // dazu jeder Aufruf `state(` und jede Übergabe `evaluate(state` bis zur nächsten Anlage desselben Namens: Sonst bliebe ein neues
-// `await state(p)` gleich nach einem Klick grün (Code-Prüfung des Rennen-Pakets, V1).
+// `await state(p)` gleich nach einem Klick grün (Code-Prüfung des Rennen-Pakets, V1). Legt die Zeile eines solchen Aufrufs selbst
+// eine Hilfe an (`const runde = async () => (await state(p)).x;`), zählen auch deren Aufrufe (Schlussprüfung PR #147, V1).
 // Grenzen: Lesen über IndexedDB, `localStorage[…]`, `localStorage.key(` oder `Object.entries(localStorage)` erkennt die Regel
 // nicht; ein Schlüssel in einer Variablen gilt immer als Pass. Eine Hilfe, deren Anlage über mehrere Zeilen geht, die in eine
 // andere Datei exportiert oder anders weitergereicht wird (`.then(state)`), zählt nur mit ihrer Lesestelle.
@@ -29,11 +30,21 @@ const HILFE = /(?:(?:const|let)\s+|,\s*)([\w$]+)\s*=\s*(?:async\s*)?(?:\([^()]*\
 const zeileVon = (text, stelle) => text.slice(0, stelle).split('\n').length;
 
 // Aufrufe einer Lesehilfe ab ihrer Lesestelle bis zur nächsten Anlage desselben Namens (als Zeilennummern).
-function hilfeAufrufe(text, name, ab) {
+// Legt die Zeile eines Aufrufs selbst eine Hilfe an (`const runde = async () => (await pass()).x;`), zählen auch deren Aufrufe.
+function hilfeAufrufe(text, name, ab, gesehen = new Set([name])) {
   const n = name.replaceAll('$', '\\$'), rest = text.slice(ab);
   const naechste = rest.search(new RegExp(`(?:const|let|function)\\s+${n}(?![\\w$])|,\\s*${n}\\s*=(?!=)`));
   const bereich = rest.slice(0, naechste < 0 ? undefined : naechste);
-  return [...bereich.matchAll(new RegExp(`(?<![\\w$.])${n}\\s*\\(|evaluate\\(\\s*${n}(?![\\w$])`, 'g'))].map(m => zeileVon(text, ab + m.index));
+  const zeilen = [];
+  for (const m of bereich.matchAll(new RegExp(`(?<![\\w$.])${n}\\s*\\(|evaluate\\(\\s*${n}(?![\\w$])`, 'g'))) {
+    const stelle = ab + m.index, anfang = text.lastIndexOf('\n', stelle) + 1;
+    zeilen.push(zeileVon(text, stelle));
+    const huelle = [...text.slice(anfang, stelle).matchAll(HILFE)].pop(), neu = huelle && (huelle[1] ?? huelle[2]);
+    if (!neu || gesehen.has(neu)) continue;
+    gesehen.add(neu);
+    zeilen.push(...hilfeAufrufe(text, neu, stelle + m[0].length, gesehen));
+  }
+  return zeilen;
 }
 
 export function lesestellen(text) {
@@ -90,6 +101,10 @@ test('Pass lesen: die Regel erkennt die üblichen Schreibweisen', () => {
     ["async function pass(p){return p.evaluate(k=>JSON.parse(localStorage.getItem(k)),SAVE_KEY);}\nawait pass(page);", 2],
     ["const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),SAVE_KEY);await state(p);\nconst state=p=>p.locator('.x');await state(p).click();", 2],
     ["const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),SAVE_KEY);\nobj.state(p);other.state;mystate(p);", 1],
+    // Eingewickelte Lesehilfe (Schlussprüfung PR #147, V1): Anlage, Aufruf in der Hülle, jeder Aufruf der Hülle; eine Hülle,
+    // die sich selbst aufruft, zählt jeden Aufruf einmal und läuft nicht endlos.
+    ["const pass=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),SAVE_KEY);\nconst runde = async () => (await pass()).x;\nawait klick();assert.ok((await runde()).ids);\nawait runde();", 4],
+    ["async function pass(p){return p.evaluate(k=>JSON.parse(localStorage.getItem(k)),SAVE_KEY);}\nconst nochmal = async p => (await pass(p)).x || nochmal(p);\nawait nochmal(page);", 4],
   ]) assert.equal(lesestellen(text).length, zahl, text);
   for (const text of [
     "// Früher: JSON.parse(localStorage.getItem(SAVE_KEY))",
