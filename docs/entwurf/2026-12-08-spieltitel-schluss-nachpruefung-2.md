@@ -126,7 +126,7 @@ Nicht bereit: Der neue Testschritt `readyWartetAufSpielraum` wackelt in WebKit (
 
 - V1: behoben in `tests/browser/spiel-auswahl.mjs` (`readyWartetAufSpielraum`): `goto` wartet nur noch bis `domcontentloaded`, der Kommentar nennt die Ursache, die unbelegte Aussage zur festen Pause ist gestrichen. Probe wie oben (WebKit, 4 gleichzeitig unter Last): 100 von 100 grün, dazu `spiel-auswahl` in Chromium, Firefox und WebKit grün. Neue Zeile in der Fehlerliste („Festgehaltene Anfrage hält `goto` auf“), dafür sieben Zeilen gekürzt (Wortlaut davor im Archiv `docs/archiv/fehler-verlauf-bis-2026-12-07.md`). Der PR-Text erklärt den roten Lauf von 09:44 UTC jetzt mit V1.
 - V2: Backticks gesetzt (`report.checks` in `wissenVertiefenNachLaden`).
-- V3: übernommen in `.claude/skills/nach-merge/SKILL.md` („<merge>^1..<merge>“).
+- V3: übernommen in `.claude/skills/nach-merge/SKILL.md` („pulls/<n>/commits?per_page=100“); der vorgeschlagene Bereich mit dem Merge-Commit lief an seiner Stelle im Ablauf wieder leer, weil der Merge-Commit lokal erst in Schritt 4 geholt wird (dritte Nachprüfung, N1), darum kommen die Commits jetzt von GitHub.
 - V4: Bytezahl im BACKLOG auf den neuen Stand gebracht (nach dem Kürzen 39 974 Bytes).
 - V5: CHANGELOG sagt „erklärt wahrscheinlich“, die Fehlerliste „wohl anderer Grund“.
 - V6: PR-Text auf den Endkopf gebracht (Kopf, Läufe mit Stand, Vollprüfung, Messwerte mit dieser Nachprüfung und der Code-Prüfung der Korrekturen).

@@ -81,7 +81,7 @@ CI auf `139a8b26`; die Gegenprobe des Hauptagenten; das Fenster zwischen React-D
 - D1: übernommen in `tests/browser/harness.mjs`: „sechs Bilder hintereinander“, „readyRuhig“; Schritt in `tests/browser/spiel-auswahl.mjs`: „readyRuhigBeiSanftemRollen“ (Direktlink in einem frischen Kontext, weil der Runner vor dem Neuladen wartet und der vorgeschlagene Weg über Kachel und Neuladen gegen das alte `ready` 3 von 3 grün blieb); Unit-Test mit gemessener Rollspur in `tests/browser-warten.test.mjs`: „FIREFOX_SPUR“. Gegen die alte Hilfe in Firefox rot, mit der neuen in Chromium, Firefox, WebKit und gebremst in WebKit grün.
 - D2: übernommen in `tests/browser/learning-tasks.mjs`: „ready aus harness.mjs“.
 - B1: übernommen in `tests/browser-warten.test.mjs`: „WARTEN_AUF_PASS_KNOPF“, Liste `tests/fixtures/warten-auf-pass-knopf.json`, und in `docs/fehler-nicht-wiederholen.md`: „Eigene Kopie einer Testhilfe“ (die drei Umbruch-Zeilen zusammengelegt, alte Fassung im Archiv).
-- B2: offen bis zum Merge (`playground`, `challenge`, `offline-cold-full` lokal, Handstart der Vollprüfung auf GitHub für `engine-journeys`; Ergebnisse im PR-Text).
+- B2: erledigt: `playground`, `challenge` und `offline-cold-full` lokal in Chromium grün (Build von `fbfec14a`); Vollprüfung von Hand auf `fbfec14a` (Lauf 48041975046, mit `engine-journeys`) in allen zehn Gruppen grün, in Chromium, Firefox und WebKit.
 - B3: übernommen in `BACKLOG.md`: „plausibel, aber nicht sicher“.
 - K1 und K2: übernommen in `CLAUDE.md`: „Wer mit Absicht während des Ladens klickt“, und in `CHANGELOG.md`: „sechs Bilder hintereinander nicht mehr rollt“.
 - Idee 1 und 2: BACKLOG, Ideen-Sammlung (erste Gruppe, 08.12.2026).
