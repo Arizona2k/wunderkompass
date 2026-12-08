@@ -37,8 +37,8 @@ Mit Änderungen bereit. Die Korrektur in `app/hash-route.ts` stimmt, kein Weg ge
 
 ## Was daraus wurde
 
-- V1: Testschritt in `wissenVertiefenNachLaden` eingebaut (Neuladen vor „Nächste Aufgabe“, Fokus auf dem Knopf, Knopf im Bild); Ergebnis gegen einen Build ohne den Effekt steht im CHANGELOG-Eintrag.
-- K1, K2: Wege-Tabelle im [Bericht](2026-12-08-spieltitel-nach-neuladen.md) berichtigt; K2 zusammen mit Idee 1 als ein Punkt ins BACKLOG (dieselbe Fehlerart, kleiner Nutzen, eigener kleiner PR).
-- K3: PR-Text berichtigt.
-- Idee 2: ins BACKLOG (Ideen-Sammlung), betrifft keine Spiel-Adresse.
-- Für meine Anleitung: Satz 1 in die Anleitung des `code-pruefer` übernommen, Satz 2 als Hinweis in die Fehlerliste nur, falls Platz ist (sonst in die Anleitung).
+- V1: Testschritt in `wissenVertiefenNachLaden` eingebaut (Neuladen vor „Nächste Aufgabe“, Fokus auf „Wissen vertiefen“, Knopf im Bild), vor dem Init-Skript mit den angehaltenen Bildern. Gegen einen Build, der die Wiederherstellung nur beim Laden in ein Spiel auslässt, rot an genau diesem Schritt (Chromium); mit der Korrektur grün in drei Engines, dazu gebremst ([Bericht](2026-12-08-spieltitel-nach-neuladen.md), Abschnitt „Test“).
+- K1, K2: Wege-Tabelle im Bericht berichtigt (Stufenwechsel: niemand rollt; Leiste: zwei Roller, in der Probe Titel oben).
+- K3: PR-Text berichtigt (Name des Eintrags, Stände der Läufe).
+- Idee 1 und 2: zusammen mit K2 und dem älteren Punkt „Vor → Zurück ohne Neuladen, Knopf fehlt“ ein Punkt im BACKLOG („Rollwege im Spiel aufräumen“).
+- Für meine Anleitung 1 und 2: übernommen in `.claude/agents/code-pruefer.md` („Entfernt ein PR einen von zwei Wegen, die dasselbe herstellen“, „Locator-Wartezeiten nicht“).
