@@ -194,18 +194,19 @@ test('Klick in den Fuß: die Regel erkennt die üblichen Schreibweisen', () => {
 // Sperrklinke für Klicks auf die Bereichsleiste (Rennen-Paket, Technik-Prüfung zum dritten späten Fund, B3). Rutscht der Link
 // zwischen Drücken und Loslassen weg, verpufft der Klick still, und die nächste Zeile läuft stumm in eine Zeitgrenze. Darum gehen
 // Klicks und Tippen auf einen Bereich über `bereichOeffnen` (tests/browser/harness.mjs), das die neue Adresse verlangt; überall,
-// ohne Ausnahmeliste. Erkannt wird `bereich(…).click(` oder `.tap(` und ein Name, der mit `const x = bereich(…)` angelegt wurde.
+// ohne Ausnahmeliste. Erkannt wird `bereich(…).click(` oder `.tap(`, `klickNachRuhe(`, `klickNachBild(` oder `tasteAuf(` um
+// `bereich(…)` und dasselbe über einen Namen, der mit `const x = bereich(…)` angelegt wurde.
 // Grenzen: eigene Locator auf die Leiste (`getByRole('navigation', {name: 'Bereiche'})`, so in `discovery-central`, das die Adresse
 // selbst prüft, und `kern-huelle`) und Hilfsfunktionen wie `activate(page, bereich(…), touch)` (learning-tasks; tippt nur auf dem
 // Handy, sonst Eingabetaste) sieht die Regel nicht.
 export function leistenKlickStellen(text) {
-  const gefunden = [...text.matchAll(/\bbereich\([^()]*\)\s*\.(?:click|tap)\(/g)].map(m => m[0]);
+  const gefunden = [...text.matchAll(/\bbereich\([^()]*\)\s*\.(?:click|tap)\(|\b(?:klickNachRuhe|klickNachBild|tasteAuf)\(\s*bereich\(/g)].map(m => m[0]);
   for (const anlage of text.matchAll(/(?:const|let)\s+([\w$]+)\s*=\s*bereich\(/g)) {
     // Der Name gilt von seiner Anlage bis zur nächsten Anlage desselben Namens (in einer anderen Suite-Funktion heißt oft etwas anderes so).
     const name = anlage[1].replaceAll('$', '\\$'), ab = anlage.index + anlage[0].length;
     const naechste = text.slice(ab).search(new RegExp(`(?:const|let)\\s+${name}\\s*=|[,{]\\s*${name}\\s*=`));
     const bereichDesNamens = text.slice(ab, naechste < 0 ? undefined : ab + naechste);
-    for (const m of bereichDesNamens.matchAll(new RegExp(`(?<![\\w$.])${name}\\s*\\.(?:click|tap)\\(`, 'g'))) gefunden.push(m[0]);
+    for (const m of bereichDesNamens.matchAll(new RegExp(`(?<![\\w$.])${name}\\s*\\.(?:click|tap)\\(|\\b(?:klickNachRuhe|klickNachBild|tasteAuf)\\(\\s*${name}(?![\\w$])`, 'g'))) gefunden.push(m[0]);
   }
   return gefunden;
 }
@@ -226,6 +227,10 @@ test('Klick auf die Bereichsleiste: die Regel erkennt die üblichen Schreibweise
     "await bereich(p, id).click({timeout: 500});",
     "const spielen=bereich(page,'games');\n  await spielen.click();",
     "const $leiste = bereich(page, 'world'); await $leiste.tap();",
+    "await klickNachRuhe(bereich(p,'games'));",
+    "await klickNachBild(bereich(page, 'world'));",
+    "await tasteAuf(bereich(page,'explore'));",
+    "const spielen=bereich(page,'games');\n  await klickNachRuhe(spielen);",
   ]) assert.equal(leistenKlickStellen(text).length, 1, text);
   for (const text of [
     "await bereichOeffnen(page, 'games');",
@@ -242,13 +247,13 @@ test('Klick auf die Bereichsleiste: die Regel erkennt die üblichen Schreibweise
 // Sperrklinke für das Schließen des Passes per Knopf (Rennen-Paket, BACKLOG „Pass per Knopf schließen nur noch mit `passSchliessen`“).
 // Wer „Entdeckerpass schließen“ selbst klickt, wartet oft weder auf das Verschwinden noch auf den Fokus, und ein Klick, der
 // verpufft, lässt den Pass offen: Die nächsten Schritte laufen dann hinter ihm ins Leere. Darum geht das Schließen über
-// `passSchliessen` (tests/browser/harness.mjs). Erkannt wird ein Satz (bis zum nächsten `;`), der den Knopf nennt und `.click(`,
-// `.tap(`, `activate(` oder `tasteAuf(` enthält, und ein Name, der aus so einem Ausdruck angelegt und später so bedient wird.
+// `passSchliessen` (tests/browser/harness.mjs). Erkannt wird ein Satz (bis zum nächsten `;`), der den Knopf nennt (auch in
+// Backticks) und `.click(`, `.tap(`, `activate(`, `tasteAuf(`, `klickNachRuhe(` oder `klickNachBild(` enthält, und ein Name, der aus so einem Ausdruck angelegt und später so bedient wird.
 // Erlaubt bleibt der Knopf ohne Bedienung (pass-atlas fokussiert ihn nur, um den Fokusring zu messen). Grenzen: eigene Hilfen,
 // die den Namen als Text bekommen (`closeAndFocus(…, 'Entdeckerpass schließen')` in audit-ui, prüft den Fokus selbst), und
 // Namen als Regex sieht die Regel nicht.
-const PASS_ZU = /(['"])Entdeckerpass schließen\1/g;
-const BEDIENT = /\.(?:click|tap)\(|\b(?:activate|tasteAuf)\(/;
+const PASS_ZU = /(['"`])Entdeckerpass schließen\1/g;
+const BEDIENT = /\.(?:click|tap)\(|\b(?:activate|tasteAuf|klickNachRuhe|klickNachBild)\(/;
 
 export function passKnopfStellen(text) {
   const gefunden = [];
@@ -262,7 +267,7 @@ export function passKnopfStellen(text) {
     const muster = name.replaceAll('$', '\\$'), ab = ende < 0 ? text.length : ende;
     const naechste = text.slice(ab).search(new RegExp(`(?:const|let)\\s+${muster}\\s*=|[,{]\\s*${muster}\\s*=`));
     const bereichDesNamens = text.slice(ab, naechste < 0 ? undefined : ab + naechste);
-    const bedient = new RegExp(`(?<![\\w$.])${muster}\\s*\\.(?:click|tap)\\(|\\b(?:activate|tasteAuf)\\(\\s*${muster}\\b`, 'g');
+    const bedient = new RegExp(`(?<![\\w$.])${muster}\\s*\\.(?:click|tap)\\(|\\b(?:activate|tasteAuf|klickNachRuhe|klickNachBild)\\(\\s*${muster}\\b`, 'g');
     for (const m of bereichDesNamens.matchAll(bedient)) gefunden.push(`${name}: ${m[0]}`);
   }
   return gefunden;
@@ -285,6 +290,9 @@ test('Pass schließen per Knopf: die Regel erkennt die üblichen Schreibweisen',
     "await tasteAuf(page.getByRole('button',{name:\"Entdeckerpass schließen\"}));",
     "const zu=pass.getByRole('button',{name:'Entdeckerpass schließen',exact:true});\n  await zu.click();",
     "const a=1,zu=pass.getByRole('button',{name:'Entdeckerpass schließen'});await activate(zu);",
+    "await klickNachRuhe(page.getByRole('button',{name:'Entdeckerpass schließen',exact:true}));",
+    "await page.getByRole('button',{name:`Entdeckerpass schließen`}).click();",
+    "const zu=pass.getByRole('button',{name:'Entdeckerpass schließen'});\n  await klickNachBild(zu);",
   ]) assert.equal(passKnopfStellen(text).length, 1, text);
   for (const text of [
     'await passSchliessen(page);',
