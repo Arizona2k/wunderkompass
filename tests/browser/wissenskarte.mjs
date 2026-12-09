@@ -2,7 +2,7 @@
 // Ausprobieren, Dazu passt und Bildnachweise.
 // Jeder Fall mit Lernstand prüft auch den Pass nach Neuladen: Dort hängt der Lernstand der Kinder.
 import assert from 'node:assert/strict';
-import {ready} from './harness.mjs';
+import {festeTagesentdeckung, ready, withPage} from './harness.mjs';
 import {BROWSER_ERROR_FIELDS, browserErrorArrays, browserErrorsSettled, monitorBrowserErrors} from '../../scripts/browser-errors.mjs';
 import {aufklapperErkennbar, bleibtGroesser, grosseSchriftWaechst, kontrast, schrift14, tippflaechen48, zeichenZeigtOffen} from './lesbarkeit.mjs';
 import {angezeigteFrage, antwortKnopf, antworteRichtig, ersteFrageAufStufe, falscheAntworten, ganzEinfach, hauptfrage, karteDa, mehrErfahren, rateMal, richtigeAntwort, richtigerKnopf, stufeWaehlen, zeigtFrage, zusatzfragen, zusatzfragenAufStufe} from './karte-hilfen.mjs';
@@ -102,10 +102,11 @@ export async function wissenskarte(ctx) {
   const motivKarte = await motivkachel320(ctx);
   await mitKarte(ctx, HANDY, FOTOSYNTHESE.id, fotosyntheseZeichnungGestaltet);
   for (const view of [HANDY, BREIT]) await mitKarte(ctx, view, KOMET.id, nummerierteLegendeLinks);
+  await withPage(ctx, {...HANDY, vorbereiten: context => festeTagesentdeckung(context, 'world:' + KOMET.id)}, legendeInTagesentdeckung);
   const mondKopf = [];
   for (const view of [SCHMAL, HANDY]) mondKopf.push(await mitKarte(ctx, view, MOND.id, zeichnungImKopfHandy));
   ctx.report.checks.push(`Kennwort auf dem Kartenbild ab 14 px; Motivkachel 320 px ohne Überlauf (${motivKarte}); Legende der Fotosynthese-Zeichnung gestaltet; `
-    + 'nummerierte Legende des Kometen linksbündig ohne Abstand darunter (390 und 1440 px); '
+    + 'nummerierte Legende des Kometen linksbündig ohne Abstand darunter (390 und 1440 px, Tagesentdeckung 390 px); '
     + `Mondzeichnung im Kartenkopf ${mondKopf.join(' / ')} px hoch (320 / 390 px, höchstens ${ZEICHNUNG_KOPF_HANDY})`);
 }
 
@@ -525,8 +526,21 @@ async function fotosyntheseZeichnungGestaltet(page) {
 
 // Nummerierte Legende unter einer Zeichnung (fünf Karten, hier der Komet): Zeilen linksbündig und ohne Abstand darunter.
 // Eine gleich starke Regel aus article-atlas.css gewann, als science-diagram.css ins Startpaket kam (PR #148, Schlussprüfung V1).
+// Die Zeichnung steht nur, solange die Karte kein Foto hat (app/kern/karte/kartenbild.tsx); bekommt der Komet eines, nennt
+// der Schritt die Ursache statt eines nackten Timeouts (K1 der Code-Nachprüfung zu PR #148).
 async function nummerierteLegendeLinks(page) {
-  const zeilen = page.locator('[data-science-diagram="comet"] .science-keyed-labels li');
+  const bildart = await page.locator('.kartenbild-gross').first().getAttribute('data-bildart', WARTEN);
+  assert.equal(bildart, 'zeichnung', `Kartenbild des Kometen ist „${bildart}“ statt einer Zeichnung (Foto bekommen?): eine andere Karte mit nummerierter Legende wählen (keyedMarkers in app/science-diagram.tsx)`);
+  await legendeLinks(page.locator('[data-science-diagram="comet"]'));
+}
+
+// Dieselbe Legende in der Tagesentdeckung der Startseite: Schaubild mit `preview`, nicht kompakt (K2 ebenda).
+async function legendeInTagesentdeckung(page) {
+  await legendeLinks(page.locator('.discovery-daily [data-science-diagram="comet"]'));
+}
+
+async function legendeLinks(zeichnung) {
+  const zeilen = zeichnung.locator('.science-keyed-labels li');
   await zeilen.first().waitFor(WARTEN);
   const stile = await zeilen.evaluateAll(els => els.map(el => {
     const s = getComputedStyle(el);

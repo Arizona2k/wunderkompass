@@ -36,7 +36,8 @@
     "lib/utils.ts",
     "vite-env.d.ts",
     "vite.config.ts",
-    "build/learning-offline.ts"
+    "build/learning-offline.ts",
+    "build/start-paket.ts"
   ],
   "exclude": [
     "node_modules",
