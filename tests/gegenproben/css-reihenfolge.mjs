@@ -16,6 +16,11 @@ const MEHRERE = 'Echter Fall: mehrere Bereiche zugleich fest';
 const SCHLUSS = 'Schluss-Teil: Element, Klassen, Pseudoelement';
 const ELEMENT = 'Fester Fall: zwei Klassen am selben Element';
 const WANDER = 'Wanderbericht: neue oder entfallene Datei';
+const S_WANDER = 'Sieger alt gegen neu: Wanderung';
+const S_SCHIEB = 'Sieger alt gegen neu: Verschiebung';
+const S_SPEZ = 'Sieger alt gegen neu: geänderte Spezifität';
+const S_DOPPELT = 'Sieger alt gegen neu: doppelter Platz';
+const S_NEU = 'Sieger alt gegen neu: neue Gleichstände';
 
 export const tests = ['tests/css-reihenfolge.test.mjs'];
 
@@ -99,4 +104,30 @@ export const fehler = [
     alt: '(not|only|or)\\b/i', neu: '(not|only)\\b/i', erwartet: [GLEICH] },
   { kennung: 'css-wander-neue-datei-still', name: 'Datei, die nur ein Stand lädt, fehlt im Wanderbericht (Schlussprüfung V2)', datei: S,
     alt: "  for (const datei of dateien) if (geladenAlt.has(datei) !== geladenNeu.has(datei)) zeilen.push(", neu: "  for (const datei of []) if (geladenAlt.has(datei) !== geladenNeu.has(datei)) zeilen.push(", erwartet: [WANDER] },
+  { kennung: 'sieger-ohne-rang', name: 'Regeln im selben CSS-Modul werden nicht verglichen (Umbau-Schritt 3, W.1)', datei: S,
+    alt: "a.modul === b.modul ? (a.rang < b.rang ? '<' : '>') : beziehung(a.modul, b.modul)", neu: 'beziehung(a.modul, b.modul)', erwartet: [S_WANDER, S_SCHIEB] },
+  { kennung: 'sieger-rang-verdreht', name: 'Im selben CSS-Modul gewinnt die frühere Regel', datei: S,
+    alt: "(a.rang < b.rang ? '<' : '>')", neu: "(a.rang > b.rang ? '<' : '>')", erwartet: [S_WANDER, S_SCHIEB] },
+  { kennung: 'sieger-platz-mit-datei', name: 'Platz hängt an der Datei: Wanderung gilt als neue Regel', datei: S,
+    alt: 'const platz = (regel, eigenschaft) => `«', neu: 'const platz = (regel, eigenschaft) => `${regel.datei} «', erwartet: [S_WANDER] },
+  { kennung: 'sieger-ohne-offen', name: 'Offene Reihenfolge zählt als fest', datei: S,
+    alt: "folge === 'offen' ? {offen: [x, y]} : ", neu: '', erwartet: [S_DOPPELT] },
+  { kennung: 'sieger-erste-begegnung', name: 'Sieger ist der Gewinner der ersten Begegnung, nicht der aller Begegnungen', datei: S,
+    alt: '.find(d => d && !verliert.has(d.kennung))', neu: '.find(d => d)', erwartet: [S_SCHIEB] },
+  { kennung: 'sieger-neue-verlierer-still', name: 'Neue oder veränderte Regel, die verliert, wird nicht gemeldet', datei: S,
+    alt: 'if (!jetzt || geaendert.length || ', neu: 'if (!jetzt || ', erwartet: [S_SPEZ, S_NEU] },
+  { kennung: 'sieger-beide-unveraendert-still', name: 'Neuer Gleichstand zweier unveränderter Regeln (neue className) wird nicht gemeldet', datei: S,
+    alt: ' || (verlierer.every(unveraendert) && unveraendert(jetzt))', neu: '', erwartet: [S_NEU] },
+  { kennung: 'sieger-datei-egal', name: 'Regel, die in eine andere Datei wandert, gilt als unverändert', datei: S,
+    alt: '`${ort}|${datei}|${wert}|${wichtig}`', neu: '`${ort}|${wert}|${wichtig}`', erwartet: [S_SPEZ] },
+  { kennung: 'sieger-bedingung-egal', name: 'Neue Regel, die gegen eine mit mehr Bedingung verliert, wird gemeldet', datei: S,
+    alt: ' && !(jetzt && bedingtMehr(jetzt, d))', neu: '', erwartet: [S_NEU] },
+  { kennung: 'sieger-bedingung-umgekehrt', name: 'Bedingung vorn und Grundregel dahinter gilt als gewollt', datei: S,
+    alt: 'bedingtMehr(jetzt, d)', neu: 'bedingtMehr(d, jetzt)', erwartet: [S_NEU] },
+  { kennung: 'sieger-gleiche-breite-enger', name: 'Gleiche Breite zählt als engere', datei: S,
+    alt: ' && (vonO > vonU || bisO < bisU);', neu: ';', erwartet: [S_SPEZ, S_NEU] },
+  { kennung: 'sieger-doppelt-nach-platz', name: 'Doppelter Platz: Sieger nach Platz statt nach Wert', datei: S,
+    alt: '(erster === zweiter ? d.wert : d.platz)', neu: 'd.platz', erwartet: [S_DOPPELT] },
+  { kennung: 'sieger-neuer-wert-gemeldet', name: 'Neuer Wert beim Sieger meldet einen Wechsel', datei: S,
+    alt: ' || (vorher && jetzt && !alle.some(d => name(d) === name(vorher)))', neu: '', erwartet: [S_DOPPELT] },
 ];

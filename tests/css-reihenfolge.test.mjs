@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   FIXTURE, arbeitsordner, cssModule, cssRegeln, festerStand, gleichstaende, importe, klassenGruppen, nachgeladeneImporte,
-  ordnung, paarText, schlussTeil, spezifitaet, startPaket, wanderBericht,
+  ordnung, paarText, schlussTeil, siegerText, siegerVergleich, spezifitaet, startPaket, wanderBericht,
 } from '../scripts/css-reihenfolge.mjs';
 import {startCss} from '../build/start-paket.ts';
 
@@ -296,4 +296,93 @@ test('Zerlegen: Rahmen, @import, Fehler bei Unbekanntem', () => {
   assert.throws(() => regeln('.a{color:red;&:hover{color:blue}}'), /verschachteltes CSS/);
   assert.throws(() => cssRegeln('c.css', speicher({'c.css': '@import "./d.css" layer(x);', 'd.css': ''})), /@import mit Ebene oder Bedingung/);
   assert.throws(() => cssRegeln('e.css', speicher({'e.css': '@import "./e.css";'})), /@import im Kreis/);
+});
+
+// --- Sieger alt gegen neu (Umbau-Schritt 3, W.1): Regeln werden über Selektor, Rahmen und Eigenschaft zugeordnet,
+// Paare auch innerhalb einer Datei und über die Dateien, die ein CSS-Modul per @import einbindet.
+const siegerVon = (alt, neu) => siegerText(siegerVergleich(speicher(alt), speicher(neu), 'main.tsx'));
+const zweiDateien = (a, b) => ({'main.tsx': "import './a.css';\nimport './b.css';", 'a.css': a, 'b.css': b});
+
+test('Sieger alt gegen neu: Wanderung von globals.css nach kern.css', () => {
+  const alt = {'main.tsx': "import './app/globals.css';", 'app/globals.css': "@import './kern/kern.css';\n.g .x{color:red}", 'app/kern/kern.css': '.k .x{color:blue}'};
+  const neu = {...alt, 'app/globals.css': "@import './kern/kern.css';", 'app/kern/kern.css': '.g .x{color:red}\n.k .x{color:blue}'};
+  assert.deepEqual(siegerVon(alt, alt), []);
+  assert.deepEqual(siegerVon(alt, neu), [
+    'Sieger wechselt (1):',
+    '  «.g .x» color: red (app/kern/kern.css:1) gegen «.k .x» color: blue (app/kern/kern.css:2)',
+    '    alt gewinnt «.g .x» color (app/globals.css:2), jetzt «.k .x» color (app/kern/kern.css:2)',
+  ]);
+  // Hinter die Regel von kern.css gewandert: Sieger bleibt, keine Meldung.
+  assert.deepEqual(siegerVon(alt, {...alt, 'app/globals.css': "@import './kern/kern.css';\n.y{color:green}", 'app/kern/kern.css': '.k .x{color:blue}\n.g .x{color:red}'}), []);
+});
+
+test('Sieger alt gegen neu: Verschiebung in einer Datei', () => {
+  const alt = zweiDateien('.a .x{color:red}\n.b .x{color:blue}', '');
+  assert.deepEqual(siegerVon(alt, zweiDateien('.b .x{color:blue}\n.a .x{color:red}', '')), [
+    'Sieger wechselt (1):',
+    '  «.a .x» color: red (a.css:2) gegen «.b .x» color: blue (a.css:1)',
+    '    alt gewinnt «.b .x» color (a.css:2), jetzt «.a .x» color (a.css:2)',
+  ]);
+  assert.deepEqual(siegerVon(alt, zweiDateien('.a .x{color:red}\n.y{color:green}\n\n.b .x{color:blue}', '')), [], 'neue Zeilen dazwischen ändern nichts');
+  // Vorher zweimal da (rot vor blau vor rot): Gewinnt die letzte, fällt sie weg, wechselt der Sieger.
+  const doppelt = zweiDateien('.a .x{color:red}\n.b .x{color:blue}\n.a .x{color:red}', '');
+  assert.deepEqual(siegerVon(doppelt, doppelt), []);
+  assert.equal(siegerVon(doppelt, alt)[2], '    alt gewinnt «.a .x» color (a.css:3), jetzt «.b .x» color (a.css:2)');
+});
+
+test('Sieger alt gegen neu: geänderte Spezifität', () => {
+  const alt = zweiDateien('.k .y .x{color:red}', '.m .x{color:blue}');
+  assert.deepEqual(siegerVon(alt, zweiDateien('.k .x{color:red}', '.m .x{color:blue}')), [
+    'Neuer Gleichstand, verliert still (1):',
+    '  «.k .x» color: red (a.css:1) gegen «.m .x» color: blue (b.css:1)',
+    '    gewinnt «.m .x» color; neu oder verändert: «.k .x» color',
+  ]);
+  // Lädt die geänderte Regel später, gewinnt sie und überschreibt mit Absicht.
+  assert.deepEqual(siegerVon(alt, {...zweiDateien('.k .x{color:red}', '.m .x{color:blue}'), 'main.tsx': "import './b.css';\nimport './a.css';"}), []);
+  // Wandert die Verliererregel dafür in die andere Datei, ist auch sie verändert: gemeldet.
+  assert.equal(siegerVon(alt, zweiDateien('.m .x{color:blue}', '.k .x{color:red}'))[0], 'Neuer Gleichstand, verliert still (1):');
+});
+
+test('Sieger alt gegen neu: doppelter Platz, Werte und Klickwege', () => {
+  // Derselbe Selektor in zwei Dateien: Sieger nach Wert.
+  const alt = zweiDateien('.x p{color:red}', '.x p{color:blue}');
+  assert.deepEqual(siegerVon(alt, zweiDateien('.x p{color:blue}', '.x p{color:red}')), [
+    'Sieger wechselt (1):',
+    '  «.x p» color: blue (a.css:1) gegen «.x p» color: red (b.css:1)',
+    '    alt gewinnt blue (b.css:1), jetzt red (b.css:1)',
+  ]);
+  assert.deepEqual(siegerVon(alt, zweiDateien('.x p{color:red}', '.x p{color:green}')), [], 'neuer Wert beim Sieger ist gewollt');
+  assert.deepEqual(siegerVon(alt, zweiDateien('.x p{color:green}', '.x p{color:blue}')), [], 'neuer Wert beim Verlierer: kein Wechsel');
+  // Zwei Teile, die nachladen: Reihenfolge offen, dann fest.
+  const css = {'a.css': '.a .x{color:red}', 'b.css': '.b .x{color:blue}', 'a.tsx': "import './a.css';", 'b.tsx': "import './b.css';"};
+  const offen = {...css, 'main.tsx': "const A = lazy(() => import('./a'));\nconst B = lazy(() => import('./b'));"};
+  assert.deepEqual(siegerVon(offen, offen), []);
+  assert.deepEqual(siegerVon(offen, {...css, 'main.tsx': "import './a';\nimport './b';"}).slice(2), ['    alt gewinnt offen, jetzt «.b .x» color (b.css:1)']);
+});
+
+test('Sieger alt gegen neu: neue Gleichstände mit und ohne Absicht', () => {
+  const alt = zweiDateien('.y{color:green}', '.m .x{padding:8px}');
+  const kein = (a, b, grund) => assert.deepEqual(siegerVon(alt, zweiDateien(a, b)), [], grund);
+  kein('.k .x{padding:4px}\n@media (min-width:700px){.k .x{padding:12px}}', '', 'Grundregel und Bedingung dahinter, beide neu');
+  kein('@media (max-width:1100px){.k .x{padding:4px}}', '@media (max-width:640px){.k .x{padding:2px}}', 'engere Breite dahinter');
+  kein('.y{color:green}', '.m .x{padding:8px}\n.k .x{padding:4px}', 'neue Regel gewinnt gegen eine unveränderte');
+  // Die Regel mit Bedingung steht vorn und gilt nie: still verloren.
+  assert.deepEqual(siegerVon(alt, zweiDateien('@media (min-width:700px){.k .x{padding:12px}}', '.k .x{padding:4px}')), [
+    'Neuer Gleichstand, verliert still (1):',
+    '  «.k .x» in @media(min-width:700px) padding: 12px (a.css:1) gegen «.k .x» padding: 4px (b.css:1)',
+    '    gewinnt «.k .x» padding; neu oder verändert: «.k .x» in @media(min-width:700px) padding',
+  ]);
+  // Beide unverändert, aber ein neuer className bringt sie an ein Element: gemeldet.
+  const regeln = {'a.css': '.x h4{font-size:20px}', 'b.css': '.y h4{font-size:18px}'};
+  const getrennt = {...regeln, 'main.tsx': "import './a.css';\nimport './b.css';\nconst a = <div className=\"x\" />, b = <div className=\"y\" />;"};
+  assert.deepEqual(siegerVon(getrennt, {...getrennt, 'main.tsx': "import './a.css';\nimport './b.css';\nconst a = <div className=\"x y\" />;"}), [
+    'Neuer Gleichstand, verliert still (1):',
+    '  «.x h4» font-size: 20px (a.css:1) gegen «.y h4» font-size: 18px (b.css:1)',
+    '    gewinnt «.y h4» font-size',
+  ]);
+});
+
+test('Sieger alt gegen neu: der jetzige Stand gegen sich selbst', () => {
+  const quelle = arbeitsordner();
+  assert.deepEqual(siegerText(siegerVergleich(quelle, quelle)), []);
 });

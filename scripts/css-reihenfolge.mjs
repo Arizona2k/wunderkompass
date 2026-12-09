@@ -24,16 +24,29 @@
 //     Klassen im Schluss-Teil (`.help-dialog` gegen `.guide-dialog`, Schlussprüfung PR #150, V1). Dateien, die nur ein
 //     Stand lädt, nennt der Bericht eigens (Regeln von Hand ansehen). Die Meldung ist eine Liste zum Ansehen, keine
 //     Sperre: Die Liste prüft ein Mensch oder der `design-pruefer`.
+//  4. `siegerVergleich()` (`--sieger`, Umbau-Schritt 3, W.1) vergleicht zwei Stände Regel für Regel, auch innerhalb einer
+//     Datei und über die Dateien, die ein CSS-Modul per `@import` einbindet. Eine Deklaration hat einen Platz (Selektor,
+//     Rahmen, Eigenschaft), unabhängig von Datei und Zeile. Je Paar von Plätzen in Gleichstand ist der Sieger die
+//     Deklaration, die jede Begegnung gewinnt (sonst offen; ist ein Platz doppelt da, zählt der Wert). Gemeldet wird ein
+//     Wechsel des Siegers und ein neuer Gleichstand, in dem eine neue oder veränderte Regel verliert (außer gegen eine
+//     mit mehr Bedingung: tieferer Rahmen oder engere Breite), beide Regeln unverändert sind (neue `className`) oder der
+//     Sieger offen ist. Gewinnt eine neue Regel gegen eine unveränderte, ist das gewollt und bleibt still.
 // Aufrufe:
 //   node scripts/css-reihenfolge.mjs                     Startpaket jetzt gegen die Fixture, Kandidaten bei Abweichung
 //   node scripts/css-reihenfolge.mjs --schreiben         dasselbe, danach die Fixture auf den jetzigen Stand setzen
 //   node scripts/css-reihenfolge.mjs --alt <ref> [--neu <ref>]   zwei Git-Stände vergleichen (Gegenprobe, Rückblick)
+//   node scripts/css-reihenfolge.mjs --sieger <ref> [--neu <ref>]   Sieger je Regelpaar: Stand <ref> gegen den
+//                                                        Arbeitsordner (oder <ref> von --neu); vor jedem CSS-Umbau
 //   node scripts/css-reihenfolge.mjs --nachgeladen       Paare zweier nachgeladener Dateien: Ihr Sieger hängt davon ab,
 //                                                        welchen Bereich das Kind zuerst öffnet („Alle Wege prüfen“)
 // Grenzen (Code-Prüfung PR #150, S1 und S2; Bauplan-Prüfung M1; Code-Nachprüfung), lieber ein Paar zu viel als eins zu
 // wenig, aber:
 //  - Dateien, die `app/globals.css` per `@import` einbindet, zählen mit ihr als eine Datei: Verschiebungen zwischen
-//    ihnen und innerhalb einer Datei sieht `wanderBericht` nicht (dafür kommt in Umbau-Schritt 3a ein eigenes Werkzeug).
+//    ihnen und innerhalb einer Datei sieht `wanderBericht` nicht, dafür gibt es `--sieger`.
+//  - `--sieger` kennt keine Verdeckung: Verliert ein Paar seinen Sieger, weil eine Regel mit höherer Spezifität beide
+//    überschreibt, meldet es den Wechsel trotzdem (PR #148: 10 solche Wechsel neben den echten Funden W1 und V1). Ein
+//    geänderter Selektor ist ein neuer Platz: Gewinnt er danach, bleibt das still. Beides zeigt der Stilvergleich der
+//    Seiten (`scripts/stilvergleich.mjs`).
 //  - Nachgeladene Teile ordnet das Modell nach Modulen; Vite setzt das CSS geteilter Chunks vor das eigene. Heute
 //    gleicht das der sichere Bestand aus (`world-view` lädt immer vor `world-reader`); das Plugin prüft nur das
 //    Startpaket.
@@ -352,18 +365,22 @@ const KURZFORMEN = {
   'place-self': /^(align|justify)-self$/, columns: /^column-(width|count)$/,
 };
 
-function streitFelder(a, b) {
-  const felder = [];
+// Deklarationen zweier Regeln, die sich streiten: dieselbe Eigenschaft mit anderem Wert oder Kurz- gegen Langform;
+// `!important` gegen normal nicht (die wichtige gewinnt immer). Liefert Paare [Eigenschaft in a, Eigenschaft in b].
+function streitPaare(a, b) {
+  const paare = [];
   for (const [eigenschaft, x] of a.dekl) {
     for (const [andere, y] of b.dekl) {
       if (x.wichtig !== y.wichtig) continue;
       if (eigenschaft === andere ? x.wert !== y.wert : KURZFORMEN[eigenschaft]?.test(andere) || KURZFORMEN[andere]?.test(eigenschaft)) {
-        felder.push(eigenschaft === andere ? eigenschaft : `${eigenschaft}/${andere}`);
+        paare.push([eigenschaft, andere]);
       }
     }
   }
-  return felder;
+  return paare;
 }
+
+const streitFelder = (a, b) => streitPaare(a, b).map(([eigenschaft, andere]) => eigenschaft === andere ? eigenschaft : `${eigenschaft}/${andere}`);
 
 // Rahmen: Eine andere @layer ordnet anders, darum zählen nur Paare in derselben Ebene. Bedingungen (@media, @supports,
 // @container) geben keine Spezifität: Gelten beide, entscheidet die Reihenfolge, auch gegen eine Regel ohne Bedingung.
@@ -586,6 +603,113 @@ export function nachgeladenBericht(quelle = arbeitsordner()) {
   return zeilen;
 }
 
+// --- Sieger alt gegen neu (Umbau-Schritt 3, W.1; Bauplan-Prüfung M1) ---
+
+// Ein Platz ist Selektor, Rahmen und Eigenschaft einer Deklaration, nicht Datei und Zeile: So bleibt sie dieselbe, wenn
+// sie in eine andere Datei oder an eine andere Stelle wandert.
+const selektorForm = selektor => selektor.trim().replace(/\s+/g, ' ').replace(/\s*([>+~])\s*/g, '$1');
+const platz = (regel, eigenschaft) => `«${selektorForm(regel.selektor)}»${regel.rahmen.length ? ` in ${regel.rahmen.join(' ')}` : ''} ${eigenschaft}`;
+
+// Alle Regeln aller geladenen CSS-Module mit Rang: Modul (CSS-Datei, die der Code importiert) und Stelle darin. Was ein
+// Modul per @import einbindet, steht an der Stelle des @import; `datei` bleibt die Datei, in der die Regel steht.
+export function regelBestand(quelle, einstieg = EINSTIEG) {
+  const stand = ordnung(quelle, null, einstieg);
+  const module = [...new Set([...stand.start, ...stand.teile.flatMap(teil => teil.css)])].filter(datei => quelle.gibt(datei));
+  return {regeln: module.flatMap(modul => cssRegeln(modul, quelle).map((regel, rang) => ({...regel, modul, rang}))), beziehung: stand.beziehung};
+}
+
+function deklaration(regel, eigenschaft, nummer) {
+  const {wert, wichtig} = regel.dekl.get(eigenschaft);
+  return {kennung: `${nummer} ${eigenschaft}`, platz: platz(regel, eigenschaft), wert, wichtig, datei: regel.datei, zeile: regel.zeile, rahmen: regel.rahmen};
+}
+
+// Streitfälle eines Stands: Deklarationen zweier Regeln, die zugleich gelten können und deren Sieger nur die
+// Reihenfolge entscheidet (wie in `gleichstaende`, hier über alle Dateien und auch innerhalb einer Datei). Schlüssel
+// sind die beiden Plätze; je Paar von Regeln eine Begegnung mit Sieger und Verlierer, oder offen, wenn das vom
+// Klickweg abhängt.
+export function streitfaelle({regeln, beziehung}, zusammen = () => true) {
+  const nummer = new Map(regeln.map((regel, i) => [regel, i]));
+  const faelle = new Map(), gesehen = new Set();
+  for (const {a, b} of gleichstaende(regeln, regeln, zusammen)) {
+    const [na, nb] = [nummer.get(a), nummer.get(b)];
+    const paar = na < nb ? `${na} ${nb}` : `${nb} ${na}`;
+    if (a.dekl === b.dekl || gesehen.has(paar)) continue; // dieselbe Regel (auch `.x, .y { … }`); jedes Paar einmal
+    gesehen.add(paar);
+    const folge = a.modul === b.modul ? (a.rang < b.rang ? '<' : '>') : beziehung(a.modul, b.modul);
+    if (!folge) continue; // nie beide geladen
+    for (const [eigenschaft, andere] of streitPaare(a, b)) {
+      const x = deklaration(a, eigenschaft, na), y = deklaration(b, andere, nb);
+      const schluessel = [x.platz, y.platz].sort().join('\n');
+      if (!faelle.has(schluessel)) faelle.set(schluessel, []);
+      faelle.get(schluessel).push(folge === 'offen' ? {offen: [x, y]} : folge === '<' ? {sieger: y, verlierer: x} : {sieger: x, verlierer: y});
+    }
+  }
+  return faelle;
+}
+
+// Sieger eines Streitfalls: die Deklaration, die jede ihrer Begegnungen gewinnt (steht ein Platz doppelt, die letzte);
+// null, wenn das vom Klickweg abhängt.
+export function sieger(begegnungen) {
+  const verliert = new Set(begegnungen.flatMap(begegnung => begegnung.offen ?? [begegnung.verlierer]).map(d => d.kennung));
+  return begegnungen.map(begegnung => begegnung.sieger).find(d => d && !verliert.has(d.kennung)) ?? null;
+}
+
+const reihe = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+const beteiligte = begegnungen => [...new Map(begegnungen.flatMap(begegnung => begegnung.offen ?? [begegnung.sieger, begegnung.verlierer]).map(d => [d.kennung, d])).values()]
+  .sort((x, y) => reihe(x.platz, y.platz) || reihe(x.wert, y.wert) || reihe(x.datei, y.datei) || x.zeile - y.zeile);
+// Gewinnt die Regel mit einer Bedingung mehr (`.x` gegen `@media (…) { .x }` dahinter) oder mit engeren Breiten
+// (`max-width:1100px` gegen `max-width:640px` dahinter), überschreibt sie mit Absicht.
+function bedingtMehr(oben_, unten) {
+  if (oben_.rahmen.length > unten.rahmen.length && unten.rahmen.every((kopf, i) => oben_.rahmen[i] === kopf)) return true;
+  const [vonO, bisO] = breite(oben_), [vonU, bisU] = breite(unten);
+  return vonO >= vonU && bisO <= bisU && (vonO > vonU || bisO < bisU);
+}
+
+// Vergleicht die Streitfälle zweier Stände. `wechsel`: Streitfälle in beiden Ständen, deren Sieger wechselt (bei zwei
+// Plätzen nach Platz, bei einem doppelten Platz nach Wert; bekommt der Sieger eines doppelten Platzes nur einen neuen
+// Wert, ist das gewollt). `verloren`: neue Streitfälle, in denen eine neue oder veränderte Deklaration verliert (nicht
+// gegen eine Regel mit einer Bedingung mehr), deren beide Seiten unverändert sind (dann hat sich etwas anderes
+// geändert, etwa ein `className` oder ein Import) oder deren Sieger vom Klickweg abhängt. Gewinnt eine neue
+// Deklaration gegen eine unveränderte, überschreibt sie mit Absicht und bleibt ungemeldet.
+export function siegerBericht({alt, neu}) {
+  const merkmal = (ort, datei, wert, wichtig) => `${ort}|${datei}|${wert}|${wichtig}`;
+  const vorhanden = new Set(alt.regeln.flatMap(regel => [...regel.dekl].map(([eigenschaft, {wert, wichtig}]) => merkmal(platz(regel, eigenschaft), regel.datei, wert, wichtig))));
+  const unveraendert = d => vorhanden.has(merkmal(d.platz, d.datei, d.wert, d.wichtig));
+  const wechsel = [], verloren = [];
+  for (const [schluessel, begegnungen] of neu.faelle) {
+    const [erster, zweiter] = schluessel.split('\n');
+    const name = d => d ? (erster === zweiter ? d.wert : d.platz) : 'offen';
+    const jetzt = sieger(begegnungen), alle = beteiligte(begegnungen);
+    if (alt.faelle.has(schluessel)) {
+      const vorher = sieger(alt.faelle.get(schluessel));
+      if (name(vorher) === name(jetzt) || (vorher && jetzt && !alle.some(d => name(d) === name(vorher)))) continue;
+      wechsel.push({vorher, jetzt, beteiligt: alle, name});
+    } else {
+      const verlierer = alle.filter(d => !jetzt || name(d) !== name(jetzt));
+      const geaendert = verlierer.filter(d => !unveraendert(d) && !(jetzt && bedingtMehr(jetzt, d)));
+      if (!jetzt || geaendert.length || (verlierer.every(unveraendert) && unveraendert(jetzt))) verloren.push({jetzt, beteiligt: alle, geaendert, name});
+    }
+  }
+  return {wechsel, verloren};
+}
+
+export function siegerVergleich(quelleAlt, quelleNeu, einstieg = EINSTIEG) {
+  const stand = quelle => { const bestand = regelBestand(quelle, einstieg); return {...bestand, faelle: streitfaelle(bestand, klassenGruppen(quelle))}; };
+  return siegerBericht({alt: stand(quelleAlt), neu: stand(quelleNeu)});
+}
+
+const deklText = d => `${d.platz}: ${d.wert}${d.wichtig ? ' !important' : ''} (${d.datei}:${d.zeile})`;
+const ortText = d => d ? ` (${d.datei}:${d.zeile})` : '';
+
+export function siegerText({wechsel, verloren}) {
+  const zeilen = [];
+  if (wechsel.length) zeilen.push(`Sieger wechselt (${wechsel.length}):`, ...wechsel.flatMap(({vorher, jetzt, beteiligt, name}) => [
+    `  ${beteiligt.map(deklText).join(' gegen ')}`, `    alt gewinnt ${name(vorher)}${ortText(vorher)}, jetzt ${name(jetzt)}${ortText(jetzt)}`]));
+  if (verloren.length) zeilen.push(`Neuer Gleichstand, verliert still (${verloren.length}):`, ...verloren.flatMap(({jetzt, beteiligt, geaendert, name}) => [
+    `  ${beteiligt.map(deklText).join(' gegen ')}`, `    gewinnt ${name(jetzt)}${geaendert.length ? `; neu oder verändert: ${geaendert.map(name).join(', ')}` : ''}`]));
+  return zeilen;
+}
+
 export function festerStand(wurzel = WURZEL) {
   return JSON.parse(fs.readFileSync(path.join(wurzel, FIXTURE), 'utf8'));
 }
@@ -593,7 +717,12 @@ export function festerStand(wurzel = WURZEL) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const argumente = process.argv.slice(2);
   const wert = name => { const stelle = argumente.indexOf(name); return stelle < 0 ? null : argumente[stelle + 1]; };
-  if (argumente.includes('--nachgeladen')) {
+  if (argumente.includes('--sieger')) {
+    const ref = wert('--sieger');
+    if (!ref || ref.startsWith('--')) throw new Error('--sieger braucht einen Git-Stand, z. B. --sieger origin/test-live');
+    const zeilen = siegerText(siegerVergleich(gitStand(ref), wert('--neu') ? gitStand(wert('--neu')) : arbeitsordner()));
+    console.log(zeilen.length ? zeilen.join('\n') : 'Kein Sieger wechselt, keine neue Regel verliert still.');
+  } else if (argumente.includes('--nachgeladen')) {
     const zeilen = nachgeladenBericht();
     console.log(zeilen.length ? zeilen.join('\n') : 'Keine Gleichstände zwischen nachgeladenen Dateien.');
   } else {

@@ -532,5 +532,18 @@
   "rennen-passzu-direkt",
   "rennen-passzu-ohne-activate",
   "rennen-passzu-ohne-backticks",
-  "rennen-passzu-ohne-namen"
+  "rennen-passzu-ohne-namen",
+  "sieger-bedingung-egal",
+  "sieger-bedingung-umgekehrt",
+  "sieger-beide-unveraendert-still",
+  "sieger-datei-egal",
+  "sieger-doppelt-nach-platz",
+  "sieger-erste-begegnung",
+  "sieger-gleiche-breite-enger",
+  "sieger-neue-verlierer-still",
+  "sieger-neuer-wert-gemeldet",
+  "sieger-ohne-offen",
+  "sieger-ohne-rang",
+  "sieger-platz-mit-datei",
+  "sieger-rang-verdreht"
 ]
