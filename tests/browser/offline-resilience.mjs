@@ -64,8 +64,8 @@ async function captureOfflinePanel(page,file,{native=false}={}){
 export async function offlineResilience(browser,{port=4776,shots,kind=browser.browserType().name(),context:providedContext=null,native=false}={}){
  const shotName=native?'offline-resilience-native':kind==='chromium'?'offline-resilience-'+kind:'journey-engine-'+kind+'-offline-resilience';
  const worker=await fs.readFile('dist/learning-worker.js','utf8'),assets=JSON.parse(worker.match(/const ASSETS = (\[[^;]+\]);/)[1]);const guardedAsset=assets.find(p=>/^\/assets\/journey-inquiries-.*\.json$/.test(p));assert.ok(guardedAsset,'required actual journey asset');let fail=true,failedRequests=0,hold=false,releaseHold;const held=new Promise(resolve=>releaseHold=resolve);
- const photoAsset=assets.find(p=>/^\/assets\/world-photos-.*\.json$/.test(p));assert.ok(photoAsset,'actual deferred photo metadata');let releasePhoto,photoHeld=false;const photoBody=new Promise(resolve=>releasePhoto=resolve);
- const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);if(name.includes('..')||url.search)throw Error('Invalid fixture URL');if(fail&&name===guardedAsset){failedRequests++;res.writeHead(503).end('Synthetic source failure');return;}if(hold&&name===guardedAsset)await held;const file=path.resolve('dist',name==='/'?'index.html':'.'+name);if(!file.startsWith(path.resolve('dist')+path.sep))throw Error('Invalid fixture path');const data=await fs.readFile(file),type=file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':file.endsWith('.json')?'application/json':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.webp')?'image/webp':'application/octet-stream';res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Content-Length':data.length});if(native&&!photoHeld&&name===photoAsset&&req.headers.referer===base+'/'){photoHeld=true;res.flushHeaders();await photoBody;}if(!res.destroyed)res.end(data);}catch{res.writeHead(404).end();}});
+ const photoAsset=assets.find(p=>/^\/assets\/world-photos-.*\.json$/.test(p));assert.ok(photoAsset,'actual deferred photo metadata');let releasePhoto,photoHeld=false,photoHeldAt=0;const photoBody=new Promise(resolve=>releasePhoto=resolve);
+ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);if(name.includes('..')||url.search)throw Error('Invalid fixture URL');if(fail&&name===guardedAsset){failedRequests++;res.writeHead(503).end('Synthetic source failure');return;}if(hold&&name===guardedAsset)await held;const file=path.resolve('dist',name==='/'?'index.html':'.'+name);if(!file.startsWith(path.resolve('dist')+path.sep))throw Error('Invalid fixture path');const data=await fs.readFile(file),type=file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':file.endsWith('.json')?'application/json':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.webp')?'image/webp':'application/octet-stream';res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Content-Length':data.length});if(native&&!photoHeld&&name===photoAsset&&req.headers.referer===base+'/'){photoHeld=true;photoHeldAt=performance.now();res.flushHeaders();await photoBody;}if(!res.destroyed)res.end(data);}catch{res.writeHead(404).end();}});
  await new Promise(resolve=>server.listen(port,'127.0.0.1',resolve));const base='http://127.0.0.1:'+port,context=providedContext??await browser.newContext({viewport:{width:320,height:900},reducedMotion:'reduce'}),page=await context.newPage();page.setDefaultTimeout(20000);let cdp;const report={kind,networkRecovery:false,quotaRecovery:null,completeAssets:false,offlineReload:false,passPreserved:false,assetCount:assets.length};
  let verifiedWorkerURL=null;const workerURL=base+'/learning-worker.js';
  report.browserErrors=browserErrorArrays();monitorBrowserErrors(page,base,report.browserErrors,{engine:kind,expectedHTTP503:{url:base+guardedAsset,active:()=>fail,reason:'Exact required asset deliberately returns503 during the isolated initial source-failure phase.'},expectedOfflineWorkerUpdate:{url:workerURL,active:()=>report.serverStopped===true&&report.completeAssets===true&&verifiedWorkerURL===workerURL,reason:'The isolated fixture verified every cached asset and the active controller, then deliberately stopped this origin. Only the exact registered worker update connection refusal is expected.'}});
@@ -76,6 +76,9 @@ export async function offlineResilience(browser,{port=4776,shots,kind=browser.br
  try{
   await page.setViewportSize({width:320*(native?2:1),height:900});
   await page.goto(base+'/#world/topic/animal-polar-bear');await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();await page.getByRole('button',{name:'Merken',exact:true}).click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('erde-entdecken:save:v3')).progress.favorites.includes('topic:animal-polar-bear'));const saved=await snapshot();
+  // Das Kartenfoto bringt seine Daten selbst mit (PR #148). Die späte Liste aller Nachweise lädt nur noch der Block
+  // „Bildnachweise auf dieser Seite“; ihn öffnen wir vor der Vorbereitung, damit seine Antwort alle Phasen überdauert.
+  if(native){const block=page.locator('.wissenskarte details.bildnachweise');await block.locator('summary').click();await block.getByText('Die Bildnachweise werden geladen …',{exact:true}).waitFor();}
   await page.getByRole('button',{name:'Für offline vorbereiten',exact:true}).click();await page.locator('.offline-message').filter({hasText:/nicht|geklappt/}).waitFor();report.sourceErrorView=await captureOfflinePanel(page,shots?shots+'/'+shotName+'-source-error-320.png':null,{native});assert.ok(failedRequests>0,'actual service-worker asset request failed');await noPartial();assert.deepEqual(await snapshot(),saved);
   fail=false;
   if(kind==='chromium'){
@@ -107,11 +110,17 @@ export async function offlineResilience(browser,{port=4776,shots,kind=browser.br
   await prepareAxe(page);
   await assertOfflineCaptureViewport(page,{native});
   if(native){
-   assert.equal(photoHeld,true,'the initial frame-owned photo response crosses the controlled preparation phases');releasePhoto();
+   assert.equal(photoHeld,true,'the frame-owned photo credits response crosses the controlled preparation phases');
+   // ladeFotoDaten bricht nach 12 s ab (AbortSignal.timeout in app/world-media.tsx); gemessen hält der Test die Liste rund 4 s.
+   // Steht schon „Noch einmal versuchen“ da, war die Vorbereitung zu langsam, der Ladeweg selbst ist nicht kaputt (Regel 9).
+   const photoHeldMs=Math.round(performance.now()-photoHeldAt);
+   assert.equal(await page.locator('.wissenskarte details.bildnachweise').getByRole('button',{name:'Noch einmal versuchen',exact:true}).count(),0,`the held credits list ran into the 12 s limit of ladeFotoDaten after ${photoHeldMs} ms of holding`);
+   releasePhoto();
    const image=page.locator('.wissenskarte .world-photo img[src]').first();await image.waitFor({state:'attached'});await image.scrollIntoViewIfNeeded();
    await page.waitForFunction(el=>el.complete&&el.naturalWidth>0,await image.elementHandle());await image.evaluate(el=>el.decode());
    const credit=image.locator('..').locator('figcaption');await credit.waitFor();assert.ok((await credit.innerText()).trim());
-   report.deferredPhotoTransport={heldAcrossPreparation:true,src:await image.getAttribute('src'),credit:await credit.innerText()};
+   const credits=page.locator('.wissenskarte details.bildnachweise li').first();await credits.waitFor();assert.ok((await credits.innerText()).trim(),'held credits list completes after preparation');
+   report.deferredPhotoTransport={heldAcrossPreparation:true,heldMs:photoHeldMs,src:await image.getAttribute('src'),credit:await credit.innerText(),credits:await credits.innerText()};
    await assertBrowserErrors('after delayed native photo transport completion');
   }
   await stopTestServer(server);

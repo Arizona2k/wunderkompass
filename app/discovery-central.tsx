@@ -1,5 +1,8 @@
-import {lazy,Suspense,useLayoutEffect} from 'react';
-const DiscoveryTopicMedia=lazy(()=>import('./discovery-topic-media'));
+import {useLayoutEffect} from 'react';
+// Alle Teile der Startseite kommen mit dem Startpaket (rund 12 kB gzip mehr): Nachgeladen wuchsen sie erst nach dem
+// ersten Bild auf, und der Fuß sprang am Handy um über 2600 px (Messung 08.12.2026, docs/entwurf/2026-12-08-startseite-ruhig-laden.md).
+import DiscoveryTopicMedia from './discovery-topic-media';
+import DiscoveryActivityPreview from './discovery-activity-preview';
 import {ArrowRight,Compass,FlaskConical,Gamepad2,Globe2,Lightbulb,Search} from 'lucide-react';
 import {navigateHash,scheduleRouteRestore} from './hash-route';
 import WorldPhoto from './world-media';
@@ -24,8 +27,7 @@ export function DiscoveryIntro({heroId,onChange,onSearch,onGlobe,onHelp}:{heroId
  </section>;
 }
 
-export const DiscoveryActivities=lazy(()=>import('./discovery-activities'));
-const DiscoveryActivityPreview=lazy(()=>import('./discovery-activity-preview'));
+export {default as DiscoveryActivities} from './discovery-activities';
 
 export function DiscoveryWorlds({onCategory,onAll}:{onCategory:(id:WorldCategory)=>void;onAll:()=>void}){
  return <section className="discovery-worlds" aria-labelledby="discovery-worlds-title"><div className="discovery-section-heading"><h2 id="discovery-worlds-title">Sechs Welten entdecken</h2></div><WorldGateways compact separateCredits onCategory={onCategory}/><button className="discovery-text-link" data-route-focus="home-worlds" onClick={onAll}>Alle Welten & Lernrouten <ArrowRight size={16}/></button></section>;
@@ -41,9 +43,9 @@ export function DiscoveryConnections({trailId,onChange,onTopic,onRoute,onGame}:{
   <div className="discovery-network"><p className="eyebrow"><Compass size={16}/> ALLES HÄNGT ZUSAMMEN</p><h2>Eine Frage. Zwei Welten.</h2><p className="discovery-intro">Wähle eine Spur und entdecke die Verbindung.</p>
    <details className="discovery-trail-picker" data-history-disclosure="home-trails"><summary>Andere Wissensspur wählen</summary><div className="discovery-trail-options" role="group" aria-label="Bekannte Wissensspuren">{CURATED_CONNECTIONS.map(c=><button key={c.id} data-discovery-trail={c.id} aria-pressed={c.id===pick.id} onClick={()=>onChange(c.id)}>{c.label}</button>)}</div><label>Alle passenden Verbindungen <select aria-label="Wissensspur auswählen" value={pick.id} onChange={e=>onChange(e.target.value)}>{DISCOVERY_CONNECTION_INDEX.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label></details>
    <h3 className="discovery-question">{pick.question}</h3>
-   <div className="discovery-pair"><article><Suspense fallback={null}><DiscoveryTopicMedia topic={from}/></Suspense><button data-route-focus={"home-topic-"+from.id} onClick={()=>onTopic(from.id)}>{from.title}<ArrowRight size={17}/></button></article><span aria-hidden="true">↔</span><article><Suspense fallback={null}><DiscoveryTopicMedia topic={to}/></Suspense><button data-route-focus={"home-topic-"+to.id} onClick={()=>onTopic(to.id)}>{to.title}<ArrowRight size={17}/></button></article></div>
+   <div className="discovery-pair"><article><DiscoveryTopicMedia topic={from}/><button data-route-focus={"home-topic-"+from.id} onClick={()=>onTopic(from.id)}>{from.title}<ArrowRight size={17}/></button></article><span aria-hidden="true">↔</span><article><DiscoveryTopicMedia topic={to}/><button data-route-focus={"home-topic-"+to.id} onClick={()=>onTopic(to.id)}>{to.title}<ArrowRight size={17}/></button></article></div>
    <p className="discovery-connection-why" role="status">{connection.why}</p><button className="discovery-text-link" data-route-focus={"home-route-"+route.id} onClick={()=>onRoute(route.id)}>Lernroute: {route.title} <ArrowRight size={17}/></button><p className="discovery-source-note">Erklärungen und Fachquellen findest du auf den beiden Wissenskarten.</p>
   </div>
-  <div className="discovery-play"><p className="eyebrow">HEUTE AUSPROBIEREN</p><h2>{activity.title}</h2><p>{activity.text}</p><Suspense fallback={null}><DiscoveryActivityPreview hash={activity.hash}/></Suspense><a className="primary-button" data-route-focus="home-activity" href={activity.hash==='games'?'#games/world/knowledge-challenge':'#'+activity.hash} onClick={e=>{e.preventDefault();if(activity.hash==='games')onGame();else navigateHash(activity.hash);}}><ActivityIcon size={19}/>{activity.label}<ArrowRight size={18}/></a><span className="discovery-play-note"><Lightbulb size={16}/> Freiwillige Hinweise helfen beim Weiterdenken.</span></div>
+  <div className="discovery-play"><p className="eyebrow">HEUTE AUSPROBIEREN</p><h2>{activity.title}</h2><p>{activity.text}</p><DiscoveryActivityPreview hash={activity.hash}/><a className="primary-button" data-route-focus="home-activity" href={activity.hash==='games'?'#games/world/knowledge-challenge':'#'+activity.hash} onClick={e=>{e.preventDefault();if(activity.hash==='games')onGame();else navigateHash(activity.hash);}}><ActivityIcon size={19}/>{activity.label}<ArrowRight size={18}/></a><span className="discovery-play-note"><Lightbulb size={16}/> Freiwillige Hinweise helfen beim Weiterdenken.</span></div>
  </section>;
 }

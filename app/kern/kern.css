@@ -177,7 +177,9 @@
   :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: CanvasText; }
 }
 
-/* Ziele, die nur das Programm fokussiert (Überschriften, Hauptbereich), bleiben ruhig. */
+/* Ziele, die nur das Programm fokussiert (Überschriften, Hauptbereich), bleiben ruhig. Nach einem neuen Versuch mit der
+   Tastatur zeigen Foto (world-media.tsx) und Liste der Bildnachweise (bildnachweise.tsx) den Rahmen: Er zeigt, wo das
+   Geladene steht. */
 :is(h1, h2, h3, h4, main, header, section, article, aside, div, p)[tabindex="-1"]:is(:focus, :focus-visible) {
   outline: none;
 }

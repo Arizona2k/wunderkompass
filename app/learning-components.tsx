@@ -13,6 +13,13 @@ export function useActivated(active:boolean){
 export function DeferredContent({active,children}:{active:boolean;children:ReactNode}){
  return useActivated(active)?children:null;
 }
+// Eine Ladezeile erst zeigen, wenn das Laden wirklich dauert: Meist ist der Pass nach Hundertstelsekunden da, und die kurz
+// aufblitzende Zeile schob jede Seite um eine Zeile hoch (Messung 08.12.2026, docs/entwurf/2026-12-08-startseite-ruhig-laden.md).
+export function SpaeteMeldung({nach=800,children}:{nach?:number;children:ReactNode}){
+ const [zeigen,setZeigen]=useState(false);
+ useEffect(()=>{const uhr=setTimeout(()=>setZeigen(true),nach);return()=>clearTimeout(uhr);},[nach]);
+ return zeigen?children:null;
+}
 export function LearningGrid({className='',children,...props}:ComponentPropsWithoutRef<'div'>){
  return <div {...props} className={'learning-grid '+className} data-learning-component="grid">{children}</div>;
 }

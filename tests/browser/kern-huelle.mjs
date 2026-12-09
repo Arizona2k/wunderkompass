@@ -51,6 +51,8 @@ export async function kernHuelle(ctx) {
   const sprung = await schriftenOhneSprung(ctx);
   ctx.report.checks.push(`Schriften verzögert geladen (320): Absatz, Überschrift und Hauptknopf behalten ihre Zeilenhöhe (± ${ZEILE_GRENZE_PX} px), die Breite des Texts ändert sich um höchstens ${SPRUNG_GRENZE * 100} %`
     + `${sprung.ohneOptischeGroesse ? ' (WebKit ohne optische Größe: Breite nur beim Absatz)' : ''}; Startseite lädt genau die drei Startdateien, keine Erweiterung. Gemessen: ${JSON.stringify(sprung)}`);
+  const ruhig = await ladenOhneSprung(ctx);
+  ctx.report.checks.push(`Laden ohne Sprung (Startseite 390, 1024 und 1440, Eisbär-Karte 320, Tierwelt 390; Fotos und Schriften festgehalten): Sobald die Überschrift steht, bleibt der Fuß bis ${FUSS_SPRUNG_PX} px an seinem Platz, auch wenn die Fotos kommen und die Seite bis unten rollt. Gemessen: ${JSON.stringify(ruhig)}`);
   for (const view of [SCHMAL, BREIT]) {
     await withPage(ctx, view, async page => {
       const width = view.width;
@@ -317,6 +319,90 @@ async function schriftenOhneSprungIn(ctx, browser) {
   } finally {
     await context.close();
   }
+}
+
+// Beim Laden springt der Fuß nicht (BACKLOG „Fuß der Startseite springt“, PR #148). Teile der Startseite, die erst nach dem ersten
+// Bild nachkamen, und Fotos, die bis zum Laden keinen Platz hatten, schoben den Fuß am Handy um über 2600 px und auf der Eisbär-Karte
+// um 295 px (Messung 08.12.2026, docs/entwurf/2026-12-08-startseite-ruhig-laden.md). Fotos und Schriften werden festgehalten; ab der
+// Überschrift zeichnet die Seite in jedem Bild die Lage des Fußes auf. Dann kommen die Fotos, und die Seite rollt bis unten (dort
+// laden die übrigen Fotos). Gegen den alten Stand geprobt: rot in allen drei Engines (295 bis 2909 px), neu 0 px. Den Schriftwechsel
+// prüft `schriftenOhneSprung` eigens; er verschiebt den Fuß um bis zu 33 px und bleibt hier außen vor. Grenze: Ein Pass mit
+// gespeicherter Entdeckung (Karte „Weiter entdecken“, kommt erst mit dem Pass) ist hier nicht gemessen (BACKLOG).
+// `foto` ist das Foto, das nach der Freigabe sicher angekommen sein muss (sonst bliebe der Fuß aus dem falschen Grund ruhig).
+// 1024 px deckt die Regeln für 801 bis 1100 px (Kopfbild 50vw, Tagesentdeckung 320 px hoch) in `discovery.css`.
+const TAGESFOTO = '.discovery-daily .world-photo img';
+const LADEN_FAELLE = [
+  {name: 'Startseite 390', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: {width: 390, height: 844, touch: true}},
+  {name: 'Startseite 1024', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: {width: 1024, height: 768}},
+  {name: 'Startseite 1440', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: BREIT},
+  {name: 'Eisbär-Karte 320', hash: '#world/topic/animal-polar-bear', titel: '#world-topic-title', foto: '[data-foto] img', view: SCHMAL},
+  // Die Kacheln der Welt-Übersicht tragen ihren Nachweis; er muss mit dem Kartenverzeichnis kommen, nicht mit world-photos.json.
+  {name: 'Tierwelt 390', hash: '#world/animals', titel: '#world-category-title', foto: '.world-topic-tile .world-photo img', view: {width: 390, height: 844, touch: true}},
+];
+const FUSS_SPRUNG_PX = 2;
+
+async function ladenOhneSprung(ctx) {
+  const gemessen = {};
+  for (const fall of LADEN_FAELLE) {
+    const {width, height, touch = false} = fall.view;
+    const context = await ctx.browser.newContext({
+      viewport: {width, height},
+      reducedMotion: 'reduce',
+      hasTouch: touch,
+      serviceWorkers: 'block',
+      ...(touch && ctx.engine === 'chromium' ? {isMobile: true} : {}),
+    });
+    let schriftenFrei, bilderFrei;
+    const schriftTor = new Promise(resolve => { schriftenFrei = resolve; });
+    const bildTor = new Promise(resolve => { bilderFrei = resolve; });
+    try {
+      await festeTagesentdeckung(context);
+      let bilder = 0;
+      await context.route('**/*', async route => {
+        const art = route.request().resourceType();
+        if (art === 'font') await schriftTor;
+        else if (art === 'image') { bilder++; await bildTor; }
+        await route.continue();
+      });
+      await context.addInitScript(titel => {
+        const spur = window.__fussSpur = [];
+        const schritt = () => {
+          const fuss = document.querySelector('footer.kern-fuss');
+          if (fuss && document.querySelector(titel)) {
+            const y = Math.round(fuss.getBoundingClientRect().top + scrollY);
+            if (spur.at(-1)?.y !== y) spur.push({t: Math.round(performance.now()), y});
+          }
+          requestAnimationFrame(schritt);
+        };
+        requestAnimationFrame(schritt);
+      }, fall.titel);
+      const page = await context.newPage();
+      ctx.monitor(page);
+      await page.goto(ctx.base + fall.hash, {waitUntil: 'domcontentloaded'});
+      await ready(page);
+      await page.locator(fall.titel).waitFor(WARTEN);
+      // Bis alle Programmteile und Daten da sind; festgehaltene Fotos und Schriften zählen nicht (scripts/seitenwechsel.mjs).
+      await ladeanfragen(page)();
+      assert.ok(bilder > 0, `Laden ohne Sprung, ${fall.name}: kein Foto angefragt, gemessen würde nichts`);
+      bilderFrei();
+      await ladeanfragen(page)();
+      await page.evaluate(() => scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'}));
+      await ladeanfragen(page)();
+      const angekommen = await page.locator(fall.foto).first().evaluate(bild => bild.complete && bild.naturalWidth > 0);
+      assert.ok(angekommen, `Laden ohne Sprung, ${fall.name}: Das Foto ${fall.foto} ist nach der Freigabe nicht angekommen`);
+      const spur = await page.evaluate(() => window.__fussSpur);
+      assert.ok(spur.length > 0, `Laden ohne Sprung, ${fall.name}: keine Lage des Fußes aufgezeichnet`);
+      const sprung = Math.max(...spur.map(punkt => Math.abs(punkt.y - spur[0].y)));
+      assert.ok(sprung <= FUSS_SPRUNG_PX, `Laden ohne Sprung, ${fall.name}: Der Fuß springt nach der Überschrift um ${sprung} px`
+        + ` (Spur in ms und px: ${spur.map(punkt => `${punkt.t}:${punkt.y}`).join(' ')}; ${bilder} Fotos festgehalten)`);
+      gemessen[fall.name] = {sprung, fotos: bilder};
+    } finally {
+      schriftenFrei();
+      bilderFrei();
+      await context.close();
+    }
+  }
+  return gemessen;
 }
 
 // Zeilenhöhe und Breite des Texts in einer Zeile für Absatz, Überschrift und Hauptknopf der Startseite. Beim ersten Aufruf

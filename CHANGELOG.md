@@ -3,6 +3,17 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 08.12.2026 – Startseite und Wissenskarte laden ruhig
+
+Beim Öffnen springt nichts mehr nach unten. Vorher rutschte der Fuß der Startseite am Handy um rund 2700 px, und ein Tipp genau dazwischen ging ins Leere (PR #148, [Bericht](docs/entwurf/2026-12-08-startseite-ruhig-laden.md)).
+
+- **Startseite:** Tagesentdeckung, Kopfbild und Aktivitäten kommen mit dem Startpaket statt nachgeladen (11,8 kB gzip mehr; die Ortskarte rechnet ihre Projektion selbst statt mit `d3-geo`, ein Unit-Test vergleicht beide). Fotos halten ihren Platz schon vor dem Laden frei. Die Ladezeile des Passes erscheint erst nach 800 ms.
+- **Wissenskarte und Welt-Übersicht:** Das Foto bringt seinen Nachweis gleich mit; die Stufe von 269 px auf der Karte und bis 374 px in der Welt-Übersicht ist weg. Firefox zeigt im freien Fotoplatz keinen Alt-Text mehr. Nach „Noch einmal versuchen“ bei den Bildnachweisen bleibt der Fokus im Block.
+- **Test:** `ladenOhneSprung` in `kern-huelle` hält Fotos und Schriften fest und verlangt, dass der Fuß ab der Überschrift an seinem Platz bleibt (Startseite, Karte und Tierwelt, drei Engines; gegen den alten Stand rot). Ein Unit-Test sperrt `fallback={null}` und hält den Fotoplatz bei den `sizes` der Fotos. Die neue CSS-Reihenfolge verschob den Nachweis der Schaubilder und die Legende von fünf Karten; beide Regeln hängen nicht mehr an ihr.
+- **Offen** (BACKLOG): die Karte „Weiter entdecken“ bei gespeichertem Pass, der Schriftwechsel (25 bis 33 px beim ersten Besuch); `FUSS_AUSNAHMEN` bleibt bei 3.
+- **Messwerte von PR #147** (Nachführung): *späte Funde:* keine (CI auf `test-live` grün, Test-Seite gebaut); *Dauer:* rund 5¼ Stunden (08.12.2026, 16:42 bis 22:03 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* 58 – `kinder-redaktion` 3, `code-pruefer` 6, `technik-pruefer` 10 (darunter der Fokus im Block der Bildnachweise), `spieltester` 8 (meist älter als der PR, ins BACKLOG), `design-pruefer` 7, eigene 2, nur der `schluss-pruefer` 22 in zwei Runden (sechs vor dem Merge behoben, darunter die Legende auf fünf Karten und der zweite Fehler im Block, der Rest am Text oder ins BACKLOG); *späte Funde:* 4 rote Gruppen der Vollprüfung von Hand, eine Ursache (drei Fototests warteten auf die späte Fotoliste), Fehlerfälle jetzt im CI-Satz; *Dauer:* folgt (08.12.2026, ab 22:23 Uhr).
+
 ## 08.12.2026 – Rennen-Paket: Tests warten sicher auf Pass, Leiste und Dialog (Werkzeug)
 
 Für Kinder ändert sich nichts, an der App auch nichts. Die Browser-Tests warten jetzt an den drei Stellen sicher, an denen die letzten späten Funde lagen (PR #147, [Plan](docs/entwurf/2026-12-08-rennen-paket-plan.md), [Bericht](docs/entwurf/2026-12-08-rennen-paket-bericht.md)).

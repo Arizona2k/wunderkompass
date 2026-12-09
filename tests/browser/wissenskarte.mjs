@@ -8,6 +8,7 @@ import {aufklapperErkennbar, bleibtGroesser, grosseSchriftWaechst, kontrast, sch
 import {angezeigteFrage, antwortKnopf, antworteRichtig, ersteFrageAufStufe, falscheAntworten, ganzEinfach, hauptfrage, karteDa, mehrErfahren, rateMal, richtigeAntwort, richtigerKnopf, stufeWaehlen, zeigtFrage, zusatzfragen, zusatzfragenAufStufe} from './karte-hilfen.mjs';
 import catalog from '../../app/world-catalog.json' with {type: 'json'};
 import {karteStufen} from './karte-stufen.mjs';
+import {fotoLadeweg} from './foto-ladeweg.mjs';
 import photos from '../../app/world-photos.json' with {type: 'json'};
 import verbindungen from '../../app/world-connections.json' with {type: 'json'};
 import routen from '../../exports/content/world-routes.json' with {type: 'json'};
@@ -27,6 +28,8 @@ const EINE_FRAGE = catalog.find(t => t.id === 'animal-lion');
 // Karte mit großer Zeichnung im Kopf (Mondphasen) und Karte, deren Nachbarkachel diese Zeichnung zeigt (Apollo 11).
 const MOND = catalog.find(t => t.id === 'science-moon-phases');
 const APOLLO = catalog.find(t => t.id === 'history-apollo11');
+// Karte mit nummerierter Legende unter der Zeichnung (wie Wärme, Elastizität, Symmetrie und Zelle).
+const KOMET = catalog.find(t => t.id === 'science-comet');
 const HANDY = {width: 390, height: 844, touch: true};
 const BREIT = {width: 1440, height: 900};
 const SCHMAL = {width: 320, height: 700, touch: true};
@@ -94,12 +97,15 @@ export async function wissenskarte(ctx) {
   await ausprobierenNochEinmal(ctx);
   ctx.report.checks.push('Ausprobieren nach Ladefehler: Noch einmal versuchen lädt Skript und Stil, ohne die Seite neu zu laden; '
     + 'Zurück nach jeder Kachel von Dazu passt fokussiert die Kachel auch ohne Fokus beim Antippen (wie Safari)');
+  await fotoLadeweg(ctx);
   await mitKarte(ctx, SCHMAL, GUTENBERG.id, kennwortLesbar);
   const motivKarte = await motivkachel320(ctx);
   await mitKarte(ctx, HANDY, FOTOSYNTHESE.id, fotosyntheseZeichnungGestaltet);
+  for (const view of [HANDY, BREIT]) await mitKarte(ctx, view, KOMET.id, nummerierteLegendeLinks);
   const mondKopf = [];
   for (const view of [SCHMAL, HANDY]) mondKopf.push(await mitKarte(ctx, view, MOND.id, zeichnungImKopfHandy));
   ctx.report.checks.push(`Kennwort auf dem Kartenbild ab 14 px; Motivkachel 320 px ohne Überlauf (${motivKarte}); Legende der Fotosynthese-Zeichnung gestaltet; `
+    + 'nummerierte Legende des Kometen linksbündig ohne Abstand darunter (390 und 1440 px); '
     + `Mondzeichnung im Kartenkopf ${mondKopf.join(' / ')} px hoch (320 / 390 px, höchstens ${ZEICHNUNG_KOPF_HANDY})`);
 }
 
@@ -515,6 +521,22 @@ async function fotosyntheseZeichnungGestaltet(page) {
   const rollen = page.locator('.photosynthesis-concept-roles');
   await rollen.waitFor(WARTEN);
   assert.equal(await rollen.evaluate(el => getComputedStyle(el).display), 'grid', 'die Legende der Zeichnung ist gestaltet (Stil der Zeichnung geladen)');
+}
+
+// Nummerierte Legende unter einer Zeichnung (fünf Karten, hier der Komet): Zeilen linksbündig und ohne Abstand darunter.
+// Eine gleich starke Regel aus article-atlas.css gewann, als science-diagram.css ins Startpaket kam (PR #148, Schlussprüfung V1).
+async function nummerierteLegendeLinks(page) {
+  const zeilen = page.locator('[data-science-diagram="comet"] .science-keyed-labels li');
+  await zeilen.first().waitFor(WARTEN);
+  const stile = await zeilen.evaluateAll(els => els.map(el => {
+    const s = getComputedStyle(el);
+    return {text: el.querySelector('span')?.textContent ?? el.textContent, ausrichtung: s.textAlign, unten: s.paddingBottom};
+  }));
+  assert.equal(stile.length, 3, 'drei nummerierte Zeilen');
+  for (const zeile of stile) {
+    assert.equal(zeile.ausrichtung, 'left', `„${zeile.text}“ steht linksbündig`);
+    assert.equal(zeile.unten, '0px', `„${zeile.text}“ ohne Abstand darunter`);
+  }
 }
 
 // „Mehr erfahren“ offen, über „Auf einer Lernroute“ in die Route und zurück: Der Bereich ist wieder offen, der Fokus liegt am
