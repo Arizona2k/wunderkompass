@@ -76,6 +76,9 @@ export async function offlineResilience(browser,{port=4776,shots,kind=browser.br
  try{
   await page.setViewportSize({width:320*(native?2:1),height:900});
   await page.goto(base+'/#world/topic/animal-polar-bear');await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();await page.getByRole('button',{name:'Merken',exact:true}).click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('erde-entdecken:save:v3')).progress.favorites.includes('topic:animal-polar-bear'));const saved=await snapshot();
+  // Das Kartenfoto bringt seine Daten selbst mit (PR #148). Die späte Liste aller Nachweise lädt nur noch der Block
+  // „Bildnachweise auf dieser Seite“; ihn öffnen wir vor der Vorbereitung, damit seine Antwort alle Phasen überdauert.
+  if(native){const block=page.locator('.wissenskarte details.bildnachweise');await block.locator('summary').click();await block.getByText('Die Bildnachweise werden geladen …',{exact:true}).waitFor();}
   await page.getByRole('button',{name:'Für offline vorbereiten',exact:true}).click();await page.locator('.offline-message').filter({hasText:/nicht|geklappt/}).waitFor();report.sourceErrorView=await captureOfflinePanel(page,shots?shots+'/'+shotName+'-source-error-320.png':null,{native});assert.ok(failedRequests>0,'actual service-worker asset request failed');await noPartial();assert.deepEqual(await snapshot(),saved);
   fail=false;
   if(kind==='chromium'){
@@ -107,11 +110,12 @@ export async function offlineResilience(browser,{port=4776,shots,kind=browser.br
   await prepareAxe(page);
   await assertOfflineCaptureViewport(page,{native});
   if(native){
-   assert.equal(photoHeld,true,'the initial frame-owned photo response crosses the controlled preparation phases');releasePhoto();
+   assert.equal(photoHeld,true,'the frame-owned photo credits response crosses the controlled preparation phases');releasePhoto();
    const image=page.locator('.wissenskarte .world-photo img[src]').first();await image.waitFor({state:'attached'});await image.scrollIntoViewIfNeeded();
    await page.waitForFunction(el=>el.complete&&el.naturalWidth>0,await image.elementHandle());await image.evaluate(el=>el.decode());
    const credit=image.locator('..').locator('figcaption');await credit.waitFor();assert.ok((await credit.innerText()).trim());
-   report.deferredPhotoTransport={heldAcrossPreparation:true,src:await image.getAttribute('src'),credit:await credit.innerText()};
+   const credits=page.locator('.wissenskarte details.bildnachweise li').first();await credits.waitFor();assert.ok((await credits.innerText()).trim(),'held credits list completes after preparation');
+   report.deferredPhotoTransport={heldAcrossPreparation:true,src:await image.getAttribute('src'),credit:await credit.innerText(),credits:await credits.innerText()};
    await assertBrowserErrors('after delayed native photo transport completion');
   }
   await stopTestServer(server);
