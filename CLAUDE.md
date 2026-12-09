@@ -39,7 +39,7 @@ Im Cloud-Container zuerst `export PATH=/opt/node24/bin:$PATH` (setzt sonst der S
 |---|---|
 | `pnpm install --frozen-lockfile` | Pakete genau nach Lockfile |
 | `pnpm run dev` / `pnpm run start` | Entwicklungsserver ohne Offline / `dist/` ansehen (`http://127.0.0.1:4173`) |
-| `pnpm run build` | Build nach `dist/` mit Größenbudget und Hover-Prüfung; wartet, solange ein Browser-Lauf `dist/` prüft |
+| `pnpm run build` | Build nach `dist/` mit Größenbudget und Hover-Prüfung; hält an (wartet nicht), solange ein Browser-Lauf `dist/` prüft: `pnpm run check` erst nach dessen Ende starten |
 | `pnpm run typecheck` / `pnpm run lint` / `pnpm test` | Typen, Lint, Unit-Tests |
 | `pnpm run test:smoke` | Rauchtest 360 px (Touch) und 1440 px, Bilder in `.qa-output/browser/` |
 | `pnpm run test:browser` / `pnpm run test:browser:webkit` | CI-Satz (`-- --browser firefox` oder `webkit`) / WebKit-Kurzprüfung |
