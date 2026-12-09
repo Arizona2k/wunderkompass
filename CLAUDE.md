@@ -124,7 +124,7 @@ Haken laufen von selbst (30.11.2026), prüfen nur und ändern nichts am Code; ei
 | `push-waechter.mjs` | vor `git`: Push nur nach `claude/...` oder `vorschau`, kein Force-Push; prüft Autor, Modellnamen in Betreffzeilen, Daten, Lint und Unit-Tests im Stand des Commits; private Muster als Variable `WK_PRIVAT` der Cloud-Umgebung |
 | `lange-pruefung.mjs` | lange Prüfungen nur im Hintergrund mit langer Frist (`timeout: 7200000`) |
 | `prozess-waechter.mjs` | Beenden nur mit fester PID; Hintergrundaufgaben mit `TaskStop` |
-| `beleg-waechter.mjs` | Vollprüfung von Hand, Merge und Auto-Merge nur mit grünem Beleg und ohne neuen Platzhalter `#NNN`; nach Auto-Merge nicht mehr pushen; trotz rotem Lauf merged nur der Nutzer selbst; Branches ändern sich nur mit `git push` |
+| `beleg-waechter.mjs` | Vollprüfung von Hand, Merge und Auto-Merge nur mit grünem Beleg, ohne neuen Platzhalter `#NNN` und ohne Zustand wie „(Entwurf)“ im PR-Titel; nach Auto-Merge nicht mehr pushen; trotz rotem Lauf merged nur der Nutzer selbst; Branches ändern sich nur mit `git push` |
 | `text-waechter.mjs` | Texte an GitHub nur als Datei, ohne Modellnamen und unbekannte Suitennamen |
 | `session-start.sh` | Node 24, Pakete bei Bedarf, Hinweise nach einer Zusammenfassung (nur Cloud) |
 | `zeit-und-limit.mjs` | deutsche Uhrzeit zu jeder Nachricht; bei einem Limit-Stand Hinweis auf `/sichern` |
