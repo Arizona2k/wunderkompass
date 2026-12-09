@@ -50,6 +50,11 @@ Ergebnis von chromium rest und des lokalen Laufs; ob „Bild erneut laden“ am 
 
 ## Was daraus wurde
 
-- Befunde 1 bis 7: werden in PR #148 behoben oder ins BACKLOG eingetragen (Nachtrag folgt vor dem Merge).
-- Idee 1: offen (Spielbilder mit Sofortdaten, vor dem Merge ins BACKLOG).
-- Für meine Anleitung 1 und 2: offen (vor dem Merge in die Anleitung des `technik-pruefer`).
+- Befund 1: Firefox und WebKit laufen mit der neuen Vollprüfung von Hand auf dem Endstand; der neue Test für den Ladeweg lief vorher lokal je viermal gleichzeitig in Firefox und WebKit grün.
+- Befund 2: behoben in `app/kern/karte/bildnachweise.tsx` (Fokus an die Liste oder den neuen Knopf, nur wenn er vorher auf dem Knopf lag); der Test drückt Enter über `tasteAuf` und wartet auf den Fokus im Block. Gegenprobe gegen den alten Build: rot, Fokus auf BODY.
+- Befund 3: Zeile in `docs/fehler-nicht-wiederholen.md` mit „dreimal“, dem neuen CI-Test und „Vollprüfung von Hand vor dem Merge, bis der Beleg-Wächter sie verlangt“.
+- Befund 4 und Idee 1: übernommen in `BACKLOG.md`: „Spielbilder mit Sofortdaten“.
+- Befund 5: (a) gebaut, `tests/browser/foto-ladeweg.mjs` aus der Suite `wissenskarte` (CI-Satz), rund 6 s in Chromium; (b) übernommen in `BACKLOG.md`: „abgefangene Anfragen haben einen Fall im CI-Satz“.
+- Befund 6: Unit-Test in `tests/discovery.test.mjs` („jede Karte mit Foto hat ihre Fotodaten sofort“), Gegenprobe ohne ein `homePhoto` rot.
+- Befund 7 und Für meine Anleitung 1 und 2: übernommen in `.claude/agents/technik-pruefer.md`: „über das Muster der Anfrage“, „unzip -Z -T“.
+- Zu Frage 2 (12-s-Frist): Der native Offline-Test prüft vor dem Freigeben, dass kein „Noch einmal versuchen“ dasteht, nennt sonst die Frist und schreibt die Haltezeit nach `report.deferredPhotoTransport.heldMs`.
