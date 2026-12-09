@@ -522,6 +522,9 @@
   "e6-umlenkung-gespeichert",
   "e6-unbekannter-unterbefehl",
   "e6-ziel-test-live",
+  "engine-hinweis-auch-behoben",
+  "engine-hinweis-jede-engine",
+  "engine-hinweis-ohne-text",
   "nachgeladen-paare-falsch",
   "nachgeladen-schluessel-mit-zeile",
   "paar-doppelt",
@@ -563,5 +566,12 @@
   "sieger-ohne-offen",
   "sieger-ohne-rang",
   "sieger-platz-mit-datei",
-  "sieger-rang-verdreht"
+  "sieger-rang-verdreht",
+  "stil-einzahl-fehlt",
+  "stil-gruppe-je-element",
+  "stil-langformen-getrennt",
+  "stil-langformen-ohne-wege",
+  "stil-nach-stelle",
+  "stil-nur-neu-fehlt",
+  "stil-use-id-zu-breit"
 ]
