@@ -1,6 +1,6 @@
 # Bauplan Umbau-Schritt 3 „Hülle“
 
-Stand: 09.12.2026. Entwurf zur Freigabe durch den Nutzer. Grundlagen: [Design-Umbau](2026-11-25-design-umbau.md), Abschnitt „Schritt 3: Hülle“; [Vorausdenken zu PR #148](2026-12-09-technik-vorausdenken-pr148.md), Punkt 10; BACKLOG Phase 1, Punkt 29 (Einträge „Schritt 3 (Hülle)“), Punkte 13 und 14; Bestandsaufnahme vom 09.12.2026 (Explore-Helfer, Stand `c943ddc7`). Geprüft vom `technik-pruefer` ([Bericht](2026-12-09-huelle-bauplan-technik.md)); seine Befunde M1 bis M5, S1 bis S7 und K1 bis K6 sind eingearbeitet. Die statische CSS-Prüfung steht seit PR #150 ([Bericht](2026-12-09-css-pruefung.md)).
+Stand: 09.12.2026. Freigegeben vom Nutzer am 09.12.2026, 09:31 Uhr: alle sechs Fragen wie empfohlen („du hast meine freigaben und mein ok“). Grundlagen: [Design-Umbau](2026-11-25-design-umbau.md), Abschnitt „Schritt 3: Hülle“; [Vorausdenken zu PR #148](2026-12-09-technik-vorausdenken-pr148.md), Punkt 10; BACKLOG Phase 1, Punkt 29 (Einträge „Schritt 3 (Hülle)“), Punkte 13 und 14; Bestandsaufnahme vom 09.12.2026 (Explore-Helfer, Stand `c943ddc7`). Geprüft vom `technik-pruefer` ([Bericht](2026-12-09-huelle-bauplan-technik.md)); seine Befunde M1 bis M5, S1 bis S7 und K1 bis K6 sind eingearbeitet. Die statische CSS-Prüfung steht seit PR #150 ([Bericht](2026-12-09-css-pruefung.md)).
 
 ## Was Kinder merken
 
@@ -68,6 +68,8 @@ Vier kleine PRs statt zwei großer, damit späte Funde einem Teil zuzuordnen sin
 W rund 4 bis 5 Stunden (Sieger 2 bis 3, Stilvergleich 1 bis 2). 3a rund 5 Stunden. 3b1 rund 6 bis 8 Stunden (allein `journeys` dauert rund 44 Minuten je Lauf). 3b2 rund 3 Stunden. Schätzungen, keine Messung.
 
 ## Zu entscheiden
+
+Entschieden am 09.12.2026: alle sechs wie empfohlen, bei Frage 5 also (b).
 
 1. **Aufteilung** in W, 3a, 3b1 und 3b2 wie oben? Empfehlung: ja.
 2. **„Lernwelt durchsuchen“ wird „Suchen“** schon in 3a (statt mit der Startseite in Teilschritt 5)? Empfehlung: ja, der Kopf wird ohnehin angefasst.

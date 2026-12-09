@@ -188,6 +188,7 @@ test('Fester Fall: zwei Klassen am selben Element', () => {
   assert.deepEqual(gleichstaende(regeln('div.a{color:red}', 'a.css'), regeln('span.b{color:blue}', 'b.css')), [], 'verschiedene Elemente');
   // Echter Fall: Die Hilfe trägt `help-dialog guide-dialog` (app/earth-explorer.tsx).
   const echt = arbeitsordner();
+  assert.ok(echt.lesen('app/earth-explorer.tsx').includes('help-dialog guide-dialog'), 'Fall nicht mehr da: app/earth-explorer.tsx ohne className „help-dialog guide-dialog“. Zwei andere Klassen nehmen, die zusammen an einem Element stehen.');
   const paare = gleichstaende(cssRegeln('app/globals.css', echt), cssRegeln('app/guide-dialog.css', echt), klassenGruppen(echt)).map(paarText);
   assert.ok(paare.some(paar => /«\.help-dialog» gegen app\/guide-dialog\.css:\d+ «\.guide-dialog» \[0,1,0\]: .*max-height/.test(paar)), paare.join('\n'));
 });
@@ -199,6 +200,8 @@ test('Wanderbericht: neue oder entfallene Datei', () => {
   const neu = speicher({...css, 'main.tsx': "import './k.css';\nimport './g.css';"});
   assert.deepEqual(wanderBericht({alt: ordnung(alt, null, 'main.tsx'), neu: ordnung(neu, null, 'main.tsx'), quelleAlt: alt, quelleNeu: neu}), ['Nicht verglichen, nur neu geladen (Regeln von Hand ansehen): k.css']);
   assert.deepEqual(wanderBericht({alt: ordnung(neu, null, 'main.tsx'), neu: ordnung(alt, null, 'main.tsx'), quelleAlt: neu, quelleNeu: alt}), ['Nicht verglichen, nur alt geladen (Regeln von Hand ansehen): k.css']);
+  // Weg des Unit-Tests: Die Fixture nennt k.css, kein Code importiert sie mehr (zweite Code-Nachprüfung PR #150, 2).
+  assert.deepEqual(wanderBericht({alt: ordnung(alt, ['k.css', 'g.css'], 'main.tsx'), neu: ordnung(alt, null, 'main.tsx'), quelleAlt: alt, quelleNeu: alt}), ['Nicht verglichen, nur alt geladen (Regeln von Hand ansehen): k.css']);
 });
 
 test('Gegenfälle: kein Gleichstand', () => {
