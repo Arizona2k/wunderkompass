@@ -33,10 +33,13 @@
 // bringt darum keine fremden Zeilen mit.
 // Titel mit Zustand (PR #151): Der Titel eines früh geöffneten Entwurfs endete auf „(Entwurf)“ und blieb nach
 // ready_for_review stehen; beim Merge wurde er zum Text des Merge-Commits (Einstellung merge_commit_message PR_TITLE).
-// Merge und Auto-Merge halten darum an, wenn der Titel, den GitHub jetzt nennt, auf „(Entwurf)“, „(Zwischenstand …)“,
-// „(WIP)“ oder „(Draft)“ endet, mit „WIP“ oder „Draft“ beginnt oder #NNN enthält. Kein eigener Aufruf: Der PR ist für
-// den Platzhalter schon geladen. Bei einem Squash mit eigenem Titel (/nach-merge, Schritt 4) zählt der PR-Titel nicht
-// für den Commit; angehalten wird trotzdem, denn GitHub zeigt den Titel weiter.
+// Merge und Auto-Merge halten darum an, wenn der Titel, den GitHub jetzt nennt, auf „(Entwurf)“, „(Entwurf, …)“,
+// „(Zwischenstand …)“, „(WIP)“ oder „(Draft)“ endet, mit „[Entwurf]“, „Entwurf:“, „WIP“ oder „Draft“ beginnt oder
+// #NNN außerhalb von Backticks enthält. Kein eigener Aufruf: Der PR ist für den Platzhalter schon geladen. Bei einem
+// Squash mit eigenem Titel (/nach-merge, Schritt 4) zählt der PR-Titel nicht für den Commit; angehalten wird
+// trotzdem, denn GitHub zeigt den Titel weiter. Grenzen: Den eigenen commit_title eines Squash liest dieser Wächter
+// nicht (der Text-Wächter nur auf Modell- und Suitennamen). Bei Auto-Merge zählt der Titel beim Einschalten; ein
+// späteres Umbenennen prüft niemand, wie einen späteren Push (Schlussprüfung PR #152, B1 und B2).
 //
 // Erkannt wird nach einer Positivliste (Code-Prüfung, 01.12.2026, Idee 1): Schreibt ein gh-api-Aufruf an einen
 // Endpunkt mit „merge“ oder „dispatch“ und passt zu keiner der drei Formen oben, hält der Wächter an. Gelesen wird wie
@@ -76,9 +79,10 @@ const ZEIT_JE_ANFRAGE = 15_000;
 const ZEIT_JE_GIT = 10_000;
 const PLATZHALTER_DATEIEN = ['CHANGELOG.md', 'STATUS.md', 'BACKLOG.md'];
 const PLATZHALTER = /#NNN\b/;
-// Zustand oder Platzhalter im PR-Titel (Kopfkommentar, PR #151): „(Entwurf)“, „(Zwischenstand …)“, „(WIP)“, „(Draft)“
-// am Ende, „WIP“ oder „Draft“ am Anfang, #NNN irgendwo.
-const TITEL_ZUSTAND = /\((?:Entwurf|Zwischenstand[^)]*|WIP|Draft)\)\s*$|^\s*\[?(?:WIP|Draft)\b|#NNN\b/i;
+// Zustand oder Platzhalter im PR-Titel (Kopfkommentar, PR #151): „(Entwurf)“, „(Entwurf, …)“, „(Zwischenstand …)“,
+// „(WIP)“, „(Draft)“ am Ende; „[Entwurf]“, „Entwurf:“, „WIP“, „Draft“ am Anfang; #NNN irgendwo (Backticks nimmt
+// titelPruefen vorher heraus). „(Entwurf für 3b2)“ ist Inhalt, darum nach „Entwurf“ nur ein Komma.
+const TITEL_ZUSTAND = /\((?:Entwurf(?:,[^)]*)?|Zwischenstand[^)]*|WIP|Draft)\)\s*$|^\s*(?:\[(?:Entwurf|WIP|Draft)\]|Entwurf\s*:|\[?(?:WIP|Draft)\b)|#NNN\b/i;
 
 function stopp(grund) {
   throw new Halt(`Beleg-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“ und Arbeitsablauf; Befehle im Kurzbefehl /pr; docs/fehler-nicht-wiederholen.md.)`);
@@ -305,10 +309,11 @@ function zielPruefen(was, pr) {
 }
 
 // Titel mit Zustand (Kopfkommentar, PR #151). Nur eine Klammer am Ende zählt: „Entwurf „Kniffliger spielen““ (#106)
-// und „Bauplan-Entwurf“ sind Inhalte, kein Zustand.
+// und „Bauplan-Entwurf“ sind Inhalte, kein Zustand. In Backticks zählt nichts, wie beim Platzhalter in den Dateien:
+// „Beleg-Wächter hält `#NNN` im Titel an“ nennt die Regel.
 function titelPruefen(was, pr, repo, nummer) {
   const titel = String(pr?.title ?? '');
-  const fund = titel.match(TITEL_ZUSTAND);
+  const fund = titel.replace(/`[^`]*`/g, '').match(TITEL_ZUSTAND);
   if (fund) {
     stopp(`${was}: Der Titel „${titel.slice(0, 100)}“ enthält „${fund[0].trim()}“. Den Zustand zeigt GitHub selbst, und der Titel wird zum Text des Merge-Commits. Bitte erst den Titel ändern (als Datei: gh api -X PATCH repos/${repo}/pulls/${nummer} -F title=@<datei>), dann noch einmal.`);
   }

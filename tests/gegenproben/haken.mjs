@@ -784,4 +784,15 @@ export const fehler = [
     alt: '|WIP|Draft)\\)\\s*$|', neu: '|WIP|Draft)\\)|', erwartet: [BELEG] },
   { kennung: 'pr151-titel-gross-klein', name: 'Kleingeschriebenes „(wip)“ zählt nicht', datei: BW,
     alt: '|#NNN\\b/i;', neu: '|#NNN\\b/;', erwartet: [BELEG] },
+  // Schlussprüfung PR #152, K1 bis K3: deutsche Formen, Grenzen und Backticks.
+  { kennung: 'pr151-titel-anfang-ueberall', name: '„WIP“ und „Draft“ zählen auch mitten im Titel', datei: BW,
+    alt: '|^\\s*(?:\\[(?:Entwurf', neu: '|\\s*(?:\\[(?:Entwurf', erwartet: [BELEG] },
+  { kennung: 'pr151-titel-entwurf-inhalt', name: '„(Entwurf für …)“ am Ende zählt als Zustand', datei: BW,
+    alt: 'Entwurf(?:,[^)]*)?|', neu: 'Entwurf[^)]*|', erwartet: [BELEG] },
+  { kennung: 'pr151-titel-entwurf-komma', name: '„(Entwurf, CI läuft)“ zählt nicht', datei: BW,
+    alt: 'Entwurf(?:,[^)]*)?|', neu: 'Entwurf|', erwartet: [BELEG] },
+  { kennung: 'pr151-titel-entwurf-doppelpunkt', name: '„Entwurf:“ am Anfang zählt nicht', datei: BW,
+    alt: '|Entwurf\\s*:|', neu: '|', erwartet: [BELEG] },
+  { kennung: 'pr151-titel-backticks', name: '`#NNN` in Backticks hält im Titel an', datei: BW,
+    alt: "titel.replace(/`[^`]*`/g, '').match(TITEL_ZUSTAND)", neu: 'titel.match(TITEL_ZUSTAND)', erwartet: [BELEG] },
 ];
