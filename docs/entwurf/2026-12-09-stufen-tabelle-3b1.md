@@ -111,6 +111,5 @@ Bericht des `stufen-pruefer` vom 09.12.2026 (Stand `fd2ba32`, nichts geändert),
 
 ## Was daraus wurde
 
-- Idee 1: offen, kommt im Werkzeug-PR W mit dem Inhalts-Paket ins BACKLOG.
-- Idee 2: offen, kommt im Werkzeug-PR W ins BACKLOG (Inhalts-Paket „Experte ehrlich machen“ nach 3b1).
-- Für meine Anleitung 1 und 2: offen, kommen im Werkzeug-PR W in die Anleitung des `stufen-pruefer`.
+- Idee 1 und 2: im BACKLOG seit PR #151 (Inhalts-Paket „Experte ehrlich machen“ nach 3b1; die Ausdehnung des Ratemuster-Tests kommt dort zuerst).
+- Für meine Anleitung 1 und 2: übernommen in PR #151 (`.claude/agents/stufen-pruefer.md`, „Wo die Inhalte liegen“ und Prüfliste Punkt 4).
