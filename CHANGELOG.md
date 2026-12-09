@@ -3,6 +3,14 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 09.12.2026 – Nachführung zu PR #151 (Werkzeug)
+
+Für Kinder ändert sich nichts.
+
+- **PR-Titel ohne Zustand** (PR #NNN, [Bericht](docs/entwurf/2026-12-09-pr151-technik-spaeter-fund.md)): Der Titel von PR #151 endete noch auf „(Entwurf)“ und stand so im Text des Merge-Commits. Der Beleg-Wächter hält Merge und Auto-Merge jetzt an, solange der Titel auf „(Entwurf)“, „(Zwischenstand …)“, „(WIP)“ oder „(Draft)“ endet, mit „WIP“ oder „Draft“ beginnt oder `#NNN` enthält; ohne zusätzlichen Aufruf bei GitHub, mit vier Gegenproben. Dazu ein Satz in `/pr`, die Lehre in der Fehlerliste und ein Satz in der Anleitung des `technik-pruefer`.
+- **Messwerte von PR #151** (Nachführung): *späte Funde:* 1 nach dem Merge (Titel „(Entwurf)“ im Text des Merge-Commits `d777240`, ohne Folgen für Seite und Prüfungen; alle 12 Stände grün, Test-Seite gebaut, Build bei Vercel ohne Warnung der eigenen Plugins); *Dauer:* rund 3 Stunden (09.12.2026, 10:10 bis 13:11 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* folgt; *späte Funde:* folgt; *Dauer:* folgt (09.12.2026, ab 13:11 Uhr); trägt der nächste Arbeits-PR nach.
+
 ## 09.12.2026 – Werkzeuge für den Umbau der Hülle (Werkzeug-PR W)
 
 Für Kinder ändert sich nichts. Vier Werkzeuge helfen, beim Umbau von Kopf, Leiste und Fuß (Umbau-Schritt 3) nichts aus Versehen zu verschieben (PR #151, [Bauplan](docs/entwurf/2026-12-09-huelle-bauplan.md), Teil W).
@@ -13,7 +21,7 @@ Für Kinder ändert sich nichts. Vier Werkzeuge helfen, beim Umbau von Kopf, Lei
 - **Roter Browser-Lauf:** Der Runner nennt je roter Suite Build-Stand und Browser-Version und weist auf bekannte Engine-Fehler hin (Firefox „too much recursion“ bis Firefox 162; eine Sperrklinke meldet, wann der Sonderfall weg kann).
 - **Stufen-Tabelle für 3b1** ([Bericht](docs/entwurf/2026-12-09-stufen-tabelle-3b1.md)): neues Inhalts-Paket „Experte ehrlich machen“ im BACKLOG (auf Reisen Stufe 2 ist „nein“ 52 von 52 Mal richtig). Gemessen: `.nature-atlas-link` verliert am Globus gegen `.secondary-button` (BACKLOG, Teilschritt 5).
 - **Messwerte von PR #150** (Nachführung): *späte Funde:* nach dem Merge keine (Test-Seite gebaut); *Dauer:* rund 3 Stunden (09.12.2026, 07:02 bis 10:10 Uhr).
-- **Messwerte:** *Funde vor dem Merge:* 20 (Code-Prüfung 12: V1, S1, K1 bis K10; nur der `schluss-pruefer` 5: Überlauf gegen `innerWidth` gemessen, Zahlen im PR-Text, B1 bis B3; eigene 3: Gegenprobe ohne Sortierung, `p.a` gegen `li.a` gepaart, zwei ungewartete Fehlerprüfungen in den Werkzeugen); *späte Funde:* folgt; *Dauer:* folgt (09.12.2026, ab 10:10 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* 20 (Code-Prüfung 12: V1, S1, K1 bis K10; nur der `schluss-pruefer` 5: Überlauf gegen `innerWidth` gemessen, Zahlen im PR-Text, B1 bis B3; eigene 3: Gegenprobe ohne Sortierung, `p.a` gegen `li.a` gepaart, zwei ungewartete Fehlerprüfungen in den Werkzeugen); *späte Funde* und *Dauer:* in der Nachführung oben.
 
 ## 09.12.2026 – Statische CSS-Prüfung und kürzere Fehlerliste (Werkzeug)
 

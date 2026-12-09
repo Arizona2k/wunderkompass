@@ -775,4 +775,13 @@ export const fehler = [
     alt: "'--', ...PLATZHALTER_DATEIEN);", neu: "'--', '.');", erwartet: [PLATZ] },
   { kennung: 'a4-nur-mit-pr', name: 'Nur „PR #NNN“ zählt, ein nacktes #NNN nicht', datei: BW,
     alt: 'const PLATZHALTER = /#NNN\\b/;', neu: 'const PLATZHALTER = /PR #NNN\\b/;', erwartet: [PLATZ] },
+  // Nachführung zu PR #151: Titel mit Zustand im Beleg-Wächter (09.12.2026).
+  { kennung: 'pr151-titel-merge', name: 'Merge prüft den Titel nicht', datei: BW,
+    alt: '    titelPruefen(was, pr, fund.repo, fund.nummer);\n    pruefeLaeufe(fund.repo, fund.sha,', neu: '    pruefeLaeufe(fund.repo, fund.sha,', erwartet: [BELEG] },
+  { kennung: 'pr151-titel-auto-merge', name: 'Auto-Merge prüft den Titel nicht', datei: BW,
+    alt: '    titelPruefen(was, pr, fund.repo, fund.nummer);\n    pruefeLaeufe(fund.repo, sha,', neu: '    pruefeLaeufe(fund.repo, sha,', erwartet: [BELEG] },
+  { kennung: 'pr151-titel-klammer-ueberall', name: 'Zustand in Klammern zählt auch mitten im Titel', datei: BW,
+    alt: '|WIP|Draft)\\)\\s*$|', neu: '|WIP|Draft)\\)|', erwartet: [BELEG] },
+  { kennung: 'pr151-titel-gross-klein', name: 'Kleingeschriebenes „(wip)“ zählt nicht', datei: BW,
+    alt: '|#NNN\\b/i;', neu: '|#NNN\\b/;', erwartet: [BELEG] },
 ];

@@ -1633,6 +1633,26 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
   assert.match((await waechter(merge, { WK_GH_PR: nachMain, WK_GH_CHECKS: GRUEN })).text, /Der PR geht nach „main“/);
   assert.match((await waechter(`gh api -X PUT ${R}/pulls/7/ccr/auto_merge`, { WK_GH_PR: nachMain, WK_GH_CHECKS: pflichtLaeuft })).text, /Der PR geht nach „main“/);
   assert.equal((await waechter(merge, { WK_GH_CHECKS: GRUEN })).exit, 0, 'nach test-live frei');
+  // Titel mit Zustand (später Fund PR #151: „(Entwurf)“ blieb nach ready_for_review stehen und wurde zum Text des
+  // Merge-Commits). Merge und Auto-Merge halten an; ein Entwurf als Inhalt im Titel bleibt frei.
+  const mitTitel = title => JSON.stringify({ title, head: { sha: S, ref: 'claude/x' }, base: { sha: B, ref: 'test-live' } });
+  const auto = `gh api -X PUT ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`;
+  for (const [title, teil] of [
+    ['Werkzeug-PR W: Stilvergleich (Entwurf)', '(Entwurf)'], ['Hülle 3a: Kopf (Zwischenstand, Tests rot) ', '(Zwischenstand, Tests rot)'],
+    ['WIP: Hülle 3a', 'WIP'], ['[Draft] Hülle 3a', '[Draft'], ['Nachführung zu PR #NNN', '#NNN'], ['Hülle 3a (wip)', '(wip)'],
+  ]) {
+    const halt = await waechter(merge, { WK_GH_PR: mitTitel(title), WK_GH_CHECKS: GRUEN });
+    assert.equal(halt.exit, 2, `Merge: ${title}`);
+    assert.ok(halt.text.includes(`Vor dem Merge von PR #7: Der Titel „${title}“ enthält „${teil}“`), `${title}: ${halt.text}`);
+    assert.match(halt.text, /Text des Merge-Commits.*gh api -X PATCH repos\/Beispiel\/projekt\/pulls\/7 -F title=@<datei>/);
+    const autoHalt = await waechter(auto, { WK_GH_PR: mitTitel(title), WK_GH_CHECKS: pflichtLaeuft });
+    assert.equal(autoHalt.exit, 2, `Auto-Merge: ${title}`);
+    assert.match(autoHalt.text, /Vor dem Einschalten von Auto-Merge für PR #7: Der Titel/);
+  }
+  for (const title of ['Werkzeug-PR W: Stilvergleich', 'Bauplan-Entwurf für die Hülle', 'Entwurf „Kniffliger spielen“', 'Zwischenstand der Hülle sichern', 'Drafts aufräumen (Entwurf fertig) und weiter', 'Bauplan (Entwurf) für 3b2 abgelegt']) {
+    assert.equal((await waechter(merge, { WK_GH_PR: mitTitel(title), WK_GH_CHECKS: GRUEN })).exit, 0, `Merge frei: ${title}`);
+    assert.equal((await waechter(auto, { WK_GH_PR: mitTitel(title), WK_GH_CHECKS: pflichtLaeuft })).exit, 0, `Auto-Merge frei: ${title}`);
+  }
 
   // Vollprüfung von Hand: gepushter Stand von GitHub, Beleg lokal oder grüner Pflicht-Check.
   const branch = JSON.stringify({ commit: { sha: S } });

@@ -5,12 +5,12 @@
 //      `pnpm run check` oder grüner Pflicht-Check auf GitHub). Anlass: zweimal Vollprüfung ohne lokale Prüfkette,
 //      beide Male späte Funde (Technik-Prüfung Schriften, 01.12.2026, D1). Ist der Branch lokal weiter: erst pushen.
 //   2. Merge (gh api -X PUT …/pulls/<n>/merge -f sha=<volle SHA>): nur, wenn alle Läufe auf GitHub für diese SHA fertig
-//      und grün sind, der PR nach test-live geht (seine Basis lässt sich ändern) und keinen Platzhalter #NNN neu bringt
-//      (unten). Den Pflicht-Check erzwingt GitHub selbst,
+//      und grün sind, der PR nach test-live geht (seine Basis lässt sich ändern), keinen Platzhalter #NNN neu bringt
+//      und sein Titel keinen Zustand trägt (beides unten). Den Pflicht-Check erzwingt GitHub selbst,
 //      die Engine-Schnellprüfung nicht; CLAUDE.md verlangt, dass ein roter Lauf vor dem Merge geklärt wird.
 //   3. Auto-Merge einschalten (…/pulls/<n>/ccr/auto_merge, jede Methode außer GET und DELETE): nur, wenn alle Läufe
-//      außer dem Pflicht-Check fertig und grün sind, der PR nach test-live geht und kein Platzhalter #NNN neu kommt;
-//      der Pflicht-Check darf noch
+//      außer dem Pflicht-Check fertig und grün sind, der PR nach test-live geht, kein Platzhalter #NNN neu kommt und
+//      der Titel keinen Zustand trägt; der Pflicht-Check darf noch
 //      laufen, aber nicht rot sein (CLAUDE.md: „Auto-Merge darum erst einschalten, wenn auch die Engine-Schnellprüfung
 //      grün ist“). Grenze: Nach dem Einschalten prüft niemand einen späteren Push; GitHub wartet dann nur auf den
 //      Pflicht-Check. Darum danach nicht mehr pushen.
@@ -31,6 +31,12 @@
 // GitHub gibt dort 30 Dateien je Seite und lässt `patch` bei langen Zeilen ganz weg (PR #135); fehlt ein Stand lokal,
 // hält der Wächter an. Die Basis ist die Spitze von test-live beim letzten Push; ein Merge von test-live in den Branch
 // bringt darum keine fremden Zeilen mit.
+// Titel mit Zustand (PR #151): Der Titel eines früh geöffneten Entwurfs endete auf „(Entwurf)“ und blieb nach
+// ready_for_review stehen; beim Merge wurde er zum Text des Merge-Commits (Einstellung merge_commit_message PR_TITLE).
+// Merge und Auto-Merge halten darum an, wenn der Titel, den GitHub jetzt nennt, auf „(Entwurf)“, „(Zwischenstand …)“,
+// „(WIP)“ oder „(Draft)“ endet, mit „WIP“ oder „Draft“ beginnt oder #NNN enthält. Kein eigener Aufruf: Der PR ist für
+// den Platzhalter schon geladen. Bei einem Squash mit eigenem Titel (/nach-merge, Schritt 4) zählt der PR-Titel nicht
+// für den Commit; angehalten wird trotzdem, denn GitHub zeigt den Titel weiter.
 //
 // Erkannt wird nach einer Positivliste (Code-Prüfung, 01.12.2026, Idee 1): Schreibt ein gh-api-Aufruf an einen
 // Endpunkt mit „merge“ oder „dispatch“ und passt zu keiner der drei Formen oben, hält der Wächter an. Gelesen wird wie
@@ -70,6 +76,9 @@ const ZEIT_JE_ANFRAGE = 15_000;
 const ZEIT_JE_GIT = 10_000;
 const PLATZHALTER_DATEIEN = ['CHANGELOG.md', 'STATUS.md', 'BACKLOG.md'];
 const PLATZHALTER = /#NNN\b/;
+// Zustand oder Platzhalter im PR-Titel (Kopfkommentar, PR #151): „(Entwurf)“, „(Zwischenstand …)“, „(WIP)“, „(Draft)“
+// am Ende, „WIP“ oder „Draft“ am Anfang, #NNN irgendwo.
+const TITEL_ZUSTAND = /\((?:Entwurf|Zwischenstand[^)]*|WIP|Draft)\)\s*$|^\s*\[?(?:WIP|Draft)\b|#NNN\b/i;
 
 function stopp(grund) {
   throw new Halt(`Beleg-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“ und Arbeitsablauf; Befehle im Kurzbefehl /pr; docs/fehler-nicht-wiederholen.md.)`);
@@ -295,6 +304,16 @@ function zielPruefen(was, pr) {
   if (ziel !== 'test-live') stopp(`${was}: Der PR geht nach „${ziel ?? '?'}“. Gemergt wird nur nach test-live; main ändert nur der Nutzer (CLAUDE.md, „Git“).`);
 }
 
+// Titel mit Zustand (Kopfkommentar, PR #151). Nur eine Klammer am Ende zählt: „Entwurf „Kniffliger spielen““ (#106)
+// und „Bauplan-Entwurf“ sind Inhalte, kein Zustand.
+function titelPruefen(was, pr, repo, nummer) {
+  const titel = String(pr?.title ?? '');
+  const fund = titel.match(TITEL_ZUSTAND);
+  if (fund) {
+    stopp(`${was}: Der Titel „${titel.slice(0, 100)}“ enthält „${fund[0].trim()}“. Den Zustand zeigt GitHub selbst, und der Titel wird zum Text des Merge-Commits. Bitte erst den Titel ändern (als Datei: gh api -X PATCH repos/${repo}/pulls/${nummer} -F title=@<datei>), dann noch einmal.`);
+  }
+}
+
 async function fundPruefen(fund, ordner) {
   // Platzhalter wie {owner}/{repo} oder {branch} füllt gh aus dem Ordner, in dem es läuft; der Wächter läuft woanders.
   if (!fund.repo || /[{}]/.test(fund.repo)) stopp('Den Endpunkt bitte mit repos/<Besitzer>/<Name>/… ausschreiben (ohne Platzhalter).');
@@ -306,6 +325,7 @@ async function fundPruefen(fund, ordner) {
     const pr = prLesen(fund.repo, fund.nummer, was);
     platzhalterPruefen(was, pr, fund.sha, ordner, fund.nummer);
     zielPruefen(was, pr);
+    titelPruefen(was, pr, fund.repo, fund.nummer);
     pruefeLaeufe(fund.repo, fund.sha, was, false);
     return;
   }
@@ -317,6 +337,7 @@ async function fundPruefen(fund, ordner) {
     if (!/^[0-9a-f]{40}$/.test(sha ?? '')) stopp(`${was}: GitHub nannte keinen Kopf des PR.`);
     platzhalterPruefen(was, pr, sha, ordner, fund.nummer);
     zielPruefen(was, pr);
+    titelPruefen(was, pr, fund.repo, fund.nummer);
     pruefeLaeufe(fund.repo, sha, was, true);
     return;
   }
