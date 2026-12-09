@@ -214,7 +214,7 @@ Keine Änderung an Modellen oder Stufen.
 ## Was daraus wurde
 
 - **D1:** Die Vollprüfung lief von Hand auf `5688d1c`, dem letzten Stand mit App-Code (Lauf 48195333879); der PR-Text nennt `home`, `home-visits`, den Kartenmarker in `core` und `offline-cold-full` als Grund. Ergebnis im PR-Text.
-- **D2:** offen, der `code-pruefer` prüft `1e9d304..5688d1c`.
+- **D2:** Der `code-pruefer` prüfte `1e9d304..5688d1c` ([Nachprüfung](2026-12-09-pr148-code-nachpruefung.md)): nichts blockiert, zwei kleine Punkte ins BACKLOG.
 - **B1:** Die Zeile „Teil oder Foto ohne Platz“ in `docs/fehler-nicht-wiederholen.md` hat jetzt Datum und „dreimal (25.11. M1, W1, V1)“; ihr Gegenmittel zieht auf die statische CSS-Prüfung um, sobald sie steht. Die Liste liegt damit knapp über 36 000 Bytes (Hinweis des Tests, Deckel 40 000); das Verdichten auf höchstens 34 000 Bytes ist der erste Commit des nächsten PR (`STATUS.md`).
 - **B2 und 9.2:** in `BACKLOG.md` unter „Technik und Prüfung“: „Vollprüfung als Pflicht vor dem Zusammenführen“.
 - **K1:** nur notiert; die Hülle nennt die Dauer von `kern-huelle` im Bauplan.
