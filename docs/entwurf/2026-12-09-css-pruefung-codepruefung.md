@@ -118,7 +118,7 @@ Proben (Scratchpad): /tmp/claude-0/s/878473123316/scratchpad/cp150/probe/echt.mj
 
 - **B1:** behoben. Mit Fixture gilt, was dort nicht im Startpaket steht, als früher nachgeladen (Schein-Teil in `ordnung()`); der Unit-Test meldet so auch ein `lazy`, das statisch wird (Test „Ladewege: Alltagsweg“ im W1-Fall, Gegenprobe `css-wege-ohne-schein-teil`).
 - **B2:** behoben. Nur `@layer` trennt; Breiten aus `@media` dürfen sich nicht ausschließen (`rahmenTreffen`), mit Fällen für Gleichstand und Gegenfall und fünf Gegenproben.
-- **B3:** behoben. Neue Tests „Kette, schon Geladenes, Lader im Startpaket“ und Gegenproben `css-wege-*` und `css-paar-*` für M3, M4, M18 und die Zweige ohne Wirkung am echten Graph (M5, M10, M12, M17, M19 bis M21); zusammen 25 Gegenproben, alle erkannt.
+- **B3:** im Kern behoben. Neue Tests „Kette, schon Geladenes, Lader im Startpaket“ und Gegenproben `css-wege-*` und `css-paar-*` für M3, M4, M10, M12, M18 und M21; zusammen 25 Gegenproben, alle erkannt. Berichtigt nach der [Nachprüfung](2026-12-09-css-pruefung-code-nachpruefung.md), K5: M5, M17, M19 und M20 haben keine Gegenprobe und bleiben grün; am echten Graph sind alle vier ohne Wirkung, wohl gleichwertig.
 - **B4:** behoben. Der Bericht nennt jetzt beide Rückblicke richtig (V1 im Rückblick auf `4356c29a`; das dritte Paar bei `0dcb3bf6` ist ein anderes und stimmig).
 - **S1 b und e:** behoben (`klassenGruppen` liest den ganzen Ausdruck im `className`; KURZFORMEN um die genannten Formen ergänzt), mit Tests.
 - **S1 a, c und d:** als Grenzen in den Kopf von `scripts/css-reihenfolge.mjs` und in `BACKLOG.md` („Lücken der Paarsuche“).

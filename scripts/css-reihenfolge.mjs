@@ -13,7 +13,8 @@
 //  2. `ordnung()` bestimmt für je zwei CSS-Dateien, ob eine auf jedem Ladeweg vor der anderen steht: Startpaket in
 //     Vites Reihenfolge, dann jeder nachgeladene Teil (Ziel von `import('…')`) beim ersten Öffnen; schon geladenes CSS
 //     bleibt, wo es ist. Hängt das vom Klickweg ab, heißt die Beziehung „offen“. Mit Fixture gilt, was dort nicht im
-//     Startpaket steht, als früher nachgeladen (Schein-Teil): So meldet der Unit-Test auch ein `lazy`, das statisch wird.
+//     Startpaket steht, als früher nachgeladen (je Datei ein Schein-Teil): So meldet der Unit-Test auch ein `lazy`,
+//     das statisch wird, auch mehrere zugleich.
 //  3. `wanderBericht()` nennt bei einer Abweichung jedes Regelpaar, dessen Sieger sich ändern kann: Paare zweier
 //     Dateien, deren Beziehung sich ändert, mit gleichem Schluss-Teil, gleicher Spezifität, gleicher Wichtigkeit,
 //     gleicher `@layer`, sich überschneidenden Breiten aus `@media` (min-/max-width; was sich nicht sicher lesen lässt,
@@ -27,14 +28,16 @@
 //   node scripts/css-reihenfolge.mjs --alt <ref> [--neu <ref>]   zwei Git-Stände vergleichen (Gegenprobe, Rückblick)
 //   node scripts/css-reihenfolge.mjs --nachgeladen       Paare zweier nachgeladener Dateien: Ihr Sieger hängt davon ab,
 //                                                        welchen Bereich das Kind zuerst öffnet („Alle Wege prüfen“)
-// Grenzen (Code-Prüfung PR #150, S1 und S2; Bauplan-Prüfung M1), lieber ein Paar zu viel als eins zu wenig, aber:
+// Grenzen (Code-Prüfung PR #150, S1 und S2; Bauplan-Prüfung M1; Code-Nachprüfung), lieber ein Paar zu viel als eins zu
+// wenig, aber:
 //  - Dateien, die `app/globals.css` per `@import` einbindet, zählen mit ihr als eine Datei: Verschiebungen zwischen
 //    ihnen und innerhalb einer Datei sieht `wanderBericht` nicht (dafür kommt in Umbau-Schritt 3a ein eigenes Werkzeug).
 //  - Nachgeladene Teile ordnet das Modell nach Modulen; Vite setzt das CSS geteilter Chunks vor das eigene. Heute
 //    gleicht das der sichere Bestand aus (`world-view` lädt immer vor `world-reader`); das Plugin prüft nur das
 //    Startpaket.
-//  - Rund 150 von 3500 Regeln haben keinen Schlüssel und werden nie verglichen: Schluss-Teil nur `:is()`/`:where()`,
-//    ein Attribut oder `*`.
+//  - Rund 230 von 3500 Regeln haben keinen Schlüssel und werden nie verglichen: Der Schluss-Teil hat weder Element
+//    noch Klasse, nur ein Attribut (rund 100), `:is()`/`:where()` (rund 100), `*`, eine ID, `:root` oder eine
+//    Pseudoklasse (Code-Nachprüfung PR #150, W2 und K6).
 //  - Die Klassenprüfung (Paare ohne gemeinsame Klasse im Schluss-Teil) kennt nur Zeichenketten im `className` selbst,
 //    keine Klassen aus Variablen, und keine ineinander geschachtelten Elemente (Klasse außen, andere Klasse innen).
 //  - `:not(.x)` schließt ein Paar aus, auch wenn `.x` bei der anderen Regel an einem anderen Element steht.
@@ -228,7 +231,7 @@ export function spezifitaet(selektor) {
 function ohneKlammern(text) {
   let rest = '';
   for (let i = 0; i < text.length; i++) {
-    if (text[i] === '(' || text[i] === '[') { i = klammerEnde(text, i, text[i], text[i] === '(' ? ')' : ']') - 1; rest += ' '; }
+    if (text[i] === '(' || text[i] === '[') { i = klammerEnde(text, i, text[i], text[i] === '(' ? ')' : ']') - 1; rest += '()'; }
     else rest += text[i];
   }
   return rest;
@@ -363,7 +366,8 @@ function streitFelder(a, b) {
 // Rahmen: Eine andere @layer ordnet anders, darum zählen nur Paare in derselben Ebene. Bedingungen (@media, @supports,
 // @container) geben keine Spezifität: Gelten beide, entscheidet die Reihenfolge, auch gegen eine Regel ohne Bedingung.
 // Ein Paar fällt nur weg, wenn sich die Breiten aus @media ausschließen (max-width:560px gegen min-width:561px); was
-// sich nicht sicher lesen lässt (Komma, not, only, or), schränkt nicht ein (Code-Prüfung PR #150, B2).
+// sich nicht sicher lesen lässt (Komma, not, only, or), schränkt nicht ein (Code-Prüfung PR #150, B2). Gelesen werden
+// nur Breiten in px: em und rem hängen in @media an der Grundschrift des Browsers (Code-Nachprüfung, K4).
 const ebenen = regel => regel.rahmen.filter(kopf => kopf.startsWith('@layer')).join(' ');
 
 function breite(regel) {
@@ -371,10 +375,9 @@ function breite(regel) {
   for (const kopf of regel.rahmen) {
     const bedingung = kopf.match(/^@media\s*(.*)$/)?.[1];
     if (bedingung === undefined || /,|\b(not|only|or)\b/.test(bedingung)) continue;
-    for (const [, art, zahl, einheit] of bedingung.matchAll(/\((min|max)-width:([\d.]+)(px|r?em)\)/g)) {
-      const pixel = Number(zahl) * (einheit === 'px' ? 1 : 16);
-      if (art === 'min') von = Math.max(von, pixel);
-      else bis = Math.min(bis, pixel);
+    for (const [, art, zahl] of bedingung.matchAll(/\((min|max)-width:([\d.]+)px\)/g)) {
+      if (art === 'min') von = Math.max(von, Number(zahl));
+      else bis = Math.min(bis, Number(zahl));
     }
   }
   return [von, bis];
@@ -483,13 +486,16 @@ export function ordnung(quelle = arbeitsordner(), start = null, einstieg = EINST
     return {wurzel, css: fest.css.filter(datei => !startCss.includes(datei)), module: fest.module};
   });
   // Vergleich mit der Fixture: Was jetzt fest lädt, dort aber fehlt, kam früher erst nach dem Startpaket (z. B. ein
-  // `lazy(() => import('./x'))`, das zu `import './x'` wurde). Den alten Teil gibt es im jetzigen Code nicht mehr; ein
-  // Schein-Teil, den das Startpaket nachlädt, steht für ihn (sonst fehlte die Datei im alten Stand ganz, und der Bericht
-  // übersähe gerade diesen Fall; Code-Prüfung PR #150, B1).
+  // `lazy(() => import('./x'))`, das zu `import './x'` wurde). Den alten Teil gibt es im jetzigen Code nicht mehr; je
+  // Datei steht ein Schein-Teil, den das Startpaket nachlädt, für ihn (sonst fehlte die Datei im alten Stand ganz, und
+  // der Bericht übersähe gerade diesen Fall; Code-Prüfung PR #150, B1). Je Datei, nicht einer für alle: Kamen zwei
+  // Dateien aus verschiedenen Teilen, war ihre Reihenfolge offen, und ein gemeinsamer Schein-Teil gäbe ihnen schon die
+  // neue (Code-Nachprüfung PR #150, W1). Dateien aus demselben alten Teil gelten so auch als offen: ein Paar zu viel.
   const frueherNachgeladen = start ? paket.css.filter(datei => !start.includes(datei)) : [];
-  if (frueherNachgeladen.length) {
-    teile.push({wurzel: FRUEHER_NACHGELADEN, css: frueherNachgeladen, module: new Set()});
-    wurzeln.set(FRUEHER_NACHGELADEN, new Set([einstieg]));
+  for (const datei of frueherNachgeladen) {
+    const wurzel = `${FRUEHER_NACHGELADEN} ${datei}`;
+    teile.push({wurzel, css: [datei], module: new Set()});
+    wurzeln.set(wurzel, new Set([einstieg]));
   }
   const alle = new Set(teile.flatMap(teil => teil.css));
   const sicher = new Map(teile.map(teil => [teil.wurzel, new Set(alle)]));

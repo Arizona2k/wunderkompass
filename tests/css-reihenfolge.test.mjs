@@ -146,6 +146,34 @@ test('Echter Fall: Lernreisen fest statt nachgeladen, Weg des Unit-Tests', () =>
   assert.ok(bericht.some(paar => /«\.journey-meta» gegen app\/journeys\.css:\d+ «\.journey-meta» \[0,1,0 in @media\(max-width:560px\) gegen ohne Rahmen\]: gap$/.test(paar)), 'Handybreite: @media gegen ohne Rahmen');
 });
 
+// Gegenprobe der Probe (Code-Nachprüfung PR #150, W1 und Idee 1): Der Unit-Test baut den alten Stand aus der Fixture
+// nach. Werden ein, zwei oder alle sieben Bereiche von app/earth-explorer.tsx zugleich fest geladen, muss jede
+// Beziehung, die sich gegen den echten alten Graph ändert, auch auf dem Weg des Tests als geändert gelten.
+test('Echter Fall: mehrere Bereiche zugleich fest, Weg des Tests gegen den echten alten Graph', () => {
+  const echt = arbeitsordner();
+  const text = echt.lesen('app/earth-explorer.tsx');
+  const bereiche = ['LearningJourneys', 'KnowledgeBook', 'WorldView', 'WorldGames', 'ResearchLabs', 'AdvancedGames', 'LearningGames'];
+  const echtAlt = ordnung(echt), fest = festerStand().css;
+  const dateien = [...cssModule(echt)].sort();
+  for (const anzahl of [1, 2, bereiche.length]) {
+    let neuText = text;
+    for (const name of bereiche.slice(0, anzahl)) {
+      const zeile = neuText.match(new RegExp(`const ${name}=lazy\\(\\(\\)=>import\\("([^"]+)"\\)\\);`));
+      assert.ok(zeile, `Fall nicht mehr da: ${name} in app/earth-explorer.tsx ist kein lazy(() => import("…")) mehr. Einen anderen Bereich nehmen.`);
+      neuText = `import ${name} from "${zeile[1]}";\n${neuText.replace(zeile[0], '')}`;
+    }
+    const quelle = {...echt, lesen: datei => datei === 'app/earth-explorer.tsx' ? neuText : echt.lesen(datei)};
+    const testweg = ordnung(quelle, fest), neu = ordnung(quelle);
+    const verdeckt = [];
+    for (let i = 0; i < dateien.length; i++) for (let j = i + 1; j < dateien.length; j++) {
+      const [x, y] = [dateien[i], dateien[j]];
+      const vorher = echtAlt.beziehung(x, y), nachher = neu.beziehung(x, y), weg = testweg.beziehung(x, y);
+      if (vorher !== null && nachher !== null && vorher !== nachher && (weg === nachher || weg === null)) verdeckt.push(`${x} ${vorher} ${y} wird ${nachher}, im Test ${weg}`);
+    }
+    assert.deepEqual(verdeckt, [], `${anzahl} Bereiche zugleich fest`);
+  }
+});
+
 test('Fester Fall V1: nummerierte Legende (gemeinsame Klasse im Schluss-Teil)', () => {
   const a = regeln('.topic-illustration .topic-diagram-label{text-align:center;padding:0 4px}', 'a.css');
   const b = regeln('.science-keyed-labels .topic-diagram-label{text-align:left;padding:4px 8px}', 'b.css');
@@ -175,7 +203,12 @@ test('Gleichstände: Rahmen, Kurzformen, Wichtigkeit', () => {
   assert.deepEqual(gleichstaende(regeln('@media (min-width:600px){.x p{color:red}}', 'a.css'), regeln('.x p{color:blue}', 'b.css')).map(paarText), ['a.css:1 «.x p» gegen b.css:1 «.x p» [0,1,1 in @media(min-width:600px) gegen ohne Rahmen]: color']);
   assert.deepEqual(paare('@media screen and (min-width:600px){.x p{color:red}}', '@media (min-width:600px){.x p{color:blue}}'), ['color']);
   assert.deepEqual(paare('@media (max-width:900px){.x p{color:red}}', '@media (min-width:600px){.x p{color:blue}}'), ['color'], 'Breiten überlappen');
-  assert.deepEqual(paare('@media not all and (max-width:800px){.x p{color:red}}', '@media (max-width:500px){.x p{color:blue}}'), ['color'], 'unklar: schränkt nicht ein');
+  // Wörtlich gelesen schlössen sich diese Breiten aus, richtig überlappen sie (Code-Nachprüfung PR #150, K2 und K4).
+  assert.deepEqual(paare('@media not all and (min-width:600px){.x p{color:red}}', '@media (max-width:500px){.x p{color:blue}}'), ['color'], 'not: schränkt nicht ein');
+  assert.deepEqual(paare('@media (max-width:400px), (min-width:900px){.x p{color:red}}', '@media (min-width:1000px){.x p{color:blue}}'), ['color'], 'Komma: schränkt nicht ein');
+  assert.deepEqual(paare('@media (max-width:35em){.x p{color:red}}', '@media (min-width:561px){.x p{color:blue}}'), ['color'], 'em hängt an der Grundschrift: schränkt nicht ein');
+  // Echter Fall (kern.css gegen karte.css): Der Schluss-Teil verlor hinter einer Klammer seine Klasse (W2).
+  assert.deepEqual(paare('@media (hover:hover){.speech-button:not(:disabled):hover{color:red}}', '.w .r .speech-button{color:blue}'), ['color'], 'Klasse vor :not(…):hover');
   assert.deepEqual(paare('@supports (display:grid){.x p{color:red}}', '@container (min-width:400px){.x p{color:blue}}'), ['color']);
   assert.deepEqual(paare('.x p{margin:0}', '.x p{margin-top:4px}'), ['margin/margin-top']);
   assert.deepEqual(paare('.x p{border-color:red}', '.x p{border-top-color:blue}'), ['border-color/border-top-color']);
@@ -193,8 +226,9 @@ test('Klassengruppen: zusammengesetzte className', () => {
     "<b className={`c1 ${y ? 'c2' : ''} c3`}/>",
     "<b className={cn('d1', z && 'd2', {e: 1})}/>",
     "<b className='f1'/><b className='f2'/>",
+    "<b className={cn('g1', {g2: x}, 'g3')}/>",
   ].join('\n')}));
-  for (const [x, y] of [['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2'], ['c1', 'c3'], ['c2', 'c3'], ['d1', 'd2']]) assert.ok(zusammen(x, y), `${x} mit ${y}`);
+  for (const [x, y] of [['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2'], ['c1', 'c3'], ['c2', 'c3'], ['d1', 'd2'], ['g1', 'g3']]) assert.ok(zusammen(x, y), `${x} mit ${y}`);
   assert.equal(zusammen('f1', 'f2'), false);
   assert.equal(zusammen('b2', 'c1'), false, 'der Ausdruck endet an seiner schließenden Klammer');
 });
@@ -213,6 +247,11 @@ test('Schluss-Teil: Element, Klassen, Pseudoelement', () => {
   assert.deepEqual(schlussTeil('.x figcaption'), {element: 'figcaption', klassen: [], pseudo: ''});
   assert.deepEqual(schlussTeil('.x :is(.y, .z) p:hover'), {element: 'p', klassen: [], pseudo: ''});
   assert.deepEqual(schlussTeil('.x+li.y:first-letter'), {element: 'li', klassen: ['y'], pseudo: 'first-letter'});
+  // Klammern dürfen den Schluss-Teil nicht teilen (Code-Nachprüfung PR #150, W2).
+  assert.deepEqual(schlussTeil('button.k:not(.a):hover'), {element: 'button', klassen: ['k'], pseudo: ''});
+  assert.deepEqual(schlussTeil('.a:not(.b).c'), {element: '', klassen: ['a', 'c'], pseudo: ''});
+  assert.deepEqual(schlussTeil('li:nth-child(2)::before'), {element: 'li', klassen: [], pseudo: 'before'});
+  assert.deepEqual(schlussTeil('.x [data-a]'), {element: '', klassen: [], pseudo: ''}, 'Attribut am Schluss: kein Schlüssel vom Vorfahren');
 });
 
 test('Zerlegen: Rahmen, @import, Fehler bei Unbekanntem', () => {

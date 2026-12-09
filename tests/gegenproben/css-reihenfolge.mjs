@@ -12,6 +12,8 @@ const BUILD = 'Build: Vites Liste wie im Plugin';
 const W1 = 'Fester Fall W1';
 const GEGEN = 'Gegenfälle: kein Gleichstand';
 const GLEICH = 'Gleichstände: Rahmen, Kurzformen, Wichtigkeit';
+const MEHRERE = 'Echter Fall: mehrere Bereiche zugleich fest';
+const SCHLUSS = 'Schluss-Teil: Element, Klassen, Pseudoelement';
 
 export const tests = ['tests/css-reihenfolge.test.mjs'];
 
@@ -45,7 +47,10 @@ export const fehler = [
   { kennung: 'css-wege-ohne-bestand', name: 'Schon geladenes CSS zählt nicht', datei: S,
     alt: 'const vorher = sicher.get(teil.wurzel)', neu: 'const vorher = new Set()', erwartet: [WEGE] },
   { kennung: 'css-wege-ohne-schein-teil', name: 'Was laut Fixture nachlud, fehlt im alten Stand (B1)', datei: S,
-    alt: '  if (frueherNachgeladen.length) {', neu: '  if (false) {', erwartet: [W1, ECHT] },
+    alt: '  for (const datei of frueherNachgeladen) {', neu: '  for (const datei of []) {', erwartet: [W1, ECHT, MEHRERE] },
+  { kennung: 'css-wege-ein-schein-teil', name: 'Ein Schein-Teil für alle früher nachgeladenen Dateien (Nachprüfung W1)', datei: S,
+    alt: "  for (const datei of frueherNachgeladen) {\n    const wurzel = `${FRUEHER_NACHGELADEN} ${datei}`;\n    teile.push({wurzel, css: [datei], module: new Set()});\n    wurzeln.set(wurzel, new Set([einstieg]));\n  }",
+    neu: '  if (frueherNachgeladen.length) {\n    teile.push({wurzel: FRUEHER_NACHGELADEN, css: frueherNachgeladen, module: new Set()});\n    wurzeln.set(FRUEHER_NACHGELADEN, new Set([einstieg]));\n  }', erwartet: [MEHRERE] },
   { kennung: 'css-wege-zweimal-geladen', name: 'Schon geladenes CSS rückt im Teil neu ein', datei: S,
     alt: '      if (vorher.has(x) && vorher.has(y)) continue;\n', neu: '', erwartet: [KETTE] },
   { kennung: 'css-wege-teil-verdreht', name: 'Reihenfolge im Teil verdreht', datei: S,
@@ -66,4 +71,14 @@ export const fehler = [
     alt: "||pfad.includes('/node_modules/')", neu: '', erwartet: [BUILD] },
   { kennung: 'css-wege-nachgeladen-vorn', name: 'Nachgeladenes CSS steht vor dem Startpaket', datei: S,
     alt: "if (sx >= 0) return alle.has(y) ? '<' : null;", neu: "if (sx >= 0) return alle.has(y) ? '>' : null;", erwartet: [WEGE, W1] },
+  { kennung: 'css-schluss-klammer-trennt', name: 'Klammern teilen den Schluss-Teil (Nachprüfung W2)', datei: S,
+    alt: "rest += '()'; }", neu: "rest += ' '; }", erwartet: [SCHLUSS, GLEICH] },
+  { kennung: 'css-breite-not-gelesen', name: '`not` in @media schränkt ein (Nachprüfung K2)', datei: S,
+    alt: '\\b(not|only|or)\\b', neu: '\\b(only|or)\\b', erwartet: [GLEICH] },
+  { kennung: 'css-breite-komma-gelesen', name: 'Komma in @media schränkt ein (Nachprüfung K2)', datei: S,
+    alt: '/,|\\b(not|only|or)\\b/', neu: '/\\b(not|only|or)\\b/', erwartet: [GLEICH] },
+  { kennung: 'css-breite-em-als-px', name: 'em in @media gelesen wie px (Nachprüfung K4)', datei: S,
+    alt: '-width:([\\d.]+)px\\)/g', neu: '-width:([\\d.]+)(?:px|r?em)\\)/g', erwartet: [GLEICH] },
+  { kennung: 'css-gruppen-ohne-tiefe', name: 'Ausdruck endet an der ersten inneren Klammer (Nachprüfung K3)', datei: S,
+    alt: "zeichen === '{' || zeichen === '(' || zeichen === '[') tiefe++;", neu: "zeichen === '{' || zeichen === '(' || zeichen === '[') {}", erwartet: [GRUPPEN] },
 ];

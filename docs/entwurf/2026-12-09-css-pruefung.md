@@ -1,18 +1,19 @@
 # Statische CSS-Prüfung (PR #150), Bericht
 
-Stand: 09.12.2026. Auftrag: BACKLOG „Statische CSS-Prüfung, vor Umbau-Schritt 3 „Hülle““ ([Vorausdenken zu PR #148](2026-12-09-technik-vorausdenken-pr148.md), 9.1, 10.1, Ideen 1 und 2). Nachgebessert nach der [Code-Prüfung](2026-12-09-css-pruefung-codepruefung.md) (B1 bis B4, S1b, S1e, S3, S4).
+Stand: 09.12.2026. Auftrag: BACKLOG „Statische CSS-Prüfung, vor Umbau-Schritt 3 „Hülle““ ([Vorausdenken zu PR #148](2026-12-09-technik-vorausdenken-pr148.md), 9.1, 10.1, Ideen 1 und 2). Nachgebessert nach der [Code-Prüfung](2026-12-09-css-pruefung-codepruefung.md) (B1 bis B4, S1b, S1e, S3, S4) und ihrer [Nachprüfung](2026-12-09-css-pruefung-code-nachpruefung.md) (W1, W2, K1 bis K6).
 
 ## Was gebaut ist
 
 - `scripts/css-reihenfolge.mjs` liest den statischen Importgraph ab `migration/main.tsx`: welches CSS das Startpaket in Vites Reihenfolge lädt und welche Pakete der App-Code dort lädt. Damit bestimmt es für je zwei CSS-Dateien die Reihenfolge auf allen Ladewegen (`ordnung()`: „<“, „>“, „offen“ oder „nie geladen“). Gemeldet werden Regelpaare, deren Sieger wechseln kann: gleicher Schluss-Teil, gleiche Spezifität, gleiche `@layer`, Bedingungen, die zugleich gelten können, gleiche Wichtigkeit, anderer Wert. Aufrufe und Grenzen stehen im Kopf der Datei.
-- `tests/css-reihenfolge.test.mjs` hat 16 Tests und braucht rund 0,7 s in `pnpm test`.
+- `tests/css-reihenfolge.test.mjs` hat 17 Tests und braucht rund 0,9 s in `pnpm test`.
   - Das Startpaket wird mit `tests/fixtures/start-paket.json` verglichen (CSS und Pakete). Weicht es ab, nennt die Meldung die Kandidatenpaare und `--schreiben`.
   - Feste Fälle: W1 (auch auf dem Weg „jetziger Code plus alte Fixture“), V1 und ein echter Fall aus dem Code. Dafür wird im Speicher `LearningJourneys` fest statt nachgeladen importiert; die Meldung muss `.journey-meta` nennen, ohne Rahmen und in `@media(max-width:560px)`.
+  - Gegenprobe der Probe (Nachprüfung, W1 und Idee 1): Ein, zwei und alle sieben Bereiche von `app/earth-explorer.tsx` werden zugleich fest geladen; jede Beziehung, die sich gegen den echten alten Graph ändert, muss auch auf dem Weg des Tests als geändert gelten.
   - Gegenfälle: `:not` auf beiden Seiten, Breiten, die sich ausschließen, `@layer`, `!important`, Pseudoelement, Spezifität.
   - Ladewege an zwei kleinen Beispielen: eine Kette, die mehr als eine Runde braucht, schon geladenes CSS, ein Lader im Startpaket.
   - Dazu Klassengruppen aus zusammengesetzten `className`, Kurzformen und die Reihenfolge des Build-Plugins an einem Schein-Bundle.
 - `build/start-paket.ts` vergleicht bei jedem Build Vites echte CSS-Liste des Startpakets mit derselben Fixture. Weichen sie ab, hält der Build an und zeigt beide Listen. So fällt auf, wenn der statische Graph und Vite auseinanderlaufen. Die Reihenfolge berechnet `startCss()`, das der Unit-Test prüft.
-- 25 Gegenproben in `tests/gegenproben/css-reihenfolge.mjs`, alle erkannt, jede beim erwarteten Test.
+- 31 Gegenproben in `tests/gegenproben/css-reihenfolge.mjs`, alle erkannt, jede beim erwarteten Test.
 - Mitgenommen aus der [Code-Nachprüfung zu PR #148](2026-12-09-pr148-code-nachpruefung.md):
   - `nummerierteLegendeLinks` prüft zuerst, dass der Komet eine Zeichnung zeigt (K1).
   - Ein neuer Fall prüft die Legende in der Tagesentdeckung, über `withPage(…, {vorbereiten})` und `festeTagesentdeckung` (K2). Zeigt der Komet dort ein Foto, nennt der Test jetzt den Grund (S4).
@@ -35,7 +36,7 @@ Stand: 09.12.2026. Auftrag: BACKLOG „Statische CSS-Prüfung, vor Umbau-Schritt
    - Mit den Korrekturen aus der Code-Prüfung bleiben beide Rückblicke gleich lang, die Prüfung wird also nicht lauter.
 3. **Ein nachgeladener Teil wird fest geladen** (Code-Prüfung, B1). Im Speicher nachgestellt: `LearningJourneys` statt `lazy(…)` fest importiert, Weg des Unit-Tests (jetziger Code plus alte Fixture).
    - Vorher meldete die Prüfung „Keine Regelpaare“.
-   - Jetzt nennt sie 33 Paare, so viele wie mit dem echten alten Graph, darunter `.journey-meta` (`gap`) und `.chapter-diagram figcaption` (`font-size`).
+   - Jetzt nennt sie 31 Regelpaare in 2 Dateipaaren, so viele wie mit dem echten alten Graph, darunter `.journey-meta` (`gap`) und `.chapter-diagram figcaption` (`font-size`). Die erste Fassung nannte 33, das waren die Zeilen samt Überschriften (Nachprüfung, K1).
    - Davon kamen 7 durch die Rahmen-Regel dazu (B2), etwa `.journey-meta` in `@media(max-width:560px)` gegen dieselbe Regel ohne Rahmen. Das wäre ein echter Wechsel des Siegers auf Handybreite.
    - Eines kam durch die vollständigen Klassengruppen dazu (S1b).
 4. **Mutationen** (Code-Prüfung, B3): 13 Umbauten an `ordnung()` und `gleichstaende()` blieben vorher grün. Die wichtigen davon sind jetzt Gegenproben, alle erkannt:
@@ -69,7 +70,7 @@ Stand: 09.12.2026. Auftrag: BACKLOG „Statische CSS-Prüfung, vor Umbau-Schritt
 
 Was die Prüfung nicht sieht (Einzelheiten im Kopf von `scripts/css-reihenfolge.mjs`):
 - Verschiebungen zwischen `app/globals.css` und den Dateien, die sie per `@import` einbindet (`kern/kern.css`, `discovery.css`, `article-atlas.css`, `pass-atlas.css`, `playground.css`, `foundation.css`, `research.css`), und Verschiebungen innerhalb einer Datei: Das Werkzeug sieht sie als eine Datei. Gefunden vom `technik-pruefer` bei der Prüfung des Bauplans der Hülle (M1); genau das bewegt Schritt 3a, darum wird „Sieger alt gegen neu“ dort Paare auch innerhalb einer Datei bilden.
-- Regeln ohne Schlüssel im Schluss-Teil, also mit `:is()`/`:where()`, einem Attribut oder `*` am Ende. Das sind 151 von 3477 Regeln.
+- Regeln ohne Element und Klasse im Schluss-Teil, also mit einem Attribut, `:is()`/`:where()`, `*`, einer ID, `:root` oder einer Pseudoklasse am Ende. Das sind 231 von 3477 Regeln. Bis zur Nachprüfung waren es 151: Eine Klammer teilte den Schluss-Teil, Regeln mit Attribut am Ende bekamen den Vorfahren als Schlüssel, andere verloren ihre Klasse (W2). Seither kam über alle Dateipaare ein Gleichstand dazu (`.speech-button` in `kern.css` gegen `karte.css`), keiner fiel weg.
 - Ineinander geschachtelte Elemente ohne gemeinsame Klasse im Schluss-Teil.
 - `:not` an einem äußeren Teil, das schließt ein Paar ganz aus.
 - Regeln mit `!important` gegen solche ohne.
