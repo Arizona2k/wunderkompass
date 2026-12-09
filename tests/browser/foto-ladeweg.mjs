@@ -26,9 +26,10 @@ export async function fotoLadeweg(ctx) {
     await nachweiseOhneListe(ctx, ausfall);
     await naturortOhneListe(ctx, ausfall);
   }
-  ctx.report.checks.push('Fotos ohne die späte Liste aller Nachweise (Netzfehler und verfälschte Liste, 320 px): Kachel- und Kartenfoto '
-    + 'mit Nachweiszeile ohne Anfrage, keine Kachel mit eigenem Bedienelement; „Bildnachweise auf dieser Seite“ und der Naturort '
-    + 'zeigen nichts Ungeprüftes, axe ohne Befund, der neue Versuch mit Enter lädt einmal neu und lässt den Fokus im Block bzw. am Foto');
+  ctx.report.checks.push('Fotos ohne die späte Liste aller Nachweise (320 px): Kachel- und Kartenfoto mit Nachweiszeile ohne Anfrage, '
+    + 'keine Kachel mit eigenem Bedienelement (Netzfehler); „Bildnachweise auf dieser Seite“ und der Naturort zeigen nichts Ungeprüftes '
+    + '(Netzfehler und verfälschte Liste), axe ohne Befund, der neue Versuch mit Enter lädt einmal neu und lässt den Fokus im Block '
+    + '(an der Liste, nach einem zweiten Fehler am neuen Knopf) bzw. am Foto');
 }
 
 // Frischer Kontext mit 320 px; der erste Abruf der Liste fällt aus (`ausfall`), jeder weitere geht durch, wenn `danach` stimmt.
@@ -58,7 +59,7 @@ const axeOhneBefund = async (page, bereich) => {
 
 async function fokusWarten(page, selektor, fall) {
   await page.waitForFunction(s => document.activeElement?.matches(s), selektor, WARTEN)
-    .catch(async () => assert.fail(`${fall}: nach dem neuen Versuch mit Enter liegt der Fokus auf ${selektor}, nicht auf ${await fokusLage(page)}`));
+    .catch(async () => assert.fail(`${fall}: nach dem neuen Versuch mit Enter liegt der Fokus nicht auf ${selektor}, sondern auf ${await fokusLage(page)}`));
 }
 
 async function kachelnUndKarteOhneListe(ctx) {
@@ -97,9 +98,15 @@ async function kachelnUndKarteOhneListe(ctx) {
     assert.equal(stand.anfragen, 0, 'Kacheln und Kartenfoto brauchen die späte Liste nicht');
     const block = page.locator('.wissenskarte details.bildnachweise');
     await block.locator('summary').click();
-    await block.getByRole('button', {name: 'Noch einmal versuchen', exact: true}).waitFor();
+    const nochmal = block.getByRole('button', {name: 'Noch einmal versuchen', exact: true});
+    await nochmal.waitFor();
     assert.equal(await block.locator('li').count(), 0, 'ohne geprüfte Liste kein Nachweis im Block');
     assert.equal(stand.anfragen, 1, 'erst der Block fragt nach der Liste');
+    // Auch der zweite Versuch scheitert: Der Fokus kommt an den neuen Knopf. Die Marke trennt ihn vom alten, auf dem Enter fällt.
+    await nochmal.evaluate(knopf => { knopf.dataset.alt = '1'; });
+    await tasteAuf(nochmal);
+    await fokusWarten(page, '.wissenskarte details.bildnachweise button:not([data-alt])', 'Bildnachweise (zweiter Fehler)');
+    assert.equal(stand.anfragen, 2, 'zweiter Fehler: der neue Versuch fragt noch einmal');
   }, {danach: false});
 }
 
