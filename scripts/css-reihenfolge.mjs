@@ -9,10 +9,12 @@
 //  1. `startPaket()` liest den statischen Importgraph ab `migration/main.tsx`: die CSS-Dateien des Startpakets in
 //     Vites Reihenfolge und die Pakete, die der App-Code dort direkt lädt. `tests/css-reihenfolge.test.mjs`
 //     vergleicht beides mit `tests/fixtures/start-paket.json`; `build/start-paket.ts` vergleicht beim Build Vites
-//     echte Liste mit derselben Datei, so fällt auf, wenn dieser Graph vom Build abweicht.
+//     echte Liste mit derselben Datei und das CSS jedes nachgeladenen Teils mit `ordnung()` (`teileAbgleich`), so
+//     fällt auf, wenn dieser Graph vom Build abweicht.
 //  2. `ordnung()` bestimmt für je zwei CSS-Dateien, ob eine auf jedem Ladeweg vor der anderen steht: Startpaket in
-//     Vites Reihenfolge, dann jeder nachgeladene Teil (Ziel von `import('…')`) beim ersten Öffnen; schon geladenes CSS
-//     bleibt, wo es ist. Hängt das vom Klickweg ab, heißt die Beziehung „offen“. Mit Fixture gilt, was dort nicht im
+//     Vites Reihenfolge, dann jeder nachgeladene Teil (Ziel von `import('…')`) beim ersten Öffnen, geschnitten wie von
+//     Vite (`chunkModell`: CSS geteilter Chunks vor dem eigenen); schon geladenes CSS bleibt, wo es ist. Hängt das vom
+//     Klickweg oder von Rolldowns innerer Ordnung ab, heißt die Beziehung „offen“. Mit Fixture gilt, was dort nicht im
 //     Startpaket steht, als früher nachgeladen (je Datei ein Schein-Teil): So meldet der Unit-Test auch ein `lazy`,
 //     das statisch wird, auch mehrere zugleich.
 //  3. `wanderBericht()` nennt bei einer Abweichung jedes Regelpaar, dessen Sieger sich ändern kann: Paare zweier
@@ -38,7 +40,10 @@
 //   node scripts/css-reihenfolge.mjs --sieger <ref> [--neu <ref>]   Sieger je Regelpaar: Stand <ref> gegen den
 //                                                        Arbeitsordner (oder <ref> von --neu); vor jedem CSS-Umbau
 //   node scripts/css-reihenfolge.mjs --nachgeladen       Paare zweier nachgeladener Dateien: Ihr Sieger hängt davon ab,
-//                                                        welchen Bereich das Kind zuerst öffnet („Alle Wege prüfen“)
+//                                                        welchen Bereich das Kind zuerst öffnet („Alle Wege prüfen“);
+//                                                        die Liste steht in tests/fixtures/nachgeladen-paare.json und
+//                                                        wird nur kürzer
+//   node scripts/css-reihenfolge.mjs --nachgeladen --schreiben   dasselbe, danach behobene Paare aus der Fixture streichen
 // Grenzen (Code-Prüfung PR #150, S1 und S2; Bauplan-Prüfung M1; Code-Nachprüfung), lieber ein Paar zu viel als eins zu
 // wenig, aber:
 //  - Dateien, die `app/globals.css` per `@import` einbindet, zählen mit ihr als eine Datei: Verschiebungen zwischen
@@ -47,9 +52,9 @@
 //    überschreibt, meldet es den Wechsel trotzdem (PR #148: 10 solche Wechsel neben den echten Funden W1 und V1). Ein
 //    geänderter Selektor ist ein neuer Platz: Gewinnt er danach, bleibt das still. Beides zeigt der Stilvergleich der
 //    Seiten (`scripts/stilvergleich.mjs`).
-//  - Nachgeladene Teile ordnet das Modell nach Modulen; Vite setzt das CSS geteilter Chunks vor das eigene. Heute
-//    gleicht das der sichere Bestand aus (`world-view` lädt immer vor `world-reader`); das Plugin prüft nur das
-//    Startpaket.
+//  - Zwei Nachbar-Chunks in einem nachgeladenen Teil (keiner importiert den anderen) ordnet Rolldown nach einer
+//    inneren Reihenfolge, die das Modell nicht kennt: Ihr CSS steht dort offen (auf 75a0a19 3 von 70 Paaren, alle in
+//    `app/kern/karte/bausteine.tsx`). Gemessen an Vite 8 mit Rolldown; schneidet ein neues Vite anders, hält der Build an.
 //  - Rund 230 von 3500 Regeln haben keinen Schlüssel und werden nie verglichen: Der Schluss-Teil hat weder Element
 //    noch Klasse, nur ein Attribut (rund 100), `:is()`/`:where()` (rund 100), `*`, eine ID, `:root` oder eine
 //    Pseudoklasse (Code-Nachprüfung PR #150, W2 und K6).
@@ -68,6 +73,7 @@ import {fileURLToPath} from 'node:url';
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const EINSTIEG = 'migration/main.tsx';
 export const FIXTURE = 'tests/fixtures/start-paket.json';
+export const NACHGELADEN_FIXTURE = 'tests/fixtures/nachgeladen-paare.json';
 const FRUEHER_NACHGELADEN = '(laut Fixture nachgeladen)';
 const CODE = /\.(?:tsx?|mjs|js)$/;
 const ENDUNGEN = ['', '.ts', '.tsx', '.mjs', '.js', '/index.ts', '/index.tsx', '/index.mjs', '/index.js'];
@@ -482,13 +488,111 @@ export function klassenGruppen(quelle) {
   return (x, y) => partner.get(x)?.has(y) ?? false;
 }
 
-export function paarText({a, b, felder}) {
+function paarZeile({a, b, felder}, ort) {
   const rahmen = [a, b].map(regel => regel.rahmen.join(' ') || 'ohne Rahmen');
   const wo = rahmen[0] === rahmen[1] ? (a.rahmen.length ? ` in ${rahmen[0]}` : '') : ` in ${rahmen[0]} gegen ${rahmen[1]}`;
-  return `${a.datei}:${a.zeile} «${a.selektor}» gegen ${b.datei}:${b.zeile} «${b.selektor}» [${a.spez.join(',')}${wo}]: ${felder.join(', ')}`;
+  return `${ort(a)} «${a.selektor}» gegen ${ort(b)} «${b.selektor}» [${a.spez.join(',')}${wo}]: ${felder.join(', ')}`;
 }
+export const paarText = paar => paarZeile(paar, regel => `${regel.datei}:${regel.zeile}`);
+// Ohne Zeilen: bleibt gleich, wenn weiter oben eine Regel dazukommt (Fixture der Liste `--nachgeladen`).
+export const paarSchluessel = paar => paarZeile(paar, regel => regel.datei);
 
 // --- Reihenfolge der CSS-Dateien auf allen Ladewegen ---
+
+// Wie der Build nachgeladene Teile schneidet (gemessen an Vite 8 mit Rolldown, Umbau-Schritt 3, W.2): Jedes Modul
+// außerhalb des Startpakets kommt in einen Chunk je Menge der nachgeladenen Teile, die es fest erreichen; was zwei Teile
+// teilen, steht so in einem eigenen Chunk. Öffnet das Kind einen Teil, setzt Vite das CSS der Chunks, die dessen Chunk
+// importiert (je Chunk erst dessen Importe), vor das eigene; in einem Chunk steht das CSS in Ausführungsreihenfolge.
+// Zwei Chunks, von denen keiner den anderen importiert, ordnet Rolldown nach einer inneren Reihenfolge, die sich mit
+// jedem neuen Modul verschieben kann: Ihr CSS steht zueinander offen. Liefert je Teil sein CSS in einer möglichen
+// Reihenfolge und `reihe(x, y)` mit '<', '>' oder 'offen'. `build/start-paket.ts` hält den Build an, wenn Vite dem
+// widerspricht.
+function chunkModell(quelle, paket, einstieg) {
+  const kantenSpeicher = new Map();
+  const kanten = datei => {
+    if (!kantenSpeicher.has(datei)) {
+      const fest = [], spaeter = [];
+      if (CODE.test(datei)) {
+        const text = quelle.lesen(datei);
+        for (const ziel of importe(text)) {
+          const treffer = aufloesen(datei, ziel, quelle.gibt);
+          if (treffer.art === 'code' || treffer.art === 'css') fest.push(treffer.datei);
+        }
+        for (const ziel of nachgeladeneImporte(text)) {
+          const treffer = aufloesen(datei, ziel, quelle.gibt);
+          if (treffer.art === 'code') spaeter.push(treffer.datei);
+        }
+      }
+      kantenSpeicher.set(datei, {fest, spaeter});
+    }
+    return kantenSpeicher.get(datei);
+  };
+  // Ausführungsreihenfolge: ein Modul nach seinen festen Importen; nachgeladene Ziele nach allem, was fest lädt, in der
+  // Reihenfolge, in der sie auftauchen.
+  const rang = new Map(), ziele = new Set([einstieg]), besucht = new Set();
+  const analyse = datei => {
+    if (besucht.has(datei)) return;
+    besucht.add(datei);
+    for (const ziel of kanten(datei).fest) analyse(ziel);
+    for (const ziel of kanten(datei).spaeter) ziele.add(ziel);
+    rang.set(datei, rang.size);
+  };
+  for (const ziel of ziele) analyse(ziel);
+  const startCss = new Set(paket.css);
+  const erreicht = new Map(); // Modul → Teile, die es fest erreichen (in der Reihenfolge von `ziele`)
+  for (const teil of [...ziele].filter(ziel => ziel !== einstieg && !paket.module.has(ziel))) {
+    const stapel = [teil], gesehen = new Set();
+    while (stapel.length) {
+      const datei = stapel.pop();
+      if (gesehen.has(datei) || paket.module.has(datei) || startCss.has(datei)) continue;
+      gesehen.add(datei);
+      if (!erreicht.has(datei)) erreicht.set(datei, []);
+      erreicht.get(datei).push(teil);
+      stapel.push(...kanten(datei).fest);
+    }
+  }
+  const chunkVon = datei => erreicht.get(datei).join('\n');
+  const chunks = new Map(); // Schlüssel → CSS in Ausführungsreihenfolge und importierte Chunks
+  for (const datei of [...erreicht.keys()].sort((a, b) => rang.get(a) - rang.get(b))) {
+    const schluessel = chunkVon(datei);
+    if (!chunks.has(schluessel)) chunks.set(schluessel, {css: [], importe: new Set()});
+    const chunk = chunks.get(schluessel);
+    if (datei.endsWith('.css')) chunk.css.push(datei);
+    for (const ziel of kanten(datei).fest) if (erreicht.has(ziel) && chunkVon(ziel) !== schluessel) chunk.importe.add(chunkVon(ziel));
+  }
+  // Chunks bilden keinen Kreis: Importiert A B, erreicht jeder Teil, der A erreicht, auch B; umgekehrt wären beide gleich.
+  const unter = new Map();
+  const darunter = schluessel => {
+    if (!unter.has(schluessel)) {
+      const menge = new Set();
+      for (const ziel of chunks.get(schluessel).importe) for (const tiefer of [ziel, ...darunter(ziel)]) menge.add(tiefer);
+      unter.set(schluessel, menge);
+    }
+    return unter.get(schluessel);
+  };
+  return wurzel => {
+    if (!erreicht.has(wurzel)) { // im Startpaket (kein eigenes CSS) oder ohne Weg vom Einstieg (baut Vite nicht)
+      const css = startPaket(quelle, wurzel).css.filter(datei => !startCss.has(datei));
+      return {css, reihe: (x, y) => (css.indexOf(x) < css.indexOf(y) ? '<' : '>')};
+    }
+    const css = [], ort = new Map(), gesehen = new Set();
+    const besuche = schluessel => {
+      if (gesehen.has(schluessel)) return;
+      gesehen.add(schluessel);
+      chunks.get(schluessel).importe.forEach(besuche);
+      for (const datei of chunks.get(schluessel).css) { css.push(datei); ort.set(datei, schluessel); }
+    };
+    besuche(chunkVon(wurzel));
+    const reihe = (x, y) => {
+      const [cx, cy] = [ort.get(x), ort.get(y)];
+      if (cx === cy) return rang.get(x) < rang.get(y) ? '<' : '>';
+      if (darunter(cy).has(cx)) return '<';
+      if (darunter(cx).has(cy)) return '>';
+      return 'offen';
+    };
+    return {css, reihe};
+  };
+}
 
 // Ein nachgeladener Teil (Ziel von `import('…')`) hängt beim ersten Öffnen das CSS seiner festen Importe in
 // Ausführungsreihenfolge an; schon geladenes CSS bleibt, wo es steht. Darum zählt je Teil, was sicher schon geladen ist:
@@ -506,9 +610,10 @@ export function ordnung(quelle = arbeitsordner(), start = null, einstieg = EINST
     if (!wurzeln.has(treffer.datei)) wurzeln.set(treffer.datei, new Set());
     wurzeln.get(treffer.datei).add(datei);
   }
+  const chunks = chunkModell(quelle, paket, einstieg);
   const teile = [...wurzeln.keys()].sort().map(wurzel => {
-    const fest = startPaket(quelle, wurzel);
-    return {wurzel, css: fest.css.filter(datei => !startCss.includes(datei)), module: fest.module};
+    const {css, reihe} = chunks(wurzel);
+    return {wurzel, css: css.filter(datei => !startCss.includes(datei)), reihe, module: startPaket(quelle, wurzel).module};
   });
   // Vergleich mit der Fixture: Was jetzt fest lädt, dort aber fehlt, kam früher erst nach dem Startpaket (z. B. ein
   // `lazy(() => import('./x'))`, das zu `import './x'` wurde). Den alten Teil gibt es im jetzigen Code nicht mehr; je
@@ -519,7 +624,7 @@ export function ordnung(quelle = arbeitsordner(), start = null, einstieg = EINST
   const frueherNachgeladen = start ? paket.css.filter(datei => !start.includes(datei)) : [];
   for (const datei of frueherNachgeladen) {
     const wurzel = `${FRUEHER_NACHGELADEN} ${datei}`;
-    teile.push({wurzel, css: [datei], module: new Set()});
+    teile.push({wurzel, css: [datei], reihe: () => 'offen', module: new Set()});
     wurzeln.set(wurzel, new Set([einstieg]));
   }
   const alle = new Set(teile.flatMap(teil => teil.css));
@@ -548,13 +653,40 @@ export function ordnung(quelle = arbeitsordner(), start = null, einstieg = EINST
       if (vorher.has(x) && vorher.has(y)) continue;
       if (vorher.has(x)) { if (ry >= 0) moeglich.add('<'); }
       else if (vorher.has(y)) { if (rx >= 0) moeglich.add('>'); }
-      else if (rx >= 0 && ry >= 0) moeglich.add(rx < ry ? '<' : '>');
+      else if (rx >= 0 && ry >= 0) {
+        const reihe = teil.reihe(x, y);
+        if (reihe === 'offen') moeglich.add('<').add('>');
+        else moeglich.add(reihe);
+      }
       else if (rx >= 0) moeglich.add('<');
       else if (ry >= 0) moeglich.add('>');
     }
     return moeglich.size === 2 ? 'offen' : [...moeglich][0] ?? null;
   };
   return {start: startCss, teile, sicher, beziehung};
+}
+
+// Abgleich mit dem Build (`build/start-paket.ts`): `vite` ordnet jedem nachgeladenen Teil das CSS zu, das Vite beim
+// ersten Öffnen anhängt (ohne Startpaket). Je Teil müssen dieselben Dateien stehen, und keine Reihenfolge, die das
+// Modell für sicher hält, darf bei Vite umgekehrt stehen; offene Paare darf Vite so oder so setzen.
+export function teileAbgleich({teile}, vite) {
+  const zeilen = [];
+  for (const [wurzel, css] of vite) {
+    const teil = teile.find(anderer => anderer.wurzel === wurzel);
+    if (!teil) {
+      if (css.length) zeilen.push(`${wurzel}: Vite lädt den Teil nach, das Modell kennt ihn nicht (${css.join(', ')})`);
+      continue;
+    }
+    const nurVite = css.filter(datei => !teil.css.includes(datei)), nurModell = teil.css.filter(datei => !css.includes(datei));
+    if (nurVite.length) zeilen.push(`${wurzel}: nur bei Vite ${nurVite.join(', ')}`);
+    if (nurModell.length) zeilen.push(`${wurzel}: nur im Modell ${nurModell.join(', ')}`);
+    const beide = css.filter(datei => teil.css.includes(datei));
+    for (let i = 0; i < beide.length; i++) for (let j = i + 1; j < beide.length; j++) {
+      if (teil.reihe(beide[i], beide[j]) === '>') zeilen.push(`${wurzel}: Vite setzt ${beide[i]} vor ${beide[j]}, das Modell umgekehrt`);
+    }
+  }
+  for (const teil of teile) if (teil.css.length && !vite.has(teil.wurzel)) zeilen.push(`${teil.wurzel}: Das Modell lädt den Teil nach, Vite nicht (${teil.css.join(', ')})`);
+  return zeilen;
 }
 
 // --- Berichte ---
@@ -589,18 +721,22 @@ export function wanderBericht({alt, neu, quelleAlt, quelleNeu}) {
   return zeilen;
 }
 
-// Gleichstände zweier Dateien, deren Reihenfolge vom Klickweg abhängt („Alle Wege prüfen“).
-export function nachgeladenBericht(quelle = arbeitsordner()) {
+// Gleichstände zweier Dateien, deren Reihenfolge vom Klickweg abhängt („Alle Wege prüfen“). Die Liste steht in
+// `tests/fixtures/nachgeladen-paare.json` und wird nur kürzer (Unit-Test; Code-Prüfung PR #150, Idee 1).
+export function nachgeladenPaare(quelle = arbeitsordner()) {
   const {teile, beziehung} = ordnung(quelle);
   const dateien = [...new Set(teile.flatMap(teil => teil.css))].sort();
   const regeln = regelSpeicher(quelle);
   const zusammen = klassenGruppen(quelle);
-  const zeilen = [];
+  const paare = [];
   for (let i = 0; i < dateien.length; i++) for (let j = i + 1; j < dateien.length; j++) {
-    if (beziehung(dateien[i], dateien[j]) !== 'offen') continue;
-    zeilen.push(...gleichstaende(regeln(dateien[i]), regeln(dateien[j]), zusammen).map(paarText));
+    if (beziehung(dateien[i], dateien[j]) === 'offen') paare.push(...gleichstaende(regeln(dateien[i]), regeln(dateien[j]), zusammen));
   }
-  return zeilen;
+  return paare;
+}
+
+export function festeNachgeladen(wurzel = WURZEL) {
+  return JSON.parse(fs.readFileSync(path.join(wurzel, NACHGELADEN_FIXTURE), 'utf8'));
 }
 
 // --- Sieger alt gegen neu (Umbau-Schritt 3, W.1; Bauplan-Prüfung M1) ---
@@ -723,8 +859,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const zeilen = siegerText(siegerVergleich(gitStand(ref), wert('--neu') ? gitStand(wert('--neu')) : arbeitsordner()));
     console.log(zeilen.length ? zeilen.join('\n') : 'Kein Sieger wechselt, keine neue Regel verliert still.');
   } else if (argumente.includes('--nachgeladen')) {
-    const zeilen = nachgeladenBericht();
-    console.log(zeilen.length ? zeilen.join('\n') : 'Keine Gleichstände zwischen nachgeladenen Dateien.');
+    const paare = nachgeladenPaare(), fest = festeNachgeladen();
+    const neu = paare.filter(paar => !fest.includes(paarSchluessel(paar)));
+    console.log(paare.length ? paare.map(paarText).join('\n') : 'Keine Gleichstände zwischen nachgeladenen Dateien.');
+    if (neu.length) console.log(`\nNicht in ${NACHGELADEN_FIXTURE} (die Liste wird nur kürzer: beheben, etwa mit eigener Klasse oder mehr Spezifität):\n${neu.map(paarText).join('\n')}`);
+    if (argumente.includes('--schreiben')) {
+      const bleiben = [...new Set(paare.map(paarSchluessel))].filter(schluessel => fest.includes(schluessel)).sort();
+      fs.writeFileSync(path.join(WURZEL, NACHGELADEN_FIXTURE), `${JSON.stringify(bleiben, null, 2)}\n`);
+      console.log(`${NACHGELADEN_FIXTURE}: ${fest.length - bleiben.length} behobene Paare gestrichen, ${bleiben.length} bleiben.`);
+    }
   } else {
     const quelleNeu = wert('--neu') ? gitStand(wert('--neu')) : arbeitsordner();
     const quelleAlt = wert('--alt') ? gitStand(wert('--alt')) : arbeitsordner();

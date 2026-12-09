@@ -21,6 +21,11 @@ const S_SCHIEB = 'Sieger alt gegen neu: Verschiebung';
 const S_SPEZ = 'Sieger alt gegen neu: geänderte Spezifität';
 const S_DOPPELT = 'Sieger alt gegen neu: doppelter Platz';
 const S_NEU = 'Sieger alt gegen neu: neue Gleichstände';
+const CHUNKS = 'Ladewege: geteilte Chunks wie Vite';
+const ABGLEICH = 'Abgleich mit dem Build: Modell gegen Vites Listen';
+const BUILD_TEILE = 'Build: nachgeladene Teile wie im Plugin';
+const NACH_FIX = 'Nachgeladen: Paare, deren Sieger vom Klickweg abhängt';
+const B = 'build/start-paket.ts';
 
 export const tests = ['tests/css-reihenfolge.test.mjs'];
 
@@ -56,12 +61,12 @@ export const fehler = [
   { kennung: 'css-wege-ohne-schein-teil', name: 'Was laut Fixture nachlud, fehlt im alten Stand (B1)', datei: S,
     alt: '  for (const datei of frueherNachgeladen) {', neu: '  for (const datei of []) {', erwartet: [W1, ECHT, MEHRERE] },
   { kennung: 'css-wege-ein-schein-teil', name: 'Ein Schein-Teil für alle früher nachgeladenen Dateien (Nachprüfung W1)', datei: S,
-    alt: "  for (const datei of frueherNachgeladen) {\n    const wurzel = `${FRUEHER_NACHGELADEN} ${datei}`;\n    teile.push({wurzel, css: [datei], module: new Set()});\n    wurzeln.set(wurzel, new Set([einstieg]));\n  }",
-    neu: '  if (frueherNachgeladen.length) {\n    teile.push({wurzel: FRUEHER_NACHGELADEN, css: frueherNachgeladen, module: new Set()});\n    wurzeln.set(FRUEHER_NACHGELADEN, new Set([einstieg]));\n  }', erwartet: [MEHRERE] },
+    alt: "  for (const datei of frueherNachgeladen) {\n    const wurzel = `${FRUEHER_NACHGELADEN} ${datei}`;\n    teile.push({wurzel, css: [datei], reihe: () => 'offen', module: new Set()});\n    wurzeln.set(wurzel, new Set([einstieg]));\n  }",
+    neu: "  if (frueherNachgeladen.length) {\n    teile.push({wurzel: FRUEHER_NACHGELADEN, css: frueherNachgeladen, reihe: (x, y) => (frueherNachgeladen.indexOf(x) < frueherNachgeladen.indexOf(y) ? '<' : '>'), module: new Set()});\n    wurzeln.set(FRUEHER_NACHGELADEN, new Set([einstieg]));\n  }", erwartet: [MEHRERE] },
   { kennung: 'css-wege-zweimal-geladen', name: 'Schon geladenes CSS rückt im Teil neu ein', datei: S,
     alt: '      if (vorher.has(x) && vorher.has(y)) continue;\n', neu: '', erwartet: [KETTE] },
   { kennung: 'css-wege-teil-verdreht', name: 'Reihenfolge im Teil verdreht', datei: S,
-    alt: "moeglich.add(rx < ry ? '<' : '>')", neu: "moeglich.add(rx < ry ? '>' : '<')", erwartet: [KETTE] },
+    alt: '        else moeglich.add(reihe);', neu: "        else moeglich.add(reihe === '<' ? '>' : '<');", erwartet: [KETTE] },
   { kennung: 'css-wege-geladen-zieht-mit', name: 'Schon geladenes CSS zieht hinter Neues', datei: S,
     alt: "      if (vorher.has(x)) { if (ry >= 0) moeglich.add('<'); }\n      else if (vorher.has(y))", neu: '      if (vorher.has(y))', erwartet: [KETTE] },
   { kennung: 'css-wege-eine-runde', name: 'Sicherer Bestand nach nur einer Runde', datei: S,
@@ -130,4 +135,30 @@ export const fehler = [
     alt: '(erster === zweiter ? d.wert : d.platz)', neu: 'd.platz', erwartet: [S_DOPPELT] },
   { kennung: 'sieger-neuer-wert-gemeldet', name: 'Neuer Wert beim Sieger meldet einen Wechsel', datei: S,
     alt: ' || (vorher && jetzt && !alle.some(d => name(d) === name(vorher)))', neu: '', erwartet: [S_DOPPELT] },
+  { kennung: 'chunk-ohne-schnitt', name: 'Nachgeladener Teil ohne geteilte Chunks: CSS in Modulreihenfolge (W.2)', datei: S,
+    alt: "const chunkVon = datei => erreicht.get(datei).join('\\n');", neu: "const chunkVon = () => '';", erwartet: [CHUNKS] },
+  { kennung: 'chunk-nachbarn-fest', name: 'Zwei Nachbar-Chunks gelten als fest geordnet', datei: S,
+    alt: "      return 'offen';\n    };\n    return {css, reihe};", neu: "      return rang.get(x) < rang.get(y) ? '<' : '>';\n    };\n    return {css, reihe};", erwartet: [CHUNKS, ABGLEICH] },
+  { kennung: 'chunk-import-hinten', name: 'CSS eines importierten Chunks steht hinter dem eigenen', datei: S,
+    alt: "      if (darunter(cy).has(cx)) return '<';", neu: "      if (darunter(cy).has(cx)) return '>';", erwartet: [CHUNKS] },
+  { kennung: 'chunk-nur-direkt', name: 'Nur direkt importierte Chunks stehen vorn, nicht deren Importe', datei: S,
+    alt: 'for (const tiefer of [ziel, ...darunter(ziel)])', neu: 'for (const tiefer of [ziel])', erwartet: [CHUNKS] },
+  { kennung: 'chunk-rang-verdreht', name: 'Im Chunk steht das CSS gegen die Ausführungsreihenfolge', datei: S,
+    alt: "if (cx === cy) return rang.get(x) < rang.get(y) ? '<' : '>';", neu: "if (cx === cy) return rang.get(x) > rang.get(y) ? '<' : '>';", erwartet: [CHUNKS] },
+  { kennung: 'chunk-offen-egal', name: 'Offene Reihenfolge im Teil zählt für die Beziehung wie fest', datei: S,
+    alt: "if (reihe === 'offen') moeglich.add('<').add('>');", neu: "if (reihe === 'offen') moeglich.add('<');", erwartet: [CHUNKS] },
+  { kennung: 'abgleich-reihe-egal', name: 'Abgleich übersieht eine umgekehrte Reihenfolge', datei: S,
+    alt: "      if (teil.reihe(beide[i], beide[j]) === '>') zeilen.push(", neu: "      if (false) zeilen.push(", erwartet: [ABGLEICH] },
+  { kennung: 'abgleich-menge-egal', name: 'Abgleich übersieht CSS, das nur Vite lädt', datei: S,
+    alt: "    if (nurVite.length) zeilen.push(`${wurzel}: nur bei Vite ${nurVite.join(', ')}`);\n", neu: '', erwartet: [ABGLEICH] },
+  { kennung: 'abgleich-fremder-teil-egal', name: 'Abgleich übersieht einen Teil, den nur Vite nachlädt', datei: S,
+    alt: '      if (css.length) zeilen.push(`${wurzel}: Vite lädt', neu: '      if (false) zeilen.push(`${wurzel}: Vite lädt', erwartet: [ABGLEICH] },
+  { kennung: 'build-teile-mit-start', name: 'Plugin zählt das CSS der ersten Seite zum nachgeladenen Teil', datei: B,
+    alt: '.filter(css=>!start.includes(css))', neu: '', erwartet: [BUILD_TEILE] },
+  { kennung: 'build-teile-pakete', name: 'Plugin zählt nachgeladene Pakete als Teil der App', datei: B,
+    alt: "||fassade.includes('/node_modules/')", neu: '', erwartet: [BUILD_TEILE] },
+  { kennung: 'nachgeladen-paare-falsch', name: 'Liste `--nachgeladen` nimmt fest geordnete statt offener Paare', datei: S,
+    alt: "if (beziehung(dateien[i], dateien[j]) === 'offen') paare.push(", neu: "if (beziehung(dateien[i], dateien[j]) === '<') paare.push(", erwartet: [NACH_FIX] },
+  { kennung: 'nachgeladen-schluessel-mit-zeile', name: 'Schlüssel der Fixture hängt an der Zeile', datei: S,
+    alt: 'export const paarSchluessel = paar => paarZeile(paar, regel => regel.datei);', neu: 'export const paarSchluessel = paar => paarZeile(paar, regel => `${regel.datei}:${regel.zeile}`);', erwartet: [NACH_FIX] },
 ];

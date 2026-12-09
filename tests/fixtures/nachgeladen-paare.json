@@ -1,0 +1,8 @@
+[
+  "app/animal-inquiry.css «.animal-inquiry .knowledge-link» gegen app/nature-study.css «.nature-study-body .book-topic-link» [0,2,0]: min-height",
+  "app/book.css «.book-light-figure .visual-choice» gegen app/people-evidence.css «.people-evidence .visual-choice» [0,2,0]: gap, margin-block/margin",
+  "app/book.css «.book-mechanics-figure .mechanics-force-choices» gegen app/people-evidence.css «.people-evidence .visual-choice» [0,2,0]: display, gap",
+  "app/guide-dialog.css «.guide-dialog>.primary-button» gegen app/journeys.css «.guided-path .primary-button» [0,2,0]: margin",
+  "app/journeys.css «.guided-path .primary-button» gegen app/kern/karte/karte.css «.wissenskarte .rate-mal-naechste-karte» [0,2,0]: line-height",
+  "app/kern/karte/karte.css «.wissenskarte-mehr-inhalt .knowledge-link» gegen app/nature-study.css «.nature-study-body .book-topic-link» [0,2,0]: min-height"
+]

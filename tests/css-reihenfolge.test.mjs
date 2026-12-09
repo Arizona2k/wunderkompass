@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  FIXTURE, arbeitsordner, cssModule, cssRegeln, festerStand, gleichstaende, importe, klassenGruppen, nachgeladeneImporte,
-  ordnung, paarText, schlussTeil, siegerText, siegerVergleich, spezifitaet, startPaket, wanderBericht,
+  FIXTURE, NACHGELADEN_FIXTURE, arbeitsordner, cssModule, cssRegeln, festeNachgeladen, festerStand, gleichstaende, importe,
+  klassenGruppen, nachgeladenPaare, nachgeladeneImporte, ordnung, paarSchluessel, paarText, schlussTeil, siegerText,
+  siegerVergleich, spezifitaet, startPaket, teileAbgleich, wanderBericht,
 } from '../scripts/css-reihenfolge.mjs';
-import {startCss} from '../build/start-paket.ts';
+import {nachgeladenCss, startCss} from '../build/start-paket.ts';
 
 // Statische CSS-Prüfung (scripts/css-reihenfolge.mjs): Wandert eine CSS-Datei zwischen Startpaket und nachgeladenem
 // Teil, können gleich starke Regeln still ihren Sieger wechseln (PR #148: W1, V1). Der Build gleicht dieselbe
@@ -96,21 +97,95 @@ test('Ladewege: Kette, schon Geladenes, Lader im Startpaket', () => {
   const quelle = speicher({
     'main.tsx': "import './s.css';\nimport './geteilt';\nconst B = lazy(() => import('./b'));\nconst Y = lazy(() => import('./y'));",
     'geteilt.tsx': "const C = lazy(() => import('./c'));",
-    'b.tsx': "import './p.css';\nimport './q.css';\nimport './geteilt';\nconst Z = lazy(() => import('./z'));\nconst D = lazy(() => import('./d'));",
+    'b.tsx': "import './p.css';\nimport './q.css';\nimport './geteilt';\nconst Z = lazy(() => import('./z'));\nconst D = lazy(() => import('./d'));\nconst E = lazy(() => import('./e'));",
     'y.tsx': "import './y.css';\nconst Z = lazy(() => import('./z'));",
     'z.tsx': "import './z.css';\nconst A = lazy(() => import('./a'));",
     'a.tsx': "import './a.css';",
     'c.tsx': "import './c.css';",
-    'd.tsx': "import './d.css';\nimport './q.css';\nimport './p.css';",
+    'd.tsx': "import './d.css';\nimport './q.css';\nimport './p.css';\nimport './k';",
+    'e.tsx': "import './k';",
+    'k.tsx': "import './k.css';",
   });
   const {beziehung} = ordnung(quelle, null, 'main.tsx');
   assert.equal(beziehung('p.css', 'q.css'), '<', 'Reihenfolge im Teil');
   assert.equal(beziehung('q.css', 'p.css'), '>', 'd lädt beide noch einmal, sie stehen schon (nur aus b heraus)');
   assert.equal(beziehung('p.css', 'd.css'), '<', 'schon geladenes CSS bleibt vorn, auch wenn d es nach d.css importiert');
   assert.equal(beziehung('d.css', 'p.css'), '>');
+  assert.equal(beziehung('p.css', 'k.css'), '<', 'in d stehen p und k in Nachbar-Chunks, p ist aber schon aus b geladen');
   assert.equal(beziehung('p.css', 'a.css'), 'offen', 'a lädt aus z, z aus b oder y: braucht mehr als eine Runde');
   assert.equal(beziehung('p.css', 'c.css'), 'offen', 'geteilt steht im Startpaket: c lädt auch ohne b');
   assert.equal(beziehung('a.css', 's.css'), '>');
+});
+
+// t teilt g1 mit u und g2 mit w (lädt nur aus t heraus), alle drei teilen h: Vite legt g1, g2 und h je in einen
+// eigenen Chunk (W.2).
+const GETEILT = {
+  'main.tsx': "import './s.css';\nconst T = lazy(() => import('./t'));\nconst U = lazy(() => import('./u'));",
+  't.tsx': "import './t.css';\nimport './g1';\nimport './g2';\nconst W = lazy(() => import('./w'));",
+  'u.tsx': "import './g1';",
+  'w.tsx': "import './g2';",
+  'g1.tsx': "import './h';\nimport './g1.css';\nimport './g1b.css';",
+  'g2.tsx': "import './h';\nimport './g2.css';",
+  'h.tsx': "import './h.css';",
+};
+
+test('Ladewege: geteilte Chunks wie Vite (erst das geteilte CSS, Nachbarn offen)', () => {
+  const {teile, beziehung} = ordnung(speicher(GETEILT), null, 'main.tsx');
+  const t = teile.find(teil => teil.wurzel === 't.tsx');
+  assert.deepEqual(t.css, ['h.css', 'g1.css', 'g1b.css', 'g2.css', 't.css'], 'geteilte Chunks vor dem eigenen CSS, obwohl t.css im Code zuerst steht');
+  assert.equal(t.reihe('g1.css', 't.css'), '<');
+  assert.equal(t.reihe('t.css', 'g2.css'), '>');
+  assert.equal(t.reihe('h.css', 't.css'), '<', 'auch über zwei Chunks hinweg');
+  assert.equal(t.reihe('h.css', 'g2.css'), '<', 'der Chunk von g2 importiert den von h');
+  assert.equal(t.reihe('g1.css', 'g1b.css'), '<', 'in einem Chunk in Ausführungsreihenfolge');
+  assert.equal(t.reihe('g1b.css', 'g1.css'), '>');
+  assert.equal(t.reihe('g1.css', 'g2.css'), 'offen', 'zwei Nachbar-Chunks: Rolldown wählt die Reihenfolge');
+  assert.equal(beziehung('g1.css', 't.css'), '<', 'aus t geteilt vorn, aus u schon vor t geladen');
+  assert.equal(beziehung('h.css', 'g2.css'), '<');
+  assert.equal(beziehung('g1.css', 'g2.css'), 'offen', 'beide lädt nur t, und dort ordnet Rolldown die Nachbarn');
+});
+
+test('Abgleich mit dem Build: Modell gegen Vites Listen', () => {
+  const modell = ordnung(speicher(GETEILT), null, 'main.tsx');
+  const vite = new Map(modell.teile.map(teil => [teil.wurzel, [...teil.css]]));
+  assert.deepEqual(teileAbgleich(modell, vite), []);
+  vite.set('t.tsx', ['h.css', 'g2.css', 'g1.css', 'g1b.css', 't.css']);
+  assert.deepEqual(teileAbgleich(modell, vite), [], 'offene Nachbarn darf Vite so oder so setzen');
+  vite.set('t.tsx', ['h.css', 'g1.css', 'g1b.css', 't.css', 'g2.css']);
+  assert.deepEqual(teileAbgleich(modell, vite), ['t.tsx: Vite setzt t.css vor g2.css, das Modell umgekehrt']);
+  vite.set('t.tsx', ['h.css', 'g1.css', 'g1b.css', 'g2.css', 'neu.css']);
+  assert.deepEqual(teileAbgleich(modell, vite), ['t.tsx: nur bei Vite neu.css', 't.tsx: nur im Modell t.css']);
+  vite.delete('t.tsx');
+  vite.set('fremd.tsx', ['f.css']);
+  vite.set('leer.tsx', []);
+  assert.deepEqual(teileAbgleich(modell, vite), [
+    'fremd.tsx: Vite lädt den Teil nach, das Modell kennt ihn nicht (f.css)',
+    't.tsx: Das Modell lädt den Teil nach, Vite nicht (h.css, g1.css, g1b.css, g2.css, t.css)',
+  ]);
+});
+
+test('Build: nachgeladene Teile wie im Plugin (geteilte Chunks vorn, ohne Startpaket und Pakete)', () => {
+  const chunk = (imports, moduleIds, mehr = {}) => ({type: 'chunk', imports, moduleIds, ...mehr});
+  const bundle = {
+    'index.js': chunk(['react.js'], ['/r/migration/main.tsx', '/r/app/globals.css'], {isEntry: true}),
+    'teil.js': chunk(['geteilt.js', 'index.js'], ['/r/app/teil.tsx', '/r/app/teil.css'], {isDynamicEntry: true, facadeModuleId: '/r/app/teil.tsx'}),
+    'geteilt.js': chunk(['index.js'], ['/r/app/geteilt.css', '/r/app/globals.css']),
+    'paket.js': chunk([], ['/r/node_modules/x/index.js'], {isDynamicEntry: true, facadeModuleId: '/r/node_modules/x/index.js'}),
+    'react.js': chunk([], ['/r/node_modules/react/index.js']),
+  };
+  assert.deepEqual([...nachgeladenCss(bundle, '/r', ['app/globals.css'])], [['app/teil.tsx', ['app/geteilt.css', 'app/teil.css']]]);
+});
+
+test('Nachgeladen: Paare, deren Sieger vom Klickweg abhängt, werden nur weniger', () => {
+  const jetzt = [...new Set(nachgeladenPaare().map(paarSchluessel))];
+  const fest = festeNachgeladen();
+  assert.deepEqual(jetzt.filter(schluessel => !fest.includes(schluessel)), [], [
+    'Neue Regelpaare, deren Sieger davon abhängt, welchen Bereich das Kind zuerst öffnet („Alle Wege prüfen“).',
+    `Beheben (eigene Klasse, mehr Spezifität, gemeinsame Datei); ${NACHGELADEN_FIXTURE} wird nur kürzer.`,
+    'Mit Zeilen: node scripts/css-reihenfolge.mjs --nachgeladen',
+  ].join('\n'));
+  assert.deepEqual(fest.filter(schluessel => !jetzt.includes(schluessel)), [], `Paar behoben: node scripts/css-reihenfolge.mjs --nachgeladen --schreiben streicht es aus ${NACHGELADEN_FIXTURE}`);
+  assert.deepEqual(fest, [...new Set(fest)].sort(), 'sortiert, ohne Doppelte');
 });
 
 test('Fester Fall W1: Schaubild-Nachweis verliert, wenn science-diagram.css ins Startpaket wandert', () => {
