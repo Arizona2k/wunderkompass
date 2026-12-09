@@ -25,7 +25,9 @@
 //     eine Seite hat, zusammen mit einer der anderen Seite in einem `className` der App steht; ebenso zwei verschiedene
 //     Klassen im Schluss-Teil (`.help-dialog` gegen `.guide-dialog`, Schlussprüfung PR #150, V1). Dateien, die nur ein
 //     Stand lädt, nennt der Bericht eigens (Regeln von Hand ansehen). Die Meldung ist eine Liste zum Ansehen, keine
-//     Sperre: Die Liste prüft ein Mensch oder der `design-pruefer`.
+//     Sperre: Die Liste prüft ein Mensch oder der `design-pruefer`. Zwei Selbstprüfungen im Unit-Test rechnen am ganzen
+//     CSS der App nach: den Schluss-Teil jeder Regel ohne diesen Parser, und die Paarsuche (`gleichstaende`) gegen eine
+//     Zählung über alle Regelpaare ohne Index (W.2; hätten W2 der Code-Nachprüfung und V1 der Schlussprüfung gefunden).
 //  4. `siegerVergleich()` (`--sieger`, Umbau-Schritt 3, W.1) vergleicht zwei Stände Regel für Regel, auch innerhalb einer
 //     Datei und über die Dateien, die ein CSS-Modul per `@import` einbindet. Eine Deklaration hat einen Platz (Selektor,
 //     Rahmen, Eigenschaft), unabhängig von Datei und Zeile. Je Paar von Plätzen in Gleichstand ist der Sieger die
@@ -57,7 +59,11 @@
 //    `app/kern/karte/bausteine.tsx`). Gemessen an Vite 8 mit Rolldown; schneidet ein neues Vite anders, hält der Build an.
 //  - Rund 230 von 3500 Regeln haben keinen Schlüssel und werden nie verglichen: Der Schluss-Teil hat weder Element
 //    noch Klasse, nur ein Attribut (rund 100), `:is()`/`:where()` (rund 100), `*`, eine ID, `:root` oder eine
-//    Pseudoklasse (Code-Nachprüfung PR #150, W2 und K6).
+//    Pseudoklasse (Code-Nachprüfung PR #150, W2 und K6). Nach den übrigen Filtern sind das rund 550 Regelpaare, die
+//    meisten Attribut gegen Klasse (`[data-slot=dialog-title]` gegen `.discovery-search`); die Selbstprüfung der
+//    Paarsuche nennt die Zahl.
+//  - Ein Schluss-Teil nur mit Element gegen einen nur mit Klasse (`.x p` gegen `section .lead`) wird nicht verglichen;
+//    nach den übrigen Filtern gibt es heute kein solches Paar (Schluss-Nachprüfung PR #150, N1).
 //  - Die Klassenprüfung (Paare ohne gemeinsame Klasse im Schluss-Teil) kennt nur Zeichenketten im `className` selbst,
 //    keine Klassen aus Variablen, und keine ineinander geschachtelten Elemente (Klasse außen, andere Klasse innen).
 //  - `:not(.x)` schließt ein Paar aus, auch wenn `.x` bei der anderen Regel an einem anderen Element steht.
@@ -429,22 +435,29 @@ export function gleichstaende(regelnA, regelnB, zusammen = () => true) {
     const gesehen = new Set();
     // Zwei verschiedene Klassen am selben Element (`className="help-dialog guide-dialog"`) teilen keinen Schlüssel:
     // Solche Paare zählen, wenn je eine Klasse der beiden Schluss-Teile zusammen in einem `className` steht.
-    const ohneSchluessel = a.schluss.klassen.length ? mitKlasse.filter(b => !(a.schluss.element && b.schluss.element) && a.schluss.klassen.some(x => b.schluss.klassen.some(y => x !== y && zusammen(x, y)))) : [];
+    const ohneSchluessel = a.schluss.klassen.length ? mitKlasse.filter(b => a.schluss.klassen.some(x => b.schluss.klassen.some(y => x !== y && zusammen(x, y)))) : [];
     for (const b of [...schluessel(a).flatMap(s => index.get(s) ?? []), ...ohneSchluessel]) {
       if (gesehen.has(b)) continue;
       gesehen.add(b);
-      if (!rahmenTreffen(a, b) || vergleich(a.spez, b.spez) !== 0 || a.schluss.pseudo !== b.schluss.pseudo) continue;
-      if (a.verneint.some(klasse => b.klassen.includes(klasse)) || b.verneint.some(klasse => a.klassen.includes(klasse))) continue;
-      // Teilen sie im Schluss-Teil keine Klasse, zählen nur die Klassen, die eine Seite allein hat: `.large-reading .x h4`
-      // und `.large-reading .y h4` treffen dasselbe `h4` nur, wenn `x` und `y` zusammen an einem Element stehen.
-      const gemeinsam = a.schluss.klassen.some(klasse => b.schluss.klassen.includes(klasse));
-      const nurA = a.klassen.filter(klasse => !b.klassen.includes(klasse)), nurB = b.klassen.filter(klasse => !a.klassen.includes(klasse));
-      if (!gemeinsam && nurA.length && nurB.length && !nurA.some(x => nurB.some(y => zusammen(x, y)))) continue;
-      const felder = streitFelder(a, b);
+      const felder = streitIn(a, b, zusammen);
       if (felder.length) paare.push({a, b, felder});
     }
   }
   return paare;
+}
+
+// Die Felder, um die zwei Regeln in Gleichstand streiten (leer, wenn nicht), ohne die Suche nach Kandidaten: So prüft
+// der Unit-Test die Suche gegen eine Zählung ohne Index (Selbstprüfung „Klassen am selben Element“, W.2).
+export function streitIn(a, b, zusammen = () => true) {
+  if (a.schluss.element && b.schluss.element && a.schluss.element !== b.schluss.element) return []; // `p.a` nie zugleich `li.a`
+  if (!rahmenTreffen(a, b) || vergleich(a.spez, b.spez) !== 0 || a.schluss.pseudo !== b.schluss.pseudo) return [];
+  if (a.verneint.some(klasse => b.klassen.includes(klasse)) || b.verneint.some(klasse => a.klassen.includes(klasse))) return [];
+  // Teilen sie im Schluss-Teil keine Klasse, zählen nur die Klassen, die eine Seite allein hat: `.large-reading .x h4`
+  // und `.large-reading .y h4` treffen dasselbe `h4` nur, wenn `x` und `y` zusammen an einem Element stehen.
+  const gemeinsam = a.schluss.klassen.some(klasse => b.schluss.klassen.includes(klasse));
+  const nurA = a.klassen.filter(klasse => !b.klassen.includes(klasse)), nurB = b.klassen.filter(klasse => !a.klassen.includes(klasse));
+  if (!gemeinsam && nurA.length && nurB.length && !nurA.some(x => nurB.some(y => zusammen(x, y)))) return [];
+  return streitFelder(a, b);
 }
 
 // Zeichenketten in einem JS-Ausdruck ab `start` bis zur schließenden Klammer: Literale in '…' und "…", die festen Teile

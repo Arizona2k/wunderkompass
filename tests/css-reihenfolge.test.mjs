@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   FIXTURE, NACHGELADEN_FIXTURE, arbeitsordner, cssModule, cssRegeln, festeNachgeladen, festerStand, gleichstaende, importe,
-  klassenGruppen, nachgeladenPaare, nachgeladeneImporte, ordnung, paarSchluessel, paarText, schlussTeil, siegerText,
-  siegerVergleich, spezifitaet, startPaket, teileAbgleich, wanderBericht,
+  klassenGruppen, nachgeladenPaare, nachgeladeneImporte, ordnung, paarSchluessel, paarText, regelBestand, schlussTeil,
+  siegerText, siegerVergleich, spezifitaet, startPaket, streitIn, teileAbgleich, wanderBericht,
 } from '../scripts/css-reihenfolge.mjs';
 import {nachgeladenCss, startCss} from '../build/start-paket.ts';
 
@@ -358,6 +358,109 @@ test('Schluss-Teil: Element, Klassen, Pseudoelement', () => {
   assert.deepEqual(schlussTeil('.a:not(.b).c'), {element: '', klassen: ['a', 'c'], pseudo: ''});
   assert.deepEqual(schlussTeil('li:nth-child(2)::before'), {element: 'li', klassen: [], pseudo: 'before'});
   assert.deepEqual(schlussTeil('.x [data-a]'), {element: '', klassen: [], pseudo: ''}, 'Attribut am Schluss: kein Schlüssel vom Vorfahren');
+});
+
+// Der Schluss-Teil unabhängig vom Werkzeug (ohne `ohneKlammern` und `schlussTeil`): Klammern und Zeichenketten mit
+// Tiefe gezählt, der letzte Teil nach dem letzten Kombinator, Klammerinhalt ganz entfernt. `rest` ist, was weder Element
+// noch Klasse, ID, `*` oder Pseudo ist (Code-Nachprüfung PR #150, Idee 2: hätte W2 ohne Einzelfall gefunden).
+function schlussRoh(selektor) {
+  const text = selektor.trim();
+  const zeichenkette = i => { const ende = text.indexOf(text[i], i + 1); return ende < 0 ? text.length : ende; };
+  let tiefe = 0, anfang = 0;
+  for (let i = 0; i < text.length; i++) {
+    const zeichen = text[i];
+    if (zeichen === '\\') i++;
+    else if (zeichen === '"' || zeichen === "'") i = zeichenkette(i);
+    else if (zeichen === '(' || zeichen === '[') tiefe++;
+    else if (zeichen === ')' || zeichen === ']') tiefe--;
+    else if (tiefe === 0 && /[\s>+~]/.test(zeichen)) anfang = i + 1;
+  }
+  let flach = '';
+  tiefe = 0;
+  for (let i = anfang; i < text.length; i++) {
+    const zeichen = text[i];
+    if (zeichen === '\\') { if (tiefe === 0) flach += zeichen + (text[i + 1] ?? ''); i++; }
+    else if (zeichen === '"' || zeichen === "'") i = zeichenkette(i);
+    else if (zeichen === '(' || zeichen === '[') tiefe++;
+    else if (zeichen === ')' || zeichen === ']') tiefe--;
+    else if (tiefe === 0) flach += zeichen;
+  }
+  const ohnePseudo = flach.replace(/(?<!\\)::?[\w-]+/g, '');
+  const element = ohnePseudo.match(/^[a-zA-Z][\w-]*/)?.[0] ?? '';
+  const klassen = [...ohnePseudo.matchAll(/\.((?:[\w-]|\\.)+)/g)].map(([, klasse]) => klasse);
+  const rest = ohnePseudo.slice(element.length).replace(/^\*|\.(?:[\w-]|\\.)+|#(?:[\w-]|\\.)+/g, '');
+  return {element: element.toLowerCase(), klassen, rest, teil: text.slice(anfang)};
+}
+
+const schlussArt = ({element, klassen}) => (element && klassen.length ? 'beides' : element ? 'Element' : klassen.length ? 'Klasse' : 'keins');
+
+test('Selbstprüfung: Schluss-Teil jeder Regel der App, unabhängig nachgerechnet', t => {
+  const arten = new Map(), falsch = [];
+  for (const regel of regelBestand(arbeitsordner()).regeln) {
+    const roh = schlussRoh(regel.selektor), {element, klassen} = regel.schluss;
+    if (element !== roh.element || klassen.join(' ') !== roh.klassen.join(' ') || roh.rest) {
+      falsch.push(`${regel.datei}:${regel.zeile} «${regel.selektor}»: Werkzeug ${JSON.stringify({element, klassen})}, nachgerechnet ${JSON.stringify(roh)}`);
+    }
+    let art = schlussArt(roh);
+    if (art === 'keins') art += ` (${/^\[/.test(roh.teil) ? 'Attribut' : /^:(?:is|where)\(/.test(roh.teil) ? ':is/:where' : /^\*/.test(roh.teil) ? '*' : /^#/.test(roh.teil) ? 'ID' : /^:root/.test(roh.teil) ? ':root' : 'Pseudoklasse'})`;
+    arten.set(art, (arten.get(art) ?? 0) + 1);
+  }
+  assert.ok([...arten.values()].reduce((x, y) => x + y, 0) > 3000, 'Regeln der App gefunden');
+  assert.deepEqual(falsch, [], 'schlussTeil (scripts/css-reihenfolge.mjs) liest den letzten Teil dieser Selektoren anders als die unabhängige Rechnung; ohne Element und Klasse bekommt eine Regel keinen Schlüssel und wird nie verglichen.');
+  t.diagnostic([...arten].sort().map(([art, zahl]) => `${art}: ${zahl}`).join(', '));
+});
+
+// Ein Paar ist Kandidat, wenn beide Schluss-Teile dasselbe Element treffen können: dasselbe Element, oder ohne
+// Widerspruch im Element eine gemeinsame Klasse oder zwei Klassen, die zusammen in einem `className` stehen. Regeln ohne
+// Schlüssel und nur Element gegen nur Klasse vergleicht das Werkzeug nicht (Grenzen in seinem Kopf).
+function kandidat(a, b, zusammen) {
+  const [x, y] = [a.schluss, b.schluss];
+  if (schlussArt(x) === 'keins' || schlussArt(y) === 'keins') return 'ohne Schlüssel';
+  if (x.element && y.element) return x.element === y.element ? 'ja' : 'nein';
+  if (!x.klassen.length || !y.klassen.length) return 'Element gegen Klasse';
+  return x.klassen.some(k => y.klassen.some(l => k === l || zusammen(k, l))) ? 'ja' : 'nein';
+}
+
+// Selbstprüfung „Klassen am selben Element“ (Schlussprüfung PR #150, Idee 1, und V1): Die Paarsuche über den Index
+// liefert genau die Paare, die die Zählung über alle Regelpaare der App nach `kandidat` und den Filtern des Werkzeugs
+// (`streitIn`) findet. So fällt eine Lücke wie V1 (32 Paare zweier Klassen am selben Element) ohne Einzelfall auf.
+test('Selbstprüfung: Paarsuche gegen die Zählung über alle Regelpaare der App', t => {
+  const quelle = arbeitsordner();
+  const {regeln: alle} = regelBestand(quelle);
+  const zusammen = klassenGruppen(quelle);
+  const nummer = new Map(alle.map((regel, i) => [regel, i]));
+  const liste = gleichstaende(alle, alle, zusammen).map(({a, b}) => `${nummer.get(a)} ${nummer.get(b)}`);
+  const gemeldet = new Set(liste), erwartet = new Set(), zweige = new Map();
+  for (let i = 0; i < alle.length; i++) for (let j = 0; j < alle.length; j++) {
+    const zweig = kandidat(alle[i], alle[j], zusammen);
+    if (zweig === 'nein' || !streitIn(alle[i], alle[j], zusammen).length) continue;
+    if (i < j) zweige.set(zweig, (zweige.get(zweig) ?? 0) + 1); // jedes Regelpaar einmal zählen
+    if (zweig === 'ja') erwartet.add(`${i} ${j}`);
+  }
+  const text = paar => paar.split(' ').map(i => `${alle[i].datei}:${alle[i].zeile} «${alle[i].selektor}»`).join(' gegen ');
+  assert.ok(erwartet.size > 1000, `nur ${erwartet.size} Paare gezählt`);
+  assert.deepEqual([...erwartet].filter(paar => !gemeldet.has(paar)).map(text), [], 'gleichstaende (scripts/css-reihenfolge.mjs) übersieht diese Paare');
+  assert.deepEqual([...gemeldet].filter(paar => !erwartet.has(paar)).map(text), [], 'gleichstaende meldet Paare, die kein Element zugleich treffen');
+  assert.equal(liste.length, gemeldet.size, 'gleichstaende meldet ein Paar doppelt');
+  t.diagnostic(`Regelpaare verglichen: ${zweige.get('ja') ?? 0}; nicht verglichen (Grenzen): ${[...zweige].filter(([zweig]) => zweig !== 'ja').map(([zweig, zahl]) => `${zweig} ${zahl}`).join(', ') || 'keine'}`);
+});
+
+// Jede Art von Schluss-Teil gegen jede, beide Richtungen, mit gleicher und mit anderer Klasse (vierte Code-Runde
+// PR #150, Idee 1: eine einseitige Mutation blieb sonst grün). Alle Selektoren haben die Spezifität 0,1,1.
+test('Paarsuche: jede Art von Schluss-Teil gegen jede, in beiden Richtungen', () => {
+  const art = klasse => ({Element: '.r p', Klasse: `div .${klasse}`, beides: `p.${klasse}`, keins: `div [data-${klasse}]`});
+  const erwartet = {
+    'Element Element': 1, 'Element Klasse': 0, 'Element beides': 1, 'Element keins': 0, 'Klasse Klasse': 1,
+    'Klasse beides': 1, 'Klasse keins': 0, 'beides beides': 1, 'beides keins': 0, 'keins keins': 0,
+  };
+  for (const [paar, anzahl] of Object.entries(erwartet)) {
+    const [x, y] = paar.split(' ');
+    for (const [a, b] of [[x, y], [y, x]]) for (const andere of ['a', 'b']) {
+      const [sa, sb] = [art('a')[a], art(andere)[b]];
+      assert.equal(gleichstaende(regeln(`${sa}{color:red}`, 'a.css'), regeln(`${sb}{color:blue}`, 'b.css')).length, anzahl, `${a} «${sa}» gegen ${b} «${sb}»`);
+    }
+  }
+  assert.equal(gleichstaende(regeln('p.a{color:red}', 'a.css'), regeln('li.a{color:blue}', 'b.css')).length, 0, 'beides, anderes Element');
 });
 
 test('Zerlegen: Rahmen, @import, Fehler bei Unbekanntem', () => {

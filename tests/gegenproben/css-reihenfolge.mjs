@@ -25,6 +25,9 @@ const CHUNKS = 'Ladewege: geteilte Chunks wie Vite';
 const ABGLEICH = 'Abgleich mit dem Build: Modell gegen Vites Listen';
 const BUILD_TEILE = 'Build: nachgeladene Teile wie im Plugin';
 const NACH_FIX = 'Nachgeladen: Paare, deren Sieger vom Klickweg abhängt';
+const SELBST_SCHLUSS = 'Selbstprüfung: Schluss-Teil jeder Regel der App';
+const SELBST_PAARE = 'Selbstprüfung: Paarsuche gegen die Zählung';
+const ARTEN = 'Paarsuche: jede Art von Schluss-Teil gegen jede';
 const B = 'build/start-paket.ts';
 
 export const tests = ['tests/css-reihenfolge.test.mjs'];
@@ -39,7 +42,7 @@ export const fehler = [
   { kennung: 'css-spez-where-zaehlt', name: ':where zählt mit', datei: S,
     alt: "else if (name === 'where') { /* zählt nicht */ }\n      ", neu: '', erwartet: ['Spezifität nach Selectors Level 4'] },
   { kennung: 'css-paar-not-egal', name: ':not(.c) gegen .c zählt als Gleichstand', datei: S,
-    alt: '      if (a.verneint.some(klasse => b.klassen.includes(klasse)) || b.verneint.some(klasse => a.klassen.includes(klasse))) continue;\n', neu: '', erwartet: [GEGEN] },
+    alt: '  if (a.verneint.some(klasse => b.klassen.includes(klasse)) || b.verneint.some(klasse => a.klassen.includes(klasse))) return [];\n', neu: '', erwartet: [GEGEN] },
   { kennung: 'css-paar-rahmen-egal', name: 'Sich ausschließende Breiten zählen als Gleichstand', datei: S,
     alt: '  return Math.max(vonA, vonB) <= Math.min(bisA, bisB);', neu: '  return true;', erwartet: [GEGEN] },
   { kennung: 'css-paar-ebene-egal', name: 'Andere @layer zählt als Gleichstand', datei: S,
@@ -95,12 +98,12 @@ export const fehler = [
     alt: "zeichen === '{' || zeichen === '(' || zeichen === '[') tiefe++;", neu: "zeichen === '{' || zeichen === '(' || zeichen === '[') {}", erwartet: [GRUPPEN] },
   { kennung: 'css-paar-ohne-schluessel', name: 'Zwei Klassen am selben Element ohne gemeinsamen Schlüssel fehlen (Schlussprüfung V1)', datei: S,
     alt: '    for (const b of [...schluessel(a).flatMap(s => index.get(s) ?? []), ...ohneSchluessel]) {', neu: '    for (const b of schluessel(a).flatMap(s => index.get(s) ?? [])) {', erwartet: [ELEMENT] },
-  { kennung: 'css-paar-verschiedene-elemente', name: 'Klassen an verschiedenen Elementen zählen als ein Element (Schlussprüfung V1)', datei: S,
-    alt: '!(a.schluss.element && b.schluss.element) && ', neu: '', erwartet: [ELEMENT] },
+  { kennung: 'css-paar-verschiedene-elemente', name: 'Klassen an verschiedenen Elementen zählen als ein Element (Schlussprüfung V1; seit W.2 in streitIn, auch `p.a` gegen `li.a`)', datei: S,
+    alt: "  if (a.schluss.element && b.schluss.element && a.schluss.element !== b.schluss.element) return []; // `p.a` nie zugleich `li.a`\n", neu: '', erwartet: [ELEMENT, ARTEN] },
   { kennung: 'css-paar-element-nur-eine-seite', name: 'Klasse mit Element gegen Klasse ohne Element fehlt (Nachprüfung der Schlussprüfung, N2)', datei: S,
-    alt: 'mitKlasse.filter(b => !(a.schluss.element', neu: 'mitKlasse.filter(b => !a.schluss.element && !(a.schluss.element', erwartet: [ELEMENT] },
+    alt: 'mitKlasse.filter(b => a.schluss.klassen.some(', neu: 'mitKlasse.filter(b => !a.schluss.element && a.schluss.klassen.some(', erwartet: [ELEMENT] },
   { kennung: 'css-paar-element-nur-andere-seite', name: 'Klasse ohne Element gegen Klasse mit Element fehlt (vierte Code-Runde)', datei: S,
-    alt: 'mitKlasse.filter(b => !(a.schluss.element', neu: 'mitKlasse.filter(b => !b.schluss.element && !(a.schluss.element', erwartet: [ELEMENT] },
+    alt: 'mitKlasse.filter(b => a.schluss.klassen.some(', neu: 'mitKlasse.filter(b => !b.schluss.element && a.schluss.klassen.some(', erwartet: [ELEMENT] },
   { kennung: 'css-paar-nur-vorfahren-zusammen', name: 'Paar zählt, wenn nur die Vorfahren zusammenstehen (Nachprüfung der Schlussprüfung, N2)', datei: S,
     alt: 'x !== y && zusammen(x, y)))) : [];', neu: 'x !== y && true))) : [];', erwartet: [ELEMENT] },
   { kennung: 'css-breite-gross-not', name: '`NOT` in Großbuchstaben schränkt ein (Schlussprüfung K1)', datei: S,
@@ -161,4 +164,14 @@ export const fehler = [
     alt: "if (beziehung(dateien[i], dateien[j]) === 'offen') paare.push(", neu: "if (beziehung(dateien[i], dateien[j]) === '<') paare.push(", erwartet: [NACH_FIX] },
   { kennung: 'nachgeladen-schluessel-mit-zeile', name: 'Schlüssel der Fixture hängt an der Zeile', datei: S,
     alt: 'export const paarSchluessel = paar => paarZeile(paar, regel => regel.datei);', neu: 'export const paarSchluessel = paar => paarZeile(paar, regel => `${regel.datei}:${regel.zeile}`);', erwartet: [NACH_FIX] },
+  { kennung: 'schluss-element-ohne-ziffer', name: 'Schluss-Teil liest `h4` als `h` (W.2, Selbstprüfung)', datei: S,
+    alt: "element: letzter.match(/^[a-zA-Z][\\w-]*/)", neu: "element: letzter.match(/^[a-zA-Z]+/)", erwartet: [SELBST_SCHLUSS] },
+  { kennung: 'paar-index-erster-schluessel', name: 'Index kennt je Regel nur ihren ersten Schlüssel (Element gegen beides fehlt)', datei: S,
+    alt: 'for (const b of regelnB) for (const s of schluessel(b))', neu: 'for (const b of regelnB) for (const s of schluessel(b).slice(0, 1))', erwartet: [ARTEN] },
+  { kennung: 'paar-doppelt', name: 'Paar über zwei Schlüssel zweimal gemeldet', datei: S,
+    alt: '      if (gesehen.has(b)) continue;\n', neu: '', erwartet: [ARTEN, SELBST_PAARE] },
+  { kennung: 'paar-ohne-schluessel-erste-klasse', name: 'Zwei Klassen am selben Element: nur die erste Klasse von a zählt', datei: S,
+    alt: 'a.schluss.klassen.some(x => b.schluss.klassen.some(y => x !== y && zusammen(x, y)))', neu: 'a.schluss.klassen.slice(0, 1).some(x => b.schluss.klassen.some(y => x !== y && zusammen(x, y)))', erwartet: [SELBST_PAARE] },
+  { kennung: 'paar-ohne-schluessel-eine-klasse', name: 'Zwei Klassen am selben Element: nur Regeln mit einer Klasse im Schluss-Teil', datei: S,
+    alt: 'const mitKlasse = regelnB.filter(b => b.schluss.klassen.length);', neu: 'const mitKlasse = regelnB.filter(b => b.schluss.klassen.length === 1);', erwartet: [SELBST_PAARE] },
 ];
