@@ -14,10 +14,9 @@
 // Grenzen: Ein Schlüssel in einer Variablen gilt immer als Pass. Andere Wege an den Speicher (IndexedDB, `storage`-Ereignis)
 // erkennt die Regel nicht.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import test from 'node:test';
+import {browserDateien} from './browser-dateien.mjs';
 
-const ORDNER = new URL('./browser/', import.meta.url);
 const SCHREIBEN = /localStorage\.setItem\(/g;
 const NUR_WENN_LEER = /if\s*\(\s*!localStorage\.getItem\(.*\)\)\s*$/;
 // Der letzte Aufruf in die Seite vor der Stelle auf derselben Zeile.
@@ -41,8 +40,8 @@ export function ungeschuetzteStellen(text, datei = '') {
 
 test('Pass umschreiben: Browser-Tests schreiben den Pass bei laufender Seite nur mit passUmschreiben', () => {
   const meldungen = [];
-  for (const datei of fs.readdirSync(ORDNER, {recursive: true}).filter(name => name.endsWith('.mjs')).sort()) {
-    for (const zeile of ungeschuetzteStellen(fs.readFileSync(new URL(datei, ORDNER), 'utf8'), datei)) {
+  for (const {datei, text} of browserDateien()) {
+    for (const zeile of ungeschuetzteStellen(text, datei)) {
       meldungen.push(`${datei}:${zeile}: localStorage.setItem bei laufender Seite. Den Pass mit passUmschreiben (tests/browser/harness.mjs) umschreiben, vor dem ersten Laden nur hinter if (!localStorage.getItem(…)).`);
     }
   }

@@ -26,6 +26,7 @@ const {ordne, UNBEKANNT_S} = await import('./reihenfolge.mjs');
 const {PROJECT, newReport, ready, startPreview, tastenPauseMs} = await import('./harness.mjs');
 const {browserErrorsComplete, browserErrorsSettled, BROWSER_ERROR_FIELDS, meldeBildabbrueche, monitorBrowserErrors} = await import('../../scripts/browser-errors.mjs');
 const {installiereSeitenwechsel, WARTEZEITEN} = await import('../../scripts/seitenwechsel.mjs');
+const {bauKennung, engineHinweise} = await import('./engine-fehler.mjs');
 const fs = await import('node:fs/promises');
 const {existsSync} = await import('node:fs');
 const {execFileSync} = await import('node:child_process');
@@ -56,6 +57,8 @@ if (!options.base) {
   const {markeSetzen} = await import('../../scripts/lauf-sperre.mjs');
   process.on('exit', markeSetzen(dist));
 }
+// Kennung des geprüften Stands für rote Suiten, einmal beim Start gelesen (Code-Prüfung W, K2).
+const STAND = bauKennung({base: options.base, dist: path.resolve(PROJECT, process.env.QA_DIST ?? 'dist')});
 
 const playwright = await import(process.env.QA_PLAYWRIGHT_MODULE ?? 'playwright');
 // Gesetzt heißt gebremst: Auch „0“, „150ms“ oder ein Tippfehler laden die Bremse, die solche Werte dann ablehnt.
@@ -167,6 +170,13 @@ async function runSuite(suite, {engine, browser, browserType, launchOptions}) {
   // Scheitert ein Ablauf an einem Zeitlimit, steht die Ursache oft schon in den Browserfehlern.
   if (error && !String(error.message).startsWith('Browserfehler') && !browserErrorsComplete(report)) {
     console.error('    Dazu Browserfehler während der Suite:\n' + describeBrowserErrors(report));
+  }
+  if (error) {
+    // Stand und Engine je roter Suite: So ist „lief derselbe Stand schon grün?“ ohne drei Job-Logs beantwortet
+    // (Schluss-Nachprüfung PR #150, Idee 2). Dazu der Hinweis auf einen bekannten Engine-Fehler (engine-fehler.mjs).
+    console.error(`    Stand: ${STAND}, ${engine} ${browser.version()}`);
+    const text = `${error.stack ?? error}\n${describeBrowserErrors(report)}`;
+    for (const hinweis of engineHinweise(engine, browser.version(), text)) console.error(`    Hinweis: ${hinweis}`);
   }
   return !error;
 }
