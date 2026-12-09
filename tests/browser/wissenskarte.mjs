@@ -8,6 +8,7 @@ import {aufklapperErkennbar, bleibtGroesser, grosseSchriftWaechst, kontrast, sch
 import {angezeigteFrage, antwortKnopf, antworteRichtig, ersteFrageAufStufe, falscheAntworten, ganzEinfach, hauptfrage, karteDa, mehrErfahren, rateMal, richtigeAntwort, richtigerKnopf, stufeWaehlen, zeigtFrage, zusatzfragen, zusatzfragenAufStufe} from './karte-hilfen.mjs';
 import catalog from '../../app/world-catalog.json' with {type: 'json'};
 import {karteStufen} from './karte-stufen.mjs';
+import {fotoLadeweg} from './foto-ladeweg.mjs';
 import photos from '../../app/world-photos.json' with {type: 'json'};
 import verbindungen from '../../app/world-connections.json' with {type: 'json'};
 import routen from '../../exports/content/world-routes.json' with {type: 'json'};
@@ -96,6 +97,7 @@ export async function wissenskarte(ctx) {
   await ausprobierenNochEinmal(ctx);
   ctx.report.checks.push('Ausprobieren nach Ladefehler: Noch einmal versuchen lädt Skript und Stil, ohne die Seite neu zu laden; '
     + 'Zurück nach jeder Kachel von Dazu passt fokussiert die Kachel auch ohne Fokus beim Antippen (wie Safari)');
+  await fotoLadeweg(ctx);
   await mitKarte(ctx, SCHMAL, GUTENBERG.id, kennwortLesbar);
   const motivKarte = await motivkachel320(ctx);
   await mitKarte(ctx, HANDY, FOTOSYNTHESE.id, fotosyntheseZeichnungGestaltet);

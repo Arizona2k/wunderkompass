@@ -6,7 +6,6 @@ import photos from '../../app/world-photos.json' with {type:'json'};
 import topics from '../../app/world-catalog.json' with {type:'json'};
 import naturePhotoCandidates from '../../app/nature-photo-candidates.json' with {type:'json'};
 import naturePlaces from '../../app/nature-new-places.json' with {type:'json'};
-import {prepareAxe} from './axe-loader.mjs';
 
 import ersetzteFotos from '../fixtures/ersetzte-fotos.json' with {type:'json'};
 
@@ -144,58 +143,11 @@ export async function worldPhotoFlow(browser,base,ready,monitor,report,shots){
  // A tabindex on the decorative figure steals this focus and breaks real Back.
  report.photoCardOpeners=await photoCardOpenerFlow(browser,base,ready,monitor,shots,{controlled:true});
  await paginatedCardBackFlow(browser,base,ready,monitor,report,shots);
- // Kacheln und Wissenskarte bringen ihre Fotodaten selbst mit (homePhoto, sonst world-photo-core.json; PR #148).
- // Fällt die späte Liste aller Nachweise aus, stehen Kachelfoto, Kartenfoto und Nachweiszeile trotzdem da, und
- // keine Kachel enthält ein eigenes Bedienelement. Nur der Block „Bildnachweise auf dieser Seite“ braucht die Liste
- // noch: Er zeigt dann nichts Ungeprüftes und bietet einen sicheren neuen Versuch.
- {
-  const context=await browser.newContext({viewport:{width:320,height:900}}),page=await context.newPage();page.setDefaultTimeout(20000);let requests=0;
-  try{
-   await page.route('**/world-photos-*.json',route=>{requests++;return route.abort('failed');});
-   await page.goto(base+'/#world/animals');await ready(page);await page.locator('.world-topic-tile').first().waitFor();
-   const kacheln=await page.locator('.world-topic-tile').evaluateAll(tiles=>tiles.map(t=>({id:t.dataset.routeFocus?.replace('world-topic-',''),src:t.querySelector('.world-photo img')?.getAttribute('src')??null,wartet:!!t.querySelector('.world-photo [role=status]'),bedienelemente:t.querySelectorAll('button,a,[tabindex]').length})));
-   const mitFoto=kacheln.filter(k=>topics.find(t=>t.id===k.id)?.image);assert.ok(mitFoto.length>0,'animal tiles with photographs on the first page');
-   for(const k of mitFoto){assert.equal(k.src,photos[topics.find(t=>t.id===k.id).image].src,k.id+': tile photograph without the deferred catalog');assert.equal(k.wartet,false,k.id+': tile never waits for the deferred catalog');}
-   for(const k of kacheln)assert.equal(k.bedienelemente,0,k.id+': a tile never nests controls');
-   const card=page.locator('.world-topic-tile').filter({has:page.locator('.world-photo img[src]')}).first(),cardId=(await card.getAttribute('data-route-focus')).replace('world-topic-',''),photo=photos[topics.find(t=>t.id===cardId).image];
-   await card.scrollIntoViewIfNeeded();await card.locator('img').evaluate(image=>image.decode());await card.screenshot({path:shots+'/animal-photo-card-catalog-down-320.png'});
-   await card.click();await page.locator('.wissenskarte').waitFor();
-   const figure=page.locator('.wissenskarte .world-photo').first();await figure.locator('img[src]').waitFor();assert.equal(await figure.locator('img').getAttribute('src'),photo.src);
-   assert.ok((await figure.innerText()).includes(photo.author),cardId+': card credit without the deferred catalog');assert.equal(await figure.getByRole('link',{name:photo.license,exact:true}).getAttribute('href'),photo.license_url);
-   assert.equal(requests,0,'tiles and the card photograph need no deferred catalog');
-   const block=page.locator('.wissenskarte details.bildnachweise');await block.locator('summary').click();
-   await block.getByRole('button',{name:'Noch einmal versuchen',exact:true}).waitFor();assert.equal(await block.locator('li').count(),0,'a failed catalog lists no credits');assert.equal(requests,1);
-  }finally{await context.close();}
- }
- for(const failure of ['tampered','network'])for(const where of ['karte','natur']){
-  // Expected network errors belong to this isolated negative fixture only. Each case starts a fresh app: the
-  // verified catalog stays cached once loaded. On the card only the credits block reads the deferred catalog;
-  // a Nature Book photograph still waits for it and keeps the explicit retry with focus.
-  const context=await browser.newContext({viewport:{width:320,height:900}}),page=await context.newPage();page.setDefaultTimeout(20000);let requests=0;
-  try{
-   await page.route('**/world-photos-*.json',async route=>{requests++;if(requests===1){if(failure==='network')await route.abort('failed');else await route.fulfill({contentType:'application/json',body:'{"untrusted":true}'});}else await route.continue();});
-   if(where==='karte'){
-    await page.goto(base+'/#world/topic/animal-whale-shark');await ready(page);
-    await inspect(page,'whale-shark');assert.equal(requests,0,'card photograph and credit need no deferred catalog');
-    const block=page.locator('.wissenskarte details.bildnachweise');await block.locator('summary').click();
-    const again=block.getByRole('button',{name:'Noch einmal versuchen',exact:true});await again.waitFor();
-    assert.equal(await block.locator('li').count(),0,'Never list credits from an unverified catalog');
-    await prepareAxe(page);assert.deepEqual(await page.evaluate(async()=>(await window.axe.run('.wissenskarte',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}})).violations.map(v=>v.id)),[]);
-    await again.click();await block.locator('li').first().waitFor();assert.ok((await block.innerText()).includes(photos['whale-shark'].author),'credits after the safe retry');
-   }else{
-    await page.goto(base+'/#book/nature/crater-lake');await ready(page);
-    const retry=page.getByRole('button',{name:'Bild erneut laden',exact:true});await retry.waitFor();
-    assert.equal(await page.locator('.atlas-country.nature-target .world-photo img[src]').count(),0,'Never render images from an unverified catalog');
-    await prepareAxe(page);assert.deepEqual(await page.evaluate(async()=>(await window.axe.run('.atlas-country.nature-target',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}})).violations.map(v=>v.id)),[]);
-    await retry.focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>document.activeElement?.matches('.world-photo'));
-    await inspect(page,'crater-lake');
-   }
-   assert.equal(requests,2,'Failure clears the shared pending request for a safe retry');
-  }finally{await context.close();}
- }
+ // Die Fehlerfälle ohne die späte Liste (Kacheln, Wissenskarte, Block der Bildnachweise, Naturort; Netzfehler und
+ // verfälschte Liste, neuer Versuch mit Fokus) laufen seit PR #148 im CI-Satz: tests/browser/foto-ladeweg.mjs.
  assert.equal(observed.length,ids.length*2);assert.deepEqual([...new Set(observed.map(row=>row.id))],ids);
- report.photoMetadata={images:ids,cases:observed,immediateHomeCredits:true,immediateTileAndCardPhotos:true,oneRequestPerSession:true,tamperAndNetworkRetry:true,retryFocus:true,photoCardBackFocus:true,seconds:(performance.now()-started)/1000};
- report.checks.push('All'+ids.length+' shown photos and complete rights at320/1440, including real Nature Book disclosures; bounded verified demand catalog, no home catalog request, tamper/network retry with focus');
+ report.photoMetadata={images:ids,cases:observed,immediateHomeCredits:true,oneRequestPerSession:true,photoCardBackFocus:true,seconds:(performance.now()-started)/1000};
+ report.checks.push('All'+ids.length+' shown photos and complete rights at320/1440, including real Nature Book disclosures; bounded verified demand catalog, no home catalog request');
 }
 
 export async function offlineWorldPhotos(page,report){

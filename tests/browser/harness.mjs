@@ -343,7 +343,7 @@ export async function fokusNachAntwort(page, raum) {
 }
 
 // Wo der Fokus gerade liegt, kurz für Fehlermeldungen; ist die Seite weg, sagt die Antwort das.
-function fokusLage(page) {
+export function fokusLage(page) {
   return page.evaluate(() => !document.activeElement || document.activeElement === document.body ? 'BODY' : document.activeElement.outerHTML.slice(0, 90)).catch(() => 'unbekannt (Seite weg)');
 }
 
