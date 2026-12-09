@@ -186,6 +186,10 @@ test('Fester Fall: zwei Klassen am selben Element', () => {
   assert.deepEqual(gleichstaende(a, b, (x, y) => x === 'help-dialog' && y === 'guide-dialog').map(paarText), ['a.css:1 «.help-dialog» gegen b.css:1 «.guide-dialog» [0,1,0]: max-height']);
   assert.deepEqual(gleichstaende(a, b, () => false), [], 'nie zusammen in einem className');
   assert.deepEqual(gleichstaende(regeln('div.a{color:red}', 'a.css'), regeln('span.b{color:blue}', 'b.css')), [], 'verschiedene Elemente');
+  // Nachprüfung der Schlussprüfung PR #150, N2: Element nur auf einer Seite; nur die Vorfahren stehen zusammen.
+  assert.equal(gleichstaende(regeln('button.a{color:red}', 'a.css'), regeln('div .b{color:blue}', 'b.css')).length, 1, 'Element nur auf einer Seite');
+  const nurVorfahren = (x, y) => [x, y].sort().join() === 'x,y';
+  assert.deepEqual(gleichstaende(regeln('.x .a{color:red}', 'a.css'), regeln('.y .b{color:blue}', 'b.css'), nurVorfahren), [], 'nur die Vorfahren stehen zusammen');
   // Echter Fall: Die Hilfe trägt `help-dialog guide-dialog` (app/earth-explorer.tsx).
   const echt = arbeitsordner();
   assert.ok(echt.lesen('app/earth-explorer.tsx').includes('help-dialog guide-dialog'), 'Fall nicht mehr da: app/earth-explorer.tsx ohne className „help-dialog guide-dialog“. Zwei andere Klassen nehmen, die zusammen an einem Element stehen.');

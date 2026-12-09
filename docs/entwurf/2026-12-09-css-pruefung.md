@@ -13,7 +13,7 @@ Stand: 09.12.2026. Auftrag: BACKLOG „Statische CSS-Prüfung, vor Umbau-Schritt
   - Ladewege an zwei kleinen Beispielen: eine Kette, die mehr als eine Runde braucht, schon geladenes CSS, ein Lader im Startpaket.
   - Dazu Klassengruppen aus zusammengesetzten `className`, Kurzformen und die Reihenfolge des Build-Plugins an einem Schein-Bundle.
 - `build/start-paket.ts` vergleicht bei jedem Build Vites echte CSS-Liste des Startpakets mit derselben Fixture. Weichen sie ab, hält der Build an und zeigt beide Listen. So fällt auf, wenn der statische Graph und Vite auseinanderlaufen. Die Reihenfolge berechnet `startCss()`, das der Unit-Test prüft.
-- 36 Gegenproben in `tests/gegenproben/css-reihenfolge.mjs`, alle erkannt, jede beim erwarteten Test.
+- 38 Gegenproben in `tests/gegenproben/css-reihenfolge.mjs`, alle erkannt, jede beim erwarteten Test.
 - Mitgenommen aus der [Code-Nachprüfung zu PR #148](2026-12-09-pr148-code-nachpruefung.md):
   - `nummerierteLegendeLinks` prüft zuerst, dass der Komet eine Zeichnung zeigt (K1).
   - Ein neuer Fall prüft die Legende in der Tagesentdeckung, über `withPage(…, {vorbereiten})` und `festeTagesentdeckung` (K2). Zeigt der Komet dort ein Foto, nennt der Test jetzt den Grund (S4).
@@ -76,7 +76,7 @@ Was die Prüfung nicht sieht (Einzelheiten im Kopf von `scripts/css-reihenfolge.
 - Verschiebungen zwischen `app/globals.css` und den Dateien, die sie per `@import` einbindet (`kern/kern.css`, `discovery.css`, `article-atlas.css`, `pass-atlas.css`, `playground.css`, `foundation.css`, `research.css`), und Verschiebungen innerhalb einer Datei: Das Werkzeug sieht sie als eine Datei. Gefunden vom `technik-pruefer` bei der Prüfung des Bauplans der Hülle (M1); genau das bewegt Schritt 3a, darum wird „Sieger alt gegen neu“ dort Paare auch innerhalb einer Datei bilden.
 - Regeln ohne Element und Klasse im Schluss-Teil, also mit einem Attribut, `:is()`/`:where()`, `*`, einer ID, `:root` oder einer Pseudoklasse am Ende. Das sind 231 von 3477 Regeln. Bis zur Nachprüfung waren es 151: Eine Klammer teilte den Schluss-Teil, Regeln mit Attribut am Ende bekamen den Vorfahren als Schlüssel, andere verloren ihre Klasse (W2). Seither kam über alle Dateipaare ein Gleichstand dazu (`.speech-button` in `kern.css` gegen `karte.css`), keiner fiel weg.
 - Ineinander geschachtelte Elemente ohne gemeinsame Klasse im Schluss-Teil.
-- Ein Schluss-Teil nur mit Element gegen einen nur mit Klasse (`.k span` gegen `li .a`). Heute gäbe es mit Klassenfilter kein solches Paar, ohne Filter eines ([zweite Code-Nachprüfung](2026-12-09-css-pruefung-code-nachpruefung-2.md), Befund 1). Die Partnersuche aus dem Werkzeug-PR W schließt die Lücke (BACKLOG).
+- Ein Schluss-Teil nur mit Element gegen einen nur mit Klasse (`.k span` gegen `li .a`). In den heutigen Vergleichen gäbe es mit Klassenfilter kein solches Paar, ohne Filter eines ([zweite Code-Nachprüfung](2026-12-09-css-pruefung-code-nachpruefung-2.md), Befund 1); über alle Dateipaare, gleich in welcher Reihenfolge, 79, fast alle an drei Regeln in `globals.css`, keins echt ([Schluss-Nachprüfung](2026-12-09-css-pruefung-schluss-nachpruefung.md), N1). Die Partnersuche aus dem Werkzeug-PR W schließt die Lücke (BACKLOG).
 - Regeln einer Datei, die nur einer der beiden Stände lädt: Der Bericht nennt die Datei („Nicht verglichen …“), die Regeln sieht ein Mensch an (Schlussprüfung V2).
 - `:not` an einem äußeren Teil, das schließt ein Paar ganz aus.
 - Regeln mit `!important` gegen solche ohne.
