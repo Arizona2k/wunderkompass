@@ -19,6 +19,7 @@ const WANDER = 'Wanderbericht: neue oder entfallene Datei';
 const S_WANDER = 'Sieger alt gegen neu: Wanderung';
 const S_SCHIEB = 'Sieger alt gegen neu: Verschiebung';
 const OHNE_GIT = 'Dateiliste ohne Git';
+const MIT_GIT = 'Dateiliste mit Git: Namen mit Umlaut';
 const S_SPEZ = 'Sieger alt gegen neu: geänderte Spezifität';
 const S_DOPPELT = 'Sieger alt gegen neu: doppelter Platz';
 const S_NEU = 'Sieger alt gegen neu: neue Gleichstände';
@@ -182,6 +183,15 @@ export const fehler = [
     alt: '  return gefunden.sort();', neu: '  return gefunden;', erwartet: [OHNE_GIT] },
   { kennung: 'ohne-git-flach', name: 'Dateiliste ohne Git: Unterordner fehlen', datei: S,
     alt: '      if (eintrag.isDirectory()) durchsuche(datei);\n      else if', neu: '      if', erwartet: [OHNE_GIT] },
+  // Schlussprüfung W, B2: Git-Listen mit -z und sortiert.
+  { kennung: 'git-ohne-z', name: 'Dateiliste mit Git: ohne -z fallen Namen mit Umlaut still heraus', datei: S,
+    alt: "['ls-files', '-z', '--cached', '--others', '--exclude-standard', ...CODE_ORDNER], {cwd: wurzel, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})\n        .split('\\0')",
+    neu: "['ls-files', '--cached', '--others', '--exclude-standard', ...CODE_ORDNER], {cwd: wurzel, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})\n        .split('\\n')", erwartet: [MIT_GIT] },
+  { kennung: 'git-ungeordnet', name: 'Dateiliste mit Git: neue Dateien stehen hinter den bekannten', datei: S,
+    alt: 'fs.existsSync(path.join(wurzel, datei))).sort();', neu: 'fs.existsSync(path.join(wurzel, datei)));', erwartet: [MIT_GIT] },
+  { kennung: 'git-stand-ohne-z', name: 'Git-Stand: ohne -z fehlen Namen mit Umlaut', datei: S,
+    alt: "['ls-tree', '-r', '-z', '--name-only', ref], {cwd: wurzel, encoding: 'utf8'}).split('\\0')",
+    neu: "['ls-tree', '-r', '--name-only', ref], {cwd: wurzel, encoding: 'utf8'}).split('\\n')", erwartet: [MIT_GIT] },
   { kennung: 'sieger-bedingung-ohne-praefix', name: 'Sieger: mehr Bedingungen gelten als Absicht, auch wenn vorn andere stehen', datei: S,
     alt: 'oben_.rahmen.length > unten.rahmen.length && unten.rahmen.every((kopf, i) => oben_.rahmen[i] === kopf)', neu: 'oben_.rahmen.length > unten.rahmen.length', erwartet: [S_NEU] },
   { kennung: 'plugin-ohne-teileabgleich', name: 'Build-Plugin: Abweichung der nachgeladenen Teile hält den Build nicht an', datei: B,

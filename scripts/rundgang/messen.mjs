@@ -38,7 +38,9 @@ export function messenInSeite({tippflaeche, schrift}) {
     gesehen.add(schluessel);
     kleineSchrift.push({was: name(el), px, text: kurz(text)});
   }
-  return {klein, schrift: kleineSchrift, seitenBreite: document.documentElement.scrollWidth, fensterBreite: innerWidth, seitenHoehe: document.documentElement.scrollHeight};
+  // Fensterbreite aus clientWidth, nie innerWidth: Chromium im Handy-Modus (isMobile, Standard bis 1024 px) vergrößert
+  // innerWidth mit dem Überlauf, und der Vergleich unten sähe nichts (Schlussprüfung W, V1; Befund vom 21.11.2026).
+  return {klein, schrift: kleineSchrift, seitenBreite: document.documentElement.scrollWidth, fensterBreite: document.documentElement.clientWidth, seitenHoehe: document.documentElement.scrollHeight};
 }
 
 // Lange Seiten werden in Streifen von zwei Fensterhöhen geschnitten und nebeneinander zu Bildern von höchstens etwa

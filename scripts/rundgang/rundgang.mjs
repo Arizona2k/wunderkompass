@@ -104,7 +104,7 @@ async function main() {
   const rundgang = await import('../../tests/browser/rundgang.mjs');
   const {kartenAnsicht} = await import('../stilvergleich.mjs');
   const {createSave, SAVE_KEY} = await import('../../app/progress-storage.ts');
-  const {browserErrorArrays, browserErrorsComplete, browserErrorsSettled, browserErrorText, monitorBrowserErrors} = await import('../browser-errors.mjs');
+  const {browserErrorArrays, browserErrorsAssert, monitorBrowserErrors} = await import('../browser-errors.mjs');
   const {installiereSeitenwechsel} = await import('../seitenwechsel.mjs');
 
   const engine = values.engine ?? (values.geraet ? 'webkit' : 'chromium');
@@ -168,8 +168,7 @@ async function main() {
     await browser.close();
     await server.stop();
   }
-  await browserErrorsSettled(fehler);
-  if (!browserErrorsComplete(fehler)) throw new Error(`Browserfehler: ${browserErrorText(fehler)}`);
+  await browserErrorsAssert(fehler, 'Browserfehler');
   fs.mkdirSync(ablage, {recursive: true});
   fs.writeFileSync(path.join(ablage, 'bericht.json'), `${JSON.stringify(bericht, null, 1)}\n`);
   const zahl = bericht.laeufe.reduce((summe, lauf) => summe + lauf.ansichten.reduce((s, view) => s + view.bilder.length, 0), 0);

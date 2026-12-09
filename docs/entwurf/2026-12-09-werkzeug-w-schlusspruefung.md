@@ -115,14 +115,15 @@ Keine.
 
 Entschieden von Claude am 09.12.2026, alles im selben PR.
 
-- V1: offen.
-- V2: offen.
-- B1: offen.
-- B2: offen.
-- B3: offen.
-- Frage 1: offen.
-- Frage 2: offen.
-- Frage 3: offen.
-- Idee 1: offen.
-- Idee 2: offen.
-- Für meine Anleitung 1 und 2: offen.
+- V1: behoben. `scripts/rundgang/messen.mjs` misst die Fensterbreite mit `clientWidth`. Ein Quelltest in `tests/rundgang-werkzeug.test.mjs` hält `innerWidth` fern, die Sperre in `tests/browser-suites.test.mjs` liest jetzt auch die Werkzeuge; drei Gegenproben (`rundgang-…`). Probe an einer künstlichen Seite mit Überlauf, zu kleiner Tippfläche und zu kleiner Schrift: erkannt in Chromium mit und ohne `isMobile`, in Firefox und in WebKit. Zeile in `docs/fehler-nicht-wiederholen.md`: „Sperrklinke sieht ein neues Werkzeug nicht“.
+- V2: behoben. PR-Text: 1151 Regelpaare (818 Klasse gegen Klasse, 332 Element gegen Element, 1 Klasse gegen beides); die 79 Paare sind ohne Klassenfilter gezählt, nur Paare aus verschiedenen CSS-Modulen. Zur Paarliste steht überall, dass ein neues Paar den Test rot macht und nur mit Grund verlängert wird (CHANGELOG, `STATUS.md`, Meldungen in `scripts/css-reihenfolge.mjs` und `tests/css-reihenfolge.test.mjs`).
+- B1: behoben. Die Meldung in `build/start-paket.ts` nennt auch eine Datei, die von keinem Einstieg erreichbar ist.
+- B2: behoben. `codeDateien` und `gitStand` in `scripts/css-reihenfolge.mjs` lesen Git-Listen mit `-z`. Ein Unit-Test legt Namen mit Umlaut und neue Dateien an und verlangt dieselbe sortierte Liste mit und ohne Git; drei Gegenproben (`git-…`).
+- B3: behoben. Der Bauplan nennt in 3a.6 statt `.kern-pass` den Knopf „Entdeckerpass öffnen“, über den `tests/browser/rundgang.mjs` den Pass öffnet.
+- Frage 1: übernommen in `.claude/skills/nach-merge/SKILL.md`: „auch bei `READY` das Protokoll dieses Builds lesen“. Für diesen PR gleich nach dem Merge.
+- Frage 2: nachgeholt in einer Wegwerf-Kopie mit eigenem Ausgabeordner (`git worktree` im Scratchpad, danach entfernt; das Protokoll im Hauptordner blieb bei 5 Zeilen). Mit künstlichem Build-Ordner meldet der Runner bei Rot „Stand: assets/index-PROBE123.js, chromium 159.0.8154.6“, mit `--base` die Adresse.
+- Frage 3: erledigt. Der PR-Text nennt den Gegenproben-Lauf auf dem committeten Kopf, nicht den Lauf auf der Arbeitskopie.
+- Idee 1: übernommen in `tests/browser-pass-lesen.test.mjs`: „Auch die Werkzeuge, die den Browser fahren“, und in `tests/browser-suites.test.mjs` (drei Tests über `browserDateien`). Dabei fand die Sperre gegen ungewartete Browserfehler zwei Stellen in den Werkzeugen; `scripts/stilvergleich.mjs` und `scripts/rundgang/rundgang.mjs` nehmen jetzt `browserErrorsAssert`. Gegenprobe `werkzeug-pass-lesen-ohne-sperre`.
+- Idee 2: übernommen wie Frage 1, in `.claude/skills/nach-merge/SKILL.md`: „Im Container geprüft heißt nicht bei Vercel geprüft“.
+- Für meine Anleitung 1: übernommen in `.claude/agents/schluss-pruefer.md`: „Ein neues Mess-Werkzeug“, ebenso in `.claude/agents/code-pruefer.md`: „Ein Mess-Werkzeug probst du an einer künstlichen Seite“ (auch die Code-Prüfung hatte diesen Fehler nicht gesehen).
+- Für meine Anleitung 2: übernommen in `.claude/agents/schluss-pruefer.md`: „sicherst du die vorhandene Ausgabe vor deiner Probe ins Scratchpad“.

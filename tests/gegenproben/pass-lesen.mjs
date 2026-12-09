@@ -16,7 +16,7 @@ export const fehler = [
   { kennung: 'rennen-lesen-liste-loeschen', name: 'Liste: Eintrag gelöscht', datei: L,
     alt: '  "article-atlas.mjs": 4,\n', neu: '', erwartet: [SPERRE] },
   { kennung: 'rennen-lesen-harness-mitgezaehlt', name: 'Zählung nimmt die Hilfen in harness.mjs mit', datei: T,
-    alt: "filter(name => name.endsWith('.mjs') && name !== 'harness.mjs')", neu: "filter(name => name.endsWith('.mjs'))", erwartet: [SPERRE] },
+    alt: "browserDateien({ohne: ['harness.mjs']})", neu: 'browserDateien()', erwartet: [SPERRE] },
   { kennung: 'rennen-lesen-ohne-init-ausnahme', name: 'Regel zählt den vorgegebenen Pass vor dem ersten Laden mit', datei: T,
     alt: 'KOMMENTAR.test(davor) || NUR_WENN_LEER.test(davor) || ANDERER', neu: 'KOMMENTAR.test(davor) || ANDERER', erwartet: [REGEL] },
   { kennung: 'rennen-lesen-ohne-kommentar-ausnahme', name: 'Regel zählt Kommentarzeilen mit', datei: T,
@@ -35,4 +35,7 @@ export const fehler = [
     alt: "    assert.deepEqual((await runde()).ids, experte, 'Neuladen behält die Runde und ihre Stufe');", neu: "    await runde();\n    assert.deepEqual((await runde()).ids, experte, 'Neuladen behält die Runde und ihre Stufe');", erwartet: [SPERRE] },
   { kennung: 'rennen-lesen-ohne-huellen-zaehlung', name: 'Regel zählt Aufrufe einer Hülle um eine Lesehilfe nicht mehr', datei: T,
     alt: '    if (!neu || gesehen.has(neu)) continue;', neu: '    continue;', erwartet: [SPERRE, REGEL] },
+  // Schlussprüfung W, Idee 1: die Werkzeuge, die den Browser fahren, stehen auch unter dieser Sperrklinke.
+  { kennung: 'werkzeug-pass-lesen-ohne-sperre', name: 'Der Stilvergleich liest den Pass direkt und bleibt unbemerkt', datei: 'scripts/stilvergleich.mjs',
+    alt: '// Grenzen: Zustände wie :hover', neu: "const pass = seite => seite.evaluate(() => localStorage.getItem('erde-entdecken:save:v3'));\n// Grenzen: Zustände wie :hover", erwartet: [SPERRE] },
 ];

@@ -43,8 +43,8 @@
 //                                                        Arbeitsordner (oder <ref> von --neu); vor jedem CSS-Umbau
 //   node scripts/css-reihenfolge.mjs --nachgeladen       Paare zweier nachgeladener Dateien: Ihr Sieger hängt davon ab,
 //                                                        welchen Bereich das Kind zuerst öffnet („Alle Wege prüfen“);
-//                                                        die Liste steht in tests/fixtures/nachgeladen-paare.json und
-//                                                        wird nur kürzer
+//                                                        die Liste steht in tests/fixtures/nachgeladen-paare.json; ein
+//                                                        neues Paar macht den Unit-Test rot, verlängern nur mit Grund
 //   node scripts/css-reihenfolge.mjs --nachgeladen --schreiben   dasselbe, danach behobene Paare aus der Fixture streichen
 // Grenzen (Code-Prüfung PR #150, S1 und S2; Bauplan-Prüfung M1; Code-Nachprüfung), lieber ein Paar zu viel als eins zu
 // wenig, aber:
@@ -89,12 +89,13 @@ const CODE_ORDNER = ['app', 'components', 'lib', 'migration'];
 
 // Dateien der Code-Ordner im Arbeitsordner: aus Git (mit Neuem, ohne Ignoriertes), ohne Git durch Durchsuchen der
 // Ordner. Der Build ruft das auf (build/start-paket.ts), und ob Vercels Build `git` und `.git` hat, ist nicht belegt
-// (Code-Prüfung W, V1). Ein Unit-Test verlangt, dass beide Wege dieselben Dateien liefern.
+// (Code-Prüfung W, V1). Ein Unit-Test verlangt, dass beide Wege dieselben Dateien liefern, sortiert.
+// Git-Listen immer mit -z: Ohne setzt Git Namen mit Umlaut in Anführungszeichen mit Oktalfolgen (Schlussprüfung W, B2).
 export function codeDateien(wurzel = WURZEL, {git = true} = {}) {
   if (git) {
     try {
-      return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', ...CODE_ORDNER], {cwd: wurzel, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})
-        .split('\n').filter(datei => datei && fs.existsSync(path.join(wurzel, datei)));
+      return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', ...CODE_ORDNER], {cwd: wurzel, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})
+        .split('\0').filter(datei => datei && fs.existsSync(path.join(wurzel, datei))).sort();
     } catch {
       // weiter ohne Git
     }
@@ -125,7 +126,7 @@ export function arbeitsordner(wurzel = WURZEL) {
 }
 
 export function gitStand(ref, wurzel = WURZEL) {
-  const alle = execFileSync('git', ['ls-tree', '-r', '--name-only', ref], {cwd: wurzel, encoding: 'utf8'}).split('\n').filter(Boolean);
+  const alle = execFileSync('git', ['ls-tree', '-r', '-z', '--name-only', ref], {cwd: wurzel, encoding: 'utf8'}).split('\0').filter(Boolean);
   const menge = new Set(alle);
   const speicher = new Map();
   return {
@@ -759,7 +760,8 @@ export function wanderBericht({alt, neu, quelleAlt, quelleNeu}) {
 }
 
 // Gleichstände zweier Dateien, deren Reihenfolge vom Klickweg abhängt („Alle Wege prüfen“). Die Liste steht in
-// `tests/fixtures/nachgeladen-paare.json` und wird nur kürzer (Unit-Test; Code-Prüfung PR #150, Idee 1).
+// `tests/fixtures/nachgeladen-paare.json`; ein neues Paar macht den Unit-Test rot, verlängern nur mit Grund im PR
+// (Code-Prüfung PR #150, Idee 1; Schlussprüfung W, V2).
 export function nachgeladenPaare(quelle = arbeitsordner()) {
   const {teile, beziehung} = ordnung(quelle);
   const dateien = [...new Set(teile.flatMap(teil => teil.css))].sort();
@@ -899,7 +901,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const paare = nachgeladenPaare(), fest = festeNachgeladen();
     const neu = paare.filter(paar => !fest.includes(paarSchluessel(paar)));
     console.log(paare.length ? paare.map(paarText).join('\n') : 'Keine Gleichstände zwischen nachgeladenen Dateien.');
-    if (neu.length) console.log(`\nNicht in ${NACHGELADEN_FIXTURE} (die Liste wird nur kürzer: beheben, etwa mit eigener Klasse oder mehr Spezifität):\n${neu.map(paarText).join('\n')}`);
+    if (neu.length) console.log(`\nNicht in ${NACHGELADEN_FIXTURE} (beheben, etwa mit eigener Klasse oder mehr Spezifität; die Liste verlängert nur, wer es im PR begründet):\n${neu.map(paarText).join('\n')}`);
     if (argumente.includes('--schreiben')) {
       const bleiben = [...new Set(paare.map(paarSchluessel))].filter(schluessel => fest.includes(schluessel)).sort();
       fs.writeFileSync(path.join(WURZEL, NACHGELADEN_FIXTURE), `${JSON.stringify(bleiben, null, 2)}\n`);

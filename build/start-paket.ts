@@ -67,6 +67,8 @@ export function startPaket():Plugin{
     'Nachgeladene Teile: Vite setzt das CSS anders, als scripts/css-reihenfolge.mjs annimmt (chunkModell).',
     ...abweichungen,
     'Erst das Modell angleichen: sonst sehen der Unit-Test, `--nachgeladen` und `--sieger` falsche Reihenfolgen.',
+    // Schlussprüfung W, B1: Das Modell liest alle Code-Dateien, Vite nur, was ein Einstieg erreicht.
+    'Lädt nur das Modell einen Teil nach, kann auch die Datei mit dem import() unbenutzt sein (von keinem Einstieg erreichbar): dann sie entfernen.',
    ].join('\n'));
   },
  };

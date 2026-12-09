@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {
-  FIXTURE, NACHGELADEN_FIXTURE, arbeitsordner, codeDateien, cssModule, cssRegeln, festeNachgeladen, festerStand, gleichstaende, importe,
+  FIXTURE, NACHGELADEN_FIXTURE, arbeitsordner, codeDateien, cssModule, cssRegeln, festeNachgeladen, festerStand, gitStand, gleichstaende, importe,
   klassenGruppen, nachgeladenPaare, nachgeladeneImporte, ordnung, paarSchluessel, paarText, regelBestand, schlussTeil,
   siegerText, siegerVergleich, spezifitaet, startPaket, streitIn, teileAbgleich, wanderBericht,
 } from '../scripts/css-reihenfolge.mjs';
@@ -33,6 +34,30 @@ test('Dateiliste ohne Git: dieselben Dateien wie aus Git (der Build ruft sie auf
       fs.writeFileSync(path.join(ordner, datei), '');
     }
     assert.deepEqual(codeDateien(ordner), ['app/a-b.tsx', 'app/a/x.css', 'lib/m-n/y.ts', 'lib/m.ts'], 'ohne .git: Code-Ordner durchsuchen, sortiert');
+  } finally {
+    fs.rmSync(ordner, {recursive: true, force: true});
+  }
+});
+
+// Ohne -z setzt Git Namen mit Umlaut in Anführungszeichen mit Oktalfolgen ("app/gr\303\266\303\237e.css"), und der Weg mit
+// Git ließe sie still fallen; neue Dateien hängt git ls-files hinter die bekannten (Schlussprüfung W, B2).
+test('Dateiliste mit Git: Namen mit Umlaut und neue Dateien wie ohne Git, sortiert', () => {
+  const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'wk-git-'));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=Probe', '-c', 'user.email=probe@example.org', '-c', 'commit.gpgsign=false', ...args], {cwd: ordner, stdio: 'ignore'});
+  const anlegen = datei => {
+    fs.mkdirSync(path.dirname(path.join(ordner, datei)), {recursive: true});
+    fs.writeFileSync(path.join(ordner, datei), '');
+  };
+  try {
+    for (const datei of ['app/b.tsx', 'app/größe.css', 'lib/zeit.ts']) anlegen(datei);
+    git('init', '-q');
+    git('add', '.');
+    git('commit', '-q', '-m', 'Probe');
+    for (const datei of ['app/a.ts', 'app/neu-ü.ts']) anlegen(datei);
+    const alle = ['app/a.ts', 'app/b.tsx', 'app/größe.css', 'app/neu-ü.ts', 'lib/zeit.ts'];
+    assert.deepEqual(codeDateien(ordner), alle, 'mit Git: alle Namen, auch mit Umlaut, und neue Dateien an ihrem Platz');
+    assert.deepEqual(codeDateien(ordner, {git: false}), alle);
+    assert.deepEqual(gitStand('HEAD', ordner).liste(), ['app/b.tsx', 'app/größe.css', 'lib/zeit.ts'], 'ein Git-Stand liest Namen mit Umlaut');
   } finally {
     fs.rmSync(ordner, {recursive: true, force: true});
   }
@@ -228,7 +253,7 @@ test('Nachgeladen: Paare, deren Sieger vom Klickweg abhängt, werden nur weniger
   const fest = festeNachgeladen();
   assert.deepEqual(jetzt.filter(schluessel => !fest.includes(schluessel)), [], [
     'Neue Regelpaare, deren Sieger davon abhängt, welchen Bereich das Kind zuerst öffnet („Alle Wege prüfen“).',
-    `Beheben (eigene Klasse, mehr Spezifität, gemeinsame Datei); ${NACHGELADEN_FIXTURE} wird nur kürzer.`,
+    `Beheben (eigene Klasse, mehr Spezifität, gemeinsame Datei); ${NACHGELADEN_FIXTURE} verlängert nur, wer es im PR begründet.`,
     'Mit Zeilen: node scripts/css-reihenfolge.mjs --nachgeladen',
   ].join('\n'));
   assert.deepEqual(fest.filter(schluessel => !jetzt.includes(schluessel)), [], `Paar behoben: node scripts/css-reihenfolge.mjs --nachgeladen --schreiben streicht es aus ${NACHGELADEN_FIXTURE}`);

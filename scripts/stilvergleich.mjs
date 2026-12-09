@@ -174,7 +174,7 @@ async function main() {
   const harness = await import('../tests/browser/harness.mjs');
   const rundgang = await import('../tests/browser/rundgang.mjs');
   const {createSave, SAVE_KEY} = await import('../app/progress-storage.ts');
-  const {browserErrorArrays, browserErrorsComplete, browserErrorsSettled, browserErrorText, monitorBrowserErrors} = await import('./browser-errors.mjs');
+  const {browserErrorArrays, browserErrorsAssert, monitorBrowserErrors} = await import('./browser-errors.mjs');
   const {installiereSeitenwechsel} = await import('./seitenwechsel.mjs');
   const {chromium} = await import('playwright');
 
@@ -214,8 +214,7 @@ async function main() {
     await Promise.all([server.alt.stop(), server.neu.stop()]);
   }
   for (const seite of ['alt', 'neu']) {
-    await browserErrorsSettled(fehler[seite]);
-    if (!browserErrorsComplete(fehler[seite])) throw new Error(`Seite ${seite}: ${browserErrorText(fehler[seite])}`);
+    await browserErrorsAssert(fehler[seite], `Seite ${seite}`);
   }
   const ziel = path.join(WURZEL, '.qa-output', 'stilvergleich');
   fs.mkdirSync(ziel, {recursive: true});

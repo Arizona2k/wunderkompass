@@ -2,7 +2,16 @@
 // Die Messung in der Seite und die Aufnahmen selbst laufen nur im Browser (geprobt bei W.4 in Chromium, Firefox und WebKit).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {dateiName, kachelPlan, kurzname, messZeilen} from '../scripts/rundgang/messen.mjs';
+import {dateiName, kachelPlan, kurzname, messenInSeite, messZeilen} from '../scripts/rundgang/messen.mjs';
+
+// Chromium im Handy-Modus (isMobile, im Rundgang Standard bis 1024 px) vergrößert innerWidth mit dem Überlauf: 330 px Inhalt
+// in 320 px gab innerWidth 330, und der Rundgang meldete „kein Überlauf“ (Schlussprüfung W, V1; geprobt an einer künstlichen
+// Seite in allen drei Engines). Die Messung läuft nur im Browser, darum wird ihr Quelltext geprüft.
+test('Rundgang: Überlauf gegen clientWidth, nie gegen innerWidth', () => {
+  const quelle = messenInSeite.toString().replace(/\/\/.*$/gm, '');
+  assert.match(quelle, /fensterBreite:\s*document\.documentElement\.clientWidth\b/);
+  assert.doesNotMatch(quelle, /\binnerWidth\b/, 'Chromium im Handy-Modus vergrößert innerWidth mit dem Überlauf');
+});
 
 test('Rundgang: lange Seiten werden in Streifen von zwei Fensterhöhen nebeneinander gekachelt', () => {
   const schmal = kachelPlan({seitenHoehe: 6000, breite: 320, fensterHoehe: 640});

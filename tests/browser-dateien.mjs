@@ -1,8 +1,9 @@
 // Dateien unter den Sperrklinken für Browser-Tests (tests/browser-tasten.test.mjs, tests/browser-warten.test.mjs,
-// tests/browser-pass-schreiben.test.mjs): alle Module in tests/browser/, mit Namen relativ dazu (so stehen sie in den
-// Listen), und die Werkzeuge, die mit denselben Hilfen eine Seite fahren, mit Namen ab der Wurzel des Repositorys.
-// Ohne die Werkzeuge hielte nichts fest, dass sie sich an die Regeln im Kopf von tests/browser/harness.mjs halten
-// (Code-Prüfung W, K10). Ein neues Werkzeug, das den Browser fährt, kommt in WERKZEUGE.
+// tests/browser-pass-schreiben.test.mjs, tests/browser-pass-lesen.test.mjs und drei Tests in tests/browser-suites.test.mjs):
+// alle Module in tests/browser/, mit Namen relativ dazu (so stehen sie in den Listen), und die Werkzeuge, die mit denselben
+// Hilfen eine Seite fahren, mit Namen ab der Wurzel des Repositorys. Ohne die Werkzeuge hielte nichts fest, dass sie sich an
+// die Regeln im Kopf von tests/browser/harness.mjs halten (Code-Prüfung W, K10; Schlussprüfung W, V1 und Idee 1).
+// Ein neues Werkzeug, das den Browser fährt, kommt in WERKZEUGE.
 import fs from 'node:fs';
 
 const BROWSER = new URL('./browser/', import.meta.url);
