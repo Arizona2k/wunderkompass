@@ -71,6 +71,6 @@ Tagesentdeckungen bei 768 bis 1440 px (Lauf ging beim Neustart verloren); Sprün
 - **Frage 2:** nein. Die acht Wissensspuren in `app/discovery-data.ts` nennen keine der fünf Karten.
 - **V2, K1 bis K4, K6:** im PR-Text berichtigt; K4 auch im CHANGELOG.
 - **K5:** Messwerte vor dem Merge eingetragen.
-- **K7:** Die Zeile „Teil oder Foto ohne Platz“ in `docs/fehler-nicht-wiederholen.md` nennt jetzt den Test und die Regel „alle Karten mit Klassen der gewanderten Datei vergleichen“. Ein allgemeines Werkzeug (Idee 1) steht in `BACKLOG.md`.
+- **K7:** Die Zeile „Teil oder Foto ohne Platz“ in `docs/fehler-nicht-wiederholen.md` nennt jetzt den Test und die Regel „alle Karten mit Klassen der gewanderten Datei vergleichen“. Ein allgemeines Werkzeug (Idee 1) steht in `BACKLOG.md`, nach dem [Vorausdenken](2026-12-09-technik-vorausdenken-pr148.md) als „Statische CSS-Prüfung, vor Umbau-Schritt 3 „Hülle““ statt eines Stilvergleichs im Browser.
 - **B1 und Idee 2, B2 bis B5:** in `BACKLOG.md` bei den Unterpunkten zum Fuß der Startseite und beim Baustein „Bildplatz“.
 - **Für meine Anleitung 1 und 2:** übernommen in `.claude/agents/schluss-pruefer.md` („Gleich starke Regeln in zwei Dateien wechseln still den Sieger“, „Zufall der Startseite und Sätze zur Lage“); Punkt 1 auch in `.claude/agents/design-pruefer.md` („Die Seiten wählst du nach den Klassen der gewanderten Datei“), weil die fünf Karten dort ebenso fehlten.
