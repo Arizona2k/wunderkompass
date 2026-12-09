@@ -80,9 +80,10 @@ const ZEIT_JE_GIT = 10_000;
 const PLATZHALTER_DATEIEN = ['CHANGELOG.md', 'STATUS.md', 'BACKLOG.md'];
 const PLATZHALTER = /#NNN\b/;
 // Zustand oder Platzhalter im PR-Titel (Kopfkommentar, PR #151): „(Entwurf)“, „(Entwurf, …)“, „(Zwischenstand …)“,
-// „(WIP)“, „(Draft)“ am Ende; „[Entwurf]“, „Entwurf:“, „WIP“, „Draft“ am Anfang; #NNN irgendwo (Backticks nimmt
-// titelPruefen vorher heraus). „(Entwurf für 3b2)“ ist Inhalt, darum nach „Entwurf“ nur ein Komma.
-const TITEL_ZUSTAND = /\((?:Entwurf(?:,[^)]*)?|Zwischenstand[^)]*|WIP|Draft)\)\s*$|^\s*(?:\[(?:Entwurf|WIP|Draft)\]|Entwurf\s*:|\[?(?:WIP|Draft)\b)|#NNN\b/i;
+// „(WIP)“, „(Draft)“ am Ende; „[Entwurf]“, „[WIP]“, „[Draft]“, „Entwurf:“, „WIP“, „Draft“ am Anfang; #NNN irgendwo
+// (Backticks nimmt titelPruefen vorher heraus). „(Entwurf für 3b2)“ ist Inhalt, darum nach „Entwurf“ nur ein Komma;
+// „Draft-PRs …“ und „WIP-Grenze …“ auch, darum nach „WIP“ und „Draft“ am Anfang nur Leerzeichen, „:“, „]“ oder Ende.
+const TITEL_ZUSTAND = /\((?:Entwurf(?:,[^)]*)?|Zwischenstand[^)]*|WIP|Draft)\)\s*$|^\s*(?:\[(?:Entwurf|WIP|Draft)\]|Entwurf\s*:|\[?(?:WIP|Draft)(?=[\s:\]]|$))|#NNN\b/i;
 
 function stopp(grund) {
   throw new Halt(`Beleg-Wächter: ${grund}\n(CLAUDE.md, „GitHub nur über gh api“ und Arbeitsablauf; Befehle im Kurzbefehl /pr; docs/fehler-nicht-wiederholen.md.)`);
@@ -308,14 +309,15 @@ function zielPruefen(was, pr) {
   if (ziel !== 'test-live') stopp(`${was}: Der PR geht nach „${ziel ?? '?'}“. Gemergt wird nur nach test-live; main ändert nur der Nutzer (CLAUDE.md, „Git“).`);
 }
 
-// Titel mit Zustand (Kopfkommentar, PR #151). Nur eine Klammer am Ende zählt: „Entwurf „Kniffliger spielen““ (#106)
-// und „Bauplan-Entwurf“ sind Inhalte, kein Zustand. In Backticks zählt nichts, wie beim Platzhalter in den Dateien:
-// „Beleg-Wächter hält `#NNN` im Titel an“ nennt die Regel.
+// Titel mit Zustand (Kopfkommentar, PR #151). Bei „Entwurf“ zählen nur die Klammer am Ende und „[Entwurf]“ oder
+// „Entwurf:“ am Anfang: „Entwurf „Kniffliger spielen““ (#106) und „Bauplan-Entwurf“ sind Inhalte, kein Zustand. In
+// Backticks zählt nichts, wie beim Platzhalter in den Dateien: „Beleg-Wächter hält `#NNN` im Titel an“ nennt die Regel.
 function titelPruefen(was, pr, repo, nummer) {
   const titel = String(pr?.title ?? '');
   const fund = titel.replace(/`[^`]*`/g, '').match(TITEL_ZUSTAND);
   if (fund) {
-    stopp(`${was}: Der Titel „${titel.slice(0, 100)}“ enthält „${fund[0].trim()}“. Den Zustand zeigt GitHub selbst, und der Titel wird zum Text des Merge-Commits. Bitte erst den Titel ändern (als Datei: gh api -X PATCH repos/${repo}/pulls/${nummer} -F title=@<datei>), dann noch einmal.`);
+    const warum = /#NNN/i.test(fund[0]) ? 'Der Platzhalter gehört durch die echte PR-Nummer ersetzt' : 'Den Zustand zeigt GitHub selbst';
+    stopp(`${was}: Der Titel „${titel.slice(0, 100)}“ enthält „${fund[0].trim()}“. ${warum}, und der Titel wird zum Text des Merge-Commits. Bitte erst den Titel ändern (als Datei: gh api -X PATCH repos/${repo}/pulls/${nummer} -F title=@<datei>), dann noch einmal.`);
   }
 }
 

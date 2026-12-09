@@ -795,4 +795,11 @@ export const fehler = [
     alt: '|Entwurf\\s*:|', neu: '|', erwartet: [BELEG] },
   { kennung: 'pr151-titel-backticks', name: '`#NNN` in Backticks hält im Titel an', datei: BW,
     alt: "titel.replace(/`[^`]*`/g, '').match(TITEL_ZUSTAND)", neu: 'titel.match(TITEL_ZUSTAND)', erwartet: [BELEG] },
+  // Code-Prüfung PR #152, K-a und K-c: „Draft“ ohne Klammer am Anfang, „(Draft)“ am Ende, Bindestrich.
+  { kennung: 'pr151-titel-draft-anfang', name: '„Draft:“ am Anfang zählt nicht', datei: BW,
+    alt: '\\[?(?:WIP|Draft)(?=', neu: '\\[?(?:WIP)(?=', erwartet: [BELEG] },
+  { kennung: 'pr151-titel-draft-ende', name: '„(Draft)“ am Ende zählt nicht', datei: BW,
+    alt: '|WIP|Draft)\\)\\s*$|', neu: '|WIP)\\)\\s*$|', erwartet: [BELEG] },
+  { kennung: 'pr151-titel-bindestrich', name: '„Draft-PRs …“ hält an', datei: BW,
+    alt: '(?=[\\s:\\]]|$))', neu: '\\b)', erwartet: [BELEG] },
 ];

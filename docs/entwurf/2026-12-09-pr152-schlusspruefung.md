@@ -125,7 +125,7 @@ Entschieden von Claude am 09.12.2026, alles im selben PR.
 
 - **V1:** behoben. PR-Text und Technik-Bericht nennen die nachgezählten Zahlen: 141 nach `test-live` gemergte Titel, 151 PR-Titel insgesamt. Das breitere Muster aus K1 trifft von allen 151 Titeln ebenfalls nur #151 (in der Liste dieser Prüfung nachgefahren). Zeile „Zahl aus einer Seite der API“ in `docs/fehler-nicht-wiederholen.md`.
 - **V2:** behoben. CHANGELOG und PR-Text: „alle 10 Stände mit CI-Lauf grün“.
-- **V3:** offen; der `code-pruefer` läuft auf `e66e7a7`.
+- **V3:** behoben. Der `code-pruefer` (opus/high) prüfte den Code auf `e66e7a7`: nichts Blockierendes, drei kleine Befunde, zwei Stilpunkte; umgesetzt bis auf die englischen Formen mit Komma ([Bericht](2026-12-09-pr152-codepruefung.md)). Der PR-Text nennt ihn unter „Gelaufen“.
 - **K1:** behoben wie vorgeschlagen, etwas vereinfacht: In der Klammer am Ende zählt „Entwurf“ mit oder ohne Komma-Zusatz, „Zwischenstand“ mit beliebigem Zusatz; am Anfang zählen „[Entwurf]“, „[WIP]“, „[Draft]“, „Entwurf:“, „WIP“ und „Draft“. Fehlerliste, Haken-Tabelle und Kopfkommentar nennen die Formen.
 - **K2:** behoben. Halte-Titel „(Entwurf, CI läuft)“, „Entwurf: Hülle 3a“, „[Entwurf] Hülle 3a“; freie Titel „Regel gegen WIP im Titel“ und „Bauplan für die Hülle (Entwurf für 3b2)“. Gegenproben `pr151-titel-anfang-ueberall`, `pr151-titel-entwurf-inhalt`, `pr151-titel-entwurf-komma` und `pr151-titel-entwurf-doppelpunkt`, alle erkannt.
 - **K3:** behoben. `titelPruefen` nimmt Backticks vor der Suche heraus wie die Platzhalter-Prüfung; freier Titel „Beleg-Wächter hält `#NNN` im Titel an“, Gegenprobe `pr151-titel-backticks`.
