@@ -14,6 +14,8 @@ const GEGEN = 'Gegenfälle: kein Gleichstand';
 const GLEICH = 'Gleichstände: Rahmen, Kurzformen, Wichtigkeit';
 const MEHRERE = 'Echter Fall: mehrere Bereiche zugleich fest';
 const SCHLUSS = 'Schluss-Teil: Element, Klassen, Pseudoelement';
+const ELEMENT = 'Fester Fall: zwei Klassen am selben Element';
+const WANDER = 'Wanderbericht: neue oder entfallene Datei';
 
 export const tests = ['tests/css-reihenfolge.test.mjs'];
 
@@ -81,4 +83,14 @@ export const fehler = [
     alt: '-width:([\\d.]+)px\\)/g', neu: '-width:([\\d.]+)(?:px|r?em)\\)/g', erwartet: [GLEICH] },
   { kennung: 'css-gruppen-ohne-tiefe', name: 'Ausdruck endet an der ersten inneren Klammer (Nachprüfung K3)', datei: S,
     alt: "zeichen === '{' || zeichen === '(' || zeichen === '[') tiefe++;", neu: "zeichen === '{' || zeichen === '(' || zeichen === '[') {}", erwartet: [GRUPPEN] },
+  { kennung: 'css-paar-ohne-schluessel', name: 'Zwei Klassen am selben Element ohne gemeinsamen Schlüssel fehlen (Schlussprüfung V1)', datei: S,
+    alt: '    for (const b of [...schluessel(a).flatMap(s => index.get(s) ?? []), ...ohneSchluessel]) {', neu: '    for (const b of schluessel(a).flatMap(s => index.get(s) ?? [])) {', erwartet: [ELEMENT] },
+  { kennung: 'css-paar-verschiedene-elemente', name: 'Klassen an verschiedenen Elementen zählen als ein Element (Schlussprüfung V1)', datei: S,
+    alt: '!(a.schluss.element && b.schluss.element) && ', neu: '', erwartet: [ELEMENT] },
+  { kennung: 'css-breite-gross-not', name: '`NOT` in Großbuchstaben schränkt ein (Schlussprüfung K1)', datei: S,
+    alt: '\\b(not|only|or)\\b/i', neu: '\\b(not|only|or)\\b/', erwartet: [GLEICH] },
+  { kennung: 'css-breite-or-gelesen', name: '`or` in @media schränkt ein (Schlussprüfung K2)', datei: S,
+    alt: '(not|only|or)\\b/i', neu: '(not|only)\\b/i', erwartet: [GLEICH] },
+  { kennung: 'css-wander-neue-datei-still', name: 'Datei, die nur ein Stand lädt, fehlt im Wanderbericht (Schlussprüfung V2)', datei: S,
+    alt: "  for (const datei of dateien) if (geladenAlt.has(datei) !== geladenNeu.has(datei)) zeilen.push(", neu: "  for (const datei of []) if (geladenAlt.has(datei) !== geladenNeu.has(datei)) zeilen.push(", erwartet: [WANDER] },
 ];

@@ -180,6 +180,27 @@ test('Fester Fall V1: nummerierte Legende (gemeinsame Klasse im Schluss-Teil)', 
   assert.deepEqual(gleichstaende(a, b, () => false).map(paarText), ['a.css:1 «.topic-illustration .topic-diagram-label» gegen b.css:1 «.science-keyed-labels .topic-diagram-label» [0,2,0]: text-align, padding']);
 });
 
+// Zwei verschiedene Klassen am selben Element teilen keinen Schlüssel (Schlussprüfung PR #150, V1).
+test('Fester Fall: zwei Klassen am selben Element', () => {
+  const a = regeln('.help-dialog{max-height:88dvh}', 'a.css'), b = regeln('.guide-dialog{max-height:calc(100dvh - 24px)}', 'b.css');
+  assert.deepEqual(gleichstaende(a, b, (x, y) => x === 'help-dialog' && y === 'guide-dialog').map(paarText), ['a.css:1 «.help-dialog» gegen b.css:1 «.guide-dialog» [0,1,0]: max-height']);
+  assert.deepEqual(gleichstaende(a, b, () => false), [], 'nie zusammen in einem className');
+  assert.deepEqual(gleichstaende(regeln('div.a{color:red}', 'a.css'), regeln('span.b{color:blue}', 'b.css')), [], 'verschiedene Elemente');
+  // Echter Fall: Die Hilfe trägt `help-dialog guide-dialog` (app/earth-explorer.tsx).
+  const echt = arbeitsordner();
+  const paare = gleichstaende(cssRegeln('app/globals.css', echt), cssRegeln('app/guide-dialog.css', echt), klassenGruppen(echt)).map(paarText);
+  assert.ok(paare.some(paar => /«\.help-dialog» gegen app\/guide-dialog\.css:\d+ «\.guide-dialog» \[0,1,0\]: .*max-height/.test(paar)), paare.join('\n'));
+});
+
+// Eine Datei, die nur ein Stand lädt, hat keine Beziehung; der Bericht nennt sie (Schlussprüfung PR #150, V2).
+test('Wanderbericht: neue oder entfallene Datei', () => {
+  const css = {'g.css': '.x p{color:blue}', 'k.css': '.x p{color:red}'};
+  const alt = speicher({...css, 'main.tsx': "import './g.css';"});
+  const neu = speicher({...css, 'main.tsx': "import './k.css';\nimport './g.css';"});
+  assert.deepEqual(wanderBericht({alt: ordnung(alt, null, 'main.tsx'), neu: ordnung(neu, null, 'main.tsx'), quelleAlt: alt, quelleNeu: neu}), ['Nicht verglichen, nur neu geladen (Regeln von Hand ansehen): k.css']);
+  assert.deepEqual(wanderBericht({alt: ordnung(neu, null, 'main.tsx'), neu: ordnung(alt, null, 'main.tsx'), quelleAlt: neu, quelleNeu: alt}), ['Nicht verglichen, nur alt geladen (Regeln von Hand ansehen): k.css']);
+});
+
 test('Gegenfälle: kein Gleichstand', () => {
   const kein = (x, y, zusammen = () => true) => assert.deepEqual(gleichstaende(regeln(x, 'a.css'), regeln(y, 'b.css'), zusammen).map(paarText), [], `${x} gegen ${y}`);
   kein('.d:not(.compact) figcaption{font-size:14px}', '.d.compact figcaption{font-size:12px}');
@@ -205,7 +226,9 @@ test('Gleichstände: Rahmen, Kurzformen, Wichtigkeit', () => {
   assert.deepEqual(paare('@media (max-width:900px){.x p{color:red}}', '@media (min-width:600px){.x p{color:blue}}'), ['color'], 'Breiten überlappen');
   // Wörtlich gelesen schlössen sich diese Breiten aus, richtig überlappen sie (Code-Nachprüfung PR #150, K2 und K4).
   assert.deepEqual(paare('@media not all and (min-width:600px){.x p{color:red}}', '@media (max-width:500px){.x p{color:blue}}'), ['color'], 'not: schränkt nicht ein');
+  assert.deepEqual(paare('@media NOT all and (min-width:600px){.x p{color:red}}', '@media (max-width:500px){.x p{color:blue}}'), ['color'], 'NOT: Großschreibung gilt auch (Schlussprüfung, K1)');
   assert.deepEqual(paare('@media (max-width:400px), (min-width:900px){.x p{color:red}}', '@media (min-width:1000px){.x p{color:blue}}'), ['color'], 'Komma: schränkt nicht ein');
+  assert.deepEqual(paare('@media (max-width:400px) or (min-width:900px){.x p{color:red}}', '@media (min-width:1000px){.x p{color:blue}}'), ['color'], 'or: schränkt nicht ein (Schlussprüfung, K2)');
   assert.deepEqual(paare('@media (max-width:35em){.x p{color:red}}', '@media (min-width:561px){.x p{color:blue}}'), ['color'], 'em hängt an der Grundschrift: schränkt nicht ein');
   // Echter Fall (kern.css gegen karte.css): Der Schluss-Teil verlor hinter einer Klammer seine Klasse (W2).
   assert.deepEqual(paare('@media (hover:hover){.speech-button:not(:disabled):hover{color:red}}', '.w .r .speech-button{color:blue}'), ['color'], 'Klasse vor :not(…):hover');

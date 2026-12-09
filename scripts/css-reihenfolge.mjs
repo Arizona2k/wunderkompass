@@ -18,10 +18,12 @@
 //  3. `wanderBericht()` nennt bei einer Abweichung jedes Regelpaar, dessen Sieger sich ändern kann: Paare zweier
 //     Dateien, deren Beziehung sich ändert, mit gleichem Schluss-Teil, gleicher Spezifität, gleicher Wichtigkeit,
 //     gleicher `@layer`, sich überschneidenden Breiten aus `@media` (min-/max-width; was sich nicht sicher lesen lässt,
-//     etwa mit Komma, `not` oder `or`, schränkt nicht ein) und anderem Wert. Teilen sie im Schluss-Teil keine Klasse
-//     (nur ein Element wie `figcaption`), bleibt ein Paar nur, wenn je eine Klasse, die nur eine Seite hat, zusammen mit
-//     einer der anderen Seite in einem `className` der App steht. Die Meldung ist eine Liste zum Ansehen, keine Sperre:
-//     Die Liste prüft ein Mensch oder der `design-pruefer`.
+//     etwa mit Komma, `not` oder `or` in jeder Schreibweise, schränkt nicht ein) und anderem Wert. Teilen sie im
+//     Schluss-Teil keine Klasse (nur ein Element wie `figcaption`), bleibt ein Paar nur, wenn je eine Klasse, die nur
+//     eine Seite hat, zusammen mit einer der anderen Seite in einem `className` der App steht; ebenso zwei verschiedene
+//     Klassen im Schluss-Teil (`.help-dialog` gegen `.guide-dialog`, Schlussprüfung PR #150, V1). Dateien, die nur ein
+//     Stand lädt, nennt der Bericht eigens (Regeln von Hand ansehen). Die Meldung ist eine Liste zum Ansehen, keine
+//     Sperre: Die Liste prüft ein Mensch oder der `design-pruefer`.
 // Aufrufe:
 //   node scripts/css-reihenfolge.mjs                     Startpaket jetzt gegen die Fixture, Kandidaten bei Abweichung
 //   node scripts/css-reihenfolge.mjs --schreiben         dasselbe, danach die Fixture auf den jetzigen Stand setzen
@@ -374,7 +376,7 @@ function breite(regel) {
   let [von, bis] = [0, Infinity];
   for (const kopf of regel.rahmen) {
     const bedingung = kopf.match(/^@media\s*(.*)$/)?.[1];
-    if (bedingung === undefined || /,|\b(not|only|or)\b/.test(bedingung)) continue;
+    if (bedingung === undefined || /,|\b(not|only|or)\b/i.test(bedingung)) continue;
     for (const [, art, zahl] of bedingung.matchAll(/\((min|max)-width:([\d.]+)px\)/g)) {
       if (art === 'min') von = Math.max(von, Number(zahl));
       else bis = Math.min(bis, Number(zahl));
@@ -398,10 +400,14 @@ function schluessel(regel) {
 export function gleichstaende(regelnA, regelnB, zusammen = () => true) {
   const index = new Map();
   for (const b of regelnB) for (const s of schluessel(b)) { if (!index.has(s)) index.set(s, []); index.get(s).push(b); }
+  const mitKlasse = regelnB.filter(b => b.schluss.klassen.length);
   const paare = [];
   for (const a of regelnA) {
     const gesehen = new Set();
-    for (const s of schluessel(a)) for (const b of index.get(s) ?? []) {
+    // Zwei verschiedene Klassen am selben Element (`className="help-dialog guide-dialog"`) teilen keinen Schlüssel:
+    // Solche Paare zählen, wenn je eine Klasse der beiden Schluss-Teile zusammen in einem `className` steht.
+    const ohneSchluessel = a.schluss.klassen.length ? mitKlasse.filter(b => !(a.schluss.element && b.schluss.element) && a.schluss.klassen.some(x => b.schluss.klassen.some(y => x !== y && zusammen(x, y)))) : [];
+    for (const b of [...schluessel(a).flatMap(s => index.get(s) ?? []), ...ohneSchluessel]) {
       if (gesehen.has(b)) continue;
       gesehen.add(b);
       if (!rahmenTreffen(a, b) || vergleich(a.spez, b.spez) !== 0 || a.schluss.pseudo !== b.schluss.pseudo) continue;
@@ -454,7 +460,9 @@ export function klassenGruppen(quelle) {
       if (klassen.size > 1) gruppen.push(klassen);
     }
   }
-  return (x, y) => gruppen.some(gruppe => gruppe.has(x) && gruppe.has(y));
+  const partner = new Map();
+  for (const gruppe of gruppen) for (const x of gruppe) { if (!partner.has(x)) partner.set(x, new Set()); for (const y of gruppe) partner.get(x).add(y); }
+  return (x, y) => partner.get(x)?.has(y) ?? false;
 }
 
 export function paarText({a, b, felder}) {
@@ -556,6 +564,11 @@ export function wanderBericht({alt, neu, quelleAlt, quelleNeu}) {
     const paare = gleichstaende(regeln(x), regeln(y), zusammen);
     if (paare.length) zeilen.push(`${x} ${vorher} ${y} wird ${nachher}:`, ...paare.map(paar => `  ${paarText(paar)}`));
   }
+  // Eine Datei, die nur ein Stand lädt (neu oder entfallen), hat dort keine Beziehung: Ihre Regeln vergleicht dieser
+  // Bericht nicht, darum nennt er sie, statt „keine Regelpaare“ zu sagen (Schlussprüfung PR #150, V2).
+  const geladen = stand => new Set([...stand.start, ...stand.teile.flatMap(teil => teil.css)]);
+  const geladenAlt = geladen(alt), geladenNeu = geladen(neu);
+  for (const datei of dateien) if (geladenAlt.has(datei) !== geladenNeu.has(datei)) zeilen.push(`Nicht verglichen, nur ${geladenNeu.has(datei) ? 'neu' : 'alt'} geladen (Regeln von Hand ansehen): ${datei}`);
   return zeilen;
 }
 
