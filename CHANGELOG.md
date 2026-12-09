@@ -3,6 +3,18 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 09.12.2026 – Werkzeuge für den Umbau der Hülle (Werkzeug-PR W)
+
+Für Kinder ändert sich nichts. Vier Werkzeuge helfen, beim Umbau von Kopf, Leiste und Fuß (Umbau-Schritt 3) nichts aus Versehen zu verschieben (PR #151, [Bauplan](docs/entwurf/2026-12-09-huelle-bauplan.md), Teil W).
+
+- **CSS-Sieger alt gegen neu:** `node scripts/css-reihenfolge.mjs --sieger <ref>` meldet, wenn bei zwei gleich starken Regeln eine andere gewinnt oder eine neue still verliert, auch in einer Datei und über die `@import`-Dateien; am alten PR #148 findet es W1 und V1 wieder. Nachgeladene Teile rechnet es wie Vite, der Build gleicht das ab. Paare, deren Sieger vom Klickweg abhängt, stehen in `tests/fixtures/nachgeladen-paare.json` (6, die Liste wird nur kürzer). Zwei Selbstprüfungen am ganzen CSS der App.
+- **Stilvergleich:** `scripts/stilvergleich.mjs --alt <alter Build>` vergleicht berechnete Stile in den 17 Ansichten des Rundgangs, mit `--karten` auch einzelne Karten; `test-live` gegen diesen Stand: 0 Unterschiede.
+- **Seitenrundgang:** `scripts/rundgang/rundgang.mjs` nimmt Ansichten in Breiten, Engines und Geräteprofilen auf, kachelt ganze Seiten und misst Überlauf, Tippflächen und kleine Schrift.
+- **Roter Browser-Lauf:** Der Runner nennt je roter Suite Build-Stand und Browser-Version und weist auf bekannte Engine-Fehler hin (Firefox „too much recursion“ bis Firefox 162; eine Sperrklinke meldet, wann der Sonderfall weg kann).
+- **Stufen-Tabelle für 3b1** ([Bericht](docs/entwurf/2026-12-09-stufen-tabelle-3b1.md)): neues Inhalts-Paket „Experte ehrlich machen“ im BACKLOG (auf Reisen Stufe 2 ist „nein“ 52 von 52 Mal richtig). Gemessen: `.nature-atlas-link` verliert am Globus gegen `.secondary-button` (BACKLOG, Teilschritt 5).
+- **Messwerte von PR #150** (Nachführung): *späte Funde:* nach dem Merge keine (Test-Seite gebaut); *Dauer:* rund 3 Stunden (09.12.2026, 07:02 bis 10:10 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* folgt; *späte Funde:* folgt; *Dauer:* folgt (09.12.2026, ab 10:10 Uhr).
+
 ## 09.12.2026 – Statische CSS-Prüfung und kürzere Fehlerliste (Werkzeug)
 
 Für Kinder ändert sich nichts. Wandert CSS zwischen Startpaket und nachgeladenen Teilen, nennt jetzt ein Unit-Test in rund 1 s die gleich starken Regeln, die den Sieger wechseln können (PR #150, [Bericht](docs/entwurf/2026-12-09-css-pruefung.md)). In PR #148 fielen so der Nachweis der Schaubilder und die Legende erst im Browser auf.
