@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import {
-  FIXTURE, NACHGELADEN_FIXTURE, arbeitsordner, cssModule, cssRegeln, festeNachgeladen, festerStand, gleichstaende, importe,
+  FIXTURE, NACHGELADEN_FIXTURE, arbeitsordner, codeDateien, cssModule, cssRegeln, festeNachgeladen, festerStand, gleichstaende, importe,
   klassenGruppen, nachgeladenPaare, nachgeladeneImporte, ordnung, paarSchluessel, paarText, regelBestand, schlussTeil,
   siegerText, siegerVergleich, spezifitaet, startPaket, streitIn, teileAbgleich, wanderBericht,
 } from '../scripts/css-reihenfolge.mjs';
-import {nachgeladenCss, startCss} from '../build/start-paket.ts';
+import {nachgeladenCss, startCss, startPaket as startPaketPlugin} from '../build/start-paket.ts';
 
 // Statische CSS-Prüfung (scripts/css-reihenfolge.mjs): Wandert eine CSS-Datei zwischen Startpaket und nachgeladenem
 // Teil, können gleich starke Regeln still ihren Sieger wechseln (PR #148: W1, V1). Der Build gleicht dieselbe
@@ -13,6 +16,27 @@ import {nachgeladenCss, startCss} from '../build/start-paket.ts';
 
 const speicher = dateien => ({lesen: datei => dateien[datei], gibt: datei => datei in dateien, liste: () => Object.keys(dateien)});
 const regeln = (css, datei = 'x.css') => cssRegeln(datei, speicher({[datei]: css}));
+
+test('Dateiliste ohne Git: dieselben Dateien wie aus Git (der Build ruft sie auf, Code-Prüfung W, V1)', () => {
+  const ohneGit = codeDateien(undefined, {git: false});
+  // Die Reihenfolge, in der das Dateisystem Einträge liefert, ist nicht festgelegt (ext4: nach Prüfsumme der Namen).
+  assert.deepEqual(ohneGit, [...ohneGit].sort(), 'ohne Git sortiert wie git ls-files');
+  assert.deepEqual(ohneGit, codeDateien(), [
+    'Ohne Git (etwa in einem Build ohne .git) sähe der Abgleich im Build andere Dateien als mit Git.',
+    'Meist liegt eine von Git ignorierte Datei in app/, components/, lib/ oder migration/: dort entfernen oder hier mitdenken.',
+  ].join('\n'));
+  const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'wk-code-'));
+  try {
+    // Ordner vor gleichnamiger Datei angelegt: Wer nur je Ordner nach Namen ginge, käme durcheinander („a/“ vor „a-b“).
+    for (const datei of ['app/a/x.css', 'app/a-b.tsx', 'lib/m-n/y.ts', 'lib/m.ts', 'andere/z.ts']) {
+      fs.mkdirSync(path.dirname(path.join(ordner, datei)), {recursive: true});
+      fs.writeFileSync(path.join(ordner, datei), '');
+    }
+    assert.deepEqual(codeDateien(ordner), ['app/a-b.tsx', 'app/a/x.css', 'lib/m-n/y.ts', 'lib/m.ts'], 'ohne .git: Code-Ordner durchsuchen, sortiert');
+  } finally {
+    fs.rmSync(ordner, {recursive: true, force: true});
+  }
+});
 
 test('Startpaket: CSS-Reihenfolge und Pakete wie in der Fixture', () => {
   const quelle = arbeitsordner();
@@ -176,6 +200,29 @@ test('Build: nachgeladene Teile wie im Plugin (geteilte Chunks vorn, ohne Startp
   assert.deepEqual([...nachgeladenCss(bundle, '/r', ['app/globals.css'])], [['app/teil.tsx', ['app/geteilt.css', 'app/teil.css']]]);
 });
 
+// Der Build ruft beide Abgleiche selbst auf (generateBundle). Ein Schein-Bundle aus dem Modell der App muss durchgehen,
+// eines mit einem fehlenden Teil muss anhalten; sonst bliebe der Abgleich unbemerkt weg (Code-Prüfung W, K3).
+test('Build-Plugin: hält bei einer Abweichung der nachgeladenen Teile an, geht mit dem Modell durch', () => {
+  const wurzel = process.cwd(), modell = ordnung(arbeitsordner());
+  const chunk = (moduleIds, mehr = {}) => ({type: 'chunk', imports: [], moduleIds: moduleIds.map(datei => `${wurzel}/${datei}`), ...mehr});
+  const bundle = {'index.js': chunk(festerStand().css, {isEntry: true, fileName: 'index.js'})};
+  for (const teil of modell.teile) if (teil.css.length) {
+    bundle[`${teil.wurzel}.js`] = chunk([teil.wurzel, ...teil.css], {imports: ['index.js'], isDynamicEntry: true, facadeModuleId: `${wurzel}/${teil.wurzel}`});
+  }
+  const bauen = teile => {
+    const fehler = [];
+    startPaketPlugin().generateBundle.call({environment: {name: 'client'}, error: text => { fehler.push(text); throw new Error(text); }}, {}, teile);
+    return fehler;
+  };
+  assert.deepEqual(bauen(bundle), [], 'Schein-Bundle genau nach dem Modell');
+  const ohne = Object.keys(bundle).find(datei => datei !== 'index.js');
+  assert.ok(ohne, 'das Modell kennt nachgeladene Teile mit CSS');
+  const {[ohne]: _, ...weniger} = bundle;
+  assert.throws(() => bauen(weniger), /Nachgeladene Teile: Vite setzt das CSS anders/);
+});
+
+// Der Test vergleicht mit dem Ist-Stand, nicht mit der Fassung von test-live (die CI holt keine Basis). Ein neues Paar, das
+// jemand still in die Liste schreibt, bleibt darum grün: Für Prüfer darf ein Diff der Liste nur kürzer werden (Code-Prüfung W, K9).
 test('Nachgeladen: Paare, deren Sieger vom Klickweg abhängt, werden nur weniger', () => {
   const jetzt = [...new Set(nachgeladenPaare().map(paarSchluessel))];
   const fest = festeNachgeladen();
@@ -393,6 +440,8 @@ function schlussRoh(selektor) {
 }
 
 const schlussArt = ({element, klassen}) => (element && klassen.length ? 'beides' : element ? 'Element' : klassen.length ? 'Klasse' : 'keins');
+// Ohne Element und Klasse: woraus der Schluss-Teil sonst besteht (für die Zahlen der Grenzen im Kopf des Werkzeugs).
+const ohneArt = teil => (/^\[/.test(teil) ? 'Attribut' : /^:(?:is|where)\(/.test(teil) ? ':is/:where' : /^\*/.test(teil) ? '*' : /^#/.test(teil) ? 'ID' : /^:root/.test(teil) ? ':root' : 'Pseudoklasse');
 
 test('Selbstprüfung: Schluss-Teil jeder Regel der App, unabhängig nachgerechnet', t => {
   const arten = new Map(), falsch = [];
@@ -402,7 +451,7 @@ test('Selbstprüfung: Schluss-Teil jeder Regel der App, unabhängig nachgerechne
       falsch.push(`${regel.datei}:${regel.zeile} «${regel.selektor}»: Werkzeug ${JSON.stringify({element, klassen})}, nachgerechnet ${JSON.stringify(roh)}`);
     }
     let art = schlussArt(roh);
-    if (art === 'keins') art += ` (${/^\[/.test(roh.teil) ? 'Attribut' : /^:(?:is|where)\(/.test(roh.teil) ? ':is/:where' : /^\*/.test(roh.teil) ? '*' : /^#/.test(roh.teil) ? 'ID' : /^:root/.test(roh.teil) ? ':root' : 'Pseudoklasse'})`;
+    if (art === 'keins') art += ` (${ohneArt(roh.teil)})`;
     arten.set(art, (arten.get(art) ?? 0) + 1);
   }
   assert.ok([...arten.values()].reduce((x, y) => x + y, 0) > 3000, 'Regeln der App gefunden');
@@ -430,11 +479,16 @@ test('Selbstprüfung: Paarsuche gegen die Zählung über alle Regelpaare der App
   const zusammen = klassenGruppen(quelle);
   const nummer = new Map(alle.map((regel, i) => [regel, i]));
   const liste = gleichstaende(alle, alle, zusammen).map(({a, b}) => `${nummer.get(a)} ${nummer.get(b)}`);
-  const gemeldet = new Set(liste), erwartet = new Set(), zweige = new Map();
+  const gemeldet = new Set(liste), erwartet = new Set(), zweige = new Map(), ohne = new Map();
+  const art = regel => (schlussArt(regel.schluss) === 'keins' ? ohneArt(schlussRoh(regel.selektor).teil) : schlussArt(regel.schluss));
+  const zaehle = (karte, schluessel) => karte.set(schluessel, (karte.get(schluessel) ?? 0) + 1);
   for (let i = 0; i < alle.length; i++) for (let j = 0; j < alle.length; j++) {
     const zweig = kandidat(alle[i], alle[j], zusammen);
     if (zweig === 'nein' || !streitIn(alle[i], alle[j], zusammen).length) continue;
-    if (i < j) zweige.set(zweig, (zweige.get(zweig) ?? 0) + 1); // jedes Regelpaar einmal zählen
+    if (i < j) { // jedes Regelpaar einmal zählen
+      zaehle(zweige, zweig);
+      if (zweig === 'ohne Schlüssel') zaehle(ohne, [art(alle[i]), art(alle[j])].sort().join(' gegen '));
+    }
     if (zweig === 'ja') erwartet.add(`${i} ${j}`);
   }
   const text = paar => paar.split(' ').map(i => `${alle[i].datei}:${alle[i].zeile} «${alle[i].selektor}»`).join(' gegen ');
@@ -442,7 +496,9 @@ test('Selbstprüfung: Paarsuche gegen die Zählung über alle Regelpaare der App
   assert.deepEqual([...erwartet].filter(paar => !gemeldet.has(paar)).map(text), [], 'gleichstaende (scripts/css-reihenfolge.mjs) übersieht diese Paare');
   assert.deepEqual([...gemeldet].filter(paar => !erwartet.has(paar)).map(text), [], 'gleichstaende meldet Paare, die kein Element zugleich treffen');
   assert.equal(liste.length, gemeldet.size, 'gleichstaende meldet ein Paar doppelt');
-  t.diagnostic(`Regelpaare verglichen: ${zweige.get('ja') ?? 0}; nicht verglichen (Grenzen): ${[...zweige].filter(([zweig]) => zweig !== 'ja').map(([zweig, zahl]) => `${zweig} ${zahl}`).join(', ') || 'keine'}`);
+  assert.equal(zweige.get('Element gegen Klasse') ?? 0, 0, 'Neue Paare „nur Element gegen nur Klasse“, die die Paarsuche nicht vergleicht: Grenze im Kopf von scripts/css-reihenfolge.mjs (heute keins) ansehen und den Fall vergleichen lassen (Code-Prüfung W, K5).');
+  const aufgeschluesselt = [...ohne].sort(([, x], [, y]) => y - x).map(([paar, zahl]) => `${paar} ${zahl}`).join(', ');
+  t.diagnostic(`Regelpaare verglichen: ${zweige.get('ja') ?? 0}; nicht verglichen (Grenzen): ${[...zweige].filter(([zweig]) => zweig !== 'ja').map(([zweig, zahl]) => `${zweig} ${zahl}${zweig === 'ohne Schlüssel' ? ` (${aufgeschluesselt})` : ''}`).join(', ') || 'keine'}`);
 });
 
 // Jede Art von Schluss-Teil gegen jede, beide Richtungen, mit gleicher und mit anderer Klasse (vierte Code-Runde
@@ -544,6 +600,9 @@ test('Sieger alt gegen neu: neue Gleichstände mit und ohne Absicht', () => {
   kein('.k .x{padding:4px}\n@media (min-width:700px){.k .x{padding:12px}}', '', 'Grundregel und Bedingung dahinter, beide neu');
   kein('@media (max-width:1100px){.k .x{padding:4px}}', '@media (max-width:640px){.k .x{padding:2px}}', 'engere Breite dahinter');
   kein('.y{color:green}', '.m .x{padding:8px}\n.k .x{padding:4px}', 'neue Regel gewinnt gegen eine unveränderte');
+  kein('@media print{.k .x{padding:12px}}', '@media print{@supports (gap:1px){.k .x{padding:4px}}}', 'dieselbe Bedingung und eine mehr dahinter');
+  // Mehr Bedingungen, aber vorn andere: keine Absicht, gemeldet (Code-Prüfung W, K4).
+  assert.deepEqual(siegerVon(alt, zweiDateien('@media print{.k .x{padding:12px}}', '@supports (gap:1px){@media (hover:hover){.k .x{padding:4px}}}'))[0], 'Neuer Gleichstand, verliert still (1):');
   // Die Regel mit Bedingung steht vorn und gilt nie: still verloren.
   assert.deepEqual(siegerVon(alt, zweiDateien('@media (min-width:700px){.k .x{padding:12px}}', '.k .x{padding:4px}')), [
     'Neuer Gleichstand, verliert still (1):',

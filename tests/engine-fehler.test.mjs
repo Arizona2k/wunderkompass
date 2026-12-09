@@ -1,11 +1,12 @@
 // Bekannte Engine-Fehler (tests/browser/engine-fehler.mjs): Hinweis nur, wo er gilt, und eine Sperrklinke auf die
-// Engine-Versionen, die Playwright mitbringt.
+// Engine-Versionen, die Playwright mitbringt; dazu die Kennung des Stands, die der Runner an eine rote Suite hängt.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import {BEKANNTE_ENGINE_FEHLER, engineHinweise} from './browser/engine-fehler.mjs';
+import {BEKANNTE_ENGINE_FEHLER, bauKennung, engineHinweise} from './browser/engine-fehler.mjs';
 
 const REKURSION = 'Browserfehler während der Suite:\n  errors: ["InternalError: too much recursion\\n foldSearch@…"]';
 
@@ -29,5 +30,19 @@ test('Bekannte Engine-Fehler: Sonderfall entfernen, sobald Playwright die behobe
     const haupt = Number.parseInt(eintrag.browserVersion, 10);
     assert.ok(haupt < fehler.behobenAb,
       `Playwright bringt ${fehler.engine} ${eintrag.browserVersion}: Sonderfall „${fehler.text}“ aus tests/browser/engine-fehler.mjs entfernen und den BACKLOG-Punkt schließen`);
+  }
+});
+
+test('Stand einer roten Suite: Einstiegsskript, Adresse oder Ersatztext, nie ein Fehler (Code-Prüfung W, K1)', () => {
+  const dist = mkdtempSync(path.join(os.tmpdir(), 'wk-dist-'));
+  try {
+    assert.equal(bauKennung({base: 'http://127.0.0.1:4173/', dist}), 'http://127.0.0.1:4173/', 'mit --base die Adresse');
+    assert.equal(bauKennung({dist}), `${path.join(dist, 'index.html')} fehlt`);
+    writeFileSync(path.join(dist, 'index.html'), '<script type="module" src="/assets/index-Ab_9-x.js"></script>');
+    assert.equal(bauKennung({dist}), 'assets/index-Ab_9-x.js');
+    writeFileSync(path.join(dist, 'index.html'), '<p>leer</p>');
+    assert.equal(bauKennung({dist}), 'ohne Einstiegsskript');
+  } finally {
+    rmSync(dist, {recursive: true, force: true});
   }
 });

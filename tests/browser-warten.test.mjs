@@ -6,6 +6,7 @@
 // Geprüft mit einer nachgebauten Seite, ohne Browser.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {browserDateien} from './browser-dateien.mjs';
 import {ladeanfragen, ready, readyRuhig, RUHEZEIT} from './browser/harness.mjs';
 import {beobachteAnfragen, installiere} from '../scripts/seitenwechsel.mjs';
 import fs from 'node:fs';
@@ -318,16 +319,14 @@ test('jede neue Seite wird gleich beobachtet; der Bericht kommt mit der Überwac
 // eine über Zeilen umgebrochene Kette und `waitForFunction` mit `querySelector` (Code-Prüfung der Korrekturen, PR #144, K2; heute
 // kommt keine davon vor, BACKLOG „Gemeinsamer Leser für die Sperrklinken“); eine umgestellte und eine neue Stelle in derselben
 // Datei heben sich auf.
-const BROWSER_ORDNER = new URL('./browser/', import.meta.url);
 const PASS_LISTE = new URL('./fixtures/warten-auf-pass-knopf.json', import.meta.url);
 export const WARTEN_AUF_PASS_KNOPF = /Entdeckerpass öffnen[^()\n]{0,30}(?:\(\[disabled\]\))?[^()\n]{0,20}\)\.waitFor\(/g;
 const passWarten = text => (text.match(WARTEN_AUF_PASS_KNOPF) ?? []).length;
 
 test('Wartehilfe: je Datei so viele alte Stellen mit eigenem Warten auf den Pass-Knopf wie in der Liste, neue nehmen ready', () => {
   const gezaehlt = {};
-  for (const datei of fs.readdirSync(BROWSER_ORDNER, {recursive: true}).filter(name => name.endsWith('.mjs')).sort()) {
-    if (datei === 'harness.mjs') continue;
-    const zahl = passWarten(fs.readFileSync(new URL(datei, BROWSER_ORDNER), 'utf8'));
+  for (const {datei, text} of browserDateien({ohne: ['harness.mjs']})) {
+    const zahl = passWarten(text);
     if (zahl) gezaehlt[datei] = zahl;
   }
   const liste = JSON.parse(fs.readFileSync(PASS_LISTE, 'utf8'));

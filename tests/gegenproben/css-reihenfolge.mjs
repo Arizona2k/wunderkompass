@@ -18,6 +18,7 @@ const ELEMENT = 'Fester Fall: zwei Klassen am selben Element';
 const WANDER = 'Wanderbericht: neue oder entfallene Datei';
 const S_WANDER = 'Sieger alt gegen neu: Wanderung';
 const S_SCHIEB = 'Sieger alt gegen neu: Verschiebung';
+const OHNE_GIT = 'Dateiliste ohne Git';
 const S_SPEZ = 'Sieger alt gegen neu: geänderte Spezifität';
 const S_DOPPELT = 'Sieger alt gegen neu: doppelter Platz';
 const S_NEU = 'Sieger alt gegen neu: neue Gleichstände';
@@ -27,6 +28,7 @@ const BUILD_TEILE = 'Build: nachgeladene Teile wie im Plugin';
 const NACH_FIX = 'Nachgeladen: Paare, deren Sieger vom Klickweg abhängt';
 const SELBST_SCHLUSS = 'Selbstprüfung: Schluss-Teil jeder Regel der App';
 const SELBST_PAARE = 'Selbstprüfung: Paarsuche gegen die Zählung';
+const PLUGIN = 'Build-Plugin: hält bei einer Abweichung';
 const ARTEN = 'Paarsuche: jede Art von Schluss-Teil gegen jede';
 const B = 'build/start-paket.ts';
 
@@ -174,4 +176,16 @@ export const fehler = [
     alt: 'a.schluss.klassen.some(x => b.schluss.klassen.some(y => x !== y && zusammen(x, y)))', neu: 'a.schluss.klassen.slice(0, 1).some(x => b.schluss.klassen.some(y => x !== y && zusammen(x, y)))', erwartet: [SELBST_PAARE] },
   { kennung: 'paar-ohne-schluessel-eine-klasse', name: 'Zwei Klassen am selben Element: nur Regeln mit einer Klasse im Schluss-Teil', datei: S,
     alt: 'const mitKlasse = regelnB.filter(b => b.schluss.klassen.length);', neu: 'const mitKlasse = regelnB.filter(b => b.schluss.klassen.length === 1);', erwartet: [SELBST_PAARE] },
+  { kennung: 'ohne-git-kein-ersatz', name: 'Dateiliste: ohne Git bricht sie ab statt die Ordner zu durchsuchen', datei: S,
+    alt: '      // weiter ohne Git\n', neu: '      throw new Error(\'kein Git\');\n', erwartet: [OHNE_GIT] },
+  { kennung: 'ohne-git-ungeordnet', name: 'Dateiliste ohne Git: nicht sortiert', datei: S,
+    alt: '  return gefunden.sort();', neu: '  return gefunden;', erwartet: [OHNE_GIT] },
+  { kennung: 'ohne-git-flach', name: 'Dateiliste ohne Git: Unterordner fehlen', datei: S,
+    alt: '      if (eintrag.isDirectory()) durchsuche(datei);\n      else if', neu: '      if', erwartet: [OHNE_GIT] },
+  { kennung: 'sieger-bedingung-ohne-praefix', name: 'Sieger: mehr Bedingungen gelten als Absicht, auch wenn vorn andere stehen', datei: S,
+    alt: 'oben_.rahmen.length > unten.rahmen.length && unten.rahmen.every((kopf, i) => oben_.rahmen[i] === kopf)', neu: 'oben_.rahmen.length > unten.rahmen.length', erwartet: [S_NEU] },
+  { kennung: 'plugin-ohne-teileabgleich', name: 'Build-Plugin: Abweichung der nachgeladenen Teile hält den Build nicht an', datei: B,
+    alt: '   if(abweichungen.length)this.error([', neu: '   if(false)this.error([', erwartet: [PLUGIN] },
+  { kennung: 'plugin-teile-ohne-start', name: 'Build-Plugin: nachgeladene Teile zählen das CSS der ersten Seite mit', datei: B,
+    alt: 'nachgeladenCss(bundle,root,css))', neu: 'nachgeladenCss(bundle,root,[]))', erwartet: [PLUGIN] },
 ];

@@ -10,6 +10,7 @@
 //   --ganz     zusätzlich die ganze Seite, in Streifen von zwei Fensterhöhen nebeneinander gekachelt (`kachelPlan`);
 //              vorher werden alle Bilder geladen und die Seite einmal durchgerollt, sonst stehen graue Flächen da
 //   --nur, --karten wie in scripts/stilvergleich.mjs (`--nur ''` für nur Karten)
+// Relative Pfade (--dist, --ablage) gelten ab der Wurzel des Repositorys, wie im Stilvergleich.
 // Vorher und nachher: Den alten Stand baut man wie im Kopf von scripts/stilvergleich.mjs beschrieben und ruft den
 // Rundgang zweimal auf, mit `--dist <alter Build> --ablage .qa-output/rundgang/alt` und ohne beides; die Bilder heißen
 // gleich und liegen paarweise nebeneinander.
@@ -95,7 +96,7 @@ async function main() {
     breiten: {type: 'string', default: '320,390,768,1280,1440'}, engine: {type: 'string'}, geraet: {type: 'string'},
     gross: {type: 'boolean', default: false}, ganz: {type: 'boolean', default: false}, nur: {type: 'string'}, karten: {type: 'string'},
   }});
-  const dist = path.resolve(values.dist);
+  const dist = path.resolve(WURZEL, values.dist);
   if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error(`--dist: kein Build in ${dist} (erst pnpm run build)`);
 
   const playwright = await import('playwright');
@@ -142,7 +143,7 @@ async function main() {
   const save = createSave();
   if (values.gross) save.progress.settings.largeText = true;
   const pass = {key: SAVE_KEY, save};
-  const ablage = path.resolve(values.ablage);
+  const ablage = path.resolve(WURZEL, values.ablage);
   const server = await harness.startPreview({dist});
   const browser = await playwright[engine].launch();
   const fehler = browserErrorArrays();

@@ -11,6 +11,7 @@ const LEISTE = 'Klick auf die Bereichsleiste: nur über bereichOeffnen';
 const LEISTE_REGEL = 'Klick auf die Bereichsleiste: die Regel erkennt die üblichen Schreibweisen';
 const PASS_ZU = 'Pass schließen per Knopf: nur über passSchliessen';
 const PASS_ZU_REGEL = 'Pass schließen per Knopf: die Regel erkennt die üblichen Schreibweisen';
+const DATEIEN = 'Sperrklinken: lesen tests/browser/ und die Werkzeuge';
 
 export const tests = [T];
 
@@ -59,4 +60,11 @@ export const fehler = [
     alt: String.raw`|\b(?:klickNachRuhe|klickNachBild|tasteAuf)\(\s*bereich\(/g`, neu: '/g', erwartet: [LEISTE_REGEL] },
   { kennung: 'rennen-passzu-ohne-backticks', name: 'Regel übersieht den Knopfnamen in Backticks', datei: T,
     alt: "const PASS_ZU = /(['\"`])Entdeckerpass", neu: "const PASS_ZU = /(['\"])Entdeckerpass", erwartet: [PASS_ZU_REGEL] },
+  // Code-Prüfung W, K10: die Werkzeuge stehen unter den Sperrklinken.
+  { kennung: 'werkzeug-taste-ohne-sperre', name: 'Ein Tastendruck gleich nach focus() im Stilvergleich bleibt unbemerkt', datei: 'scripts/stilvergleich.mjs',
+    alt: '// Grenzen: Zustände wie :hover', neu: '// x.focus(); y.press(\n// Grenzen: Zustände wie :hover', erwartet: [SPERRE] },
+  { kennung: 'werkzeuge-nicht-gelesen', name: 'Die Sperrklinken lesen die Werkzeuge nicht', datei: 'tests/browser-dateien.mjs',
+    alt: "export const WERKZEUGE = ['scripts/stilvergleich.mjs', 'scripts/rundgang/'];", neu: 'export const WERKZEUGE = [];', erwartet: [DATEIEN] },
+  { kennung: 'werkzeuge-ohne-unterordner', name: 'Die Sperrklinken lesen von scripts/rundgang/ nur den Namen, nicht die Dateien', datei: 'tests/browser-dateien.mjs',
+    alt: "(pfad.endsWith('/') ? module(WURZEL, pfad) : [pfad])", neu: '[pfad]', erwartet: [DATEIEN] },
 ];

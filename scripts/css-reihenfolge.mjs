@@ -61,7 +61,7 @@
 //    noch Klasse, nur ein Attribut (rund 100), `:is()`/`:where()` (rund 100), `*`, eine ID, `:root` oder eine
 //    Pseudoklasse (Code-Nachprüfung PR #150, W2 und K6). Nach den übrigen Filtern sind das rund 550 Regelpaare, die
 //    meisten Attribut gegen Klasse (`[data-slot=dialog-title]` gegen `.discovery-search`); die Selbstprüfung der
-//    Paarsuche nennt die Zahl.
+//    Paarsuche nennt die Zahlen je Art.
 //  - Ein Schluss-Teil nur mit Element gegen einen nur mit Klasse (`.x p` gegen `section .lead`) wird nicht verglichen;
 //    nach den übrigen Filtern gibt es heute kein solches Paar (Schluss-Nachprüfung PR #150, N1).
 //  - Die Klassenprüfung (Paare ohne gemeinsame Klasse im Schluss-Teil) kennt nur Zeichenketten im `className` selbst,
@@ -87,6 +87,30 @@ const CODE_ORDNER = ['app', 'components', 'lib', 'migration'];
 
 // --- Dateien lesen: Arbeitsordner oder ein Git-Stand ---
 
+// Dateien der Code-Ordner im Arbeitsordner: aus Git (mit Neuem, ohne Ignoriertes), ohne Git durch Durchsuchen der
+// Ordner. Der Build ruft das auf (build/start-paket.ts), und ob Vercels Build `git` und `.git` hat, ist nicht belegt
+// (Code-Prüfung W, V1). Ein Unit-Test verlangt, dass beide Wege dieselben Dateien liefern.
+export function codeDateien(wurzel = WURZEL, {git = true} = {}) {
+  if (git) {
+    try {
+      return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', ...CODE_ORDNER], {cwd: wurzel, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})
+        .split('\n').filter(datei => datei && fs.existsSync(path.join(wurzel, datei)));
+    } catch {
+      // weiter ohne Git
+    }
+  }
+  const gefunden = [];
+  const durchsuche = ordner => {
+    for (const eintrag of fs.readdirSync(path.join(wurzel, ordner), {withFileTypes: true})) {
+      const datei = `${ordner}/${eintrag.name}`;
+      if (eintrag.isDirectory()) durchsuche(datei);
+      else if (eintrag.isFile()) gefunden.push(datei);
+    }
+  };
+  for (const ordner of CODE_ORDNER) if (fs.existsSync(path.join(wurzel, ordner))) durchsuche(ordner);
+  return gefunden.sort();
+}
+
 export function arbeitsordner(wurzel = WURZEL) {
   const voll = datei => path.join(wurzel, datei);
   const speicher = new Map();
@@ -96,7 +120,7 @@ export function arbeitsordner(wurzel = WURZEL) {
       return speicher.get(datei);
     },
     gibt: datei => fs.existsSync(voll(datei)) && fs.statSync(voll(datei)).isFile(),
-    liste: () => execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', ...CODE_ORDNER], {cwd: wurzel, encoding: 'utf8'}).split('\n').filter(datei => datei && fs.existsSync(voll(datei))),
+    liste: () => codeDateien(wurzel),
   };
 }
 

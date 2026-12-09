@@ -9,6 +9,7 @@
 //   --karten  zusätzlich diese Wissenskarten (IDs aus app/world-catalog.json), etwa alle Karten mit Klassen einer Regel, die
 //             zwischen Startpaket und nachgeladenem Teil wandert: Solche Karten fehlten dem Vergleich in PR #148 (V1).
 //             Mit `--nur ''` nur die Karten.
+// Relative Pfade gelten ab der Wurzel des Repositorys, gleich aus welchem Ordner man startet (wie QA_DIST im Harness).
 // Den alten Stand einmal bauen, bevor die erste CSS-Änderung kommt (Ordner im Scratchpad, nicht im Repository):
 //   git worktree add --detach <ordner> origin/test-live
 //   (cd <ordner> && pnpm install --frozen-lockfile --prefer-offline && pnpm run build)
@@ -23,6 +24,10 @@
 // geladen, alle Aufklapper offen (oeffneAnsicht), Animationen am Ende (endliche) oder am Anfang (endlose).
 // Zuordnung über den Weg von der Wurzel: je Stufe Tag und Klassen, bei gleichen Geschwistern eine Nummer. Ein eingefügtes
 // Element verschiebt so nur Geschwister derselben Art und erscheint als „nur neu“.
+// Beide Stände laufen mit den Ansichten und Hilfen des Arbeitsstands (ANSICHTEN, harness.mjs, createSave). Kopf und Leiste
+// finden diese nur über Rolle und Namen („Entdeckerpass öffnen“), die Seiten über ihre eigenen Klassen. Benennt ein Umbau
+// einen solchen Namen oder eine Klasse einer Seite um, findet ein Stand die Ansicht nicht, und der Vergleich endet mit
+// Exit 2 statt mit einem Unterschied: dann für beide Stände einen gemeinsamen Selektor nehmen (Code-Prüfung W, S1).
 // Grenzen: Zustände wie :hover, :focus-visible und :active liest der Vergleich nicht, ::before und ::after nur mit Inhalt,
 // eigene Eigenschaften (--kern-*) nur über ihre Wirkung. Nur Chromium: Gezählt wird, was die Regeln ergeben, nicht wie eine
 // Engine zeichnet (dafür die Suiten und die Screenshots des design-pruefer).
@@ -160,7 +165,7 @@ async function lesen({browser, base, view, breite, pass, harness, rundgang, moni
 async function main() {
   const {values} = parseArgs({options: {alt: {type: 'string'}, neu: {type: 'string', default: 'dist'}, nur: {type: 'string'}, karten: {type: 'string'}, breiten: {type: 'string', default: '390,1440'}}});
   if (!values.alt) throw new Error('--alt <dist-Ordner> fehlt (alter Stand, gebaut wie im Kopf dieser Datei beschrieben)');
-  const ordner = {alt: path.resolve(values.alt), neu: path.resolve(values.neu)};
+  const ordner = {alt: path.resolve(WURZEL, values.alt), neu: path.resolve(WURZEL, values.neu)};
   for (const [seite, dist] of Object.entries(ordner)) if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error(`--${seite}: kein Build in ${dist}`);
   const breiten = values.breiten.split(',').map(Number);
   const unbekannteBreite = breiten.filter(b => !BREITEN[b]);
