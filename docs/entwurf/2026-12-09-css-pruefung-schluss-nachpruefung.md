@@ -117,7 +117,7 @@ Nichts.
 - **T3:** behoben: Abschnitt Prüfung im PR-Text für den neuen Kopf neu geschrieben, Beleg mit `node scripts/beleg.mjs HEAD` geprüft, Messwerte neu gezählt (47).
 - **T4:** behoben im PR-Text (Halbsatz zum Schritt `legendeInTagesentdeckung`).
 - **N1:** Grenze im [Bericht](2026-12-09-css-pruefung.md) und im BACKLOG-Punkt zu den Lücken der Paarsuche ergänzt (79 Paare über alle Dateipaare, keins echt); die Zeile im Kopf von `scripts/css-reihenfolge.mjs` kommt mit W.
-- **N2:** behoben: beide Fälle als Zusicherungen im Test der zwei Klassen am selben Element und als Gegenproben `css-paar-element-nur-eine-seite` und `css-paar-nur-vorfahren-zusammen`; `node scripts/gegenprobe.mjs css-reihenfolge`: 0 Lücken von 38, beide beim erwarteten Test erkannt.
+- **N2:** behoben: beide Fälle als Zusicherungen im Test der zwei Klassen am selben Element und als Gegenproben `css-paar-element-nur-eine-seite` und `css-paar-nur-vorfahren-zusammen`; `node scripts/gegenprobe.mjs css-reihenfolge`: 0 Lücken von 38, beide beim erwarteten Test erkannt (die Gegenrichtung kam in der vierten Code-Runde dazu).
 - **N3:** behoben im BACKLOG (zwei Läufe mit 256 und 206 Fällen).
 - **N4:** war schon behoben (zweite Code-Nachprüfung, Befund 4).
 - **N5:** behoben im CHANGELOG; nach dem Umschreiben der Zeile 100 hat die Fehlerliste 34 800 Bytes.

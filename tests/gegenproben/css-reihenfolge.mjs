@@ -89,6 +89,8 @@ export const fehler = [
     alt: '!(a.schluss.element && b.schluss.element) && ', neu: '', erwartet: [ELEMENT] },
   { kennung: 'css-paar-element-nur-eine-seite', name: 'Klasse mit Element gegen Klasse ohne Element fehlt (Nachprüfung der Schlussprüfung, N2)', datei: S,
     alt: 'mitKlasse.filter(b => !(a.schluss.element', neu: 'mitKlasse.filter(b => !a.schluss.element && !(a.schluss.element', erwartet: [ELEMENT] },
+  { kennung: 'css-paar-element-nur-andere-seite', name: 'Klasse ohne Element gegen Klasse mit Element fehlt (vierte Code-Runde)', datei: S,
+    alt: 'mitKlasse.filter(b => !(a.schluss.element', neu: 'mitKlasse.filter(b => !b.schluss.element && !(a.schluss.element', erwartet: [ELEMENT] },
   { kennung: 'css-paar-nur-vorfahren-zusammen', name: 'Paar zählt, wenn nur die Vorfahren zusammenstehen (Nachprüfung der Schlussprüfung, N2)', datei: S,
     alt: 'x !== y && zusammen(x, y)))) : [];', neu: 'x !== y && true))) : [];', erwartet: [ELEMENT] },
   { kennung: 'css-breite-gross-not', name: '`NOT` in Großbuchstaben schränkt ein (Schlussprüfung K1)', datei: S,

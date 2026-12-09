@@ -13,7 +13,7 @@ Stand: 09.12.2026. Auftrag: BACKLOG „Statische CSS-Prüfung, vor Umbau-Schritt
   - Ladewege an zwei kleinen Beispielen: eine Kette, die mehr als eine Runde braucht, schon geladenes CSS, ein Lader im Startpaket.
   - Dazu Klassengruppen aus zusammengesetzten `className`, Kurzformen und die Reihenfolge des Build-Plugins an einem Schein-Bundle.
 - `build/start-paket.ts` vergleicht bei jedem Build Vites echte CSS-Liste des Startpakets mit derselben Fixture. Weichen sie ab, hält der Build an und zeigt beide Listen. So fällt auf, wenn der statische Graph und Vite auseinanderlaufen. Die Reihenfolge berechnet `startCss()`, das der Unit-Test prüft.
-- 38 Gegenproben in `tests/gegenproben/css-reihenfolge.mjs`, alle erkannt, jede beim erwarteten Test.
+- 39 Gegenproben in `tests/gegenproben/css-reihenfolge.mjs`, alle erkannt, jede beim erwarteten Test.
 - Mitgenommen aus der [Code-Nachprüfung zu PR #148](2026-12-09-pr148-code-nachpruefung.md):
   - `nummerierteLegendeLinks` prüft zuerst, dass der Komet eine Zeichnung zeigt (K1).
   - Ein neuer Fall prüft die Legende in der Tagesentdeckung, über `withPage(…, {vorbereiten})` und `festeTagesentdeckung` (K2). Zeigt der Komet dort ein Foto, nennt der Test jetzt den Grund (S4).

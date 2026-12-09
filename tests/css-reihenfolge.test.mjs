@@ -188,6 +188,7 @@ test('Fester Fall: zwei Klassen am selben Element', () => {
   assert.deepEqual(gleichstaende(regeln('div.a{color:red}', 'a.css'), regeln('span.b{color:blue}', 'b.css')), [], 'verschiedene Elemente');
   // Nachprüfung der Schlussprüfung PR #150, N2: Element nur auf einer Seite; nur die Vorfahren stehen zusammen.
   assert.equal(gleichstaende(regeln('button.a{color:red}', 'a.css'), regeln('div .b{color:blue}', 'b.css')).length, 1, 'Element nur auf einer Seite');
+  assert.equal(gleichstaende(regeln('div .a{color:red}', 'a.css'), regeln('button.b{color:blue}', 'b.css')).length, 1, 'Element nur auf der anderen Seite (vierte Code-Runde)');
   const nurVorfahren = (x, y) => [x, y].sort().join() === 'x,y';
   assert.deepEqual(gleichstaende(regeln('.x .a{color:red}', 'a.css'), regeln('.y .b{color:blue}', 'b.css'), nurVorfahren), [], 'nur die Vorfahren stehen zusammen');
   // Echter Fall: Die Hilfe trägt `help-dialog guide-dialog` (app/earth-explorer.tsx).
