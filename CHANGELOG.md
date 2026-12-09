@@ -7,7 +7,7 @@ Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG
 
 Für Kinder ändert sich nichts.
 
-- **PR-Titel ohne Zustand** (PR #NNN, [Bericht](docs/entwurf/2026-12-09-pr151-technik-spaeter-fund.md)): Der Titel von PR #151 endete noch auf „(Entwurf)“ und stand so im Text des Merge-Commits. Der Beleg-Wächter hält Merge und Auto-Merge jetzt an, solange der Titel auf „(Entwurf)“, „(Zwischenstand …)“, „(WIP)“ oder „(Draft)“ endet, mit „WIP“ oder „Draft“ beginnt oder `#NNN` enthält; ohne zusätzlichen Aufruf bei GitHub, mit vier Gegenproben. Dazu ein Satz in `/pr`, die Lehre in der Fehlerliste und ein Satz in der Anleitung des `technik-pruefer`.
+- **PR-Titel ohne Zustand** (PR #152, [Bericht](docs/entwurf/2026-12-09-pr151-technik-spaeter-fund.md)): Der Titel von PR #151 endete noch auf „(Entwurf)“ und stand so im Text des Merge-Commits. Der Beleg-Wächter hält Merge und Auto-Merge jetzt an, solange der Titel auf „(Entwurf)“, „(Zwischenstand …)“, „(WIP)“ oder „(Draft)“ endet, mit „WIP“ oder „Draft“ beginnt oder `#NNN` enthält; ohne zusätzlichen Aufruf bei GitHub, mit vier Gegenproben. Dazu ein Satz in `/pr`, die Lehre in der Fehlerliste und ein Satz in der Anleitung des `technik-pruefer`.
 - **Messwerte von PR #151** (Nachführung): *späte Funde:* 1 nach dem Merge (Titel „(Entwurf)“ im Text des Merge-Commits `d777240`, ohne Folgen für Seite und Prüfungen; alle 12 Stände grün, Test-Seite gebaut, Build bei Vercel ohne Warnung der eigenen Plugins); *Dauer:* rund 3 Stunden (09.12.2026, 10:10 bis 13:11 Uhr).
 - **Messwerte:** *Funde vor dem Merge:* folgt; *späte Funde:* folgt; *Dauer:* folgt (09.12.2026, ab 13:11 Uhr); trägt der nächste Arbeits-PR nach.
 
