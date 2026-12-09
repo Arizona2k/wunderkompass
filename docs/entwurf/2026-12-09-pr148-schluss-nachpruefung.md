@@ -128,4 +128,4 @@ Ergebnis der Prüfkette auf dem Endstand und der neuen Vollprüfung; die neue Zu
 - B5: nächster Schritt nach dem Merge laut `STATUS.md` (Fehlerliste verdichten).
 - Idee 2: übernommen in `BACKLOG.md`: „Prüfkette fragt die Build-Sperre zuerst“.
 - Für meine Anleitung 1 und 2: übernommen in `.claude/agents/schluss-pruefer.md`: „bis zur Zeile `EXIT`“, „gleichnamige Knöpfe“.
-- Frage (`heldMs`): wird nach der Vollprüfung auf dem Endstand aus dem Bericht der Suite `journeys` abgelesen und im PR-Text genannt.
+- Frage (`heldMs`): Ablesen ging nicht, denn die CI lädt `.qa-output/browser` (mit `bericht.json`) nur bei roten Jobs hoch (`if: failure()`); nach der grünen Vollprüfung `48208583264` gibt es nur die `zeiten-*`. Ein lokaler Lauf von `offline-resilience` deckt den nativen Fall nicht ab, er läuft nur über `journey-zoom.mjs` in der Suite `journeys`. Belegt ist daher: Der Fall ist in der Vollprüfung auf dem Endstand grün, also unter 12 s; die Zeitstempel der Bilder des roten Laufs auf `5688d1c` zeigen rund 4 s. So steht es im PR-Text (nachgetragen nach dem Merge, 09.12.2026).

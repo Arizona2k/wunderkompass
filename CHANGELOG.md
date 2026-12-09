@@ -3,6 +3,12 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 09.12.2026 – Nachführung zu PR #148 (Unterlagen)
+
+- **Bericht** (PR #NNN): Die [Schluss-Nachprüfung](docs/entwurf/2026-12-09-pr148-schluss-nachpruefung.md) sagt jetzt, wie die Haltezeit des nativen Offline-Tests wirklich belegt ist: Bilder und Berichte lädt die CI nur bei roten Jobs hoch, `heldMs` gab es nach der grünen Vollprüfung nicht. Belegt ist sie über die grüne Vollprüfung (unter 12 s) und die Zeitstempel des roten Laufs auf `5688d1c` (rund 4 s). Derselbe Hinweis steht in der Anleitung des `technik-pruefer` (Punkt 2).
+- **Messwerte von PR #148** (Nachführung): *späte Funde:* nach dem Merge keine (Test-Seite gebaut); *Dauer:* rund 5½ Stunden (08.12.2026, 22:23 Uhr, bis 09.12.2026, 03:45 Uhr, ohne längere Pause).
+- **Messwerte:** trägt der nächste Arbeits-PR nach.
+
 ## 08.12.2026 – Startseite und Wissenskarte laden ruhig
 
 Beim Öffnen springt nichts mehr nach unten. Vorher rutschte der Fuß der Startseite am Handy um rund 2700 px, und ein Tipp genau dazwischen ging ins Leere (PR #148, [Bericht](docs/entwurf/2026-12-08-startseite-ruhig-laden.md)).
