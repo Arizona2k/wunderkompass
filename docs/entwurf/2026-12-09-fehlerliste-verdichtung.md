@@ -5,14 +5,15 @@ Erster Commit des Werkzeug-PR „Statische CSS-Prüfung“, wie im [Vorausdenken
 ## Ergebnis
 
 - Vorher 36 489 Bytes in 121 Zeilen, nachher 33 936 Bytes in 115 Zeilen (gemessen mit `Buffer.byteLength`, Messskript im Scratchpad).
-- 36 Zeilen gekürzt, 2 nur umformuliert (alte Zeilen 61 und 87), 6 in 4 andere aufgegangen (die 4 wurden dadurch länger). Dabei gilt die Regel aus dem Kopf der Liste: Kein Gegenmittel und kein Test fällt weg. Titel bleiben gleich (das Skript bricht sonst ab). Wo Zeilen zusammenkamen, nennt der neue Titel alle alten sinngemäß; die beiden, auf die Code verweist, stehen wörtlich darin („Grün“ in `tests/browser/run.mjs`, „Beleg-Lauf auf einem älteren Commit“ in `scripts/beleg.mjs`). Kein anderer der sechs alten Titel wird außerhalb der Liste und des Archivs zitiert, außer im CHANGELOG und in alten Berichten („Zwei Rollwege“, „Wartende Hilfe“), die den Stand ihres Tages beschreiben.
-- Zusammengelegt wurde nur, was dieselbe Ausfallart und dasselbe Gegenmittel hat:
+- 36 Zeilen gekürzt, 2 nur umformuliert (alte Zeilen 61 und 87), 6 in 4 andere aufgegangen (die 4 wurden dadurch länger). Dabei gilt die Regel aus dem Kopf der Liste: Kein Gegenmittel und kein Test fällt weg. Titel nicht zusammengelegter Zeilen bleiben gleich (das Messskript findet die Zeilen über ihren Titel). Wo Zeilen zusammenkamen, nennt der neue Titel alle alten sinngemäß; die beiden, auf die Code verweist, stehen wörtlich darin („Grün“ in `tests/browser/run.mjs`, „Beleg-Lauf auf einem älteren Commit“ in `scripts/beleg.mjs`). Kein anderer der sechs alten Titel wird außerhalb der Liste und des Archivs zitiert, außer im CHANGELOG und in alten Berichten („Zwei Rollwege“, „Wartende Hilfe“), die den Stand ihres Tages beschreiben.
+- Zusammengelegt wurde nur, was dasselbe Gegenmittel oder denselben Ort des Gegenmittels hat; dieselbe Ausfallart hat nur das dritte Paar ([Technik-Prüfung](2026-12-09-fehlerliste-verdichtung-pruefung.md), Befund 4):
   - „Test misst eine andere Ansicht als gedacht“, „Test hängt am Tagesdatum“, „„Alle X“ aus der Datenliste gezählt, nicht aus der App“ und „`scrollWidth` meldet Überlauf in Knöpfen nur in Firefox“: alle vier verweisen auf Regel 8 im Kopf von `tests/browser/harness.mjs`.
   - „Wartende Hilfe, die nach ihrem Zeitlimit trotzdem handelt“ und „Zwei Rollwege ohne feste Reihenfolge“: beide Rollen und Fokus nach dem Laden, dieselbe Hilfe `scheduleRouteRestoreNachLaden` und derselbe Test `wissenVertiefenNachLaden`.
   - „„Grün“ geschrieben, bevor der Lauf fertig war oder für einen anderen Commit“ und „Beleg-Lauf auf einem älteren Commit“: beide sagen, für welchen Commit ein Lauf gilt.
   - „Haken mit Fehlalarm“ in „Haken sperrt nur die offensichtliche Form“: beide verlangen zuerst einen Fall im Test, dann die Änderung am Haken (die Regel steht auch in `CLAUDE.md`, Abschnitt Haken).
 - Wo eine Helfer-Anleitung dieselben Einzelheiten schon hält, verweist die Zeile nur noch dorthin (Regel „Neue Regel nur mit Prüfung“: ein Satz an genau einem Ort): Stichwörter der Job-Logs (`schluss-pruefer`, Punkt 10). Die Kopfzeile „Claude liest die Liste vor jedem Schritt …“ verweist auf `CLAUDE.md`, „Fehler nur einmal“, wo derselbe Satz steht.
 - `node --import ./scripts/test-runtime.mjs --test tests/unterlagen.test.mjs`: 17 von 17 grün, ohne Hinweis.
+- Nach der [Technik-Prüfung](2026-12-09-fehlerliste-verdichtung-pruefung.md) (zweiter Commit): 33 932 Bytes in 115 Zeilen, längste Zeile 868 Bytes (neue Zeile 80, vorher 958). Die neuen Zeilen der vier Zusammenlegungen sind 52, 63, 72 und 80.
 
 ## Alter Wortlaut jeder geänderten Zeile
 
@@ -69,4 +70,4 @@ Zeilennummern der alten Fassung (Stand `test-live` 18bbaf6). Die neue Fassung st
 
 ## Was daraus wurde
 
-- Prüfung alt gegen neu durch den `technik-pruefer` (Punkt 3 seiner Anleitung): läuft.
+- Prüfung alt gegen neu durch den `technik-pruefer` (Punkt 3 seiner Anleitung): [Bericht](2026-12-09-fehlerliste-verdichtung-pruefung.md). Kein Gegenmittel, Test, Befehl oder Wert fiel weg; das Kennwort „Übertrag“ (Verweise aus `/sichern` und `BACKLOG.md`) steht wieder in Zeile 80, die Zeile hat wieder Luft, die Zählungen und drei Sätze sind klarer (zweiter Commit dieses PR).
