@@ -1,0 +1,299 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  FIXTURE, arbeitsordner, cssModule, cssRegeln, festerStand, gleichstaende, importe, klassenGruppen, nachgeladeneImporte,
+  ordnung, paarText, schlussTeil, spezifitaet, startPaket, wanderBericht,
+} from '../scripts/css-reihenfolge.mjs';
+import {startCss} from '../build/start-paket.ts';
+
+// Statische CSS-Prüfung (scripts/css-reihenfolge.mjs): Wandert eine CSS-Datei zwischen Startpaket und nachgeladenem
+// Teil, können gleich starke Regeln still ihren Sieger wechseln (PR #148: W1, V1). Der Build gleicht dieselbe
+// Fixture mit Vites echter Liste ab (build/start-paket.ts).
+
+const speicher = dateien => ({lesen: datei => dateien[datei], gibt: datei => datei in dateien, liste: () => Object.keys(dateien)});
+const regeln = (css, datei = 'x.css') => cssRegeln(datei, speicher({[datei]: css}));
+
+test('Startpaket: CSS-Reihenfolge und Pakete wie in der Fixture', () => {
+  const quelle = arbeitsordner();
+  const fest = festerStand();
+  const jetzt = startPaket(quelle);
+  const gleich = JSON.stringify(jetzt.css) === JSON.stringify(fest.css);
+  const kandidaten = gleich ? [] : wanderBericht({alt: ordnung(quelle, fest.css), neu: ordnung(quelle), quelleAlt: quelle, quelleNeu: quelle});
+  assert.deepEqual(jetzt.css, fest.css, [
+    `Das CSS der ersten Seite hat sich verschoben (${FIXTURE}). Gleich starke Regeln können dabei still den Sieger wechseln.`,
+    kandidaten.length ? `Kandidaten (ansehen lassen, z. B. vom design-pruefer):\n${kandidaten.join('\n')}` : 'Keine Regelpaare, die ihren Sieger wechseln können.',
+    'Danach die Fixture neu schreiben: node scripts/css-reihenfolge.mjs --schreiben',
+  ].join('\n'));
+  assert.deepEqual(jetzt.pakete, fest.pakete, `Pakete der ersten Seite geändert (${FIXTURE}). Jedes Paket dort lädt vor dem ersten Bild (Budget entryJsGzipBytes in performance-budgets.json); gewollt? Dann: node scripts/css-reihenfolge.mjs --schreiben`);
+});
+
+test('Jede CSS-Datei der App lässt sich zerlegen', () => {
+  const quelle = arbeitsordner();
+  const dateien = [...new Set([...cssModule(quelle), ...startPaket(quelle).css])];
+  assert.ok(dateien.length > 20, 'CSS-Dateien gefunden');
+  for (const datei of dateien) assert.doesNotThrow(() => cssRegeln(datei, quelle), datei);
+});
+
+test('Importe: Reihenfolge, Typen und nachgeladene Teile', () => {
+  const text = [
+    "import type {A} from './a';",
+    "import {type B, type C} from './b';",
+    "import {type D, E} from './c';",
+    "export {F} from './d';",
+    "export * from './e';",
+    "import './f.css';",
+    'import {\n  G,\n  H,\n} from "./g";',
+    "const I = lazy(() => import('./i'));",
+    "type J = import('./j').J;",
+    "const K = import('./k').then(m => m.K);",
+  ].join('\n');
+  assert.deepEqual(importe(text), ['./c', './d', './e', './f.css', './g']);
+  assert.deepEqual(nachgeladeneImporte(text), ['./i', './k']);
+});
+
+test('Startpaket: CSS in Ausführungsreihenfolge (erst die Importe, dann das eigene)', () => {
+  const quelle = speicher({
+    'main.tsx': "import './a';\nimport './b';\nimport './m.css';\nimport 'react';\nimport '@scope/paket/teil';",
+    'a.tsx': "import './a.css';\nimport './c';",
+    'b.tsx': "import './c';\nimport './b.css';",
+    'c.tsx': "import './c.css';\nconst L = lazy(() => import('./l'));",
+    'l.tsx': "import './l.css';",
+  });
+  assert.deepEqual(startPaket(quelle, 'main.tsx').css, ['a.css', 'c.css', 'b.css', 'm.css']);
+  assert.deepEqual(startPaket(quelle, 'main.tsx').pakete, ['@scope/paket', 'react']);
+});
+
+test('Build: Vites Liste wie im Plugin (erst die Chunks der Importe, dann das eigene CSS)', () => {
+  const chunk = (imports, moduleIds) => ({type: 'chunk', imports, moduleIds});
+  const bundle = {
+    'index.js': chunk(['geteilt.js', 'react.js'], ['/r/migration/main.tsx', '/r/app/globals.css', '/r/app/eigen.css']),
+    'geteilt.js': chunk(['react.js'], ['/r/app/teil.css', '\0vite/preload-helper.js', '/r/node_modules/paket/stil.css', '/r/app/globals.css']),
+    'react.js': chunk([], ['/r/node_modules/react/index.js']),
+    'stil.css': {type: 'asset'},
+  };
+  assert.deepEqual(startCss(bundle, 'index.js', '/r'), ['app/teil.css', 'app/globals.css', 'app/eigen.css']);
+});
+
+test('Ladewege: Reihenfolge nachgeladener Dateien', () => {
+  const quelle = speicher({
+    'main.tsx': "import './s.css';\nconst A = lazy(() => import('./a'));\nconst B = lazy(() => import('./b'));",
+    'a.tsx': "import './x.css';\nconst C = lazy(() => import('./c'));",
+    'b.tsx': "import './y.css';",
+    'c.tsx': "import './z.css';",
+    's.css': '', 'x.css': '', 'y.css': '', 'z.css': '',
+  });
+  const {beziehung} = ordnung(quelle, null, 'main.tsx');
+  assert.equal(beziehung('s.css', 'x.css'), '<', 'Startpaket vor allem Nachgeladenen');
+  assert.equal(beziehung('x.css', 'y.css'), 'offen', 'zwei Bereiche: wer zuerst geöffnet wird, steht vorn');
+  assert.equal(beziehung('x.css', 'z.css'), '<', 'c lädt nur aus a heraus, x ist dann schon da');
+  assert.equal(beziehung('z.css', 'x.css'), '>');
+  assert.equal(beziehung('y.css', 'z.css'), 'offen');
+  assert.equal(beziehung('x.css', 'nie.css'), null);
+  assert.equal(beziehung('x.css', 's.css'), '>', 'Nachgeladenes hinter dem Startpaket');
+});
+
+test('Ladewege: Kette, schon Geladenes, Lader im Startpaket', () => {
+  const quelle = speicher({
+    'main.tsx': "import './s.css';\nimport './geteilt';\nconst B = lazy(() => import('./b'));\nconst Y = lazy(() => import('./y'));",
+    'geteilt.tsx': "const C = lazy(() => import('./c'));",
+    'b.tsx': "import './p.css';\nimport './q.css';\nimport './geteilt';\nconst Z = lazy(() => import('./z'));\nconst D = lazy(() => import('./d'));",
+    'y.tsx': "import './y.css';\nconst Z = lazy(() => import('./z'));",
+    'z.tsx': "import './z.css';\nconst A = lazy(() => import('./a'));",
+    'a.tsx': "import './a.css';",
+    'c.tsx': "import './c.css';",
+    'd.tsx': "import './d.css';\nimport './q.css';\nimport './p.css';",
+  });
+  const {beziehung} = ordnung(quelle, null, 'main.tsx');
+  assert.equal(beziehung('p.css', 'q.css'), '<', 'Reihenfolge im Teil');
+  assert.equal(beziehung('q.css', 'p.css'), '>', 'd lädt beide noch einmal, sie stehen schon (nur aus b heraus)');
+  assert.equal(beziehung('p.css', 'd.css'), '<', 'schon geladenes CSS bleibt vorn, auch wenn d es nach d.css importiert');
+  assert.equal(beziehung('d.css', 'p.css'), '>');
+  assert.equal(beziehung('p.css', 'a.css'), 'offen', 'a lädt aus z, z aus b oder y: braucht mehr als eine Runde');
+  assert.equal(beziehung('p.css', 'c.css'), 'offen', 'geteilt steht im Startpaket: c lädt auch ohne b');
+  assert.equal(beziehung('a.css', 's.css'), '>');
+});
+
+test('Fester Fall W1: Schaubild-Nachweis verliert, wenn science-diagram.css ins Startpaket wandert', () => {
+  const css = {
+    'g.css': '.discovery-pair .topic-illustration figcaption{font-size:16px;padding:0}',
+    'w.css': '.science-explanation-diagram:not(.compact) figcaption{font-size:14px;padding:8px}',
+  };
+  const zeichnung = "export const W = ({c}) => <figure className={'topic-illustration science-explanation-diagram'+(c?' compact':'')}/>;";
+  const alt = speicher({...css, 'main.tsx': "import './g.css';\nconst W = lazy(() => import('./w'));", 'w.tsx': `import './w.css';\n${zeichnung}`});
+  const neu = speicher({...css, 'main.tsx': "import './w';\nimport './g.css';", 'w.tsx': `import './w.css';\n${zeichnung}`});
+  const bericht = wanderBericht({alt: ordnung(alt, null, 'main.tsx'), neu: ordnung(neu, null, 'main.tsx'), quelleAlt: alt, quelleNeu: neu});
+  assert.equal(bericht[0], 'g.css < w.css wird >:');
+  assert.match(bericht[1], /g\.css:1 «\.discovery-pair \.topic-illustration figcaption» gegen w\.css:1 .*\[0,2,1\]: font-size, padding$/);
+  // Weg des Unit-Tests und des Skripts ohne --alt: jetziger Code plus alte Fixture; den alten Teil `w` gibt es dort
+  // nicht mehr (Code-Prüfung PR #150, B1).
+  const fixture = startPaket(alt, 'main.tsx').css;
+  assert.deepEqual(fixture, ['g.css']);
+  assert.equal(wanderBericht({alt: ordnung(neu, fixture, 'main.tsx'), neu: ordnung(neu, null, 'main.tsx'), quelleAlt: neu, quelleNeu: neu})[0], 'g.css < w.css wird >:');
+  // Ohne gemeinsamen className der beiden Klassen kein Fall.
+  const getrennt = speicher({...css, 'main.tsx': "import './w';\nimport './g.css';", 'w.tsx': "import './w.css';\nexport const W = () => <><figure className='topic-illustration'/><figure className='science-explanation-diagram'/></>;"});
+  assert.deepEqual(wanderBericht({alt: ordnung(alt, null, 'main.tsx'), neu: ordnung(getrennt, null, 'main.tsx'), quelleAlt: alt, quelleNeu: getrennt}), []);
+});
+
+test('Echter Fall: Lernreisen fest statt nachgeladen, Weg des Unit-Tests', () => {
+  const echt = arbeitsordner();
+  const zeile = 'const LearningJourneys=lazy(()=>import("./learning-journeys"));';
+  const text = echt.lesen('app/earth-explorer.tsx');
+  assert.ok(text.includes(zeile), `Fall nicht mehr da: app/earth-explorer.tsx ohne ${zeile}. Einen anderen Teil nehmen, dessen CSS nur ein Teil nachlädt.`);
+  const quelle = {...echt, lesen: datei => datei === 'app/earth-explorer.tsx' ? `import LearningJourneys from "./learning-journeys";\n${text.replace(zeile, '')}` : echt.lesen(datei)};
+  const bericht = wanderBericht({alt: ordnung(quelle, festerStand().css), neu: ordnung(quelle), quelleAlt: quelle, quelleNeu: quelle});
+  assert.ok(bericht.includes('app/globals.css < app/journeys.css wird >:'), bericht.join('\n'));
+  assert.ok(bericht.some(paar => /«\.journey-meta» gegen app\/journeys\.css:\d+ «\.journey-meta» \[0,1,0\]: gap$/.test(paar)), bericht.join('\n'));
+  assert.ok(bericht.some(paar => /«\.journey-meta» gegen app\/journeys\.css:\d+ «\.journey-meta» \[0,1,0 in @media\(max-width:560px\) gegen ohne Rahmen\]: gap$/.test(paar)), 'Handybreite: @media gegen ohne Rahmen');
+});
+
+// Gegenprobe der Probe (Code-Nachprüfung PR #150, W1 und Idee 1): Der Unit-Test baut den alten Stand aus der Fixture
+// nach. Werden ein, zwei oder alle sieben Bereiche von app/earth-explorer.tsx zugleich fest geladen, muss jede
+// Beziehung, die sich gegen den echten alten Graph ändert, auch auf dem Weg des Tests als geändert gelten.
+test('Echter Fall: mehrere Bereiche zugleich fest, Weg des Tests gegen den echten alten Graph', () => {
+  const echt = arbeitsordner();
+  const text = echt.lesen('app/earth-explorer.tsx');
+  const bereiche = ['LearningJourneys', 'KnowledgeBook', 'WorldView', 'WorldGames', 'ResearchLabs', 'AdvancedGames', 'LearningGames'];
+  const echtAlt = ordnung(echt), fest = festerStand().css;
+  const dateien = [...cssModule(echt)].sort();
+  for (const anzahl of [1, 2, bereiche.length]) {
+    let neuText = text;
+    for (const name of bereiche.slice(0, anzahl)) {
+      const zeile = neuText.match(new RegExp(`const ${name}=lazy\\(\\(\\)=>import\\("([^"]+)"\\)\\);`));
+      assert.ok(zeile, `Fall nicht mehr da: ${name} in app/earth-explorer.tsx ist kein lazy(() => import("…")) mehr. Einen anderen Bereich nehmen.`);
+      neuText = `import ${name} from "${zeile[1]}";\n${neuText.replace(zeile[0], '')}`;
+    }
+    const quelle = {...echt, lesen: datei => datei === 'app/earth-explorer.tsx' ? neuText : echt.lesen(datei)};
+    const testweg = ordnung(quelle, fest), neu = ordnung(quelle);
+    const verdeckt = [];
+    for (let i = 0; i < dateien.length; i++) for (let j = i + 1; j < dateien.length; j++) {
+      const [x, y] = [dateien[i], dateien[j]];
+      const vorher = echtAlt.beziehung(x, y), nachher = neu.beziehung(x, y), weg = testweg.beziehung(x, y);
+      if (vorher !== null && nachher !== null && vorher !== nachher && (weg === nachher || weg === null)) verdeckt.push(`${x} ${vorher} ${y} wird ${nachher}, im Test ${weg}`);
+    }
+    assert.deepEqual(verdeckt, [], `${anzahl} Bereiche zugleich fest`);
+  }
+});
+
+test('Fester Fall V1: nummerierte Legende (gemeinsame Klasse im Schluss-Teil)', () => {
+  const a = regeln('.topic-illustration .topic-diagram-label{text-align:center;padding:0 4px}', 'a.css');
+  const b = regeln('.science-keyed-labels .topic-diagram-label{text-align:left;padding:4px 8px}', 'b.css');
+  assert.deepEqual(gleichstaende(a, b, () => false).map(paarText), ['a.css:1 «.topic-illustration .topic-diagram-label» gegen b.css:1 «.science-keyed-labels .topic-diagram-label» [0,2,0]: text-align, padding']);
+});
+
+// Zwei verschiedene Klassen am selben Element teilen keinen Schlüssel (Schlussprüfung PR #150, V1).
+test('Fester Fall: zwei Klassen am selben Element', () => {
+  const a = regeln('.help-dialog{max-height:88dvh}', 'a.css'), b = regeln('.guide-dialog{max-height:calc(100dvh - 24px)}', 'b.css');
+  assert.deepEqual(gleichstaende(a, b, (x, y) => x === 'help-dialog' && y === 'guide-dialog').map(paarText), ['a.css:1 «.help-dialog» gegen b.css:1 «.guide-dialog» [0,1,0]: max-height']);
+  assert.deepEqual(gleichstaende(a, b, () => false), [], 'nie zusammen in einem className');
+  assert.deepEqual(gleichstaende(regeln('div.a{color:red}', 'a.css'), regeln('span.b{color:blue}', 'b.css')), [], 'verschiedene Elemente');
+  // Nachprüfung der Schlussprüfung PR #150, N2: Element nur auf einer Seite; nur die Vorfahren stehen zusammen.
+  assert.equal(gleichstaende(regeln('button.a{color:red}', 'a.css'), regeln('div .b{color:blue}', 'b.css')).length, 1, 'Element nur auf einer Seite');
+  assert.equal(gleichstaende(regeln('div .a{color:red}', 'a.css'), regeln('button.b{color:blue}', 'b.css')).length, 1, 'Element nur auf der anderen Seite (vierte Code-Runde)');
+  const nurVorfahren = (x, y) => [x, y].sort().join() === 'x,y';
+  assert.deepEqual(gleichstaende(regeln('.x .a{color:red}', 'a.css'), regeln('.y .b{color:blue}', 'b.css'), nurVorfahren), [], 'nur die Vorfahren stehen zusammen');
+  // Echter Fall: Die Hilfe trägt `help-dialog guide-dialog` (app/earth-explorer.tsx).
+  const echt = arbeitsordner();
+  assert.ok(echt.lesen('app/earth-explorer.tsx').includes('help-dialog guide-dialog'), 'Fall nicht mehr da: app/earth-explorer.tsx ohne className „help-dialog guide-dialog“. Zwei andere Klassen nehmen, die zusammen an einem Element stehen.');
+  const paare = gleichstaende(cssRegeln('app/globals.css', echt), cssRegeln('app/guide-dialog.css', echt), klassenGruppen(echt)).map(paarText);
+  assert.ok(paare.some(paar => /«\.help-dialog» gegen app\/guide-dialog\.css:\d+ «\.guide-dialog» \[0,1,0\]: .*max-height/.test(paar)), paare.join('\n'));
+});
+
+// Eine Datei, die nur ein Stand lädt, hat keine Beziehung; der Bericht nennt sie (Schlussprüfung PR #150, V2).
+test('Wanderbericht: neue oder entfallene Datei', () => {
+  const css = {'g.css': '.x p{color:blue}', 'k.css': '.x p{color:red}'};
+  const alt = speicher({...css, 'main.tsx': "import './g.css';"});
+  const neu = speicher({...css, 'main.tsx': "import './k.css';\nimport './g.css';"});
+  assert.deepEqual(wanderBericht({alt: ordnung(alt, null, 'main.tsx'), neu: ordnung(neu, null, 'main.tsx'), quelleAlt: alt, quelleNeu: neu}), ['Nicht verglichen, nur neu geladen (Regeln von Hand ansehen): k.css']);
+  assert.deepEqual(wanderBericht({alt: ordnung(neu, null, 'main.tsx'), neu: ordnung(alt, null, 'main.tsx'), quelleAlt: neu, quelleNeu: alt}), ['Nicht verglichen, nur alt geladen (Regeln von Hand ansehen): k.css']);
+  // Weg des Unit-Tests: Die Fixture nennt k.css, kein Code importiert sie mehr (zweite Code-Nachprüfung PR #150, 2).
+  assert.deepEqual(wanderBericht({alt: ordnung(alt, ['k.css', 'g.css'], 'main.tsx'), neu: ordnung(alt, null, 'main.tsx'), quelleAlt: alt, quelleNeu: alt}), ['Nicht verglichen, nur alt geladen (Regeln von Hand ansehen): k.css']);
+});
+
+test('Gegenfälle: kein Gleichstand', () => {
+  const kein = (x, y, zusammen = () => true) => assert.deepEqual(gleichstaende(regeln(x, 'a.css'), regeln(y, 'b.css'), zusammen).map(paarText), [], `${x} gegen ${y}`);
+  kein('.d:not(.compact) figcaption{font-size:14px}', '.d.compact figcaption{font-size:12px}');
+  kein('@media (max-width:560px){.x p{color:red}}', '@media (min-width:561px){.x p{color:blue}}');
+  kein('@media (max-width:767.98px){.x p{color:red}}', '@media screen and (min-width:768px){.x p{color:blue}}');
+  kein('@layer basis{.x p{color:red}}', '.x p{color:blue}');
+  kein('.x p{color:red!important}', '.x p{color:blue}');
+  kein('.x p{color:red}', '.x .y p{color:blue}');
+  kein('.x p{color:red}', '.x p{color:red}');
+  kein('.x p::before{color:red}', '.x p{color:blue}');
+  kein('.x p::before{color:red}', '.x div p{color:blue}');
+  kein('.d.compact figcaption{font-size:12px}', '.d:not(.compact) figcaption{font-size:14px}');
+  kein('.x h4{font-size:20px}', '.y h4{font-size:18px}', () => false);
+  kein('.l .x h4{font-size:20px}', '.l .y h4{font-size:18px}', (x, y) => x === 'l' || y === 'l');
+});
+
+test('Gleichstände: Rahmen, Kurzformen, Wichtigkeit', () => {
+  const paare = (x, y, zusammen = () => true) => gleichstaende(regeln(x, 'a.css'), regeln(y, 'b.css'), zusammen).map(paar => paar.felder.join(', '));
+  assert.deepEqual(paare('@media (min-width: 600px){.x p{color:red}}', '@media (min-width:600px){.x p{color:blue}}'), ['color']);
+  // Bedingungen geben keine Spezifität: Gelten beide, entscheidet die Reihenfolge (Code-Prüfung PR #150, B2).
+  assert.deepEqual(gleichstaende(regeln('@media (min-width:600px){.x p{color:red}}', 'a.css'), regeln('.x p{color:blue}', 'b.css')).map(paarText), ['a.css:1 «.x p» gegen b.css:1 «.x p» [0,1,1 in @media(min-width:600px) gegen ohne Rahmen]: color']);
+  assert.deepEqual(paare('@media screen and (min-width:600px){.x p{color:red}}', '@media (min-width:600px){.x p{color:blue}}'), ['color']);
+  assert.deepEqual(paare('@media (max-width:900px){.x p{color:red}}', '@media (min-width:600px){.x p{color:blue}}'), ['color'], 'Breiten überlappen');
+  // Wörtlich gelesen schlössen sich diese Breiten aus, richtig überlappen sie (Code-Nachprüfung PR #150, K2 und K4).
+  assert.deepEqual(paare('@media not all and (min-width:600px){.x p{color:red}}', '@media (max-width:500px){.x p{color:blue}}'), ['color'], 'not: schränkt nicht ein');
+  assert.deepEqual(paare('@media NOT all and (min-width:600px){.x p{color:red}}', '@media (max-width:500px){.x p{color:blue}}'), ['color'], 'NOT: Großschreibung gilt auch (Schlussprüfung, K1)');
+  assert.deepEqual(paare('@media (max-width:400px), (min-width:900px){.x p{color:red}}', '@media (min-width:1000px){.x p{color:blue}}'), ['color'], 'Komma: schränkt nicht ein');
+  assert.deepEqual(paare('@media (max-width:400px) or (min-width:900px){.x p{color:red}}', '@media (min-width:1000px){.x p{color:blue}}'), ['color'], 'or: schränkt nicht ein (Schlussprüfung, K2)');
+  assert.deepEqual(paare('@media (max-width:35em){.x p{color:red}}', '@media (min-width:561px){.x p{color:blue}}'), ['color'], 'em hängt an der Grundschrift: schränkt nicht ein');
+  // Echter Fall (kern.css gegen karte.css): Der Schluss-Teil verlor hinter einer Klammer seine Klasse (W2).
+  assert.deepEqual(paare('@media (hover:hover){.speech-button:not(:disabled):hover{color:red}}', '.w .r .speech-button{color:blue}'), ['color'], 'Klasse vor :not(…):hover');
+  assert.deepEqual(paare('@supports (display:grid){.x p{color:red}}', '@container (min-width:400px){.x p{color:blue}}'), ['color']);
+  assert.deepEqual(paare('.x p{margin:0}', '.x p{margin-top:4px}'), ['margin/margin-top']);
+  assert.deepEqual(paare('.x p{border-color:red}', '.x p{border-top-color:blue}'), ['border-color/border-top-color']);
+  assert.deepEqual(paare('.x p{border-top:1px solid red}', '.x p{border-top-width:2px}'), ['border-top/border-top-width']);
+  assert.deepEqual(paare('.x p{padding-inline:4px}', '.x p{padding-left:8px}'), ['padding-inline/padding-left']);
+  assert.deepEqual(paare('.x p{color:red!important}', '.x p{color:blue !important}'), ['color']);
+  assert.deepEqual(paare('.x h4{font-size:20px}', '.y h4{font-size:18px}', (x, y) => x === 'x' && y === 'y'), ['font-size']);
+  assert.deepEqual(paare('.x p{color:red}', '[data-x] p{color:blue}', () => false), ['color'], 'Attribut statt Klasse: bleibt, die Klassenprüfung sieht nur Klassen');
+});
+
+test('Klassengruppen: zusammengesetzte className', () => {
+  const zusammen = klassenGruppen(speicher({'a.tsx': [
+    '<b className="a1 a2"/>',
+    "<b className={'b1'+(x?' b2':'')}/>",
+    "<b className={`c1 ${y ? 'c2' : ''} c3`}/>",
+    "<b className={cn('d1', z && 'd2', {e: 1})}/>",
+    "<b className='f1'/><b className='f2'/>",
+    "<b className={cn('g1', {g2: x}, 'g3')}/>",
+  ].join('\n')}));
+  for (const [x, y] of [['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2'], ['c1', 'c3'], ['c2', 'c3'], ['d1', 'd2'], ['g1', 'g3']]) assert.ok(zusammen(x, y), `${x} mit ${y}`);
+  assert.equal(zusammen('f1', 'f2'), false);
+  assert.equal(zusammen('b2', 'c1'), false, 'der Ausdruck endet an seiner schließenden Klammer');
+});
+
+test('Spezifität nach Selectors Level 4', () => {
+  const faelle = {
+    '.a .b': [0, 2, 0], '#i': [1, 0, 0], 'a:hover::before': [0, 1, 2], ':is(.a, #b) p': [1, 0, 1], ':where(.a) p': [0, 0, 1],
+    '.a:not(.b, .c .d)': [0, 3, 0], 'li:nth-child(2 of .x)': [0, 2, 1], 'p:first-line': [0, 0, 2], '[data-x="a b"] h4': [0, 1, 1],
+    '.w :is(.p,.s) .small-note': [0, 3, 0], '.guide-dialog>.primary-button': [0, 2, 0],
+  };
+  for (const [selektor, wert] of Object.entries(faelle)) assert.deepEqual(spezifitaet(selektor), wert, selektor);
+});
+
+test('Schluss-Teil: Element, Klassen, Pseudoelement', () => {
+  assert.deepEqual(schlussTeil('.a > .b.c::before'), {element: '', klassen: ['b', 'c'], pseudo: 'before'});
+  assert.deepEqual(schlussTeil('.x figcaption'), {element: 'figcaption', klassen: [], pseudo: ''});
+  assert.deepEqual(schlussTeil('.x :is(.y, .z) p:hover'), {element: 'p', klassen: [], pseudo: ''});
+  assert.deepEqual(schlussTeil('.x+li.y:first-letter'), {element: 'li', klassen: ['y'], pseudo: 'first-letter'});
+  // Klammern dürfen den Schluss-Teil nicht teilen (Code-Nachprüfung PR #150, W2).
+  assert.deepEqual(schlussTeil('button.k:not(.a):hover'), {element: 'button', klassen: ['k'], pseudo: ''});
+  assert.deepEqual(schlussTeil('.a:not(.b).c'), {element: '', klassen: ['a', 'c'], pseudo: ''});
+  assert.deepEqual(schlussTeil('li:nth-child(2)::before'), {element: 'li', klassen: [], pseudo: 'before'});
+  assert.deepEqual(schlussTeil('.x [data-a]'), {element: '', klassen: [], pseudo: ''}, 'Attribut am Schluss: kein Schlüssel vom Vorfahren');
+});
+
+test('Zerlegen: Rahmen, @import, Fehler bei Unbekanntem', () => {
+  const quelle = speicher({
+    'a.css': '/* .kommentar{color:red} */\n@import "./b.css";\n@media (min-width:600px){\n  .x{color:red}\n}\n@keyframes k{from{opacity:0}}\n.y,.z{margin:0}',
+    'b.css': '@layer basis{.b{padding:0}}',
+  });
+  assert.deepEqual(cssRegeln('a.css', quelle).map(regel => [regel.datei, regel.zeile, regel.selektor, regel.rahmen.join(' ')]), [
+    ['b.css', 1, '.b', '@layer basis'], ['a.css', 4, '.x', '@media(min-width:600px)'], ['a.css', 7, '.y', ''], ['a.css', 7, '.z', ''],
+  ]);
+  assert.throws(() => regeln('.a{color:red;&:hover{color:blue}}'), /verschachteltes CSS/);
+  assert.throws(() => cssRegeln('c.css', speicher({'c.css': '@import "./d.css" layer(x);', 'd.css': ''})), /@import mit Ebene oder Bedingung/);
+  assert.throws(() => cssRegeln('e.css', speicher({'e.css': '@import "./e.css";'})), /@import im Kreis/);
+});

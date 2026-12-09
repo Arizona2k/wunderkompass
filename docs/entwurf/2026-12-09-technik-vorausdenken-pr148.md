@@ -223,4 +223,4 @@ Keine Änderung an Modellen oder Stufen.
 - **10.2 bis 10.4:** in `BACKLOG.md` bei Schritt 3: „Schritt 3 (Hülle), für den Bauplan“.
 - **Punkt 11:** keine Änderung an Modellen oder Stufen.
 - **Ideen 1 und 2:** in `BACKLOG.md` im Eintrag zur statischen CSS-Prüfung (die Ideen-Sammlung ist mit 30 Einträgen voll).
-- **Für meine Anleitung 1 und 2:** übernommen in `.claude/agents/technik-pruefer.md` („Die Suiten aus `full`, die ein Diff trifft, findest du über die Importkette“, „Gleich starke CSS-Regelpaare probst du statisch, ohne Browser“).
+- **Für meine Anleitung 1 und 2:** übernommen in `.claude/agents/technik-pruefer.md` („Die Suiten aus `full`, die ein Diff trifft, findest du über die Importkette“, „Gleich starke CSS-Regelpaare findest du statisch“).

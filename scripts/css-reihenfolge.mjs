@@ -1,0 +1,614 @@
+// Statische CSS-Prüfung (BACKLOG „Statische CSS-Prüfung, vor Umbau-Schritt 3 „Hülle““; Vorausdenken zu PR #148, 9.1).
+// Warum: Von zwei Regeln mit gleicher Spezifität, die zugleich gelten können, gewinnt die spätere; `@media`, `@supports`
+// und `@container` geben keine Spezifität, nur `@layer` trennt. Vite legt das CSS aller Module, die der Einstieg fest
+// lädt, in Ausführungsreihenfolge in eine Datei; dabei steht `app/globals.css` hinter dem CSS der Teile, die
+// `app/earth-explorer.tsx` fest lädt. Nachgeladenes CSS kommt danach.
+// Wird ein Teil der Startseite statisch, wandert sein CSS nach vorn und verliert still Gleichstände (PR #148:
+// Nachweis der Schaubilder W1, nummerierte Legende V1; dieselbe Mechanik schon am 25.11.2026).
+// Darum:
+//  1. `startPaket()` liest den statischen Importgraph ab `migration/main.tsx`: die CSS-Dateien des Startpakets in
+//     Vites Reihenfolge und die Pakete, die der App-Code dort direkt lädt. `tests/css-reihenfolge.test.mjs`
+//     vergleicht beides mit `tests/fixtures/start-paket.json`; `build/start-paket.ts` vergleicht beim Build Vites
+//     echte Liste mit derselben Datei, so fällt auf, wenn dieser Graph vom Build abweicht.
+//  2. `ordnung()` bestimmt für je zwei CSS-Dateien, ob eine auf jedem Ladeweg vor der anderen steht: Startpaket in
+//     Vites Reihenfolge, dann jeder nachgeladene Teil (Ziel von `import('…')`) beim ersten Öffnen; schon geladenes CSS
+//     bleibt, wo es ist. Hängt das vom Klickweg ab, heißt die Beziehung „offen“. Mit Fixture gilt, was dort nicht im
+//     Startpaket steht, als früher nachgeladen (je Datei ein Schein-Teil): So meldet der Unit-Test auch ein `lazy`,
+//     das statisch wird, auch mehrere zugleich.
+//  3. `wanderBericht()` nennt bei einer Abweichung jedes Regelpaar, dessen Sieger sich ändern kann: Paare zweier
+//     Dateien, deren Beziehung sich ändert, mit gleichem Schluss-Teil, gleicher Spezifität, gleicher Wichtigkeit,
+//     gleicher `@layer`, sich überschneidenden Breiten aus `@media` (min-/max-width; was sich nicht sicher lesen lässt,
+//     etwa mit Komma, `not` oder `or` in jeder Schreibweise, schränkt nicht ein) und anderem Wert. Teilen sie im
+//     Schluss-Teil keine Klasse (nur ein Element wie `figcaption`), bleibt ein Paar nur, wenn je eine Klasse, die nur
+//     eine Seite hat, zusammen mit einer der anderen Seite in einem `className` der App steht; ebenso zwei verschiedene
+//     Klassen im Schluss-Teil (`.help-dialog` gegen `.guide-dialog`, Schlussprüfung PR #150, V1). Dateien, die nur ein
+//     Stand lädt, nennt der Bericht eigens (Regeln von Hand ansehen). Die Meldung ist eine Liste zum Ansehen, keine
+//     Sperre: Die Liste prüft ein Mensch oder der `design-pruefer`.
+// Aufrufe:
+//   node scripts/css-reihenfolge.mjs                     Startpaket jetzt gegen die Fixture, Kandidaten bei Abweichung
+//   node scripts/css-reihenfolge.mjs --schreiben         dasselbe, danach die Fixture auf den jetzigen Stand setzen
+//   node scripts/css-reihenfolge.mjs --alt <ref> [--neu <ref>]   zwei Git-Stände vergleichen (Gegenprobe, Rückblick)
+//   node scripts/css-reihenfolge.mjs --nachgeladen       Paare zweier nachgeladener Dateien: Ihr Sieger hängt davon ab,
+//                                                        welchen Bereich das Kind zuerst öffnet („Alle Wege prüfen“)
+// Grenzen (Code-Prüfung PR #150, S1 und S2; Bauplan-Prüfung M1; Code-Nachprüfung), lieber ein Paar zu viel als eins zu
+// wenig, aber:
+//  - Dateien, die `app/globals.css` per `@import` einbindet, zählen mit ihr als eine Datei: Verschiebungen zwischen
+//    ihnen und innerhalb einer Datei sieht `wanderBericht` nicht (dafür kommt in Umbau-Schritt 3a ein eigenes Werkzeug).
+//  - Nachgeladene Teile ordnet das Modell nach Modulen; Vite setzt das CSS geteilter Chunks vor das eigene. Heute
+//    gleicht das der sichere Bestand aus (`world-view` lädt immer vor `world-reader`); das Plugin prüft nur das
+//    Startpaket.
+//  - Rund 230 von 3500 Regeln haben keinen Schlüssel und werden nie verglichen: Der Schluss-Teil hat weder Element
+//    noch Klasse, nur ein Attribut (rund 100), `:is()`/`:where()` (rund 100), `*`, eine ID, `:root` oder eine
+//    Pseudoklasse (Code-Nachprüfung PR #150, W2 und K6).
+//  - Die Klassenprüfung (Paare ohne gemeinsame Klasse im Schluss-Teil) kennt nur Zeichenketten im `className` selbst,
+//    keine Klassen aus Variablen, und keine ineinander geschachtelten Elemente (Klasse außen, andere Klasse innen).
+//  - `:not(.x)` schließt ein Paar aus, auch wenn `.x` bei der anderen Regel an einem anderen Element steht.
+//  - Breiten aus `@container` und andere Bedingungen (`@supports`, Höhe, Ausrichtung) gelten als überschneidend.
+//  - Regeln mit `!important` gegen solche ohne zählen nicht (die wichtige gewinnt immer); Kurzformen nur aus der
+//    Tabelle KURZFORMEN; verschachteltes CSS meldet der Parser als Fehler; jede Stelle mit `import('…')` zählt als
+//    möglicher Weg, auch wenn die App sie in dieser Lage nie zeigt.
+import {execFileSync} from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const EINSTIEG = 'migration/main.tsx';
+export const FIXTURE = 'tests/fixtures/start-paket.json';
+const FRUEHER_NACHGELADEN = '(laut Fixture nachgeladen)';
+const CODE = /\.(?:tsx?|mjs|js)$/;
+const ENDUNGEN = ['', '.ts', '.tsx', '.mjs', '.js', '/index.ts', '/index.tsx', '/index.mjs', '/index.js'];
+const CODE_ORDNER = ['app', 'components', 'lib', 'migration'];
+
+// --- Dateien lesen: Arbeitsordner oder ein Git-Stand ---
+
+export function arbeitsordner(wurzel = WURZEL) {
+  const voll = datei => path.join(wurzel, datei);
+  const speicher = new Map();
+  return {
+    lesen: datei => {
+      if (!speicher.has(datei)) speicher.set(datei, fs.readFileSync(voll(datei), 'utf8'));
+      return speicher.get(datei);
+    },
+    gibt: datei => fs.existsSync(voll(datei)) && fs.statSync(voll(datei)).isFile(),
+    liste: () => execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', ...CODE_ORDNER], {cwd: wurzel, encoding: 'utf8'}).split('\n').filter(datei => datei && fs.existsSync(voll(datei))),
+  };
+}
+
+export function gitStand(ref, wurzel = WURZEL) {
+  const alle = execFileSync('git', ['ls-tree', '-r', '--name-only', ref], {cwd: wurzel, encoding: 'utf8'}).split('\n').filter(Boolean);
+  const menge = new Set(alle);
+  const speicher = new Map();
+  return {
+    lesen: datei => {
+      if (!speicher.has(datei)) speicher.set(datei, execFileSync('git', ['show', `${ref}:${datei}`], {cwd: wurzel, encoding: 'utf8', maxBuffer: 1e8}));
+      return speicher.get(datei);
+    },
+    gibt: datei => menge.has(datei),
+    liste: () => alle.filter(datei => CODE_ORDNER.some(ordner => datei.startsWith(`${ordner}/`))),
+  };
+}
+
+// --- Importgraph ---
+
+// Statische Importe und Re-Exporte einer Code-Datei in ihrer Reihenfolge. `import('…')` zählt nicht (nachgeladen),
+// reine Typ-Importe auch nicht (der Build lässt sie weg).
+export function importe(text) {
+  const funde = [];
+  const muster = /^[ \t]*(?:(import|export)\b\s*(type\s+)?([^;'"`]*?)\s*\bfrom\s*|import\s*)['"]([^'"\n]+)['"]/gm;
+  for (const [, , nurTyp, klausel, ziel] of text.matchAll(muster)) {
+    if (nurTyp) continue;
+    const klammer = klausel?.trim().match(/^\{([^}]*)\}$/);
+    if (klammer && klammer[1].split(',').map(teil => teil.trim()).filter(Boolean).every(teil => teil.startsWith('type '))) continue;
+    funde.push(ziel);
+  }
+  return funde;
+}
+
+export function aufloesen(von, ziel, gibt) {
+  if (ziel.includes('?') || ziel.startsWith('node:')) return {art: 'sonst'};
+  let basis;
+  if (ziel.startsWith('.')) basis = path.posix.join(path.posix.dirname(von), ziel);
+  else if (ziel.startsWith('@/')) basis = ziel.slice(2);
+  else return {art: 'paket', name: ziel.split('/').slice(0, ziel.startsWith('@') ? 2 : 1).join('/')};
+  if (basis.endsWith('.css')) return {art: 'css', datei: basis};
+  for (const endung of ENDUNGEN) if (CODE.test(basis + endung) && gibt(basis + endung)) return {art: 'code', datei: basis + endung};
+  return {art: 'sonst'};
+}
+
+// CSS in Ausführungsreihenfolge: Ein Modul läuft nach seinen Importen, ein CSS-Modul hat keine eigenen; darum zählt es
+// beim ersten Import, nachdem alle früheren Importe ganz durchlaufen sind. So ordnet auch Vite das CSS des Startpakets.
+export function startPaket(quelle = arbeitsordner(), einstieg = EINSTIEG) {
+  const besucht = new Set(), css = [], pakete = new Set();
+  const besuche = datei => {
+    if (besucht.has(datei)) return;
+    besucht.add(datei);
+    for (const ziel of importe(quelle.lesen(datei))) {
+      const treffer = aufloesen(datei, ziel, quelle.gibt);
+      if (treffer.art === 'css') { if (!css.includes(treffer.datei)) css.push(treffer.datei); }
+      else if (treffer.art === 'paket') pakete.add(treffer.name);
+      else if (treffer.art === 'code') besuche(treffer.datei);
+    }
+  };
+  besuche(einstieg);
+  return {css, pakete: [...pakete].sort(), module: besucht};
+}
+
+// Ziele von `import('…')`, also nachgeladene Teile; `import('…').Typ` in Typangaben zählt nicht.
+export function nachgeladeneImporte(text) {
+  return [...text.matchAll(/\bimport\(\s*['"]([^'"\n]+)['"]\s*\)(?!\s*\.(?!then\b))/g)].map(([, ziel]) => ziel);
+}
+
+// Alle CSS-Dateien, die irgendein Code-Modul importiert (fest oder in einem nachgeladenen Teil).
+export function cssModule(quelle) {
+  const dateien = new Set();
+  for (const datei of quelle.liste().filter(datei => CODE.test(datei))) {
+    for (const ziel of importe(quelle.lesen(datei))) {
+      const treffer = aufloesen(datei, ziel, quelle.gibt);
+      if (treffer.art === 'css') dateien.add(treffer.datei);
+    }
+  }
+  return [...dateien].sort();
+}
+
+// --- CSS zerlegen ---
+
+const RAHMEN = new Set(['media', 'supports', 'container', 'layer']);
+const ALTE_PSEUDOELEMENTE = new Set(['before', 'after', 'first-line', 'first-letter']);
+const LISTEN_PSEUDO = new Set(['is', 'not', 'has', 'matches', '-webkit-any', '-moz-any']);
+
+function zeichenkettenEnde(text, i) {
+  const zeichen = text[i];
+  for (let j = i + 1; j < text.length; j++) {
+    if (text[j] === '\\') j++;
+    else if (text[j] === zeichen) return j + 1;
+  }
+  return text.length;
+}
+
+function klammerEnde(text, i, auf, zu) {
+  let tiefe = 0;
+  for (let j = i; j < text.length; j++) {
+    const zeichen = text[j];
+    if (zeichen === '"' || zeichen === "'") { j = zeichenkettenEnde(text, j) - 1; continue; }
+    if (zeichen === '\\') { j++; continue; }
+    if (zeichen === auf) tiefe++;
+    else if (zeichen === zu && --tiefe === 0) return j + 1;
+  }
+  return text.length;
+}
+
+function bezeichnerEnde(text, i) {
+  let j = i;
+  while (j < text.length && (/[\w-]/.test(text[j]) || text.charCodeAt(j) > 127 || text[j] === '\\')) j += text[j] === '\\' ? 2 : 1;
+  return j;
+}
+
+// Teilt an Zeichen auf oberster Ebene (nicht in Klammern oder Zeichenketten).
+function oben(text, trenner) {
+  const teile = [];
+  let tiefe = 0, anfang = 0;
+  for (let i = 0; i < text.length; i++) {
+    const zeichen = text[i];
+    if (zeichen === '"' || zeichen === "'") { i = zeichenkettenEnde(text, i) - 1; continue; }
+    if (zeichen === '\\') { i++; continue; }
+    if (zeichen === '(' || zeichen === '[') tiefe++;
+    else if (zeichen === ')' || zeichen === ']') tiefe--;
+    else if (tiefe === 0 && trenner.test(zeichen)) { teile.push(text.slice(anfang, i)); anfang = i + 1; }
+  }
+  teile.push(text.slice(anfang));
+  return teile.map(teil => teil.trim()).filter(Boolean);
+}
+
+function vergleich(x, y) { return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; }
+
+// Spezifität nach Selectors Level 4: [IDs, Klassen/Attribute/Pseudoklassen, Elemente/Pseudoelemente].
+export function spezifitaet(selektor) {
+  const wert = [0, 0, 0];
+  const dazu = teil => { wert[0] += teil[0]; wert[1] += teil[1]; wert[2] += teil[2]; };
+  const groesste = liste => oben(liste, /,/).map(spezifitaet).sort(vergleich).at(-1) ?? [0, 0, 0];
+  for (let i = 0; i < selektor.length;) {
+    const zeichen = selektor[i];
+    if (zeichen === '#') { wert[0]++; i = bezeichnerEnde(selektor, i + 1); }
+    else if (zeichen === '.') { wert[1]++; i = bezeichnerEnde(selektor, i + 1); }
+    else if (zeichen === '[') { wert[1]++; i = klammerEnde(selektor, i, '[', ']'); }
+    else if (zeichen === ':') {
+      const doppelt = selektor[i + 1] === ':';
+      const nameEnde = bezeichnerEnde(selektor, i + (doppelt ? 2 : 1));
+      const name = selektor.slice(i + (doppelt ? 2 : 1), nameEnde).toLowerCase();
+      let ende = nameEnde, argument = null;
+      if (selektor[ende] === '(') { const zu = klammerEnde(selektor, ende, '(', ')'); argument = selektor.slice(ende + 1, zu - 1); ende = zu; }
+      if (doppelt || ALTE_PSEUDOELEMENTE.has(name)) wert[2]++;
+      else if (name === 'where') { /* zählt nicht */ }
+      else if (LISTEN_PSEUDO.has(name) && argument !== null) dazu(groesste(argument));
+      else if (/^nth-(last-)?child$/.test(name) && argument && /\sof\s/i.test(argument)) { wert[1]++; dazu(groesste(argument.split(/\sof\s/i).slice(1).join(' of '))); }
+      else wert[1]++;
+      i = ende;
+    } else if (/[a-zA-Z_]/.test(zeichen) || zeichen === '\\' || selektor.charCodeAt(i) > 127) { wert[2]++; i = bezeichnerEnde(selektor, i); }
+    else i++;
+  }
+  return wert;
+}
+
+function ohneKlammern(text) {
+  let rest = '';
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '(' || text[i] === '[') { i = klammerEnde(text, i, text[i], text[i] === '(' ? ')' : ']') - 1; rest += '()'; }
+    else rest += text[i];
+  }
+  return rest;
+}
+
+function klassenIn(text) { return [...text.matchAll(/\.((?:[\w-]|\\.)+)/g)].map(([, klasse]) => klasse); }
+
+// Schluss-Teil: der letzte zusammengesetzte Teil (nach dem letzten Kombinator), daraus Element, Klassen, Pseudoelement.
+export function schlussTeil(selektor) {
+  const flach = ohneKlammern(selektor);
+  const teile = flach.split(/\s*[>+~]\s*|\s+/).filter(Boolean);
+  const letzter = teile.at(-1) ?? '';
+  const pseudo = letzter.match(/::?([\w-]+)/g)?.map(teil => teil.replace(/^::?/, '').toLowerCase()).find(name => letzter.includes(`::${name}`) || ALTE_PSEUDOELEMENTE.has(name)) ?? '';
+  return {element: letzter.match(/^[a-zA-Z][\w-]*/)?.[0].toLowerCase() ?? '', klassen: klassenIn(letzter.replace(/::?[\w-]+/g, '')), pseudo};
+}
+
+function verneinteKlassen(selektor) {
+  return [...selektor.matchAll(/:not\(/g)].flatMap(treffer => {
+    const anfang = treffer.index + 4;
+    return klassenIn(selektor.slice(anfang, klammerEnde(selektor, anfang, '(', ')') - 1));
+  });
+}
+
+function zeilenZaehler(text) {
+  const anfaenge = [0];
+  for (let i = 0; i < text.length; i++) if (text[i] === '\n') anfaenge.push(i + 1);
+  return stelle => {
+    let unten = 0, oben_ = anfaenge.length - 1;
+    while (unten < oben_) { const mitte = (unten + oben_ + 1) >> 1; if (anfaenge[mitte] <= stelle) unten = mitte; else oben_ = mitte - 1; }
+    return unten + 1;
+  };
+}
+
+function deklarationen(inhalt) {
+  const karte = new Map();
+  for (const teil of oben(inhalt, /;/)) {
+    const doppelpunkt = teil.indexOf(':');
+    if (doppelpunkt < 1) continue;
+    let wert = teil.slice(doppelpunkt + 1).trim().replace(/\s+/g, ' ');
+    const wichtig = /!\s*important$/i.test(wert);
+    if (wichtig) wert = wert.replace(/\s*!\s*important$/i, '');
+    karte.set(teil.slice(0, doppelpunkt).trim().toLowerCase(), {wert, wichtig});
+  }
+  return karte;
+}
+
+// Regeln einer CSS-Datei in Reihenfolge, @import eigener Dateien an ihrer Stelle eingesetzt (Pakete wie `tailwindcss`
+// nicht: ihr CSS steht in @layer und verliert gegen jede Regel ohne Ebene).
+export function cssRegeln(datei, quelle, kette = []) {
+  if (kette.includes(datei)) throw new Error(`@import im Kreis: ${[...kette, datei].join(' → ')}`);
+  const roh = quelle.lesen(datei);
+  const text = roh.replace(/\/\*[\s\S]*?\*\//g, kommentar => kommentar.replace(/[^\n]/g, ' '));
+  const zeile = zeilenZaehler(text);
+  const regeln = [];
+  const abschnitt = (von, bis, rahmen) => {
+    let anfang = von;
+    for (let i = von; i < bis; i++) {
+      const zeichen = text[i];
+      if (zeichen === '"' || zeichen === "'") { i = zeichenkettenEnde(text, i) - 1; continue; }
+      if (zeichen === ';') {
+        const kopf = text.slice(anfang, i).trim();
+        const einbinden = kopf.match(/^@import\s+(?:url\(\s*)?['"]([^'"]+)['"]\s*\)?\s*([\s\S]*)$/);
+        if (einbinden && einbinden[1].startsWith('.')) {
+          if (einbinden[2]) throw new Error(`${datei}:${zeile(i)}: @import mit Ebene oder Bedingung wird nicht unterstützt: ${kopf}`);
+          regeln.push(...cssRegeln(path.posix.join(path.posix.dirname(datei), einbinden[1]), quelle, [...kette, datei]).map(regel => ({...regel, rahmen: [...rahmen, ...regel.rahmen]})));
+        }
+        anfang = i + 1;
+      } else if (zeichen === '{') {
+        const kopf = text.slice(anfang, i).trim();
+        const ende = klammerEnde(text, i, '{', '}');
+        if (kopf.startsWith('@')) {
+          const name = kopf.match(/^@([\w-]+)/)?.[1].toLowerCase();
+          if (RAHMEN.has(name)) abschnitt(i + 1, ende - 1, [...rahmen, kopf.replace(/\s+/g, ' ').replace(/\s*([():,])\s*/g, '$1')]);
+          // @keyframes, @font-face, @theme, @utility, @property, @custom-variant: keine Selektoren
+        } else {
+          const inhalt = text.slice(i + 1, ende - 1);
+          if (inhalt.includes('{')) throw new Error(`${datei}:${zeile(i)}: verschachteltes CSS wird nicht unterstützt (${kopf.slice(0, 60)})`);
+          const dekl = deklarationen(inhalt);
+          if (dekl.size) for (const selektor of oben(kopf, /,/)) regeln.push(regelAus(selektor, dekl, datei, zeile(anfang + text.slice(anfang, i).search(/\S/)), rahmen));
+        }
+        i = ende - 1;
+        anfang = ende;
+      } else if (zeichen === '}') anfang = i + 1;
+    }
+  };
+  abschnitt(0, text.length, []);
+  return regeln;
+}
+
+function regelAus(selektor, dekl, datei, zeile, rahmen) {
+  const schluss = schlussTeil(selektor);
+  const verneint = verneinteKlassen(selektor);
+  const ohneNot = selektor.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '');
+  return {datei, zeile, selektor, rahmen, dekl, spez: spezifitaet(selektor), schluss, klassen: klassenIn(ohneNot), verneint};
+}
+
+// --- Gleichstände ---
+
+// Kurzformen, die ihre Langformen überschreiben (für die Frage „setzen beide dieselbe Eigenschaft?“).
+const KURZFORMEN = {
+  margin: /^margin-(top|right|bottom|left|block|inline)/, padding: /^padding-(top|right|bottom|left|block|inline)/,
+  inset: /^(top|right|bottom|left|inset-)/, background: /^background-/, font: /^(font-(size|family|weight|style|variant|stretch)|line-height)$/,
+  'margin-inline': /^margin-(left|right|inline-(start|end))$/, 'margin-block': /^margin-(top|bottom|block-(start|end))$/,
+  'padding-inline': /^padding-(left|right|inline-(start|end))$/, 'padding-block': /^padding-(top|bottom|block-(start|end))$/,
+  'inset-inline': /^(left|right|inset-inline-(start|end))$/, 'inset-block': /^(top|bottom|inset-block-(start|end))$/,
+  gap: /^(row|column)-gap$/, border: /^border-(top|right|bottom|left)?-?(width|style|color)$|^border-(top|right|bottom|left)$/,
+  'border-width': /^border-(top|right|bottom|left|block|inline)(-(start|end))?-width$/,
+  'border-style': /^border-(top|right|bottom|left|block|inline)(-(start|end))?-style$/,
+  'border-color': /^border-(top|right|bottom|left|block|inline)(-(start|end))?-color$/,
+  'border-top': /^border-top-(width|style|color)$/, 'border-right': /^border-right-(width|style|color)$/,
+  'border-bottom': /^border-bottom-(width|style|color)$/, 'border-left': /^border-left-(width|style|color)$/,
+  'border-radius': /^border-.*-radius$/, overflow: /^overflow-[xy]$/, outline: /^outline-/, transition: /^transition-/,
+  animation: /^animation-/, 'list-style': /^list-style-/, 'text-decoration': /^text-decoration-/, flex: /^flex-(grow|shrink|basis)$/,
+  'flex-flow': /^flex-(direction|wrap)$/, grid: /^grid-/, 'grid-template': /^grid-template-/, 'grid-area': /^grid-(row|column)/,
+  'grid-row': /^grid-row-/, 'grid-column': /^grid-column-/, 'place-items': /^(align|justify)-items$/, 'place-content': /^(align|justify)-content$/,
+  'place-self': /^(align|justify)-self$/, columns: /^column-(width|count)$/,
+};
+
+function streitFelder(a, b) {
+  const felder = [];
+  for (const [eigenschaft, x] of a.dekl) {
+    for (const [andere, y] of b.dekl) {
+      if (x.wichtig !== y.wichtig) continue;
+      if (eigenschaft === andere ? x.wert !== y.wert : KURZFORMEN[eigenschaft]?.test(andere) || KURZFORMEN[andere]?.test(eigenschaft)) {
+        felder.push(eigenschaft === andere ? eigenschaft : `${eigenschaft}/${andere}`);
+      }
+    }
+  }
+  return felder;
+}
+
+// Rahmen: Eine andere @layer ordnet anders, darum zählen nur Paare in derselben Ebene. Bedingungen (@media, @supports,
+// @container) geben keine Spezifität: Gelten beide, entscheidet die Reihenfolge, auch gegen eine Regel ohne Bedingung.
+// Ein Paar fällt nur weg, wenn sich die Breiten aus @media ausschließen (max-width:560px gegen min-width:561px); was
+// sich nicht sicher lesen lässt (Komma, not, only, or), schränkt nicht ein (Code-Prüfung PR #150, B2). Gelesen werden
+// nur Breiten in px: em und rem hängen in @media an der Grundschrift des Browsers (Code-Nachprüfung, K4).
+const ebenen = regel => regel.rahmen.filter(kopf => kopf.startsWith('@layer')).join(' ');
+
+function breite(regel) {
+  let [von, bis] = [0, Infinity];
+  for (const kopf of regel.rahmen) {
+    const bedingung = kopf.match(/^@media\s*(.*)$/)?.[1];
+    if (bedingung === undefined || /,|\b(not|only|or)\b/i.test(bedingung)) continue;
+    for (const [, art, zahl] of bedingung.matchAll(/\((min|max)-width:([\d.]+)px\)/g)) {
+      if (art === 'min') von = Math.max(von, Number(zahl));
+      else bis = Math.min(bis, Number(zahl));
+    }
+  }
+  return [von, bis];
+}
+
+export function rahmenTreffen(a, b) {
+  if (ebenen(a) !== ebenen(b)) return false;
+  const [vonA, bisA] = breite(a), [vonB, bisB] = breite(b);
+  return Math.max(vonA, vonB) <= Math.min(bisA, bisB);
+}
+
+function schluessel(regel) {
+  return [...regel.schluss.klassen.map(klasse => `.${klasse}`), ...(regel.schluss.element ? [regel.schluss.element] : [])];
+}
+
+// Paare (a aus A, b aus B), deren Sieger nur die Reihenfolge entscheidet. `zusammen(x, y)` sagt, ob zwei Klassen in
+// einem `className` der App vorkommen; nur für Paare, die im Schluss-Teil keine Klasse teilen.
+export function gleichstaende(regelnA, regelnB, zusammen = () => true) {
+  const index = new Map();
+  for (const b of regelnB) for (const s of schluessel(b)) { if (!index.has(s)) index.set(s, []); index.get(s).push(b); }
+  const mitKlasse = regelnB.filter(b => b.schluss.klassen.length);
+  const paare = [];
+  for (const a of regelnA) {
+    const gesehen = new Set();
+    // Zwei verschiedene Klassen am selben Element (`className="help-dialog guide-dialog"`) teilen keinen Schlüssel:
+    // Solche Paare zählen, wenn je eine Klasse der beiden Schluss-Teile zusammen in einem `className` steht.
+    const ohneSchluessel = a.schluss.klassen.length ? mitKlasse.filter(b => !(a.schluss.element && b.schluss.element) && a.schluss.klassen.some(x => b.schluss.klassen.some(y => x !== y && zusammen(x, y)))) : [];
+    for (const b of [...schluessel(a).flatMap(s => index.get(s) ?? []), ...ohneSchluessel]) {
+      if (gesehen.has(b)) continue;
+      gesehen.add(b);
+      if (!rahmenTreffen(a, b) || vergleich(a.spez, b.spez) !== 0 || a.schluss.pseudo !== b.schluss.pseudo) continue;
+      if (a.verneint.some(klasse => b.klassen.includes(klasse)) || b.verneint.some(klasse => a.klassen.includes(klasse))) continue;
+      // Teilen sie im Schluss-Teil keine Klasse, zählen nur die Klassen, die eine Seite allein hat: `.large-reading .x h4`
+      // und `.large-reading .y h4` treffen dasselbe `h4` nur, wenn `x` und `y` zusammen an einem Element stehen.
+      const gemeinsam = a.schluss.klassen.some(klasse => b.schluss.klassen.includes(klasse));
+      const nurA = a.klassen.filter(klasse => !b.klassen.includes(klasse)), nurB = b.klassen.filter(klasse => !a.klassen.includes(klasse));
+      if (!gemeinsam && nurA.length && nurB.length && !nurA.some(x => nurB.some(y => zusammen(x, y)))) continue;
+      const felder = streitFelder(a, b);
+      if (felder.length) paare.push({a, b, felder});
+    }
+  }
+  return paare;
+}
+
+// Zeichenketten in einem JS-Ausdruck ab `start` bis zur schließenden Klammer: Literale in '…' und "…", die festen Teile
+// von Vorlagen `…` und die Zeichenketten in deren `${…}`. Liefert die Texte und die Stelle hinter dem Ausdruck.
+function ausdruckTexte(text, start) {
+  const texte = [];
+  let tiefe = 0;
+  for (let i = start; i < text.length; i++) {
+    const zeichen = text[i];
+    if (zeichen === '"' || zeichen === "'") { const ende = zeichenkettenEnde(text, i); texte.push(text.slice(i + 1, ende - 1)); i = ende - 1; }
+    else if (zeichen === '`') {
+      let teil = '';
+      for (i++; i < text.length && text[i] !== '`'; i++) {
+        if (text[i] === '\\') { teil += text[i + 1] ?? ''; i++; }
+        else if (text[i] === '$' && text[i + 1] === '{') { const innen = ausdruckTexte(text, i + 2); texte.push(...innen.texte); i = innen.ende - 1; teil += ' '; }
+        else teil += text[i];
+      }
+      texte.push(teil);
+    } else if (zeichen === '{' || zeichen === '(' || zeichen === '[') tiefe++;
+    else if (zeichen === '}' || zeichen === ')' || zeichen === ']') { if (tiefe-- === 0) return {texte, ende: i + 1}; }
+  }
+  return {texte, ende: text.length};
+}
+
+// Klassen, die zusammen in einem `className` stehen: `className="a b"`, `className={'a b'+(x?' c':'')}`, Vorlagen
+// `className={`a ${x?'b':''}`}` und `cn('a', x && 'b')`; alle Zeichenketten des Ausdrucks bilden eine Gruppe (auch
+// Klassen, die sich ausschließen: lieber ein Paar zu viel; Code-Prüfung PR #150, S1b).
+export function klassenGruppen(quelle) {
+  const gruppen = [];
+  for (const datei of quelle.liste().filter(datei => /\.(tsx|ts|mjs|js)$/.test(datei))) {
+    const text = quelle.lesen(datei);
+    for (const treffer of text.matchAll(/className=(["'{])/g)) {
+      const anfang = treffer.index + treffer[0].length - 1;
+      const texte = treffer[1] === '{' ? ausdruckTexte(text, anfang + 1).texte : [text.slice(anfang + 1, zeichenkettenEnde(text, anfang) - 1)];
+      const klassen = new Set(texte.join(' ').match(/[a-zA-Z][\w-]*/g) ?? []);
+      if (klassen.size > 1) gruppen.push(klassen);
+    }
+  }
+  const partner = new Map();
+  for (const gruppe of gruppen) for (const x of gruppe) { if (!partner.has(x)) partner.set(x, new Set()); for (const y of gruppe) partner.get(x).add(y); }
+  return (x, y) => partner.get(x)?.has(y) ?? false;
+}
+
+export function paarText({a, b, felder}) {
+  const rahmen = [a, b].map(regel => regel.rahmen.join(' ') || 'ohne Rahmen');
+  const wo = rahmen[0] === rahmen[1] ? (a.rahmen.length ? ` in ${rahmen[0]}` : '') : ` in ${rahmen[0]} gegen ${rahmen[1]}`;
+  return `${a.datei}:${a.zeile} «${a.selektor}» gegen ${b.datei}:${b.zeile} «${b.selektor}» [${a.spez.join(',')}${wo}]: ${felder.join(', ')}`;
+}
+
+// --- Reihenfolge der CSS-Dateien auf allen Ladewegen ---
+
+// Ein nachgeladener Teil (Ziel von `import('…')`) hängt beim ersten Öffnen das CSS seiner festen Importe in
+// Ausführungsreihenfolge an; schon geladenes CSS bleibt, wo es steht. Darum zählt je Teil, was sicher schon geladen ist:
+// das, was jeder Weg zu ihm vorher lädt (Teile, deren Code ihn nachlädt, und deren sicherer Bestand). Liefert
+// `beziehung(x, y)`: '<' oder '>', wenn x auf jedem Weg vor bzw. hinter y steht, 'offen', wenn das vom Klickweg abhängt,
+// null, wenn eine der beiden Dateien nie geladen wird. `start` ersetzt die Startliste (Vergleich mit der Fixture).
+export function ordnung(quelle = arbeitsordner(), start = null, einstieg = EINSTIEG) {
+  const paket = startPaket(quelle, einstieg);
+  const startCss = start ?? paket.css;
+  const code = quelle.liste().filter(datei => CODE.test(datei));
+  const wurzeln = new Map(); // Teil → Dateien, deren Code ihn nachlädt
+  for (const datei of code) for (const ziel of nachgeladeneImporte(quelle.lesen(datei))) {
+    const treffer = aufloesen(datei, ziel, quelle.gibt);
+    if (treffer.art !== 'code') continue;
+    if (!wurzeln.has(treffer.datei)) wurzeln.set(treffer.datei, new Set());
+    wurzeln.get(treffer.datei).add(datei);
+  }
+  const teile = [...wurzeln.keys()].sort().map(wurzel => {
+    const fest = startPaket(quelle, wurzel);
+    return {wurzel, css: fest.css.filter(datei => !startCss.includes(datei)), module: fest.module};
+  });
+  // Vergleich mit der Fixture: Was jetzt fest lädt, dort aber fehlt, kam früher erst nach dem Startpaket (z. B. ein
+  // `lazy(() => import('./x'))`, das zu `import './x'` wurde). Den alten Teil gibt es im jetzigen Code nicht mehr; je
+  // Datei steht ein Schein-Teil, den das Startpaket nachlädt, für ihn (sonst fehlte die Datei im alten Stand ganz, und
+  // der Bericht übersähe gerade diesen Fall; Code-Prüfung PR #150, B1). Je Datei, nicht einer für alle: Kamen zwei
+  // Dateien aus verschiedenen Teilen, war ihre Reihenfolge offen, und ein gemeinsamer Schein-Teil gäbe ihnen schon die
+  // neue (Code-Nachprüfung PR #150, W1). Dateien aus demselben alten Teil gelten so auch als offen: ein Paar zu viel.
+  const frueherNachgeladen = start ? paket.css.filter(datei => !start.includes(datei)) : [];
+  for (const datei of frueherNachgeladen) {
+    const wurzel = `${FRUEHER_NACHGELADEN} ${datei}`;
+    teile.push({wurzel, css: [datei], module: new Set()});
+    wurzeln.set(wurzel, new Set([einstieg]));
+  }
+  const alle = new Set(teile.flatMap(teil => teil.css));
+  const sicher = new Map(teile.map(teil => [teil.wurzel, new Set(alle)]));
+  for (let geaendert = true; geaendert;) {
+    geaendert = false;
+    for (const teil of teile) {
+      let schnitt = null;
+      for (const lader of wurzeln.get(teil.wurzel)) {
+        const wege = paket.module.has(lader) ? [new Set()] : teile.filter(anderer => anderer.module.has(lader)).map(anderer => new Set([...sicher.get(anderer.wurzel), ...anderer.css]));
+        for (const weg of wege) schnitt = schnitt ? new Set([...schnitt].filter(datei => weg.has(datei))) : weg;
+      }
+      schnitt ??= new Set();
+      if (schnitt.size !== sicher.get(teil.wurzel).size) { sicher.set(teil.wurzel, schnitt); geaendert = true; }
+    }
+  }
+  const beziehung = (x, y) => {
+    const sx = startCss.indexOf(x), sy = startCss.indexOf(y);
+    if (sx >= 0 && sy >= 0) return sx < sy ? '<' : '>';
+    if (sx >= 0) return alle.has(y) ? '<' : null;
+    if (sy >= 0) return alle.has(x) ? '>' : null;
+    if (!alle.has(x) || !alle.has(y)) return null;
+    const moeglich = new Set();
+    for (const teil of teile) {
+      const vorher = sicher.get(teil.wurzel), rx = teil.css.indexOf(x), ry = teil.css.indexOf(y);
+      if (vorher.has(x) && vorher.has(y)) continue;
+      if (vorher.has(x)) { if (ry >= 0) moeglich.add('<'); }
+      else if (vorher.has(y)) { if (rx >= 0) moeglich.add('>'); }
+      else if (rx >= 0 && ry >= 0) moeglich.add(rx < ry ? '<' : '>');
+      else if (rx >= 0) moeglich.add('<');
+      else if (ry >= 0) moeglich.add('>');
+    }
+    return moeglich.size === 2 ? 'offen' : [...moeglich][0] ?? null;
+  };
+  return {start: startCss, teile, sicher, beziehung};
+}
+
+// --- Berichte ---
+
+function regelSpeicher(quelle) {
+  const speicher = new Map();
+  return datei => {
+    if (!speicher.has(datei)) speicher.set(datei, quelle.gibt(datei) ? cssRegeln(datei, quelle) : []);
+    return speicher.get(datei);
+  };
+}
+
+// Paare zweier Dateien, deren Reihenfolge sich zwischen zwei Ständen ändert, und deren Gleichstände.
+export function wanderBericht({alt, neu, quelleAlt, quelleNeu}) {
+  const dateien = [...new Set([...cssModule(quelleAlt), ...cssModule(quelleNeu), ...alt.start, ...neu.start])].sort();
+  const regelnAlt = regelSpeicher(quelleAlt), regelnNeu = regelSpeicher(quelleNeu);
+  const zusammen = klassenGruppen(quelleNeu);
+  const zeilen = [];
+  for (let i = 0; i < dateien.length; i++) for (let j = i + 1; j < dateien.length; j++) {
+    const [x, y] = [dateien[i], dateien[j]];
+    const vorher = alt.beziehung(x, y), nachher = neu.beziehung(x, y);
+    if (vorher === nachher || vorher === null || nachher === null) continue;
+    const regeln = quelleNeu.gibt(x) && quelleNeu.gibt(y) ? regelnNeu : regelnAlt;
+    const paare = gleichstaende(regeln(x), regeln(y), zusammen);
+    if (paare.length) zeilen.push(`${x} ${vorher} ${y} wird ${nachher}:`, ...paare.map(paar => `  ${paarText(paar)}`));
+  }
+  // Eine Datei, die nur ein Stand lädt (neu oder entfallen), hat dort keine Beziehung: Ihre Regeln vergleicht dieser
+  // Bericht nicht, darum nennt er sie, statt „keine Regelpaare“ zu sagen (Schlussprüfung PR #150, V2).
+  const geladen = stand => new Set([...stand.start, ...stand.teile.flatMap(teil => teil.css)]);
+  const geladenAlt = geladen(alt), geladenNeu = geladen(neu);
+  for (const datei of dateien) if (geladenAlt.has(datei) !== geladenNeu.has(datei)) zeilen.push(`Nicht verglichen, nur ${geladenNeu.has(datei) ? 'neu' : 'alt'} geladen (Regeln von Hand ansehen): ${datei}`);
+  return zeilen;
+}
+
+// Gleichstände zweier Dateien, deren Reihenfolge vom Klickweg abhängt („Alle Wege prüfen“).
+export function nachgeladenBericht(quelle = arbeitsordner()) {
+  const {teile, beziehung} = ordnung(quelle);
+  const dateien = [...new Set(teile.flatMap(teil => teil.css))].sort();
+  const regeln = regelSpeicher(quelle);
+  const zusammen = klassenGruppen(quelle);
+  const zeilen = [];
+  for (let i = 0; i < dateien.length; i++) for (let j = i + 1; j < dateien.length; j++) {
+    if (beziehung(dateien[i], dateien[j]) !== 'offen') continue;
+    zeilen.push(...gleichstaende(regeln(dateien[i]), regeln(dateien[j]), zusammen).map(paarText));
+  }
+  return zeilen;
+}
+
+export function festerStand(wurzel = WURZEL) {
+  return JSON.parse(fs.readFileSync(path.join(wurzel, FIXTURE), 'utf8'));
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const argumente = process.argv.slice(2);
+  const wert = name => { const stelle = argumente.indexOf(name); return stelle < 0 ? null : argumente[stelle + 1]; };
+  if (argumente.includes('--nachgeladen')) {
+    const zeilen = nachgeladenBericht();
+    console.log(zeilen.length ? zeilen.join('\n') : 'Keine Gleichstände zwischen nachgeladenen Dateien.');
+  } else {
+    const quelleNeu = wert('--neu') ? gitStand(wert('--neu')) : arbeitsordner();
+    const quelleAlt = wert('--alt') ? gitStand(wert('--alt')) : arbeitsordner();
+    const fest = wert('--alt') ? startPaket(quelleAlt) : festerStand();
+    const neuPaket = startPaket(quelleNeu);
+    console.log(`Startpaket alt: ${fest.css.join(', ')}\nStartpaket neu: ${neuPaket.css.join(', ')}`);
+    const pakete = [...neuPaket.pakete.filter(name => !fest.pakete.includes(name)).map(name => `+${name}`), ...fest.pakete.filter(name => !neuPaket.pakete.includes(name)).map(name => `-${name}`)];
+    if (pakete.length) console.log(`Pakete im Startpaket: ${pakete.join(', ')}`);
+    const zeilen = wanderBericht({alt: ordnung(quelleAlt, fest.css), neu: ordnung(quelleNeu), quelleAlt, quelleNeu});
+    console.log(zeilen.length ? zeilen.join('\n') : 'Keine Regelpaare, die ihren Sieger wechseln können.');
+    if (argumente.includes('--schreiben')) {
+      fs.writeFileSync(path.join(WURZEL, FIXTURE), `${JSON.stringify({css: neuPaket.css, pakete: neuPaket.pakete}, null, 2)}\n`);
+      console.log(`${FIXTURE} neu geschrieben.`);
+    }
+  }
+}

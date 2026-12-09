@@ -497,7 +497,8 @@ export async function tasteAuf(ziel, taste = 'Enter') {
 // `isMobile` kennt nur Chromium; andere Engines bekommen bei Touch nur `hasTouch`.
 // Scheitert `fn`, liegt ein Bild der Seite als `fehler-<breite>.png` bei den Bildern der Suite; die CI lädt es mit hoch.
 // Ohne Bild ließ sich der Suchfehler vom 01.12.2026 (PR #130) nicht mehr nachvollziehen.
-export async function withPage(ctx, {width, height, touch = false}, fn) {
+// `vorbereiten(context)` läuft vor dem ersten Laden, z. B. `context => festeTagesentdeckung(context, id)`.
+export async function withPage(ctx, {width, height, touch = false, vorbereiten}, fn) {
   const context = await ctx.browser.newContext({
     viewport: {width, height},
     reducedMotion: 'reduce',
@@ -506,6 +507,7 @@ export async function withPage(ctx, {width, height, touch = false}, fn) {
   });
   let page;
   try {
+    if (vorbereiten) await vorbereiten(context);
     page = await context.newPage();
     ctx.monitor(page);
     await page.goto(ctx.base);

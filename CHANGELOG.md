@@ -3,6 +3,17 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 09.12.2026 – Statische CSS-Prüfung und kürzere Fehlerliste (Werkzeug)
+
+Für Kinder ändert sich nichts. Wandert CSS zwischen Startpaket und nachgeladenen Teilen, nennt jetzt ein Unit-Test in rund 1 s die gleich starken Regeln, die den Sieger wechseln können (PR #150, [Bericht](docs/entwurf/2026-12-09-css-pruefung.md)). In PR #148 fielen so der Nachweis der Schaubilder und die Legende erst im Browser auf.
+
+- **Werkzeug:** `scripts/css-reihenfolge.mjs` liest den Importgraph ab `migration/main.tsx`, ordnet CSS auf allen Ladewegen und nennt Regelpaare mit möglichem neuem Sieger (`--alt <ref>`, `--nachgeladen`; Grenzen im Kopf der Datei). `tests/css-reihenfolge.test.mjs` (19 Tests) vergleicht Startpaket und Pakete mit `tests/fixtures/start-paket.json`, `build/start-paket.ts` gleicht die Liste bei jedem Build mit Vite ab; 39 Gegenproben. Der Rückblick auf PR #148 findet W1 und V1.
+- **Fehlerliste** von 36 489 auf 33 998 Bytes verdichtet (mit dem neuen Eintrag 34 800), kein Gegenmittel fällt weg ([Prüfung](docs/entwurf/2026-12-09-fehlerliste-verdichtung-pruefung.md)).
+- **Mitgenommen:** `wissenskarte` prüft die Legende auch in der Tagesentdeckung; der nie erreichte Fotosynthese-Zweig der Schaubilder ist gestrichen.
+- **Bauplan der Hülle** (Umbau-Schritt 3) in vier Teilen, freigegeben am 09.12.2026, alle sechs Fragen wie empfohlen ([Bauplan](docs/entwurf/2026-12-09-huelle-bauplan.md)).
+- **Messwerte von PR #149** (Nachführung): *späte Funde:* keine; *Dauer:* rund 20 Minuten (09.12.2026, 03:45 bis 04:05 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* 48 – `technik-pruefer` 10 (6 an der Fehlerliste, M1 an der CSS-Prüfung, 3 zum späten Fund; die 18 zum Bauplan zählen beim Bauplan), `code-pruefer` 21 in vier Runden, eigene 2, nur der `schluss-pruefer` 15 in zwei Runden (darunter zwei Klassen am selben Element, die die Paarsuche nicht verglich; alle behoben oder im BACKLOG); *späte Funde:* 1 – Engine-Schnellprüfung firefox auf 55de01da rot („too much recursion“ in der Suche, vermutlich Firefox-Fehler 2096645, nicht aus dem PR, lokal nicht nachstellbar; Fehlerliste und BACKLOG); *Dauer:* folgt (09.12.2026, ab 07:02 Uhr).
+
 ## 09.12.2026 – Nachführung zu PR #148 (Unterlagen)
 
 - **Bericht** (PR #149): Die [Schluss-Nachprüfung](docs/entwurf/2026-12-09-pr148-schluss-nachpruefung.md) sagt jetzt, wie die Haltezeit des nativen Offline-Tests wirklich belegt ist: Bilder und Berichte lädt die CI nur bei roten Jobs hoch, `heldMs` gab es nach der grünen Vollprüfung nicht. Belegt ist sie über die grüne Vollprüfung (unter 12 s) und die Zeitstempel des roten Laufs auf `5688d1c` (rund 4 s). Derselbe Hinweis steht in der Anleitung des `technik-pruefer` (Punkt 2).
