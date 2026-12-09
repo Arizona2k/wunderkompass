@@ -1,7 +1,8 @@
 // Statische CSS-Prüfung (BACKLOG „Statische CSS-Prüfung, vor Umbau-Schritt 3 „Hülle““; Vorausdenken zu PR #148, 9.1).
-// Warum: Von zwei gleich starken CSS-Regeln (gleiche Spezifität, gleiches @media, gleiche @layer) gewinnt die spätere.
-// Vite legt das CSS aller Module, die der Einstieg fest lädt, in Ausführungsreihenfolge in eine Datei; dabei steht
-// `app/globals.css` hinter dem CSS der Teile, die `app/earth-explorer.tsx` fest lädt. Nachgeladenes CSS kommt danach.
+// Warum: Von zwei Regeln mit gleicher Spezifität, die zugleich gelten können, gewinnt die spätere; `@media`, `@supports`
+// und `@container` geben keine Spezifität, nur `@layer` trennt. Vite legt das CSS aller Module, die der Einstieg fest
+// lädt, in Ausführungsreihenfolge in eine Datei; dabei steht `app/globals.css` hinter dem CSS der Teile, die
+// `app/earth-explorer.tsx` fest lädt. Nachgeladenes CSS kommt danach.
 // Wird ein Teil der Startseite statisch, wandert sein CSS nach vorn und verliert still Gleichstände (PR #148:
 // Nachweis der Schaubilder W1, nummerierte Legende V1; dieselbe Mechanik schon am 25.11.2026).
 // Darum:
@@ -11,24 +12,36 @@
 //     echte Liste mit derselben Datei, so fällt auf, wenn dieser Graph vom Build abweicht.
 //  2. `ordnung()` bestimmt für je zwei CSS-Dateien, ob eine auf jedem Ladeweg vor der anderen steht: Startpaket in
 //     Vites Reihenfolge, dann jeder nachgeladene Teil (Ziel von `import('…')`) beim ersten Öffnen; schon geladenes CSS
-//     bleibt, wo es ist. Hängt das vom Klickweg ab, heißt die Beziehung „offen“.
+//     bleibt, wo es ist. Hängt das vom Klickweg ab, heißt die Beziehung „offen“. Mit Fixture gilt, was dort nicht im
+//     Startpaket steht, als früher nachgeladen (Schein-Teil): So meldet der Unit-Test auch ein `lazy`, das statisch wird.
 //  3. `wanderBericht()` nennt bei einer Abweichung jedes Regelpaar, dessen Sieger sich ändern kann: Paare zweier
-//     Dateien, deren Beziehung sich ändert, mit gleichem Schluss-Teil, gleicher Spezifität, gleichem Rahmen
-//     (@media, @supports, @container, @layer), gleicher Wichtigkeit und anderem Wert. Teilen sie im Schluss-Teil keine
-//     Klasse (nur ein Element wie `figcaption`), bleibt ein Paar nur, wenn je eine Klasse, die nur eine Seite hat,
-//     zusammen mit einer der anderen Seite in einem `className` der App steht. Die Meldung ist eine Liste zum Ansehen,
-//     keine Sperre: Die Liste prüft ein Mensch oder der `design-pruefer`.
+//     Dateien, deren Beziehung sich ändert, mit gleichem Schluss-Teil, gleicher Spezifität, gleicher Wichtigkeit,
+//     gleicher `@layer`, sich überschneidenden Breiten aus `@media` (min-/max-width; was sich nicht sicher lesen lässt,
+//     etwa mit Komma, `not` oder `or`, schränkt nicht ein) und anderem Wert. Teilen sie im Schluss-Teil keine Klasse
+//     (nur ein Element wie `figcaption`), bleibt ein Paar nur, wenn je eine Klasse, die nur eine Seite hat, zusammen mit
+//     einer der anderen Seite in einem `className` der App steht. Die Meldung ist eine Liste zum Ansehen, keine Sperre:
+//     Die Liste prüft ein Mensch oder der `design-pruefer`.
 // Aufrufe:
 //   node scripts/css-reihenfolge.mjs                     Startpaket jetzt gegen die Fixture, Kandidaten bei Abweichung
 //   node scripts/css-reihenfolge.mjs --schreiben         dasselbe, danach die Fixture auf den jetzigen Stand setzen
 //   node scripts/css-reihenfolge.mjs --alt <ref> [--neu <ref>]   zwei Git-Stände vergleichen (Gegenprobe, Rückblick)
 //   node scripts/css-reihenfolge.mjs --nachgeladen       Paare zweier nachgeladener Dateien: Ihr Sieger hängt davon ab,
 //                                                        welchen Bereich das Kind zuerst öffnet („Alle Wege prüfen“)
-// Grenzen: Klassen, die erst im Code zusammengesetzt werden (Variable statt `className`), und ineinander geschachtelte
-// Elemente (Klasse außen, andere Klasse innen) sieht die Klassenprüfung nur für Paare mit gemeinsamer Klasse im
-// Schluss-Teil; Regeln mit `!important` gegen solche ohne zählen nicht (die wichtige gewinnt immer); Kurzformen nur aus
-// der Tabelle KURZFORMEN; verschachteltes CSS meldet der Parser als Fehler; jede Stelle mit `import('…')` zählt als
-// möglicher Weg, auch wenn die App sie in dieser Lage nie zeigt (lieber ein Paar zu viel als eins zu wenig).
+// Grenzen (Code-Prüfung PR #150, S1 und S2; Bauplan-Prüfung M1), lieber ein Paar zu viel als eins zu wenig, aber:
+//  - Dateien, die `app/globals.css` per `@import` einbindet, zählen mit ihr als eine Datei: Verschiebungen zwischen
+//    ihnen und innerhalb einer Datei sieht `wanderBericht` nicht (dafür kommt in Umbau-Schritt 3a ein eigenes Werkzeug).
+//  - Nachgeladene Teile ordnet das Modell nach Modulen; Vite setzt das CSS geteilter Chunks vor das eigene. Heute
+//    gleicht das der sichere Bestand aus (`world-view` lädt immer vor `world-reader`); das Plugin prüft nur das
+//    Startpaket.
+//  - Rund 150 von 3500 Regeln haben keinen Schlüssel und werden nie verglichen: Schluss-Teil nur `:is()`/`:where()`,
+//    ein Attribut oder `*`.
+//  - Die Klassenprüfung (Paare ohne gemeinsame Klasse im Schluss-Teil) kennt nur Zeichenketten im `className` selbst,
+//    keine Klassen aus Variablen, und keine ineinander geschachtelten Elemente (Klasse außen, andere Klasse innen).
+//  - `:not(.x)` schließt ein Paar aus, auch wenn `.x` bei der anderen Regel an einem anderen Element steht.
+//  - Breiten aus `@container` und andere Bedingungen (`@supports`, Höhe, Ausrichtung) gelten als überschneidend.
+//  - Regeln mit `!important` gegen solche ohne zählen nicht (die wichtige gewinnt immer); Kurzformen nur aus der
+//    Tabelle KURZFORMEN; verschachteltes CSS meldet der Parser als Fehler; jede Stelle mit `import('…')` zählt als
+//    möglicher Weg, auch wenn die App sie in dieser Lage nie zeigt.
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,6 +50,7 @@ import {fileURLToPath} from 'node:url';
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const EINSTIEG = 'migration/main.tsx';
 export const FIXTURE = 'tests/fixtures/start-paket.json';
+const FRUEHER_NACHGELADEN = '(laut Fixture nachgeladen)';
 const CODE = /\.(?:tsx?|mjs|js)$/;
 const ENDUNGEN = ['', '.ts', '.tsx', '.mjs', '.js', '/index.ts', '/index.tsx', '/index.mjs', '/index.js'];
 const CODE_ORDNER = ['app', 'components', 'lib', 'migration'];
@@ -317,7 +331,15 @@ function regelAus(selektor, dekl, datei, zeile, rahmen) {
 const KURZFORMEN = {
   margin: /^margin-(top|right|bottom|left|block|inline)/, padding: /^padding-(top|right|bottom|left|block|inline)/,
   inset: /^(top|right|bottom|left|inset-)/, background: /^background-/, font: /^(font-(size|family|weight|style|variant|stretch)|line-height)$/,
+  'margin-inline': /^margin-(left|right|inline-(start|end))$/, 'margin-block': /^margin-(top|bottom|block-(start|end))$/,
+  'padding-inline': /^padding-(left|right|inline-(start|end))$/, 'padding-block': /^padding-(top|bottom|block-(start|end))$/,
+  'inset-inline': /^(left|right|inset-inline-(start|end))$/, 'inset-block': /^(top|bottom|inset-block-(start|end))$/,
   gap: /^(row|column)-gap$/, border: /^border-(top|right|bottom|left)?-?(width|style|color)$|^border-(top|right|bottom|left)$/,
+  'border-width': /^border-(top|right|bottom|left|block|inline)(-(start|end))?-width$/,
+  'border-style': /^border-(top|right|bottom|left|block|inline)(-(start|end))?-style$/,
+  'border-color': /^border-(top|right|bottom|left|block|inline)(-(start|end))?-color$/,
+  'border-top': /^border-top-(width|style|color)$/, 'border-right': /^border-right-(width|style|color)$/,
+  'border-bottom': /^border-bottom-(width|style|color)$/, 'border-left': /^border-left-(width|style|color)$/,
   'border-radius': /^border-.*-radius$/, overflow: /^overflow-[xy]$/, outline: /^outline-/, transition: /^transition-/,
   animation: /^animation-/, 'list-style': /^list-style-/, 'text-decoration': /^text-decoration-/, flex: /^flex-(grow|shrink|basis)$/,
   'flex-flow': /^flex-(direction|wrap)$/, grid: /^grid-/, 'grid-template': /^grid-template-/, 'grid-area': /^grid-(row|column)/,
@@ -338,6 +360,32 @@ function streitFelder(a, b) {
   return felder;
 }
 
+// Rahmen: Eine andere @layer ordnet anders, darum zählen nur Paare in derselben Ebene. Bedingungen (@media, @supports,
+// @container) geben keine Spezifität: Gelten beide, entscheidet die Reihenfolge, auch gegen eine Regel ohne Bedingung.
+// Ein Paar fällt nur weg, wenn sich die Breiten aus @media ausschließen (max-width:560px gegen min-width:561px); was
+// sich nicht sicher lesen lässt (Komma, not, only, or), schränkt nicht ein (Code-Prüfung PR #150, B2).
+const ebenen = regel => regel.rahmen.filter(kopf => kopf.startsWith('@layer')).join(' ');
+
+function breite(regel) {
+  let [von, bis] = [0, Infinity];
+  for (const kopf of regel.rahmen) {
+    const bedingung = kopf.match(/^@media\s*(.*)$/)?.[1];
+    if (bedingung === undefined || /,|\b(not|only|or)\b/.test(bedingung)) continue;
+    for (const [, art, zahl, einheit] of bedingung.matchAll(/\((min|max)-width:([\d.]+)(px|r?em)\)/g)) {
+      const pixel = Number(zahl) * (einheit === 'px' ? 1 : 16);
+      if (art === 'min') von = Math.max(von, pixel);
+      else bis = Math.min(bis, pixel);
+    }
+  }
+  return [von, bis];
+}
+
+export function rahmenTreffen(a, b) {
+  if (ebenen(a) !== ebenen(b)) return false;
+  const [vonA, bisA] = breite(a), [vonB, bisB] = breite(b);
+  return Math.max(vonA, vonB) <= Math.min(bisA, bisB);
+}
+
 function schluessel(regel) {
   return [...regel.schluss.klassen.map(klasse => `.${klasse}`), ...(regel.schluss.element ? [regel.schluss.element] : [])];
 }
@@ -353,7 +401,7 @@ export function gleichstaende(regelnA, regelnB, zusammen = () => true) {
     for (const s of schluessel(a)) for (const b of index.get(s) ?? []) {
       if (gesehen.has(b)) continue;
       gesehen.add(b);
-      if (a.rahmen.join(' ') !== b.rahmen.join(' ') || vergleich(a.spez, b.spez) !== 0 || a.schluss.pseudo !== b.schluss.pseudo) continue;
+      if (!rahmenTreffen(a, b) || vergleich(a.spez, b.spez) !== 0 || a.schluss.pseudo !== b.schluss.pseudo) continue;
       if (a.verneint.some(klasse => b.klassen.includes(klasse)) || b.verneint.some(klasse => a.klassen.includes(klasse))) continue;
       // Teilen sie im Schluss-Teil keine Klasse, zählen nur die Klassen, die eine Seite allein hat: `.large-reading .x h4`
       // und `.large-reading .y h4` treffen dasselbe `h4` nur, wenn `x` und `y` zusammen an einem Element stehen.
@@ -367,13 +415,39 @@ export function gleichstaende(regelnA, regelnB, zusammen = () => true) {
   return paare;
 }
 
-// Klassen, die zusammen in einem `className` stehen (auch `className={'a b'+(x?' c':'')}` und Vorlagen mit `${…}`).
+// Zeichenketten in einem JS-Ausdruck ab `start` bis zur schließenden Klammer: Literale in '…' und "…", die festen Teile
+// von Vorlagen `…` und die Zeichenketten in deren `${…}`. Liefert die Texte und die Stelle hinter dem Ausdruck.
+function ausdruckTexte(text, start) {
+  const texte = [];
+  let tiefe = 0;
+  for (let i = start; i < text.length; i++) {
+    const zeichen = text[i];
+    if (zeichen === '"' || zeichen === "'") { const ende = zeichenkettenEnde(text, i); texte.push(text.slice(i + 1, ende - 1)); i = ende - 1; }
+    else if (zeichen === '`') {
+      let teil = '';
+      for (i++; i < text.length && text[i] !== '`'; i++) {
+        if (text[i] === '\\') { teil += text[i + 1] ?? ''; i++; }
+        else if (text[i] === '$' && text[i + 1] === '{') { const innen = ausdruckTexte(text, i + 2); texte.push(...innen.texte); i = innen.ende - 1; teil += ' '; }
+        else teil += text[i];
+      }
+      texte.push(teil);
+    } else if (zeichen === '{' || zeichen === '(' || zeichen === '[') tiefe++;
+    else if (zeichen === '}' || zeichen === ')' || zeichen === ']') { if (tiefe-- === 0) return {texte, ende: i + 1}; }
+  }
+  return {texte, ende: text.length};
+}
+
+// Klassen, die zusammen in einem `className` stehen: `className="a b"`, `className={'a b'+(x?' c':'')}`, Vorlagen
+// `className={`a ${x?'b':''}`}` und `cn('a', x && 'b')`; alle Zeichenketten des Ausdrucks bilden eine Gruppe (auch
+// Klassen, die sich ausschließen: lieber ein Paar zu viel; Code-Prüfung PR #150, S1b).
 export function klassenGruppen(quelle) {
   const gruppen = [];
   for (const datei of quelle.liste().filter(datei => /\.(tsx|ts|mjs|js)$/.test(datei))) {
-    for (const treffer of quelle.lesen(datei).matchAll(/className=(?:\{?(["'`])((?:(?!\1)[^\\]|\\.)*)\1|\{([^}]{0,400})\})/g)) {
-      const roh = (treffer[2] ?? treffer[3] ?? '').replace(/\$\{[^}]*\}/g, ' ');
-      const klassen = new Set(roh.match(/[a-zA-Z][\w-]*/g) ?? []);
+    const text = quelle.lesen(datei);
+    for (const treffer of text.matchAll(/className=(["'{])/g)) {
+      const anfang = treffer.index + treffer[0].length - 1;
+      const texte = treffer[1] === '{' ? ausdruckTexte(text, anfang + 1).texte : [text.slice(anfang + 1, zeichenkettenEnde(text, anfang) - 1)];
+      const klassen = new Set(texte.join(' ').match(/[a-zA-Z][\w-]*/g) ?? []);
       if (klassen.size > 1) gruppen.push(klassen);
     }
   }
@@ -381,7 +455,9 @@ export function klassenGruppen(quelle) {
 }
 
 export function paarText({a, b, felder}) {
-  return `${a.datei}:${a.zeile} «${a.selektor}» gegen ${b.datei}:${b.zeile} «${b.selektor}» [${a.spez.join(',')}${a.rahmen.length ? ` in ${a.rahmen.join(' ')}` : ''}]: ${felder.join(', ')}`;
+  const rahmen = [a, b].map(regel => regel.rahmen.join(' ') || 'ohne Rahmen');
+  const wo = rahmen[0] === rahmen[1] ? (a.rahmen.length ? ` in ${rahmen[0]}` : '') : ` in ${rahmen[0]} gegen ${rahmen[1]}`;
+  return `${a.datei}:${a.zeile} «${a.selektor}» gegen ${b.datei}:${b.zeile} «${b.selektor}» [${a.spez.join(',')}${wo}]: ${felder.join(', ')}`;
 }
 
 // --- Reihenfolge der CSS-Dateien auf allen Ladewegen ---
@@ -406,6 +482,15 @@ export function ordnung(quelle = arbeitsordner(), start = null, einstieg = EINST
     const fest = startPaket(quelle, wurzel);
     return {wurzel, css: fest.css.filter(datei => !startCss.includes(datei)), module: fest.module};
   });
+  // Vergleich mit der Fixture: Was jetzt fest lädt, dort aber fehlt, kam früher erst nach dem Startpaket (z. B. ein
+  // `lazy(() => import('./x'))`, das zu `import './x'` wurde). Den alten Teil gibt es im jetzigen Code nicht mehr; ein
+  // Schein-Teil, den das Startpaket nachlädt, steht für ihn (sonst fehlte die Datei im alten Stand ganz, und der Bericht
+  // übersähe gerade diesen Fall; Code-Prüfung PR #150, B1).
+  const frueherNachgeladen = start ? paket.css.filter(datei => !start.includes(datei)) : [];
+  if (frueherNachgeladen.length) {
+    teile.push({wurzel: FRUEHER_NACHGELADEN, css: frueherNachgeladen, module: new Set()});
+    wurzeln.set(FRUEHER_NACHGELADEN, new Set([einstieg]));
+  }
   const alle = new Set(teile.flatMap(teil => teil.css));
   const sicher = new Map(teile.map(teil => [teil.wurzel, new Set(alle)]));
   for (let geaendert = true; geaendert;) {

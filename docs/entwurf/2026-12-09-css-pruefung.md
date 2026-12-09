@@ -1,30 +1,79 @@
 # Statische CSS-Prüfung (PR #150), Bericht
 
-Stand: 09.12.2026. Auftrag: BACKLOG „Statische CSS-Prüfung, vor Umbau-Schritt 3 „Hülle““ ([Vorausdenken zu PR #148](2026-12-09-technik-vorausdenken-pr148.md), 9.1, 10.1, Ideen 1 und 2).
+Stand: 09.12.2026. Auftrag: BACKLOG „Statische CSS-Prüfung, vor Umbau-Schritt 3 „Hülle““ ([Vorausdenken zu PR #148](2026-12-09-technik-vorausdenken-pr148.md), 9.1, 10.1, Ideen 1 und 2). Nachgebessert nach der [Code-Prüfung](2026-12-09-css-pruefung-codepruefung.md) (B1 bis B4, S1b, S1e, S3, S4).
 
 ## Was gebaut ist
 
-- `scripts/css-reihenfolge.mjs`: liest den statischen Importgraph ab `migration/main.tsx` (CSS des Startpakets in Vites Reihenfolge, Pakete, die der App-Code dort lädt), bestimmt für je zwei CSS-Dateien die Reihenfolge auf allen Ladewegen (`ordnung()`: „<“, „>“, „offen“ oder nie geladen) und nennt Regelpaare, deren Sieger sich ändern kann (gleicher Schluss-Teil, gleiche Spezifität, gleicher Rahmen, gleiche Wichtigkeit, anderer Wert). Aufrufe und Grenzen stehen im Kopf der Datei.
-- `tests/css-reihenfolge.test.mjs` (12 Tests, rund 0,3 s in `pnpm test`): Startpaket gegen `tests/fixtures/start-paket.json` (CSS und Pakete); bei einer Abweichung nennt die Meldung die Kandidatenpaare und `--schreiben`. Dazu feste Fälle W1 und V1, Gegenfälle (`:not`, `@media`, `@layer`, `!important`, Pseudoelement, Spezifität) und die Ladewege an einem kleinen Beispiel.
-- `build/start-paket.ts`: vergleicht bei jedem Build Vites echte CSS-Liste des Startpakets mit derselben Fixture und hält den Build mit beiden Listen an, wenn sie abweichen. So fällt auf, wenn der statische Graph und Vite auseinanderlaufen.
-- 11 Gegenproben in `tests/gegenproben/css-reihenfolge.mjs`, alle erkannt.
-- Mitgenommen aus der [Code-Nachprüfung zu PR #148](2026-12-09-pr148-code-nachpruefung.md): `nummerierteLegendeLinks` prüft zuerst, dass der Komet eine Zeichnung zeigt (K1); ein Fall für die Legende in der Tagesentdeckung über `withPage(…, {vorbereiten})` und `festeTagesentdeckung` (K2); der nie erreichte Fotosynthese-Zweig ist aus `app/science-diagram.tsx` und `app/science-diagram.css` gestrichen (Idee 1). `wissenskarte` (CI-Satz, Chromium) grün, 120 s.
+- `scripts/css-reihenfolge.mjs` liest den statischen Importgraph ab `migration/main.tsx`: welches CSS das Startpaket in Vites Reihenfolge lädt und welche Pakete der App-Code dort lädt. Damit bestimmt es für je zwei CSS-Dateien die Reihenfolge auf allen Ladewegen (`ordnung()`: „<“, „>“, „offen“ oder „nie geladen“). Gemeldet werden Regelpaare, deren Sieger wechseln kann: gleicher Schluss-Teil, gleiche Spezifität, gleiche `@layer`, Bedingungen, die zugleich gelten können, gleiche Wichtigkeit, anderer Wert. Aufrufe und Grenzen stehen im Kopf der Datei.
+- `tests/css-reihenfolge.test.mjs` hat 16 Tests und braucht rund 0,7 s in `pnpm test`.
+  - Das Startpaket wird mit `tests/fixtures/start-paket.json` verglichen (CSS und Pakete). Weicht es ab, nennt die Meldung die Kandidatenpaare und `--schreiben`.
+  - Feste Fälle: W1 (auch auf dem Weg „jetziger Code plus alte Fixture“), V1 und ein echter Fall aus dem Code. Dafür wird im Speicher `LearningJourneys` fest statt nachgeladen importiert; die Meldung muss `.journey-meta` nennen, ohne Rahmen und in `@media(max-width:560px)`.
+  - Gegenfälle: `:not` auf beiden Seiten, Breiten, die sich ausschließen, `@layer`, `!important`, Pseudoelement, Spezifität.
+  - Ladewege an zwei kleinen Beispielen: eine Kette, die mehr als eine Runde braucht, schon geladenes CSS, ein Lader im Startpaket.
+  - Dazu Klassengruppen aus zusammengesetzten `className`, Kurzformen und die Reihenfolge des Build-Plugins an einem Schein-Bundle.
+- `build/start-paket.ts` vergleicht bei jedem Build Vites echte CSS-Liste des Startpakets mit derselben Fixture. Weichen sie ab, hält der Build an und zeigt beide Listen. So fällt auf, wenn der statische Graph und Vite auseinanderlaufen. Die Reihenfolge berechnet `startCss()`, das der Unit-Test prüft.
+- 25 Gegenproben in `tests/gegenproben/css-reihenfolge.mjs`, alle erkannt, jede beim erwarteten Test.
+- Mitgenommen aus der [Code-Nachprüfung zu PR #148](2026-12-09-pr148-code-nachpruefung.md):
+  - `nummerierteLegendeLinks` prüft zuerst, dass der Komet eine Zeichnung zeigt (K1).
+  - Ein neuer Fall prüft die Legende in der Tagesentdeckung, über `withPage(…, {vorbereiten})` und `festeTagesentdeckung` (K2). Zeigt der Komet dort ein Foto, nennt der Test jetzt den Grund (S4).
+  - Der nie erreichte Fotosynthese-Zweig ist aus `app/science-diagram.tsx` und `app/science-diagram.css` gestrichen (Idee 1).
 
 ## Proben der Annahmen
 
-1. **Importgraph gleich Vite:** Das Plugin bestätigt Menge und Reihenfolge im echten Build. Gegenprobe: Fixture mit vertauschter Reihenfolge, der Build hält an; die Reihenfolge im fertigen CSS stimmt mit der Fixture überein.
-2. **Rückblick auf PR #148** (`--alt 0dcb3bf6^1 --neu 0dcb3bf6`, 3,3 s): Die Prüfung nennt genau die bekannten Fälle, den Nachweis der Schaubilder (W1, zwei Regeln aus `discovery.css`), die nummerierte Legende (V1) und den Fotosynthese-Zweig.
-3. **Paare, deren Sieger vom Klickweg abhängt** (`--nachgeladen`, Idee 1, 0,2 s): Der erste Lauf nannte 37 Paare. Zwei Berichtigungen: Ein Teil, der eine der beiden Dateien gar nicht lädt, entschied mit; und Paare ohne gemeinsame Klasse im Schluss-Teil bleiben nur, wenn die Klassen, die nur je eine Seite hat, zusammen in einem `className` stehen. Danach bleiben 2 Paare, beide keine echten Konflikte:
-   - `.book-light-figure .visual-choice` (`book.css`) gegen `.people-evidence .visual-choice` (`people-evidence.css`): Die Buchfigur und der Personen-Beleg stehen nie ineinander.
-   - `.guide-dialog>.primary-button` (`guide-dialog.css`) gegen `.guided-path .primary-button` (`journeys.css`): Der Dialog liegt in einem Portal am Ende der Seite, nie in `.guided-path`.
-   Ein Konflikt, der vom Klickweg abhängt, besteht heute also nicht. Die Liste bleibt ein Aufruf zum Nachsehen, keine Sperre.
+1. **Der Importgraph stimmt mit Vite überein.** Das Plugin bestätigt Menge und Reihenfolge im echten Build. Gegenprobe: Mit vertauschter Reihenfolge in der Fixture hält der Build an. Die Reihenfolge im fertigen CSS stimmt mit der Fixture überein.
+2. **Rückblick auf PR #148:**
+   - `--alt 4356c29a^1 --neu 4356c29a` (der Commit, der `science-diagram.css` ins Startpaket holte, 2,9 s) nennt 5 Paare, genau die bekannten Fälle:
+     - den Nachweis der Schaubilder (W1, zwei Regeln aus `discovery.css`),
+     - die nummerierte Legende (V1),
+     - den Fotosynthese-Zweig,
+     - ein drittes Paar, siehe unten.
+   - Am Merge-Stand (`--alt 0dcb3bf6^1 --neu 0dcb3bf6`, 3,1 s) sind es 4 Paare. V1 fehlt dort zu Recht, denn es war schon behoben (0,3,0).
+   - Das dritte Paar ist `.discovery-pair .science-diagram-labels` gegen `.science-diagram-labels.science-keyed-labels` (`padding`).
+     - Es greift, wenn eine Zeichnung mit nummerierter Legende (Wärme, Elastizität, Symmetrie, Zelle, Komet) als Entdecker-Paar auf der Startseite steht.
+     - Seit PR #148 gilt dort der Abstand des Paars (8px 0) statt 16px 24px. So hat die Korrektur von W1 auch den Nachweis darunter gestellt: Im Paar gilt der Stil des Paars. Das ist stimmig und bleibt so.
+     - Die erste Fassung dieses Berichts nannte das Paar fälschlich V1 (Code-Prüfung, B4).
+   - Mit den Korrekturen aus der Code-Prüfung bleiben beide Rückblicke gleich lang, die Prüfung wird also nicht lauter.
+3. **Ein nachgeladener Teil wird fest geladen** (Code-Prüfung, B1). Im Speicher nachgestellt: `LearningJourneys` statt `lazy(…)` fest importiert, Weg des Unit-Tests (jetziger Code plus alte Fixture).
+   - Vorher meldete die Prüfung „Keine Regelpaare“.
+   - Jetzt nennt sie 33 Paare, so viele wie mit dem echten alten Graph, darunter `.journey-meta` (`gap`) und `.chapter-diagram figcaption` (`font-size`).
+   - Davon kamen 7 durch die Rahmen-Regel dazu (B2), etwa `.journey-meta` in `@media(max-width:560px)` gegen dieselbe Regel ohne Rahmen. Das wäre ein echter Wechsel des Siegers auf Handybreite.
+   - Eines kam durch die vollständigen Klassengruppen dazu (S1b).
+4. **Mutationen** (Code-Prüfung, B3): 13 Umbauten an `ordnung()` und `gleichstaende()` blieben vorher grün. Die wichtigen davon sind jetzt Gegenproben, alle erkannt:
+   - Fixpunkt nach nur einer Runde,
+   - Reihenfolge im Teil verdreht,
+   - Startpaket hinter Nachgeladenem,
+   - schon geladenes CSS rückt neu ein,
+   - Lader im Startpaket,
+   - Pseudoelement egal,
+   - `:not` nur auf Seite a.
+5. **Paare, deren Sieger vom Klickweg abhängt** (`--nachgeladen`, Idee 1, 0,2 s).
+   - Der erste Lauf nannte 37 Paare. Danach gab es zwei Berichtigungen:
+     - Ein Teil, der eine der beiden Dateien gar nicht lädt, entschied mit.
+     - Paare ohne gemeinsame Klasse im Schluss-Teil bleiben nur, wenn die Klassen, die nur je eine Seite hat, zusammen in einem `className` stehen.
+   - Danach bleiben 2 Paare, beide keine echten Konflikte:
+     - `.book-light-figure .visual-choice` (`book.css`) gegen `.people-evidence .visual-choice` (`people-evidence.css`): Die Buchfigur und der Personen-Beleg stehen nie ineinander.
+     - `.guide-dialog>.primary-button` (`guide-dialog.css`) gegen `.guided-path .primary-button` (`journeys.css`): Der Dialog liegt in einem Portal am Ende der Seite, nie in `.guided-path`.
+   - Das gilt nur unter diesem Filter. Ohne ihn sind es 703 Paare. Eine Stichprobe des code-pruefer (`.animal-illustration` gegen `.chapter-diagram` bei `figcaption`) war unbedenklich, die übrigen sind nicht einzeln angesehen.
+   - Die Liste bleibt ein Aufruf zum Nachsehen, keine Sperre.
 
 ## Entscheidungen
 
-- **„Sieger alt gegen neu“ über alle Dateipaare** (für Regeln, die zwischen Dateien wandern) kommt nicht jetzt, sondern als erster Schritt von 3a in den Bauplan der Hülle: Liste vor und nach dem Umbau, die Kandidaten nimmt der `design-pruefer` ab. Als Sperrklinke wäre sie zu laut (262 Kandidaten laut Vorausdenken).
-- **Kein Stilvergleich im Browser** in `check` oder der CI; er bleibt die Abnahme einzelner Kandidaten.
-- **Pakete im Startpaket** stehen in derselben Fixture (Idee 2): Ein Rückfall von `d3-geo` ins Startpaket macht den Test rot, auch wenn die Größengrenze noch hält.
+- **„Sieger alt gegen neu“ über alle Dateipaare** (für Regeln, die zwischen Dateien wandern) kommt nicht jetzt. Es wird der erste Schritt von 3a im Bauplan der Hülle: eine Liste vor und eine nach dem Umbau, die Kandidaten nimmt der `design-pruefer` ab.
+  - Als Sperrklinke wäre diese Liste zu laut (262 Kandidaten laut Vorausdenken).
+  - In denselben Schritt kommen die Liste `--nachgeladen` als Fixture, die nur schrumpfen darf (Idee 1 der Code-Prüfung), und der Abgleich der nachgeladenen Teile mit dem Build (S2).
+- **Kein Stilvergleich im Browser** in `check` oder in der CI. Er bleibt die Abnahme einzelner Kandidaten.
+- **Pakete im Startpaket** stehen in derselben Fixture (Idee 2). Rutscht `d3-geo` wieder ins Startpaket, wird der Test rot, auch wenn die Größengrenze noch hält.
+- **Bedingungen:** `@media`, `@supports` und `@container` trennen nicht, nur `@layer` trennt. Ein Paar fällt nur weg, wenn sich die Breiten aus `@media` ausschließen (B2).
 
 ## Grenzen
 
-Klassen, die erst im Code zusammengesetzt werden, und Regeln mit `!important` gegen solche ohne sieht die Prüfung nicht; jede Stelle mit `import('…')` zählt als möglicher Weg (lieber ein Paar zu viel). Einzelheiten im Kopf von `scripts/css-reihenfolge.mjs`.
+Was die Prüfung nicht sieht (Einzelheiten im Kopf von `scripts/css-reihenfolge.mjs`):
+- Verschiebungen zwischen `app/globals.css` und den Dateien, die sie per `@import` einbindet (`kern/kern.css`, `discovery.css`, `article-atlas.css`, `pass-atlas.css`, `playground.css`, `foundation.css`, `research.css`), und Verschiebungen innerhalb einer Datei: Das Werkzeug sieht sie als eine Datei. Gefunden vom `technik-pruefer` bei der Prüfung des Bauplans der Hülle (M1); genau das bewegt Schritt 3a, darum wird „Sieger alt gegen neu“ dort Paare auch innerhalb einer Datei bilden.
+- Regeln ohne Schlüssel im Schluss-Teil, also mit `:is()`/`:where()`, einem Attribut oder `*` am Ende. Das sind 151 von 3477 Regeln.
+- Ineinander geschachtelte Elemente ohne gemeinsame Klasse im Schluss-Teil.
+- `:not` an einem äußeren Teil, das schließt ein Paar ganz aus.
+- Regeln mit `!important` gegen solche ohne.
+- Klassen aus Variablen im `className`.
+- Die Reihenfolge nachgeladener Teile setzt das Modell nach Modulen, Vite setzt geteilte Chunks davor (S2).
+
+Jede Stelle mit `import('…')` zählt als möglicher Weg: lieber ein Paar zu viel als eins zu wenig.

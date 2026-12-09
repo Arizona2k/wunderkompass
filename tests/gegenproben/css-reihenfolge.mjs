@@ -5,9 +5,13 @@ const IMPORTE = 'Importe: Reihenfolge, Typen und nachgeladene Teile';
 const START = 'Startpaket: CSS in Ausführungsreihenfolge';
 const FIXTURE = 'Startpaket: CSS-Reihenfolge und Pakete wie in der Fixture';
 const WEGE = 'Ladewege: Reihenfolge nachgeladener Dateien';
+const KETTE = 'Ladewege: Kette, schon Geladenes, Lader im Startpaket';
+const ECHT = 'Echter Fall: Lernreisen fest statt nachgeladen';
+const GRUPPEN = 'Klassengruppen: zusammengesetzte className';
+const BUILD = 'Build: Vites Liste wie im Plugin';
 const W1 = 'Fester Fall W1';
 const GEGEN = 'Gegenfälle: kein Gleichstand';
-const GLEICH = 'Gleichstände: gleiche Rahmen, Kurzformen, Wichtigkeit';
+const GLEICH = 'Gleichstände: Rahmen, Kurzformen, Wichtigkeit';
 
 export const tests = ['tests/css-reihenfolge.test.mjs'];
 
@@ -22,8 +26,16 @@ export const fehler = [
     alt: "else if (name === 'where') { /* zählt nicht */ }\n      ", neu: '', erwartet: ['Spezifität nach Selectors Level 4'] },
   { kennung: 'css-paar-not-egal', name: ':not(.c) gegen .c zählt als Gleichstand', datei: S,
     alt: '      if (a.verneint.some(klasse => b.klassen.includes(klasse)) || b.verneint.some(klasse => a.klassen.includes(klasse))) continue;\n', neu: '', erwartet: [GEGEN] },
-  { kennung: 'css-paar-rahmen-egal', name: 'Anderes @media zählt als Gleichstand', datei: S,
-    alt: "a.rahmen.join(' ') !== b.rahmen.join(' ') || ", neu: '', erwartet: [GEGEN] },
+  { kennung: 'css-paar-rahmen-egal', name: 'Sich ausschließende Breiten zählen als Gleichstand', datei: S,
+    alt: '  return Math.max(vonA, vonB) <= Math.min(bisA, bisB);', neu: '  return true;', erwartet: [GEGEN] },
+  { kennung: 'css-paar-ebene-egal', name: 'Andere @layer zählt als Gleichstand', datei: S,
+    alt: '  if (ebenen(a) !== ebenen(b)) return false;\n', neu: '', erwartet: [GEGEN] },
+  { kennung: 'css-paar-rahmen-streng', name: '@media gegen ohne Rahmen zählt nicht (B2)', datei: S,
+    alt: 'if (!rahmenTreffen(a, b) || ', neu: "if (a.rahmen.join(' ') !== b.rahmen.join(' ') || ", erwartet: [ECHT, GLEICH] },
+  { kennung: 'css-paar-pseudo-egal', name: '::before gegen das Element selbst zählt', datei: S,
+    alt: ' || a.schluss.pseudo !== b.schluss.pseudo', neu: '', erwartet: [GEGEN] },
+  { kennung: 'css-paar-not-nur-a', name: ':not zählt nur auf Seite a', datei: S,
+    alt: ' || b.verneint.some(klasse => a.klassen.includes(klasse))', neu: '', erwartet: [GEGEN] },
   { kennung: 'css-paar-wichtig-egal', name: '!important gegen normal zählt als Gleichstand', datei: S,
     alt: '      if (x.wichtig !== y.wichtig) continue;\n', neu: '', erwartet: [GEGEN] },
   { kennung: 'css-paar-klassen-egal', name: 'Klassen ohne gemeinsamen className zählen', datei: S,
@@ -32,6 +44,26 @@ export const fehler = [
     alt: ' : KURZFORMEN[eigenschaft]?.test(andere) || KURZFORMEN[andere]?.test(eigenschaft)', neu: ' : false', erwartet: [GLEICH] },
   { kennung: 'css-wege-ohne-bestand', name: 'Schon geladenes CSS zählt nicht', datei: S,
     alt: 'const vorher = sicher.get(teil.wurzel)', neu: 'const vorher = new Set()', erwartet: [WEGE] },
+  { kennung: 'css-wege-ohne-schein-teil', name: 'Was laut Fixture nachlud, fehlt im alten Stand (B1)', datei: S,
+    alt: '  if (frueherNachgeladen.length) {', neu: '  if (false) {', erwartet: [W1, ECHT] },
+  { kennung: 'css-wege-zweimal-geladen', name: 'Schon geladenes CSS rückt im Teil neu ein', datei: S,
+    alt: '      if (vorher.has(x) && vorher.has(y)) continue;\n', neu: '', erwartet: [KETTE] },
+  { kennung: 'css-wege-teil-verdreht', name: 'Reihenfolge im Teil verdreht', datei: S,
+    alt: "moeglich.add(rx < ry ? '<' : '>')", neu: "moeglich.add(rx < ry ? '>' : '<')", erwartet: [KETTE] },
+  { kennung: 'css-wege-geladen-zieht-mit', name: 'Schon geladenes CSS zieht hinter Neues', datei: S,
+    alt: "      if (vorher.has(x)) { if (ry >= 0) moeglich.add('<'); }\n      else if (vorher.has(y))", neu: '      if (vorher.has(y))', erwartet: [KETTE] },
+  { kennung: 'css-wege-eine-runde', name: 'Sicherer Bestand nach nur einer Runde', datei: S,
+    alt: 'for (let geaendert = true; geaendert;) {', neu: 'for (let geaendert = true, runde = 0; geaendert && runde++ < 1;) {', erwartet: [KETTE] },
+  { kennung: 'css-wege-lader-im-start', name: 'Lader im Startpaket zählt nur über andere Teile', datei: S,
+    alt: 'const wege = paket.module.has(lader) ? [new Set()] : ', neu: 'const wege = ', erwartet: [KETTE] },
+  { kennung: 'css-wege-start-hinten', name: 'Startpaket hinter Nachgeladenem (andere Seite)', datei: S,
+    alt: "if (sy >= 0) return alle.has(x) ? '>' : null;", neu: "if (sy >= 0) return alle.has(x) ? '<' : null;", erwartet: [WEGE, KETTE] },
+  { kennung: 'css-gruppen-ohne-vorlage', name: 'Klassen aus `${…}` fehlen in der Gruppe', datei: S,
+    alt: ' texte.push(...innen.texte);', neu: '', erwartet: [GRUPPEN] },
+  { kennung: 'css-build-ohne-importe', name: 'Plugin übersieht das CSS importierter Chunks', datei: 'build/start-paket.ts',
+    alt: '  (teil.imports??[]).forEach(besuche);\n', neu: '', erwartet: [BUILD] },
+  { kennung: 'css-build-node-modules', name: 'Plugin zählt CSS aus Paketen mit', datei: 'build/start-paket.ts',
+    alt: "||pfad.includes('/node_modules/')", neu: '', erwartet: [BUILD] },
   { kennung: 'css-wege-nachgeladen-vorn', name: 'Nachgeladenes CSS steht vor dem Startpaket', datei: S,
     alt: "if (sx >= 0) return alle.has(y) ? '<' : null;", neu: "if (sx >= 0) return alle.has(y) ? '>' : null;", erwartet: [WEGE, W1] },
 ];

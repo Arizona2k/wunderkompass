@@ -534,9 +534,14 @@ async function nummerierteLegendeLinks(page) {
   await legendeLinks(page.locator('[data-science-diagram="comet"]'));
 }
 
-// Dieselbe Legende in der Tagesentdeckung der Startseite: Schaubild mit `preview`, nicht kompakt (K2 ebenda).
+// Dieselbe Legende in der Tagesentdeckung der Startseite: Schaubild mit `preview`, nicht kompakt (K2 ebenda). Bekommt der
+// Komet ein Foto, zeigt app/discovery-topic-media.tsx das Foto; dann nennt der Schritt die Ursache (Code-Prüfung PR #150, S4).
 async function legendeInTagesentdeckung(page) {
-  await legendeLinks(page.locator('.discovery-daily [data-science-diagram="comet"]'));
+  const medien = page.locator('.discovery-daily-media');
+  await medien.locator('[data-science-diagram], figure, img').first().waitFor(WARTEN);
+  const zeichnung = medien.locator('[data-science-diagram="comet"]');
+  assert.equal(await zeichnung.count(), 1, 'Tagesentdeckung zeigt beim Kometen keine Zeichnung (Foto bekommen?): eine andere Karte mit nummerierter Legende wählen (keyedMarkers in app/science-diagram.tsx)');
+  await legendeLinks(zeichnung);
 }
 
 async function legendeLinks(zeichnung) {
