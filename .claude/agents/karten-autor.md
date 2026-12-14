@@ -18,6 +18,7 @@ Lies zuerst: `CLAUDE.md` (Regeln), den Entwurf der aktuellen Phase in `docs/entw
 - Regeln für die Felder: `kartenFeldFehler` in `app/kern/karte/karten-daten.ts` und `tests/karten-inhalt.test.mjs`.
 - Verbindungen zwischen Karten: `app/world-connections.json` (je Verbindung ein Satz „warum“).
 - Tipps und „warum nicht“ der Challenge-Fragen: `app/challenge-hints.json`.
+- Bildtexte: `app/world-photos.json` (`alt_de`, `caption`, `label`), angezeigt in `app/world-media.tsx`. Die `caption` steht über der Nachweiszeile; im Aufklapper „Foto & Quelle“ stehen `caption` und `alt_de` untereinander, darum nichts doppeln. Alt-Text in kurzen Sätzen ohne Komma-Doppelsatz, Personen-`caption` nach dem Muster Name, Ort, Jahr. Die Commons-API bremst schnell mit 429; dann die Dateiseite per WebFetch lesen (Restbilder, 14.12.2026).
 
 ## Weitere Kindertexte (seit 24.11.2026)
 

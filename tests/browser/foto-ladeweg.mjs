@@ -4,7 +4,7 @@
 // enthält ein eigenes Bedienelement. Nur der Block „Bildnachweise auf dieser Seite“ und die Fotos der Naturorte im Wissensbuch
 // brauchen die Liste noch: Sie zeigen dann nichts Ungeprüftes und bieten einen sicheren neuen Versuch, mit der Tastatur
 // samt Fokus. Bis PR #148 standen diese Fälle nur in der Vollprüfung (Suite animals); eine Änderung am Ladeweg fiel erst
-// dort auf (docs/fehler-nicht-wiederholen.md, „Text, Aufbau, Adresse oder Ladeweg geändert“). Die Prüfung aller Fotos und
+// dort auf (docs/fehler-nicht-wiederholen.md, „Text, Aufbau, Adresse, Ladeweg oder Auswahl geändert“). Die Prüfung aller Fotos und
 // der gehaltene Ladeweg offline bleiben in der Vollprüfung (world-photos.mjs, offline-resilience.mjs).
 // Erwartete Netzfehler gehören nur zu diesen Fällen: darum ohne ctx.monitor. Jeder Fall startet die App frisch, denn die
 // geprüfte Liste bleibt nach dem ersten Laden im Speicher.

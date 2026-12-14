@@ -4,7 +4,10 @@ import {WORLD_INDEX,WORLD_CATEGORIES} from './world-index';
 import {NATURE} from './nature-data';
 import DISCOVERY_CONNECTIONS from './discovery-connections.json';
 
-export const HOME_MOTIFS=WORLD_INDEX.filter(t=>!!t.homeQuestion&&!!t.image&&!t.sensitive);
+// Startbilder nur mit kurzer Startfrage: Längere Mini-Fragen sind Fragen für Große und schieben am Handy das Foto aus dem
+// ersten Bildschirm (Design-Prüfung PR #156, Befund 1; Test in tests/discovery.test.mjs). Die Karten bleiben überall erreichbar.
+export const STARTFRAGE_HOECHSTENS=80;
+export const HOME_MOTIFS=WORLD_INDEX.filter(t=>!!t.homeQuestion&&t.homeQuestion.length<=STARTFRAGE_HOECHSTENS&&!!t.image&&!t.sensitive);
 const pools={heroes:HOME_MOTIFS.map(t=>t.id),trails:DISCOVERY_CONNECTIONS.map(t=>t.id)};
 const SESSION='wunderkompass-discovery-visit',LAST='wunderkompass-discovery-last';
 const DAILY='wunderkompass-discovery-day',dailyIds=[...WORLD_INDEX.map(t=>'world:'+t.id),...NATURE.map(p=>'nature:'+p.id)];

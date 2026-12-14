@@ -102,3 +102,28 @@ test('the daily key follows local midnight and DST rather than the UTC day or el
  const berlin=run('Europe/Berlin'),losAngeles=run('America/Los_Angeles');assert.equal(berlin[0].key,'2026-10-27');assert.equal(losAngeles[0].key,'2026-10-26');assert.equal(berlin[1].key,'2026-10-25');assert.deepEqual(berlin[1],berlin[2]);
  const before=localDiscoveryDay(new Date(2026,9,24,23,59)),after=localDiscoveryDay(new Date(2026,9,25,0,0));assert.equal(after.ordinal-before.ordinal,1);
 });
+
+// Startbilder nur mit kurzer Startfrage (Design-Prüfung PR #156, Befund 1): Die Startfrage ist die Mini-Frage der Karte.
+// Mit dem neuen Foto kam Mandela aufs Startbild, mit 126 Zeichen für Große; am Handy standen bei 320 px neun Zeilen und kein
+// Foto im ersten Bildschirm. Gespeicherte oder verlinkte Startbilder, die herausfallen, ersetzt discoveryVisit durch ein anderes.
+test('Startbilder haben eine kurze Startfrage, und es bleiben genug zur Abwechslung',async()=>{
+ const {HOME_MOTIFS,STARTFRAGE_HOECHSTENS}=await import('../app/discovery-selection.ts');
+ assert.equal(STARTFRAGE_HOECHSTENS,80);
+ const lang=HOME_MOTIFS.filter(t=>t.homeQuestion.length>STARTFRAGE_HOECHSTENS).map(t=>t.id);
+ assert.deepEqual(lang,[],'Startbilder mit zu langer Startfrage');
+ const ids=HOME_MOTIFS.map(t=>t.id);
+ assert(!ids.includes('person-nelson_mandela'),'Mandela (126 Zeichen) ist kein Startbild');
+ assert(ids.includes('invention-airplane')&&ids.includes('animal-blue-whale'),'Flugzeug und Blauwal bleiben Startbilder');
+ assert(HOME_MOTIFS.length>=60,`nur ${HOME_MOTIFS.length} Startbilder`);
+});
+
+// Browser-Suiten und Werkzeuge nehmen die Startbilder aus HOME_MOTIFS und bauen den Filter nie nach: Eine Kopie mit dem
+// alten Filter wartete in home-visits auf 13 Motive, die es seit PR #156 nicht mehr gibt (Schlussprüfung PR #156, V1).
+// Gezählt werden die Fundstellen von homeQuestion je Datei, nicht eine Schreibweise: Ein Muster je Zeile ließ Umbruch,
+// benannte Funktion, flatMap und Blöcke durch (Nachprüfung PR #156, V2). Eine neue Stelle, die die Frage nur liest,
+// trägt sich hier ein.
+test('Keine Browser-Suite baut die Startbild-Auswahl selbst',async()=>{
+ const {browserDateien}=await import('./browser-dateien.mjs');
+ const stellen=Object.fromEntries(browserDateien().map(({datei,text})=>[datei,text.split('homeQuestion').length-1]).filter(([,n])=>n));
+ assert.deepEqual(stellen,{'discovery-central.mjs':3},'Startbilder aus HOME_MOTIFS (app/discovery-selection.ts) nehmen; homeQuestion nur lesen, nie danach auswählen');
+});

@@ -1428,7 +1428,7 @@
         "id": "climate"
       }
     ],
-    "image": "blue-whale",
+    "image": "blue-whale-aerial",
     "sourceNote": "Schutzangaben geprüft am 7. Oktober 2026. Weltweite Bewertungen und regionale Bewertungen sind nicht dasselbe.",
     "animal": {
       "group": "Säugetiere",
@@ -7072,7 +7072,8 @@
     "sourceNote": "Inhalte fachlich geprüft am 7. Oktober 2026. Ein Zeitanker ist nicht immer ein genauer Erfindungstag. Die kleinen Modelle sind ausdrücklich vereinfachte Lernhilfen. Die Zeitangabe nennt einen wichtigen Schritt. Vorläufer und Weiterentwicklungen gehören zur Geschichte.",
     "learning": {
       "starter": "Die Flügel halten ein Flugzeug in der Luft. Die Triebwerke, eine Art Motor, treiben es nach vorn. Mit der Steuerung lenkt die Pilotin oder der Pilot."
-    }
+    },
+    "image": "wright-flyer-1903"
   },
   {
     "id": "invention-phone",
@@ -19862,7 +19863,8 @@
     ],
     "checkedAt": "2026-11-04",
     "revision": 2,
-    "sourceNote": "Eigene Erklärung nach institutionellen Biografie-, Demokratie- und Museumsabschnitten sowie den historischen Kampagnenbelegen des Anti-Apartheid Movement Archives. Erste Wahl für alle Erwachsenen 1994, Präsidentschaft und Einteilung nach Hautfarbe durch Gesetze nach Apartheid Museum, bpb und South African History Online (gelesen am 25.11.2026). Freilassung, demokratische Wahlen und Amtsübernahme getrennt; keine Alleinleistung, ausschließlich gewaltfreie Lebensgeschichte oder sofortige Beseitigung aller Ungleichheit behauptet. Unstimmige Erstkanzlei-/Kindheitsjahresangaben nicht übernommen. Das Gruppenbeispiel ist erfunden, keine historische Apartheidsimulation oder Bewertung der eigenen moralischen Haltung. Die internationalen Freilassungsaufrufe belegen Unterstützung; daraus wird keine einzelne gesicherte Ursache des gesamten politischen Wandels abgeleitet."
+    "sourceNote": "Eigene Erklärung nach institutionellen Biografie-, Demokratie- und Museumsabschnitten sowie den historischen Kampagnenbelegen des Anti-Apartheid Movement Archives. Erste Wahl für alle Erwachsenen 1994, Präsidentschaft und Einteilung nach Hautfarbe durch Gesetze nach Apartheid Museum, bpb und South African History Online (gelesen am 25.11.2026). Freilassung, demokratische Wahlen und Amtsübernahme getrennt; keine Alleinleistung, ausschließlich gewaltfreie Lebensgeschichte oder sofortige Beseitigung aller Ungleichheit behauptet. Unstimmige Erstkanzlei-/Kindheitsjahresangaben nicht übernommen. Das Gruppenbeispiel ist erfunden, keine historische Apartheidsimulation oder Bewertung der eigenen moralischen Haltung. Die internationalen Freilassungsaufrufe belegen Unterstützung; daraus wird keine einzelne gesicherte Ursache des gesamten politischen Wandels abgeleitet.",
+    "image": "nelson-mandela-1994"
   },
   {
     "id": "person-chien_shiung_wu",
@@ -20034,7 +20036,7 @@
     "sourceNote": "Eigene Einordnung nach den Max-Planck-Belegen. Historische chemische Befunde und anschließende physikalische Erklärung werden getrennt zugerechnet. Die eigenen Symbole sind keine Originalapparatur, gemessene Kernaufnahmen oder Berechnung einer bestimmten Spaltreaktion.",
     "checkedAt": "2026-11-03",
     "revision": 1,
-    "image": "lise-meitner"
+    "image": "lise-meitner-1953"
   },
   {
     "id": "person-zaha_hadid",

@@ -94,9 +94,9 @@ for (const {vorschlag, karte} of geprueft) {
     const commons = commonsJeDatei.get(vorschlag.commons_datei);
     if (!commons) throw new Error(`Datei bei Commons nicht gefunden: ${vorschlag.commons_datei}`);
     const breite = vorschlag.zuschnitt ? Math.floor(commons.breite * vorschlag.zuschnitt.breite) : commons.breite;
-    vergleicheCommons(vorschlag, {...commons, breite});
+    const urheber = vergleicheCommons(vorschlag, {...commons, breite});
     if (nurPruefen) {
-      fertig.push(`${karte.id}: ${vorschlag.foto_id} (Lizenz ${commons.lizenz}, ${commons.breite} px, Urheber passt)`);
+      fertig.push(`${karte.id}: ${vorschlag.foto_id} (Lizenz ${commons.lizenz}, ${commons.breite} px, ${urheber})`);
       continue;
     }
     const bild = await bildBauen(vorschlag, karte, commons);

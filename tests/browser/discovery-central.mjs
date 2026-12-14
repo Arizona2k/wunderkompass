@@ -9,6 +9,7 @@ import {DISCOVERY_CONNECTIONS} from '../../app/discovery-data.ts';
 import {KNOWLEDGE_CONNECTIONS} from '../../app/knowledge-connections.ts';
 import {bereich,bereichOeffnen,fokusZurueck,inSucheTippen,klickNachRuhe,ladeanfragen,passSchliessen,passUmschreiben,passWarten} from './harness.mjs';
 import {mehrErfahren,verbindungsKnopf,verbindungsSatz} from './karte-hilfen.mjs';
+import {HOME_MOTIFS} from '../../app/discovery-selection.ts';
 const read=async p=>JSON.parse(await fs.readFile(new URL(p,import.meta.url),'utf8'));
 const topics=await read('../../app/world-catalog.json'),categories=await read('../../exports/content/world-categories.json');
 
@@ -422,15 +423,27 @@ export async function neuigkeitenAnsicht(page,width,shots,{engine='chromium',cap
  return {width,entries:NEUIGKEITEN.map(e=>e.id),expanded:true,largeText:true,keyboard:true,axe:true,passPreserved:true,backForward:true,...(capture?{captures}:{})};
 }
 
+// Die Motivliste kommt aus der App (HOME_MOTIFS), nie als eigener Filter: Engt die App sie ein (PR #156: Startfrage
+// höchstens 80 Zeichen), wartete eine Kopie auf Motive, die es nicht mehr gibt. Ein gespeichertes entfallenes Motiv
+// (Verlaufseintrag und Sitzungsstand) weicht einem gültigen; tests/discovery.test.mjs hält fest, dass keine Suite den
+// Filter nachbaut. Die Seite schreibt ihr Motiv beim Verlassen (pagehide) in den Sitzungsstand zurück, darum setzt
+// `setze` ihn dort noch einmal; sonst käme nur der Verlaufseintrag an (Nachprüfung PR #156, V1).
 async function immediateHomePhotoCases(browser,base,ready,monitor,report,shots){
- const entries=(await read('../../app/world-index.json')).filter(t=>t.homeQuestion&&t.image),photos=await read('../../app/world-photos.json'),trail=(await read('../../app/discovery-connections.json'))[0].id,observed=[];
+ const entries=HOME_MOTIFS,motive=new Set(entries.map(t=>t.id)),photos=await read('../../app/world-photos.json'),trail=(await read('../../app/discovery-connections.json'))[0].id,observed=[];
+ const entfallen=[...(await read('../../app/world-index.json')).filter(t=>t.homeQuestion&&t.image&&!motive.has(t.id)).map(t=>t.id),'topic-gibt-es-nicht'],ersetzt=[];
+ const setze=(page,id)=>page.evaluate(({id,trail})=>{history.replaceState({...history.state,wunderHero:id,wunderTrail:trail},'');const stand=JSON.stringify({heroId:id,trailId:trail,lastInputAt:Date.now(),idleDue:false});sessionStorage.setItem('wunderkompass-discovery-visit',stand);addEventListener('pagehide',()=>sessionStorage.setItem('wunderkompass-discovery-visit',stand),{once:true});},{id,trail});
  for(const width of[320,1440]){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}),page=await context.newPage();monitor(page);page.setDefaultTimeout(20000);let requests=0;
   try{
    await page.route('**/world-photos-*.json',route=>{requests++;return route.abort('failed');});
    await page.goto(base);await ready(page);
+   if(width===320)for(const id of entfallen){
+    await setze(page,id);await page.reload();await ready(page);await page.locator('[data-discovery-hero]').waitFor();
+    const gezeigt=await page.locator('[data-discovery-hero]').getAttribute('data-discovery-hero');assert.notEqual(gezeigt,id,id+': entfallenes Motiv wird nicht gezeigt');assert.ok(motive.has(gezeigt),id+': Ersatz '+gezeigt+' ist ein Startmotiv');
+    const bild=page.locator('.discovery-hero img[src]').first();await bild.evaluate(im=>im.decode());assert.equal(await bild.getAttribute('src'),photos[entries.find(t=>t.id===gezeigt).image].src,id+': Ersatz zeigt sein eigenes Foto');ersetzt.push({id,gezeigt});
+   }
    for(const entry of entries){
-    await page.evaluate(({id,trail})=>{history.replaceState({...history.state,wunderHero:id,wunderTrail:trail},'');sessionStorage.setItem('wunderkompass-discovery-visit',JSON.stringify({heroId:id,trailId:trail,lastInputAt:Date.now(),idleDue:false}));},{id:entry.id,trail});
+    await setze(page,entry.id);
     await page.reload();await ready(page);await page.waitForFunction(id=>document.querySelector('[data-discovery-hero]')?.dataset.discoveryHero===id,entry.id);
     const photo=photos[entry.image],hero=page.locator('.discovery-hero'),image=hero.locator('img[src]').first();await image.evaluate(im=>im.decode());assert.equal(await image.getAttribute('src'),photo.src);assert.equal(await image.getAttribute('alt'),photo.alt_de);await hero.locator('.discovery-feature>a').getByText(entry.homeQuestion,{exact:true}).waitFor();
     const credit=hero.locator('.photo-disclosure'),details=credit.locator('details');if(!await details.evaluate(el=>el.open))await credit.locator('summary').click();assert((await credit.innerText()).includes(photo.author),entry.id+' immediate author');assert.equal(await credit.getByRole('link',{name:photo.license,exact:true}).getAttribute('href'),photo.license_url);assert.equal(await credit.getByRole('link',{name:'Original und Rechte',exact:true}).getAttribute('href'),photo.source_page_url);await credit.getByText(photo.transformations_de,{exact:true}).waitFor();assert.equal(requests,0,entry.id+' complete Home rights without the deferred article catalog');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+2),false,entry.id+' rights disclosure stays within viewport');observed.push({width,id:entry.id,immediateCompleteCanonicalCredits:true,decodedActualPhoto:true});
@@ -438,5 +451,5 @@ async function immediateHomePhotoCases(browser,base,ready,monitor,report,shots){
    await page.screenshot({path:shots+'/home-immediate-rights-'+width+'.png',animations:'disabled'});
   }finally{await context.close();}
  }
- assert.equal(observed.length,entries.length*2);report.homeImmediatePhotoCredits=observed;report.checks.push('Every canonical Home photo/question at320/1440 retains complete immediate author/license/original/transformation metadata with deferred article catalog unavailable');
+ assert.equal(observed.length,entries.length*2);assert.equal(ersetzt.length,entfallen.length);report.homeStaleMotifs=ersetzt;report.homeImmediatePhotoCredits=observed;report.checks.push('A stored Home motif that is no longer a Home motif yields a valid one at 320');report.checks.push('Every canonical Home photo/question at320/1440 retains complete immediate author/license/original/transformation metadata with deferred article catalog unavailable');
 }
