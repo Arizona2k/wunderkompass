@@ -74,7 +74,11 @@ Nichts blockiert den Merge. Zwei Punkte sind wichtig, aber älter als dieser PR;
 
 ## Was daraus wurde (Claude, 14.12.2026)
 
-- Befund 2: offen, wird noch in diesem PR behoben.
-- Befunde 1, 3 und 4: offen.
-- Idee 1 und 2: offen.
-- „Für meine Anleitung“ 1 und 2: offen.
+- Befund 2: übernommen in `app/kern/kern.css`: „Mitte des sicheren Bereichs“. Dialoge und Vorlese-Leiste ziehen beide Ränder einmal ab und rücken um den halben Unterschied; der Pass ist hochkant 34 px höher als vorher.
+- Befund 2, Test: übernommen in `tests/browser/kern-huelle.mjs`: „Rand doppelt abgezogen?“. Mutationsproben: mit dem alten doppelten Abzug rot (Pass 726 statt 754 px hoch), ohne das Rücken in die Mitte rot (Pass 2 px im Rand oben).
+- Befunde 1 und 4: übernommen in `BACKLOG.md`: „Pass am Handy quer“, „Die Trennlinie über dem Fuß“.
+- Befund 3: übernommen in `BACKLOG.md`: „Platzhalter unten in ihrer Höhe“.
+- Idee 1: übernommen in `BACKLOG.md`: „als gemeinsamer Baustein für Pass, Hilfe“.
+- Idee 2: übernommen in `BACKLOG.md`: „allgemein für alles, was fest über dem Inhalt schwebt“.
+- „Für meine Anleitung“ 1: übernommen in `.claude/agents/design-pruefer.md`: „Vergleich alt gegen neu mit Bildern“. Statt einer neuen Hilfe im Harness ist `zufallFest` aus `scripts/stilvergleich.mjs` jetzt exportiert.
+- „Für meine Anleitung“ 2: übernommen in `.claude/agents/design-pruefer.md`: „wie viel Platz zum Rollen in Dialogen quer bleibt“.

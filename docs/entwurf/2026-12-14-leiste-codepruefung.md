@@ -93,6 +93,12 @@ Vorschlag: nach jeder Seite und jedem Dialog `scrollWidth <= clientWidth && clie
 
 ## Was daraus wurde (Claude, 14.12.2026)
 
-- K1 bis K6: offen, werden noch in diesem PR umgesetzt.
-- Idee 1 und 2: offen.
-- „Für meine Anleitung“ 1 und 2: offen.
+- K1 und K5: übernommen in `tests/browser/kern-huelle.mjs`: „async function flaecheBisRand“, „zu wenig gemessen“. Kopf und Leiste bis an den Rand, Seite nicht breiter als das Fenster, auch bei offenem Dialog; dazu eine Mindestzahl gemessener Inhalte mit dem Wort der Marke.
+- K2: übernommen in `tests/browser/kern-huelle.mjs`: „Android klein quer“. Mutationsprobe: Ohne die Breitenregel in `guide-dialog.css` wird dieser Fall rot (Hilfe 1 px im Rand).
+- K3: behoben. Die drei wirkungslosen Änderungen in `app/globals.css` sind zurückgenommen; wirksam bleiben die Regeln in `pass-atlas.css` und `guide-dialog.css`.
+- K4: übernommen in `tests/browser/kern-huelle.mjs`: „Kapiteltexte werden noch ergänzt“.
+- K6: übernommen in `tests/browser/kern-huelle.mjs`: „leisteKasten“, „Bestätigung „Pass neu beginnen““. Die Aussage im CHANGELOG ist damit gemessen.
+- Idee 1: übernommen in `BACKLOG.md`: „deren Eigenschaft eine gleich starke Regel aus nachgeladenem CSS“.
+- Idee 2: übernommen in `tests/browser/kern-huelle.mjs`: „auch bei offenem Dialog“. Die Hilfe gilt vorerst nur in `kern-huelle`; eine gemeinsame Hilfe in `harness.mjs` erst, wenn eine zweite Suite sie braucht.
+- „Für meine Anleitung“ 1: übernommen in `.claude/agents/code-pruefer.md`: „CSS-Mutationen gehen ohne Bauen“.
+- „Für meine Anleitung“ 2: übernommen in `.claude/agents/code-pruefer.md`: „Ändert ein PR Breite oder Höhe eines Dialogs“.

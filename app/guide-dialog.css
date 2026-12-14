@@ -1,5 +1,5 @@
 /* Optional help keeps a short start, with voluntary detail in native disclosures. */
-.guide-dialog{display:block;width:min(740px,calc(100vw - 24px - 2*var(--kern-schutz-seite)));max-height:calc(100dvh - 24px - 2*var(--kern-schutz-hoehe));overflow-y:auto;padding:clamp(20px,3vw,32px);background:var(--wk-paper);color:var(--wk-ink);border:1px solid var(--wk-line);border-radius:20px}
+.guide-dialog{display:block;width:min(740px,calc(100vw - 24px - var(--kern-schutz-breite)));max-height:calc(100dvh - 24px - var(--kern-schutz-hoehe));overflow-y:auto;padding:clamp(20px,3vw,32px);background:var(--wk-paper);color:var(--wk-ink);border:1px solid var(--wk-line);border-radius:20px}
 .guide-dialog .dialog-top{position:sticky;top:-1px;z-index:2;background:var(--wk-paper);display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;padding:8px 0}
 .guide-dialog .dialog-top .icon-button{flex:none;min-width:44px;min-height:44px}
 .guide-dialog :is(.help-title,[data-slot=dialog-title]){font-size:clamp(25px,3vw,32px)!important;font-weight:600;line-height:1.25;margin:0 0 16px;padding:0;color:var(--wk-ink)}

@@ -15,3 +15,10 @@ Neu in der Liste:
 - In „Teil oder Foto ohne Platz“: Die Handy-Regel der Vorlese-Leiste in `kern.css` gewann nie gegen `globals.css`.
 
 Danach: 39 962 Bytes. Die nächste neue Zeile braucht eine Verdichtung; geplant ist sie im nächsten Werkzeug-PR („Fehlerliste entlasten“, BACKLOG, Technik und Prüfung, bei „Vollprüfung als Pflicht vor dem Zusammenführen“).
+
+**Nachtrag nach Code- und Design-Prüfung (14.12.2026):** Zwei Lehren kamen in bestehende Zeilen, ohne neue Zeile:
+
+- „Teil oder Foto ohne Platz“: drei Dialog-Regeln in `globals.css` verloren gegen `!important` und nachgeladenes CSS (Code-Prüfung K3); Gegenmittel „Mutation je Regel“. Gestrichen dafür: „Abgleich mit Vite: `build/start-paket.ts`“ (steht im Kopf von `scripts/css-reihenfolge.mjs`) und der Zusatz „alte findet nur eine Messung der Wirkung“.
+- „Abstand auf `body` …“: Der Test misst die Pass-Höhe, damit kein Rand doppelt abgezogen wird (Design-Prüfung, Befund 2). Gestrichen dafür: „mit den Schutzrändern auf `body`“ (steht schon im Titel der Zeile).
+
+Danach: 39 988 Bytes.

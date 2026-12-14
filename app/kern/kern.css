@@ -153,9 +153,10 @@
   --kern-tipp: 48px;
   --kern-leiste-hoehe: 64px;
   /* Schutzränder (Notch, runde Ecken, Home-Balken): Die Seite reicht bis an alle Ränder (`viewport-fit=cover` in index.html),
-     Inhalte bleiben im sicheren Bereich. Mittige Dialoge brauchen auf beiden Seiten den größeren Rand. Ohne Schutzrand 0. */
-  --kern-schutz-seite: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  --kern-schutz-hoehe: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+     Inhalte bleiben im sicheren Bereich. Breite und Höhe, die die Ränder zusammen wegnehmen; mittige Dialoge und die
+     Vorlese-Leiste rücken dazu in die Mitte des sicheren Bereichs (bei „Mitte des sicheren Bereichs“ unten). Ohne Schutzrand 0. */
+  --kern-schutz-breite: calc(env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
+  --kern-schutz-hoehe: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
   --kern-schatten: 0 2px 10px rgb(21 49 74 / 8%);
   /* Schrift der Bausteine. „Größere Schrift“ im Pass hebt sie um rund 20 % (unten bei .large-reading). */
   --kern-schrift-klein: 16px;
@@ -317,6 +318,16 @@
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
 }
+
+/* Mitte des sicheren Bereichs: Mittige Dialoge und die Vorlese-Leiste ziehen von ihrer Größe beide Ränder ab
+   (--kern-schutz-breite, --kern-schutz-hoehe) und rücken um den halben Unterschied der Ränder. Mit dem doppelten größeren
+   Rand war der Pass hochkant in Safari (oben 0, unten 34) 68 statt 34 px niedriger (Design-Prüfung PR #155;
+   kern-huelle, „schutzraender“, misst die Höhe des Passes). */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  margin-top: calc((env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2);
+  margin-left: calc((env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 2);
+}
+.earth-app .speech-player { margin-left: calc((env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 2); }
 
 .kern-kopf {
   display: grid;
