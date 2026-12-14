@@ -11,3 +11,18 @@ test('offline keeps the license texts so the parent links work without network',
  assert.deepEqual(finalLearningAssets(dir),['/data.json','/licenses/wunderkompass-text-OFL.txt']);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+// Das Vorschaubild zum Teilen eines Links braucht offline niemand (Schlussprüfung zu PR #153, B6); ein Bild gleichen Namens
+// in einem Unterordner bleibt.
+test('offline leaves out the link preview image og.png, but only at the top level', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wk-offline-og-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'photos'));
+    fs.writeFileSync(path.join(dir, 'og.png'), 'preview');
+    fs.writeFileSync(path.join(dir, 'photos/og.png'), 'photo');
+    fs.writeFileSync(path.join(dir, 'apple-touch-icon.png'), 'icon');
+    assert.deepEqual(finalLearningAssets(dir), ['/apple-touch-icon.png', '/photos/og.png']);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});

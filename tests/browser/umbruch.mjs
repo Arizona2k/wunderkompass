@@ -8,8 +8,11 @@
 // sich waagerecht verschieben lässt, kein Knopftext, der aus dem Knopf ragt. Funde aller Ansichten kommen gesammelt.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import {LAENDER} from '../../app/memory-pairs.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
+import {ladeanfragen, ready} from './harness.mjs';
 import {ANSICHTEN, oeffneAnsicht} from './rundgang.mjs';
+import {textAusserhalb} from './text-geometry.mjs';
 
 // Wörter, die über zwei Zeilen getrennt stehen, in sichtbarem Text unter `auswahl`. Mit Silbentrennung (hyphens: auto,
 // der Browser setzt dann einen Strich) darf ein Wort ab 10 Buchstaben getrennt werden, wie bei „Was ist neu?“
@@ -221,15 +224,127 @@ export async function umbruchReisen(ctx) {
   });
 }
 
+// Alle Spielräume (Memory-PR, 14.12.2026): In beiden Memorys brachen „Deutschland“, „Frankreich“, „Australien“ und
+// „Canberra“ mitten im Wort, bei 320 bis 390 px und im Länder-Memory wieder ab 561 px (rot belegt in allen Engines,
+// docs/entwurf/2026-12-14-memory-pr-bericht.md); keine Suite öffnete ein Spiel außer `world:people` (Rundgang). Erster Teil: jedes Spiel mit Spielraum im Anfangszustand, bei 320 px mit
+// großer und 360 px mit normaler Schrift. Welche Spiele es gibt, zählt die App (Kacheln im Spielplatz) gegen
+// app/game-index.json. Quiz und Weltkugel-Jagd haben keinen Spielraum (app/spiel-adresse.ts); das Quiz misst `umbruch`
+// im Rundgang, die Jagd läuft auf dem Globus. Viele Spiele mischen beim Öffnen: Gemessen wird je Lauf eine zufällige
+// Anfangsrunde. Nicht gemessen: Rückmeldungen nach Antworten und Endkarten (außer im Memory).
+// Zweiter Teil: beide Memorys mit allen zwölf Namen aufgedeckt (Pass-Stände mit Paaren 1 bis 6 und 7 bis 12, denn
+// sanitizeMemorySession in app/game-state.ts verlangt 12 Karten und 6 Paare), an den Rändern jedes Rasters (2 Spalten bis
+// 429 px, mit großer Schrift bis 479 px, 3 bis 699 px, 4 ab 700 px; app/globals.css) und bei den häufigsten
+// Handybreiten. Dazu Text, der über den Rand einer Karte ragt: Er läge über der Nachbarkarte, und der Wortbruch-Test
+// sieht ihn nicht.
+const SPIEL_FAELLE = [
+  {breite: 320, gross: true, grenze: Infinity},
+  // Gemessen 0 getrennte Wörter in allen Engines (14.12.2026); die Spielräume zeigen am Anfang wenig Text.
+  {breite: 360, gross: false, grenze: 5},
+];
+const MEMORY_FAELLE = [
+  {breite: 320, gross: true}, {breite: 360, gross: false}, {breite: 390, gross: true}, {breite: 429, gross: false},
+  {breite: 430, gross: false}, {breite: 479, gross: true}, {breite: 480, gross: true}, {breite: 561, gross: false},
+  {breite: 699, gross: false}, {breite: 700, gross: false}, {breite: 700, gross: true},
+].flatMap(fall => [0, 6].map(ab => ({...fall, ab, grenze: 0, name: `Paare ${ab + 1} bis ${ab + 6}`})));
+const flagge = iso => String.fromCodePoint(...[...iso].map(c => 127397 + c.charCodeAt(0))); // wie flag() in app/earth-data.ts
+
+// Gespeicherte Memory-Runden mit den sechs Ländern ab `ab`, alle Paare gefunden: So stehen alle Namen offen da.
+function memoryRunden(ab) {
+  const laender = LAENDER.slice(ab, ab + 6);
+  return {
+    memory: {cards: laender.flatMap(({land, hauptstadt}, i) => [{id: 2 * i, pair: i, label: land, type: 'Land'}, {id: 2 * i + 1, pair: i, label: hauptstadt, type: 'Hauptstadt'}]), open: [], matched: [0, 1, 2, 3, 4, 5]},
+    'flag-memory': {cards: laender.flatMap(({iso, land}, i) => [{id: 2 * i, pair: i, text: flagge(iso), kind: 'Flagge'}, {id: 2 * i + 1, pair: i, text: land, kind: 'Land'}]), open: [], found: [0, 1, 2, 3, 4, 5]},
+  };
+}
+
+// Der Haken einer gefundenen Karte sitzt oben in der Ecke. Wird es eng, legt er sich über die Zeile „Land“ oder
+// „Hauptstadt“ (320 px mit großer Schrift, im Memory-PR auf den Bildern gesehen). Gemessen an den Zeilen des Texts:
+// Sein Kasten kann breiter sein als die Schrift. Jede gefundene Karte hat genau einen Haken: Fehlt er (Klasse umbenannt,
+// Haken wieder im Textfluss), bliebe die Prüfung sonst still grün (Code-Prüfung K1,
+// docs/entwurf/2026-12-14-memory-code-pruefung.md). Läuft in der Seite, darum ohne Hilfen von außen.
+function hakenUeberText(karten) {
+  const funde = [];
+  for (const karte of karten) {
+    const anzahl = karte.querySelectorAll('.memory-haken').length;
+    if (karte.classList.contains('matched') && anzahl !== 1) funde.push({text: karte.getAttribute('aria-label'), haken: anzahl});
+    const haken = karte.querySelector('.memory-haken')?.getBoundingClientRect();
+    if (!haken) continue;
+    for (const text of karte.querySelectorAll('.memory-card-back small, .memory-card-back strong')) {
+      const bereich = document.createRange();
+      bereich.selectNodeContents(text);
+      for (const zeile of bereich.getClientRects()) {
+        const breit = Math.min(zeile.right, haken.right) - Math.max(zeile.left, haken.left);
+        const hoch = Math.min(zeile.bottom, haken.bottom) - Math.max(zeile.top, haken.top);
+        if (breit > 0 && hoch > 0) funde.push({text: text.textContent, ueberlappt: `${Math.round(breit)} × ${Math.round(hoch)} px`});
+      }
+    }
+  }
+  return funde;
+}
+
+async function spielOeffnen(page, name) {
+  await page.locator('.game-room-header h1').filter({hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)}).waitFor();
+  await ready(page);
+  // Manche Spiele laden Daten nach (Weltkarte, Fotos), bevor sie ihr Brett zeigen.
+  await ladeanfragen(page)();
+}
+
+export async function umbruchSpiele(ctx) {
+  const spiele = JSON.parse(await fs.readFile(new URL('../../app/game-index.json', import.meta.url), 'utf8'));
+  const context = await ctx.browser.newContext({viewport: {width: 1024, height: 768}, reducedMotion: 'reduce'});
+  let kacheln;
+  try {
+    const page = await context.newPage();
+    ctx.monitor(page);
+    await page.goto(ctx.base + '#games');
+    await ready(page);
+    await page.locator('.playground-grid [data-game-key]').first().waitFor();
+    kacheln = await page.locator('.playground-grid [data-game-key]').evaluateAll(alle => alle.map(k => k.dataset.gameKey).sort());
+  } finally {
+    await context.close();
+  }
+  assert.deepEqual(kacheln, spiele.map(s => `${s.family}:${s.id}`).sort(), 'Spiele im Spielplatz und in app/game-index.json');
+  const imRaum = spiele.filter(s => !(s.family === 'classic' && ['quiz', 'hunt'].includes(s.id)));
+  await alleSeiten(ctx, {
+    name: 'Spielräume',
+    faelle: SPIEL_FAELLE,
+    seiten: imRaum.map(spiel => ({id: `${spiel.family}/${spiel.id}`, hash: `games/${spiel.family}/${spiel.id}`, oeffnen: page => spielOeffnen(page, spiel.name)})),
+    auswahl: '.game-room',
+  });
+  const memorys = spiele.filter(s => ['classic:memory', 'extra:flag-memory'].includes(`${s.family}:${s.id}`));
+  assert.equal(memorys.length, 2, 'beide Memorys in app/game-index.json');
+  await alleSeiten(ctx, {
+    name: 'Memory-Namen',
+    faelle: MEMORY_FAELLE,
+    vorbereiten: (pass, fall) => Object.assign(pass.progress.gameSessions, memoryRunden(fall.ab)),
+    seiten: memorys.map(spiel => ({
+      id: `${spiel.family}/${spiel.id}`,
+      hash: `games/${spiel.family}/${spiel.id}`,
+      oeffnen: async page => {
+        await spielOeffnen(page, spiel.name);
+        await page.locator('.memory-card.matched').nth(11).waitFor();
+      },
+      zusatz: async page => [
+        ...(await page.locator('.memory-card').evaluateAll(textAusserhalb)).map(fund => `Text ragt aus der Karte: ${JSON.stringify(fund)}`),
+        ...(await page.locator('.memory-card').evaluateAll(hakenUeberText)).map(fund => `${'haken' in fund ? 'Gefundene Karte ohne genau einen Haken' : 'Haken liegt über dem Text'}: ${JSON.stringify(fund)}`),
+      ],
+    })),
+    auswahl: '.memory-grid',
+  });
+}
+
 // Misst alle `seiten` je Fall in einer Seite über den Hash: Wortbrüche und getrennte Wörter unter `auswahl`, Seiten-
-// und Knopfüberlauf. Aufklappbares wird geöffnet: Chromium misst geschlossene Teile nicht, Firefox schon. Funde aller
-// Fälle kommen gesammelt.
-async function alleSeiten(ctx, {name, faelle, seiten, auswahl}) {
+// und Knopfüberlauf, dazu was `seite.zusatz` meldet. Aufklappbares wird geöffnet: Chromium misst geschlossene Teile
+// nicht, Firefox schon. `vorbereiten(pass, fall)` ändert den Pass je Fall vor dem ersten Laden. Funde aller Fälle kommen
+// gesammelt.
+async function alleSeiten(ctx, {name, faelle, seiten, auswahl, vorbereiten}) {
   const alle = [];
-  for (const {breite, gross, grenze} of faelle) {
-    const fall = `${breite} px ${gross ? 'mit großer' : 'mit normaler'} Schrift`;
+  for (const eintrag of faelle) {
+    const {breite, gross, grenze} = eintrag;
+    const fall = `${breite} px ${gross ? 'mit großer' : 'mit normaler'} Schrift${eintrag.name ? ', ' + eintrag.name : ''}`;
     const pass = createSave();
     pass.progress.settings.largeText = gross;
+    vorbereiten?.(pass, eintrag);
     const context = await ctx.browser.newContext({
       viewport: {width: breite, height: 720},
       reducedMotion: 'reduce',
@@ -237,6 +352,7 @@ async function alleSeiten(ctx, {name, faelle, seiten, auswahl}) {
       ...(ctx.engine === 'chromium' ? {isMobile: true} : {}),
     });
     let getrennt = 0;
+    const funde = alle.length;
     try {
       await context.addInitScript(({key, save}) => {
         if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save));
@@ -255,7 +371,7 @@ async function alleSeiten(ctx, {name, faelle, seiten, auswahl}) {
         await page.evaluate(() => document.fonts.ready);
         const zahlen = await umbruchZahlen(page, auswahl);
         getrennt += zahlen.getrennt;
-        alle.push(...[...zahlen.funde, ...await ueberlauf(page)].map(fund => `${seite.id} (${fall}): ${fund}`));
+        alle.push(...[...zahlen.funde, ...await ueberlauf(page), ...await seite.zusatz?.(page) ?? []].map(fund => `${seite.id} (${fall}): ${fund}`));
         // Weitere Zustände derselben Seite (z. B. die Denkstufen eines Reisekapitels): nur den Teil messen, der wechselt.
         // Aufklappbares danach noch einmal öffnen: Der Tipp eines Reisekapitels entsteht beim Stufenwechsel neu und ist
         // dann wieder zu (React-key je Stufe in app/journey-inquiry.tsx; Schluss-Nachprüfung 2, N2).
@@ -272,7 +388,8 @@ async function alleSeiten(ctx, {name, faelle, seiten, auswahl}) {
       await context.close();
     }
     if (getrennt > grenze) alle.push(`${fall}: ${getrennt} Wörter getrennt (höchstens ${grenze}), Silbentrennung zu breit?`);
-    ctx.report.checks.push(`Umbruch aller ${seiten.length} ${name} bei ${fall}: kein Wortbruch, kein Seiten- oder Knopfüberlauf, ${getrennt} Wörter mit Strich getrennt${Number.isFinite(grenze) ? ` (höchstens ${grenze})` : ''}`);
+    const neu = alle.length - funde;
+    ctx.report.checks.push(`Umbruch aller ${seiten.length} ${name} bei ${fall}: ${neu ? `${neu} Funde` : 'kein Wortbruch, kein Seiten- oder Knopfüberlauf'}, ${getrennt} Wörter mit Strich getrennt${Number.isFinite(grenze) ? ` (höchstens ${grenze})` : ''}`);
   }
   assert.deepEqual(alle, [], `Umbruch aller ${name}`);
 }

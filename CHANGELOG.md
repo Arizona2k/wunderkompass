@@ -3,19 +3,32 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 14.12.2026 – Memory: Namen ganz lesbar, flache Karten am Handy
+
+Im Länder- und im Flaggen-Memory wird kein Name wie „Deutschland“ mehr mitten im Wort getrennt (PR #154, [Bericht](docs/entwurf/2026-12-14-memory-pr-bericht.md)).
+
+- **Ein Baustein:** Beide Memorys nutzen `app/kern/memory-spiel.tsx` und eine Länderliste; 2 bis 4 Spalten, am Handy flache Karten, größere Schrift. Gespeicherte Spielstände behalten ihre Form. Der Haken eines Paars sitzt auf der Kartenecke statt über dem Text.
+- **Spielen:** Der Hinweis richtet sich nach dem, was offen ist; nach einem Fehlpaar tippt man gleich weiter, nach „Karten wieder zudecken“ bleibt der Fokus auf der Karte.
+- **Endkarte:** „Abenteuer geschafft!“ ist ein Baustein, in allen Spielen im selben weißen Kasten, und rollt nach dem letzten Paar ins Bild.
+- **Tests:** neue Suite `umbruch-spiele` (Wortbrüche in allen Spielräumen, je Paar genau ein Haken, keiner über Text); `portable-flows` prüft Weitertippen, Zudecken per Taste und das Rollen zur Endkarte; `tests/marke.test.mjs` prüft das Vorschaubild. `og.png` ist nicht mehr in der Offline-Liste.
+- **Safari am iPhone** (Bild des Nutzers): Kopf und Überschriften so breit wie in Chromium; den Schutzrand der Leiste bringt der nächste kleine PR (BACKLOG).
+- **Helfer:** `design-pruefer` (Rasterwahl und Prüfung), `kinder-redaktion`, `code-pruefer`, `spieltester`, `schluss-pruefer`, Berichte im Bericht verlinkt; „Vorausdenken“ lief heute schon zu PR #153.
+- **Messwerte von PR #153** (Nachführung): *späte Funde:* 1 – Vollprüfung firefox (`offline-tiere`) auf 34456a5e rot, Firefox-Fehler „too much recursion“, nicht aus dem PR ([Technik-Prüfung](docs/entwurf/2026-12-14-pr153-spaeter-fund-technik.md)); nach dem Merge keine (Test-Seite gebaut); *Dauer:* rund 2¾ Stunden (14.12.2026, 09:08 bis 11:50 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* beim Bau 3 (Haken über Text bei 320, 430 und 480 px; ein Fehlalarm des neuen Tests; der Siegschritt rollte nicht wirklich); `kinder-redaktion` 7; `design-pruefer` 7 (D1 Endkarte ohne Kasten, D2 Fokus nach dem Zudecken); `code-pruefer` 5 (K1 Messhilfe blieb still grün, K2 wie D2); `spieltester` 6, nichts blockierend; `schluss-pruefer` SCHLUSS. *Späte Funde* und *Dauer:* folgen (ab 12:27 Uhr), trägt der nächste Arbeits-PR nach.
+
 ## 14.12.2026 – Neuer Kopf: Kompass-Zeichen, runde Knöpfe, ruhige Leiste (Umbau-Schritt 3a)
 
 Oben links steht jetzt ein Kompass mit halb oranger, halb dunkelblauer Nadel (PR #153, [Bauplan](docs/entwurf/2026-12-09-huelle-bauplan.md), Schritt 3a).
 
-- **Marke:** Eine Zeichnung (`app/kern/kompass-rose.ts`) für Kopf, Tab-Symbol, App-Symbole und Vorschaubild; `scripts/marke-bilder.mjs` erzeugt die Bilder, `tests/marke.test.mjs` hält Farben, Grund und Manifest gleich. Der Name hat eine feste optische Größe, sonst setzt WebKit ihn rund 10 % schmaler.
+- **Marke:** Eine Zeichnung (`app/kern/kompass-rose.ts`) für Kopf, Tab-Symbol, App-Symbole und Vorschaubild; `scripts/marke-bilder.mjs` erzeugt die Bilder, `tests/marke.test.mjs` hält Farben, Grund und Manifest gleich. Der Name hat eine feste optische Größe; ohne sie setzt WebKit unter Linux (Testbrowser) ihn rund 10 % schmaler, echtes Safari ist noch nicht geprüft.
 - **Kopf:** runde Knöpfe ab 48 px mit gleichlautendem Hinweis beim Darüberfahren, „Suchen“ statt „Lernwelt durchsuchen“, das Wort „Entdeckerpass“ ab 900 px. Unter 360 px ist der Name 16 px groß.
 - **Leiste:** Der aktive Eintrag ist überall Petrol, am Handy mit heller Fläche hinter dem Symbol; bei Systemfarben unterstrichen, ohne Fläche und vom Fokusrahmen verschieden.
 - **Sprunglink und Fuß:** „Zum Entdecken“ deckt beim Tabben die Marke ganz ab, die Lupe bleibt frei; die Offline-Zeile im Fuß steht im Kompass-Stil, am Handy in der Mitte.
 - **Tests:** `kern-huelle` misst Kopf und Leiste in elf Fällen von 320 bis 1440 px mit geladenen Schriften (Abstände, Knöpfe, Wort am Pass, Luft und gleiche Breite der Wörter, optische Größe) und die Leiste bei erzwungenen Farben.
 - **Was ist neu?:** Eintrag mit dem Kompass als Bild ([Kinder-Redaktion](docs/entwurf/2026-12-14-was-ist-neu-kompass-marke.md)).
-- **Helfer:** [Code](docs/entwurf/2026-12-14-huelle-3a-codepruefung.md), [Design](docs/entwurf/2026-12-14-huelle-3a-designpruefung.md), [Spieltest](docs/entwurf/2026-12-14-huelle-3a-spieltest.md); Verschobenes steht im BACKLOG (Punkt 29).
+- **Helfer:** [Code](docs/entwurf/2026-12-14-huelle-3a-codepruefung.md), [Design](docs/entwurf/2026-12-14-huelle-3a-designpruefung.md), [Spieltest](docs/entwurf/2026-12-14-huelle-3a-spieltest.md), [Schlussprüfung](docs/entwurf/2026-12-14-huelle-3a-schlusspruefung.md); Verschobenes steht im BACKLOG (Punkt 29).
 - **Messwerte von PR #152** (Nachführung): *späte Funde:* keine (Test-Seite gebaut); *Dauer:* rund 1 Stunde (09.12.2026, 13:11 bis 14:25 Uhr).
-- **Messwerte:** *Funde vor dem Merge:* 21 ohne die Schlussprüfung (Design-Prüfung 10, davon 2 im BACKLOG und 1 Frage; Code-Prüfung 4: V1, K1 bis K3; Spieltest 3: W1, W2, F9; eigene 4: Umbruch im Vorschaubild, Reihenfolge und Breite des Sprunglinks, veraltete Gegenprobe); *späte Funde* und *Dauer:* folgen (ab 09:08 Uhr), trägt der nächste Arbeits-PR nach.
+- **Messwerte:** *Funde vor dem Merge:* 34 (Design-Prüfung 10, davon 2 im BACKLOG und 1 Frage; Code-Prüfung 4; Kinder-Redaktion 4; Spieltest 3; eigene 4: Umbruch im Vorschaubild, Reihenfolge und Breite des Sprunglinks, veraltete Gegenprobe; nur die Schlussprüfung 9: zwei zu starke Sätze, Messwerte, ein ungenannter roter Lauf, 6 ins BACKLOG); *späte Funde* und *Dauer:* folgen (ab 09:08 Uhr), trägt der nächste Arbeits-PR nach.
 
 ## 09.12.2026 – Nachführung zu PR #151 (Werkzeug)
 

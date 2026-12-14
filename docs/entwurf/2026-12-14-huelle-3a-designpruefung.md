@@ -112,4 +112,4 @@ Alle Bilder liegen unter `/tmp/claude-0/s/649363074639/scratchpad/design-3a/`, M
 - 9 (Suchdialog): ins BACKLOG, mit Spieltest F5.
 - 10 (Themenzeile im Vorschaubild): umgesetzt, die sechs Welten in zwei Zeilen wie auf der Seite.
 - Ideen 1 und 2: übernommen in `BACKLOG.md`: „Optische Größe aller Bricolage-Überschriften“, „Offline-Hinweis oben“.
-- Für meine Anleitung 1 und 2: übernommen in `.claude/agents/design-pruefer.md`: „Offline-Kasten und Fuß nur im Produktionsbau“, „Bildpfade in eigenen Skripten schreibst du nur absolut“.
+- Für meine Anleitung 1 und 2: übernommen in `.claude/agents/design-pruefer.md`: „Offline-Kasten und Fuß nur im Produktionsbau“, „Bild- und Logpfade in eigenen Skripten und Aufrufen schreibst du nur absolut“.
