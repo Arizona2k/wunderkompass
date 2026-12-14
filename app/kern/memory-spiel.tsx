@@ -1,0 +1,62 @@
+'use client';
+
+import type {ReactNode} from 'react';
+import {Check, Compass} from 'lucide-react';
+import {Progress} from '@/components/ui/progress';
+import {useSavedGame} from '../saved-games';
+import {SpielGeschafft} from './spiel-geschafft';
+
+// Ein Baustein für beide Memorys (Länder-Memory in app/learning-games.tsx, Flaggen-Memory in app/advanced-games.tsx;
+// Memory-PR, 14.12.2026): gleiche Statuszeile, gleicher Fortschritt, gleiche Karten, gleiche Rückmeldung.
+// Gespeichert bleibt alles wie bisher: Jedes Spiel behält seine Karten unter „cards“ (mit seinen eigenen Feldnamen),
+// die offenen Karten unter „open“ und die gefundenen Paare unter seinem alten Schlüssel („matched“ im Länder-Memory,
+// „found“ im Flaggen-Memory); sanitizeMemorySession in app/game-state.ts prüft beide.
+// Nach einem falschen Paar deckt das Tippen auf eine verdeckte Karte die zwei zu und deckt die neue auf; vorher waren
+// alle Karten gesperrt und der Knopf „Karten wieder zudecken“ lag am Handy hinter der unteren Leiste (Design-Prüfung,
+// docs/entwurf/2026-12-14-memory-raster-design.md, Befund 2). Der Knopf bleibt als zweiter Weg.
+// Gesperrte Karten tragen aria-disabled statt disabled: So bleibt der Fokus nach dem Tippen auf der Karte, und offene
+// Karten werden nicht blass (button:disabled in app/globals.css; Befund 1).
+export type MemoryKarte = {id: number; pair: number; art: string; name: string; inhalt?: ReactNode; ansage?: string};
+
+export function MemorySpiel({karten, paareSchluessel, sieg, hinweise, onWin}: {
+  karten: MemoryKarte[];
+  paareSchluessel: 'matched' | 'found';
+  sieg: string;
+  hinweise: {start: string; weiter: string};
+  onWin: () => void;
+}) {
+  const [offen, setOffen] = useSavedGame<number[]>('open', []);
+  const [paare, setPaare] = useSavedGame<number[]>(paareSchluessel, []);
+  const fehlpaar = offen.length === 2, geschafft = paare.length === 6;
+  function tippen(karte: MemoryKarte) {
+    if (geschafft || paare.includes(karte.pair) || offen.includes(karte.id)) return;
+    const erste = offen.length === 1 ? karten.find(k => k.id === offen[0]) : undefined;
+    if (!erste) return setOffen([karte.id]);
+    if (erste.pair !== karte.pair) return setOffen([erste.id, karte.id]);
+    const naechste = [...paare, karte.pair];
+    setPaare(naechste);
+    setOffen([]);
+    if (naechste.length === 6) onWin();
+  }
+  return <>
+    <div className="game-status"><span>{paare.length} von 6 Paaren</span><span>{fehlpaar ? 'Kein Paar. Tipp weiter!' : 'Ohne Zeitdruck'}</span></div>
+    <Progress value={paare.length / 6 * 100} aria-label="Gefundene Memory-Paare" className="journey-progress"/>
+    <div className="memory-grid">{karten.map((karte, i) => {
+      const gefunden = paare.includes(karte.pair), sichtbar = gefunden || offen.includes(karte.id);
+      return <button key={karte.id} className={`memory-card ${sichtbar ? 'flipped' : ''} ${gefunden ? 'matched' : ''}`} onClick={() => tippen(karte)}
+        aria-disabled={geschafft || sichtbar || undefined}
+        aria-label={sichtbar ? `${karte.art}: ${karte.ansage ?? karte.name}${gefunden ? ', Paar gefunden' : ''}` : `Karte ${i + 1} aufdecken`}>
+        <span className="memory-card-front" aria-hidden="true"><Compass size={30}/><small>{i + 1}</small></span>
+        <span className="memory-card-back" aria-hidden="true">{sichtbar && <>
+          {karte.inhalt ?? <><small>{karte.art}</small><strong>{karte.name}</strong></>}
+          {gefunden && <span className="memory-haken"><Check size={16} strokeWidth={3}/></span>}
+        </>}</span>
+      </button>;
+    })}</div>
+    <div className="game-feedback" aria-live="polite">{geschafft ? <SpielGeschafft text={sieg}/> : fehlpaar ? <>
+      <strong>Diese zwei gehören noch nicht zusammen.</strong>
+      <p>Merk dir beide Karten. Dann tipp eine neue Karte an.</p>
+      <button className="primary-button" onClick={() => setOffen([])}>Karten wieder zudecken</button>
+    </> : <p>{paare.length ? hinweise.weiter : hinweise.start}</p>}</div>
+  </>;
+}

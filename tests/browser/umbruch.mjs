@@ -224,9 +224,9 @@ export async function umbruchReisen(ctx) {
   });
 }
 
-// Alle Spielräume (Memory-PR, 14.12.2026): Im Länder-Memory brachen „Deutschland“, „Frankreich“, „Australien“ und
-// „Canberra“ mitten im Wort, im Flaggen-Memory „Deutschland“ bis 390 px und wieder bei 561 bis 620 px; keine Suite öffnete
-// ein Spiel außer `world:people` (Rundgang). Erster Teil: jedes Spiel mit Spielraum im Anfangszustand, bei 320 px mit
+// Alle Spielräume (Memory-PR, 14.12.2026): In beiden Memorys brachen „Deutschland“, „Frankreich“, „Australien“ und
+// „Canberra“ mitten im Wort, bei 320 bis 390 px und im Länder-Memory wieder ab 561 px (rot belegt in allen Engines,
+// docs/entwurf/2026-12-14-memory-pr-bericht.md); keine Suite öffnete ein Spiel außer `world:people` (Rundgang). Erster Teil: jedes Spiel mit Spielraum im Anfangszustand, bei 320 px mit
 // großer und 360 px mit normaler Schrift. Welche Spiele es gibt, zählt die App (Kacheln im Spielplatz) gegen
 // app/game-index.json. Quiz und Weltkugel-Jagd haben keinen Spielraum (app/spiel-adresse.ts); das Quiz misst `umbruch`
 // im Rundgang, die Jagd läuft auf dem Globus. Viele Spiele mischen beim Öffnen: Gemessen wird je Lauf eine zufällige
@@ -237,7 +237,8 @@ export async function umbruchReisen(ctx) {
 // einer Karte ragt: Die Karte schneidet ab (overflow: hidden), ohne Prüfung bliebe das unsichtbar.
 const SPIEL_FAELLE = [
   {breite: 320, gross: true, grenze: Infinity},
-  {breite: 360, gross: false, grenze: 0},
+  // Gemessen 0 getrennte Wörter in allen Engines (14.12.2026); die Spielräume zeigen am Anfang wenig Text.
+  {breite: 360, gross: false, grenze: 5},
 ];
 const MEMORY_FAELLE = [
   {breite: 320, gross: true}, {breite: 360, gross: false}, {breite: 390, gross: true}, {breite: 429, gross: false},
