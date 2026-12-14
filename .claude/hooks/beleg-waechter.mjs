@@ -5,12 +5,12 @@
 //      `pnpm run check` oder grüner Pflicht-Check auf GitHub). Anlass: zweimal Vollprüfung ohne lokale Prüfkette,
 //      beide Male späte Funde (Technik-Prüfung Schriften, 01.12.2026, D1). Ist der Branch lokal weiter: erst pushen.
 //   2. Merge (gh api -X PUT …/pulls/<n>/merge -f sha=<volle SHA>): nur, wenn alle Läufe auf GitHub für diese SHA fertig
-//      und grün sind, der PR nach test-live geht (seine Basis lässt sich ändern), keinen Platzhalter #NNN neu bringt
-//      und sein Titel keinen Zustand trägt (beides unten). Den Pflicht-Check erzwingt GitHub selbst,
-//      die Engine-Schnellprüfung nicht; CLAUDE.md verlangt, dass ein roter Lauf vor dem Merge geklärt wird.
+//      und grün sind, der PR nach test-live geht (seine Basis lässt sich ändern), keinen Platzhalter #NNN neu bringt,
+//      sein Titel keinen Zustand trägt und die Vollprüfung grün ist (alle drei unten). Den Pflicht-Check erzwingt
+//      GitHub selbst, die Engine-Schnellprüfung nicht; CLAUDE.md verlangt, dass ein roter Lauf vor dem Merge geklärt wird.
 //   3. Auto-Merge einschalten (…/pulls/<n>/ccr/auto_merge, jede Methode außer GET und DELETE): nur, wenn alle Läufe
-//      außer dem Pflicht-Check fertig und grün sind, der PR nach test-live geht, kein Platzhalter #NNN neu kommt und
-//      der Titel keinen Zustand trägt; der Pflicht-Check darf noch
+//      außer dem Pflicht-Check fertig und grün sind, der PR nach test-live geht, kein Platzhalter #NNN neu kommt, der
+//      Titel keinen Zustand trägt und die Vollprüfung grün ist; der Pflicht-Check darf noch
 //      laufen, aber nicht rot sein (CLAUDE.md: „Auto-Merge darum erst einschalten, wenn auch die Engine-Schnellprüfung
 //      grün ist“). Grenze: Nach dem Einschalten prüft niemand einen späteren Push; GitHub wartet dann nur auf den
 //      Pflicht-Check. Darum danach nicht mehr pushen.
@@ -40,6 +40,21 @@
 // trotzdem, denn GitHub zeigt den Titel weiter. Grenzen: Den eigenen commit_title eines Squash liest dieser Wächter
 // nicht (der Text-Wächter nur auf Modell- und Suitennamen). Bei Auto-Merge zählt der Titel beim Einschalten; ein
 // späteres Umbenennen prüft niemand, wie einen späteren Push (Schlussprüfung PR #152, B1 und B2).
+// Vollprüfung als Pflicht (Werkzeug-PR „Vollprüfung als Pflicht“, 15.12.2026; Vorausdenken PR #153, 9.2): Vorher lief
+// sie von Hand nur nach Ermessen (Kartenaufbau, Startseite, Testhilfen), und späte Funde kamen erst am Phasenende.
+// Merge und Auto-Merge verlangen darum für jede Gruppe aus tests/browser/shards.mjs einen Lauf „Vollprüfung (<Browser>
+// <Gruppe>)“ mit Ergebnis success, entweder auf dem Kopf selbst oder auf einem früheren Stand desselben Branch, der sich
+// vom Kopf nur in Übertrags-Pfaden unterscheidet (uebertragbar in scripts/beleg.mjs: Unterlagen, Anleitungen,
+// Unit-Tests). Frühere Stände sind die erfolgreichen Handstarte von quality.yml auf dem Branch des PR
+// (actions/workflows/…/runs), die neuesten zuerst, höchstens VORGAENGER_HOECHSTENS an ihren Läufen geprüft; es zählen
+// die Läufe ihres Commits, nicht das Ergebnis des Workflows. Frei bleibt ein PR, der gegenüber seiner Basis nur
+// Übertrags-Pfade ändert (git diff --name-only <Basis>...<Kopf>, lokal wie beim Platzhalter). Grenzen: Ein früherer
+// Stand zählt nur, wenn er lokal vorhanden ist; nach einem Merge von test-live in den Branch zählen dessen Änderungen
+// mit, und es braucht eine neue Vollprüfung.
+// Gesamtfrist: Merge und Auto-Merge fragen GitHub bis zu acht Mal und rufen git oft auf. Jeder Aufruf bekommt darum
+// höchstens die Restzeit bis FRIST; ist sie um, hält der Wächter an. Überschreitet ein Haken die 120 s aus
+// .claude/settings.json, lässt Claude Code den Befehl still durch (geprobt mit Claude Code 2.1.337, 07.12.2026,
+// Bauplan A2). Die Vollprüfung von Hand (1.) fragt GitHub über scripts/beleg.mjs mit dessen eigenen Fristen.
 //
 // Erkannt wird nach einer Positivliste (Code-Prüfung, 01.12.2026, Idee 1): Schreibt ein gh-api-Aufruf an einen
 // Endpunkt mit „merge“ oder „dispatch“ und passt zu keiner der drei Formen oben, hält der Wächter an. Gelesen wird wie
@@ -71,12 +86,16 @@ const GRAPHQL_BRANCH = /createRef|updateRefs?\b|deleteRef|createCommitOnBranch|(
 // gh-Unterbefehle, die einen Branch oder das Repository ändern (gh 2.89, `gh repo --help`, `gh pr --help`).
 const GH_REPO_AENDERN = new Set(['edit', 'rename', 'delete', 'sync', 'archive', 'unarchive']);
 const BRANCH_WEG = 'Branches ändern sich nur mit git push (Push-Wächter, CLAUDE.md „Git“); Schutz, Regeln und Standardbranch ändert der Nutzer auf GitHub.';
-// Höchstens drei Anfragen je Aufruf (PR oder Branch, zwei Seiten Läufe) und bei Merge und Auto-Merge drei git-Aufrufe
-// (zweimal cat-file, einmal diff), zusammen unter den 120 s des Hakens in .claude/settings.json. Überschreitet ein Haken
-// diese Frist, lässt Claude Code den Befehl still durch (geprobt mit Claude Code 2.1.337, 07.12.2026, Bauplan A2);
-// 3 × 15 s + 3 × 10 s liegen sicher darunter.
+// Fristen (Kopfkommentar, Gesamtfrist): je Anfrage an GitHub, je git-Aufruf und für die ganze Prüfung, mit Abstand
+// unter den 120 s des Hakens in .claude/settings.json. WK_BELEG_FRIST_MS in der Umgebung kann die Gesamtfrist nur
+// verkürzen (für den Test), nie verlängern.
 const ZEIT_JE_ANFRAGE = 15_000;
 const ZEIT_JE_GIT = 10_000;
+const FRIST = 100_000;
+// Höchstens so viele Vorgänger mit grüner Vollprüfung werden an ihren Läufen geprüft (je bis zu zwei Anfragen).
+const VORGAENGER_HOECHSTENS = 2;
+const VOLLPRUEFUNG = 'Vollprüfung';
+const WORKFLOW = 'quality.yml';
 const PLATZHALTER_DATEIEN = ['CHANGELOG.md', 'STATUS.md', 'BACKLOG.md'];
 const PLATZHALTER = /#NNN\b/;
 // Zustand oder Platzhalter im PR-Titel (Kopfkommentar, PR #151): „(Entwurf)“, „(Entwurf, …)“, „(Zwischenstand …)“,
@@ -92,6 +111,15 @@ function stopp(grund) {
 // Umgebung der gerade laufenden Prüfung, für gh und git (gesetzt in `pruefen`). Prüfungen laufen nie gleichzeitig: Der
 // Haken prüft einen Befehl je Prozess, die Tests warten jede Prüfung ab.
 let UMGEBUNG = process.env;
+// Ende der Gesamtfrist (Date.now()-Wert), gesetzt in `pruefen`.
+let ENDE = Infinity;
+
+// Zeit für den nächsten Aufruf: höchstens `je`, höchstens die Restzeit; ist sie um, hält der Wächter an.
+function frist(je) {
+  const rest = ENDE - Date.now();
+  if (rest <= 0) stopp(`Die Prüfung braucht länger als ${Math.round(FRIST / 1000)} s; der Haken hat höchstens 120 s, danach ließe Claude Code den Befehl still durch. Im Zweifel halte ich an; bitte noch einmal versuchen.`);
+  return Math.min(je, rest);
+}
 
 // Liefert { art, … } für einen Aufruf, der geprüft werden muss, sonst null.
 function erkennen(woerter, roh) {
@@ -187,7 +215,7 @@ function lesart(woerter, stelle) {
 }
 
 function gh(endpunkt) {
-  return JSON.parse(execFileSync('gh', ['api', endpunkt], { env: UMGEBUNG, encoding: 'utf8', timeout: ZEIT_JE_ANFRAGE, stdio: ['ignore', 'pipe', 'pipe'] }));
+  return JSON.parse(execFileSync('gh', ['api', endpunkt], { env: UMGEBUNG, encoding: 'utf8', timeout: frist(ZEIT_JE_ANFRAGE), stdio: ['ignore', 'pipe', 'pipe'] }));
 }
 
 // Repository und Wurzel des Befehls (gitOrt, befehl-teile.mjs): Git-Aufrufe laufen ab der Wurzel, mit absoluten Pfaden
@@ -197,7 +225,7 @@ function gitOrtFuer(ordner, was) {
   try {
     return gitOrt(ordner, {
       umgebung: UMGEBUNG,
-      ausfuehren: (programm, args, optionen) => execFileSync(programm, args, { encoding: 'utf8', timeout: ZEIT_JE_GIT, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], ...optionen }),
+      ausfuehren: (programm, args, optionen) => execFileSync(programm, args, { encoding: 'utf8', timeout: frist(ZEIT_JE_GIT), maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], ...optionen }),
     });
   } catch (fehler) {
     if (fehler instanceof Halt) throw fehler;
@@ -226,6 +254,7 @@ function laeufe(repo, sha, was) {
       if (alle.length >= (antwort.total_count ?? 0) || (antwort.check_runs ?? []).length < 100) break;
     }
   } catch (fehler) {
+    if (fehler instanceof Halt) throw fehler;
     stopp(`${was}: Die Läufe für ${sha.slice(0, 7)} konnte ich bei GitHub nicht nachfragen (${String(fehler.message).split('\n')[0]}). Bitte noch einmal versuchen.`);
   }
   return neuesteJeName(alle);
@@ -235,6 +264,7 @@ function prLesen(repo, nummer, was) {
   try {
     return gh(`repos/${repo}/pulls/${nummer}`);
   } catch (fehler) {
+    if (fehler instanceof Halt) throw fehler;
     return stopp(`${was}: Den PR konnte ich bei GitHub nicht nachfragen (${String(fehler.message).split('\n')[0]}). Bitte noch einmal versuchen.`);
   }
 }
@@ -247,7 +277,7 @@ function platzhalterPruefen(was, pr, kopf, ordner, nummer) {
   if (!ort) stopp(`${was}: ${ordner} liegt in keinem Git-Repository. Ob der PR den Platzhalter #NNN neu bringt, vergleiche ich lokal. Bitte im Arbeitsordner aufrufen.`);
   const { git } = ort;
   const fehlt = [basis, kopf].filter(sha => {
-    try { git('cat-file', '-e', `${sha}^{commit}`); return false; } catch { return true; }
+    try { git('cat-file', '-e', `${sha}^{commit}`); return false; } catch (fehler) { if (fehler instanceof Halt) throw fehler; return true; }
   });
   if (fehlt.length) {
     const refs = [pr.base?.ref, pr.head?.ref].filter(ref => /^[\w./-]+$/.test(ref ?? '')).join(' ') || '<basis> <branch>';
@@ -260,6 +290,7 @@ function platzhalterPruefen(was, pr, kopf, ordner, nummer) {
     // doppelte Sicherung, die kein Test sehen konnte (Gegenprobe a4-platzhalter-im-unterordner, Werkzeug-PR E).
     diff = git('-c', 'core.quotepath=off', 'diff', '--no-color', '--no-ext-diff', '--no-renames', '--unified=0', '--src-prefix=a/', '--dst-prefix=b/', `${basis}...${kopf}`, '--', ...PLATZHALTER_DATEIEN);
   } catch (fehler) {
+    if (fehler instanceof Halt) throw fehler;
     stopp(`${was}: Den Vergleich ${basis.slice(0, 7)}...${kopf.slice(0, 7)} konnte ich nicht lesen (${String(fehler.message).split('\n')[0]}). Im Zweifel halte ich an.`);
   }
   // Kopfzeilen (---/+++) stehen nur zwischen „diff --git“ und dem ersten @@; eine Zeile „++ …“ im Text wäre sonst
@@ -284,6 +315,8 @@ function platzhalterPruefen(was, pr, kopf, ordner, nummer) {
   if (funde.length) {
     stopp(`${was}: Der PR bringt den Platzhalter #NNN für die PR-Nummer in ${funde.length === 1 ? 'eine neue Zeile' : `${funde.length} neue Zeilen`}: ${funde.slice(0, 5).join('; ')}${funde.length > 5 ? '; …' : ''}. Bitte durch die echte Nummer ersetzen (PR #${nummer}), committen, pushen und die CI abwarten. In Backticks zählt er nicht.`);
   }
+  // Basis und Kopf sind jetzt lokal belegt; die Vollprüfung vergleicht mit demselben Git.
+  return git;
 }
 
 const namen = liste => liste.map(run => `„${run.name}“ (${run.conclusion ?? run.status})`).join(', ');
@@ -300,6 +333,75 @@ function pruefeLaeufe(repo, sha, was, pflichtDarfLaufen) {
   }
   const offen = liste.filter(run => run.status !== 'completed' && !(pflichtDarfLaufen && run.name === PFLICHT_CHECK));
   if (offen.length) stopp(`${was}: Auf GitHub läuft für ${sha.slice(0, 7)} noch: ${namen(offen)}. Erst abwarten.`);
+  return liste;
+}
+
+// Vollprüfung als Pflicht (Kopfkommentar). `liste`: die neuesten Läufe je Name auf dem Kopf (pruefeLaeufe).
+async function vollpruefungPruefen(was, repo, pr, kopf, git, liste) {
+  let erwartet, uebertragbar;
+  try {
+    const { SHARDS, shardsOf } = await import('../../tests/browser/shards.mjs');
+    ({ uebertragbar } = await import('../../scripts/beleg.mjs'));
+    erwartet = Object.keys(SHARDS).flatMap(engine => shardsOf(engine).map(gruppe => `${VOLLPRUEFUNG} (${engine} ${gruppe})`));
+  } catch (fehler) {
+    stopp(`${was}: tests/browser/shards.mjs oder scripts/beleg.mjs lässt sich nicht laden (${String(fehler?.message).split('\n')[0]}). Im Zweifel halte ich an.`);
+  }
+  if (!erwartet.length) stopp(`${was}: tests/browser/shards.mjs nennt keine Gruppe der Vollprüfung. Im Zweifel halte ich an.`);
+  const dateien = (von, bis, dreiPunkte) => {
+    try {
+      return git('-c', 'core.quotepath=off', 'diff', '--name-only', '--no-renames', '-z', dreiPunkte ? `${von}...${bis}` : von, ...(dreiPunkte ? [] : [bis])).split('\0').filter(Boolean);
+    } catch (fehler) {
+      if (fehler instanceof Halt) throw fehler;
+      return stopp(`${was}: Den Vergleich ${von.slice(0, 7)}${dreiPunkte ? '...' : '..'}${bis.slice(0, 7)} konnte ich nicht lesen (${String(fehler?.message).split('\n')[0]}). Im Zweifel halte ich an.`);
+    }
+  };
+  const mehr = liste => liste.filter(datei => !uebertragbar(datei));
+  const imPr = mehr(dateien(pr.base.sha, kopf, true));
+  if (!imPr.length) return;
+  const fehltAuf = laeufeDort => erwartet.filter(name => !laeufeDort.some(run => run.name === name && run.status === 'completed' && run.conclusion === 'success'));
+  const fehlt = fehltAuf(liste);
+  if (!fehlt.length) return;
+
+  // Vorgänger: erfolgreiche Handstarte auf dem Branch des PR, die neuesten zuerst.
+  const ref = pr?.head?.ref ?? '';
+  const hinweise = [];
+  if (/^[\w./-]+$/.test(ref)) {
+    let starts = [];
+    try {
+      starts = gh(`repos/${repo}/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&branch=${encodeURIComponent(ref)}&status=success&per_page=20`).workflow_runs ?? [];
+    } catch (fehler) {
+      if (fehler instanceof Halt) throw fehler;
+      stopp(`${was}: Die Handstarte der Vollprüfung auf ${ref} konnte ich bei GitHub nicht nachfragen (${String(fehler.message).split('\n')[0]}). Bitte noch einmal versuchen.`);
+    }
+    const gesehen = new Set([kopf]);
+    let geprueft = 0;
+    for (const start of [...starts].sort((a, b) => (b.id ?? 0) - (a.id ?? 0))) {
+      const sha = start.head_sha;
+      if (start.status !== 'completed' || start.conclusion !== 'success' || !/^[0-9a-f]{40}$/.test(sha ?? '') || gesehen.has(sha)) continue;
+      gesehen.add(sha);
+      try {
+        git('cat-file', '-e', `${sha}^{commit}`);
+      } catch (fehler) {
+        if (fehler instanceof Halt) throw fehler;
+        hinweise.push(`${sha.slice(0, 7)} fehlt hier (git fetch origin ${ref})`);
+        continue;
+      }
+      // Verglichen werden die Stände selbst, nicht der Weg dazwischen: Derselbe Code ist derselbe Code (wie in
+      // scripts/beleg.mjs). Ein Merge von test-live dazwischen zählt so mit.
+      const anders = mehr(dateien(sha, kopf, false));
+      if (anders.length) {
+        hinweise.push(`${sha.slice(0, 7)} unterscheidet sich vom Kopf in mehr als Unterlagen (${anders.slice(0, 3).join(', ')}${anders.length > 3 ? ', …' : ''})`);
+        continue;
+      }
+      if (geprueft++ >= VORGAENGER_HOECHSTENS) break;
+      const dort = fehltAuf(laeufe(repo, sha, was));
+      if (!dort.length) return;
+      hinweise.push(`auf ${sha.slice(0, 7)} fehlt: ${dort.join(', ')}`);
+    }
+  } else {
+    hinweise.push(`der Branch des PR („${ref}“) ist nicht lesbar`);
+  }
+  stopp(`${was}: Für ${kopf.slice(0, 7)} ist die Vollprüfung nicht grün belegt (fehlt: ${fehlt.join(', ')}). Der PR ändert mehr als Unterlagen (${imPr.slice(0, 3).join(', ')}${imPr.length > 3 ? ', …' : ''}). Bitte von Hand starten und abwarten (Kurzbefehl /pr, Schritt 5)${hinweise.length ? `; ältere Handstarte: ${hinweise.slice(0, 3).join('; ')}` : ''}.`);
 }
 
 // Gemergt wird nur nach test-live (CLAUDE.md, „Git“). Die Basis eines PR lässt sich ändern (PATCH …/pulls/<n> mit
@@ -330,10 +432,11 @@ async function fundPruefen(fund, ordner) {
     if (!fund.sha) stopp(`${was}: „-f sha=<volle SHA des PR-Kopfs>“ fehlt (Kurzbefehl /pr).`);
     if (!/^[0-9a-f]{40}$/.test(fund.sha)) stopp(`${was}: „sha=${fund.sha}“ ist keine ausgeschriebene volle SHA. Bitte die 40 Zeichen einsetzen.`);
     const pr = prLesen(fund.repo, fund.nummer, was);
-    platzhalterPruefen(was, pr, fund.sha, ordner, fund.nummer);
+    const git = platzhalterPruefen(was, pr, fund.sha, ordner, fund.nummer);
     zielPruefen(was, pr);
     titelPruefen(was, pr, fund.repo, fund.nummer);
-    pruefeLaeufe(fund.repo, fund.sha, was, false);
+    const liste = pruefeLaeufe(fund.repo, fund.sha, was, false);
+    await vollpruefungPruefen(was, fund.repo, pr, fund.sha, git, liste);
     return;
   }
   if (fund.art === 'auto-merge') {
@@ -342,10 +445,11 @@ async function fundPruefen(fund, ordner) {
     const pr = prLesen(fund.repo, fund.nummer, was);
     const sha = pr?.head?.sha;
     if (!/^[0-9a-f]{40}$/.test(sha ?? '')) stopp(`${was}: GitHub nannte keinen Kopf des PR.`);
-    platzhalterPruefen(was, pr, sha, ordner, fund.nummer);
+    const git = platzhalterPruefen(was, pr, sha, ordner, fund.nummer);
     zielPruefen(was, pr);
     titelPruefen(was, pr, fund.repo, fund.nummer);
-    pruefeLaeufe(fund.repo, sha, was, true);
+    const liste = pruefeLaeufe(fund.repo, sha, was, true);
+    await vollpruefungPruefen(was, fund.repo, pr, sha, git, liste);
     return;
   }
   // Vollprüfung von Hand: Sie läuft auf dem gepushten Stand des Branch.
@@ -355,6 +459,7 @@ async function fundPruefen(fund, ordner) {
   if (/[${}]/.test(ref)) stopp(`${was}: „ref=${ref}“ steht erst zur Laufzeit fest. Bitte den Branch ausschreiben.`);
   let sha;
   try { sha = gh(`repos/${fund.repo}/branches/${ref}`).commit?.sha; } catch (fehler) {
+    if (fehler instanceof Halt) throw fehler;
     stopp(`${was}: Den Stand von ${ref} auf GitHub konnte ich nicht nachfragen (${String(fehler.message).split('\n')[0]}). Gepusht? Sonst noch einmal versuchen.`);
   }
   if (!/^[0-9a-f]{40}$/.test(sha ?? '')) stopp(`${was}: GitHub nannte keinen Stand für ${ref}.`);
@@ -384,6 +489,8 @@ async function fundPruefen(fund, ordner) {
 
 export async function pruefen(eingabe, umgebung = process.env) {
   UMGEBUNG = umgebung;
+  const kuerzer = Number(umgebung.WK_BELEG_FRIST_MS);
+  ENDE = Date.now() + (kuerzer > 0 ? Math.min(kuerzer, FRIST) : FRIST);
   try {
     await pruefeBefehl(eingabe);
     return DURCH;
@@ -392,6 +499,7 @@ export async function pruefen(eingabe, umgebung = process.env) {
     throw fehler;
   } finally {
     UMGEBUNG = process.env;
+    ENDE = Infinity;
   }
 }
 

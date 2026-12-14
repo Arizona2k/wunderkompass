@@ -32,6 +32,8 @@ const TAB = 'Befehlszerlegung: Vorsätze nach Tabellen';
 const BRANCH = 'Beleg-Wächter: Branches, ihr Schutz und ihre Regeln';
 const SICH = 'Sicherungs-Wächter: Commits auf losgelöstem Stand';
 const SW = '.claude/hooks/sicherung.mjs';
+const VOLL = 'Beleg-Wächter: Merge und Auto-Merge verlangen eine grüne Vollprüfung';
+const FRIST = 'Beleg-Wächter: Gesamtfrist';
 
 export const tests = ['tests/haken.test.mjs', 'tests/haken-proben.test.mjs', 'tests/haken-schalter.test.mjs'];
 
@@ -749,9 +751,9 @@ export const fehler = [
     alt: "'--path-format=absolute', '--absolute-git-dir', '--git-common-dir'", neu: "'--git-dir', '--git-common-dir'", erwartet: [GIT, PROBEN_G, GITORT] },
   // Werkzeug-PR A4: Platzhalter für die PR-Nummer im Beleg-Wächter (07.12.2026).
   { kennung: 'a4-merge-ungeprueft', name: 'Merge prüft den Platzhalter nicht', datei: BW,
-    alt: '    platzhalterPruefen(was, pr, fund.sha, ordner, fund.nummer);\n', neu: '', erwartet: [PLATZ] },
+    alt: '    const git = platzhalterPruefen(was, pr, fund.sha, ordner, fund.nummer);\n', neu: '    const git = gitOrtFuer(ordner, was).git;\n', erwartet: [PLATZ] },
   { kennung: 'a4-auto-merge-ungeprueft', name: 'Auto-Merge prüft den Platzhalter nicht', datei: BW,
-    alt: '    platzhalterPruefen(was, pr, sha, ordner, fund.nummer);\n', neu: '', erwartet: [PLATZ] },
+    alt: '    const git = platzhalterPruefen(was, pr, sha, ordner, fund.nummer);\n', neu: '    const git = gitOrtFuer(ordner, was).git;\n', erwartet: [PLATZ] },
   { kennung: 'a4-zwei-punkte', name: 'Vergleich mit der Spitze von test-live statt ab dem gemeinsamen Vorfahren', datei: BW,
     alt: '`${basis}...${kopf}`', neu: '`${basis}..${kopf}`', erwartet: [PLATZ] },
   { kennung: 'a4-platzhalter-im-unterordner', name: 'Vergleich der Platzhalter-Dateien aus einem Unterordner ist leer', datei: BW,
@@ -777,9 +779,9 @@ export const fehler = [
     alt: 'const PLATZHALTER = /#NNN\\b/;', neu: 'const PLATZHALTER = /PR #NNN\\b/;', erwartet: [PLATZ] },
   // Nachführung zu PR #151: Titel mit Zustand im Beleg-Wächter (09.12.2026).
   { kennung: 'pr151-titel-merge', name: 'Merge prüft den Titel nicht', datei: BW,
-    alt: '    titelPruefen(was, pr, fund.repo, fund.nummer);\n    pruefeLaeufe(fund.repo, fund.sha,', neu: '    pruefeLaeufe(fund.repo, fund.sha,', erwartet: [BELEG] },
+    alt: '    titelPruefen(was, pr, fund.repo, fund.nummer);\n    const liste = pruefeLaeufe(fund.repo, fund.sha,', neu: '    const liste = pruefeLaeufe(fund.repo, fund.sha,', erwartet: [BELEG] },
   { kennung: 'pr151-titel-auto-merge', name: 'Auto-Merge prüft den Titel nicht', datei: BW,
-    alt: '    titelPruefen(was, pr, fund.repo, fund.nummer);\n    pruefeLaeufe(fund.repo, sha,', neu: '    pruefeLaeufe(fund.repo, sha,', erwartet: [BELEG] },
+    alt: '    titelPruefen(was, pr, fund.repo, fund.nummer);\n    const liste = pruefeLaeufe(fund.repo, sha,', neu: '    const liste = pruefeLaeufe(fund.repo, sha,', erwartet: [BELEG] },
   { kennung: 'pr151-titel-klammer-ueberall', name: 'Zustand in Klammern zählt auch mitten im Titel', datei: BW,
     alt: '|WIP|Draft)\\)\\s*$|', neu: '|WIP|Draft)\\)|', erwartet: [BELEG] },
   { kennung: 'pr151-titel-gross-klein', name: 'Kleingeschriebenes „(wip)“ zählt nicht', datei: BW,
@@ -802,4 +804,23 @@ export const fehler = [
     alt: '|WIP|Draft)\\)\\s*$|', neu: '|WIP)\\)\\s*$|', erwartet: [BELEG] },
   { kennung: 'pr151-titel-bindestrich', name: '„Draft-PRs …“ hält an', datei: BW,
     alt: '(?=[\\s:\\]]|$))', neu: '\\b)', erwartet: [BELEG] },
+  // Werkzeug-PR „Vollprüfung als Pflicht“ (Vorausdenken PR #153, 9.2; 15.12.2026).
+  { kennung: 'vp-merge-ohne', name: 'Merge prüft die Vollprüfung nicht', datei: BW,
+    alt: '    await vollpruefungPruefen(was, fund.repo, pr, fund.sha, git, liste);\n', neu: '', erwartet: [VOLL] },
+  { kennung: 'vp-auto-merge-ohne', name: 'Auto-Merge prüft die Vollprüfung nicht', datei: BW,
+    alt: '    await vollpruefungPruefen(was, fund.repo, pr, sha, git, liste);\n', neu: '', erwartet: [VOLL] },
+  { kennung: 'vp-uebersprungen-zaehlt', name: 'Eine übersprungene Gruppe zählt als grün', datei: BW,
+    alt: "run.status === 'completed' && run.conclusion === 'success'));", neu: "run.status === 'completed' && GRUEN.has(run.conclusion)));", erwartet: [VOLL] },
+  { kennung: 'vp-immer-frei', name: 'Jeder PR gilt als reiner Unterlagen-PR', datei: BW,
+    alt: '  if (!imPr.length) return;\n', neu: '  if (true) return;\n', erwartet: [VOLL] },
+  { kennung: 'vp-zwei-punkte', name: 'PR-Vergleich mit der Spitze von test-live statt ab dem gemeinsamen Vorfahren', datei: BW,
+    alt: '  const imPr = mehr(dateien(pr.base.sha, kopf, true));', neu: '  const imPr = mehr(dateien(pr.base.sha, kopf, false));', erwartet: [VOLL] },
+  { kennung: 'vp-handstart-rot-zaehlt', name: 'Ein roter oder laufender Handstart zählt als früherer Stand', datei: BW,
+    alt: "start.status !== 'completed' || start.conclusion !== 'success' || ", neu: '', erwartet: [VOLL] },
+  { kennung: 'vp-anderer-code-zaehlt', name: 'Ein früherer Stand mit anderem App-Code zählt', datei: BW,
+    alt: '      if (anders.length) {\n', neu: '      if (false) {\n', erwartet: [VOLL] },
+  { kennung: 'vp-drei-vorgaenger', name: 'Mehr als zwei frühere Stände werden an ihren Läufen geprüft', datei: BW,
+    alt: 'const VORGAENGER_HOECHSTENS = 2;', neu: 'const VORGAENGER_HOECHSTENS = 3;', erwartet: [VOLL] },
+  { kennung: 'vp-ohne-gesamtfrist', name: 'Jeder Aufruf bekommt seine volle Einzelfrist', datei: BW,
+    alt: '  return Math.min(je, rest);\n', neu: '  return je;\n', erwartet: [FRIST] },
 ];
