@@ -26,7 +26,7 @@ export default function Kopfzeile({passBereit, bereich, onStart, onSuche, onPass
       <button type="button" className="kern-knopf" aria-label="Suchen" title="Suchen" onClick={onSuche}>
         <Search size={22} aria-hidden="true"/>
       </button>
-      <button type="button" className="kern-knopf kern-pass" aria-label="Entdeckerpass öffnen" disabled={!passBereit} onClick={onPass}>
+      <button type="button" className="kern-knopf kern-pass" aria-label="Entdeckerpass öffnen" title="Entdeckerpass öffnen" disabled={!passBereit} onClick={onPass}>
         <IdCard size={22} aria-hidden="true"/>
         <span>Entdeckerpass</span>
       </button>

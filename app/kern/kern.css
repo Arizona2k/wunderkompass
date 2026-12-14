@@ -328,7 +328,9 @@
   border-radius: var(--kern-rund);
   color: var(--kern-text);
   font-family: var(--kern-schrift-kopf);
-  font-optical-sizing: auto;
+  /* Optische Größe fest wie die Schriftgröße (16, 18, 21 px): WebKit unter Linux wendet „font-optical-sizing: auto“ nicht an
+     und setzte die Marke rund 10 % schmaler (Fehlerliste; kern-huelle, „kopfPlatz“). */
+  font-variation-settings: "opsz" 18;
   font-size: 18px;
   font-weight: var(--kern-kopf-gewicht);
   text-decoration: none;
@@ -444,7 +446,7 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
   /* Aktiver Bereich wie in der Stilprobe C: eine Petrol-Pille hinter dem Symbol. Jedes Symbol hat den Platz dafür, darum
      springt beim Wechsel nichts. 48 px breit, weil ein Feld bei 320 px innen nur 49 px hat. */
   .kern-leiste a svg { box-sizing: border-box; width: 48px; height: 30px; padding: 4px 13px; border-radius: 999px; }
-  .kern-leiste a[aria-current="page"] { background: none; color: var(--kern-text); }
+  .kern-leiste a[aria-current="page"] { background: none; }
   .kern-leiste a[aria-current="page"] svg { background: var(--kern-petrol-zart); color: var(--kern-petrol-dunkel); }
   body { padding-bottom: calc(var(--kern-leiste-hoehe) + env(safe-area-inset-bottom)); }
   html { scroll-padding-bottom: calc(var(--kern-leiste-hoehe) + env(safe-area-inset-bottom)); }
@@ -461,13 +463,13 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
 }
 /* Marke unter 360 px: Bei 17 px rückt das Wort in Chromium und Firefox bis auf 4,5 px an die Lupe (kern-huelle, kopfPlatz). */
 @media (max-width: 359.98px) {
-  .kern-marke { font-size: 16px; }
+  .kern-marke { font-size: 16px; font-variation-settings: "opsz" 16; }
 }
 
 /* Tablet: Marke und Knöpfe oben, Leiste darunter. */
 @media (min-width: 768px) {
   .kern-kopf { padding: 8px 24px; column-gap: 16px; }
-  .kern-marke { font-size: 21px; gap: 10px; }
+  .kern-marke { font-size: 21px; font-variation-settings: "opsz" 21; gap: 10px; }
   .kern-rose { width: 40px; height: 40px; }
   .kern-leiste ul { display: flex; gap: 8px; }
   .kern-leiste a { border-radius: 999px; }
@@ -527,14 +529,17 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
 .kern-fuss-links a[aria-current="page"] { background: var(--kern-petrol-zart); border-color: var(--kern-petrol); cursor: default; }
 .kern-fuss-satz { margin: 0; font-size: 16px; }
 
-/* Sprunglink „Zum Entdecken“: erst sichtbar, wenn er den Fokus hat. */
+/* Sprunglink „Zum Entdecken“: erst sichtbar, wenn er den Fokus hat. Er deckt die Marke ganz ab, so breit wie sie (180, 200 und
+   ab 768 px 228 px), aber nicht die Lupe daneben. */
 .skip-link {
   position: fixed;
-  top: 1rem;
-  left: 1rem;
+  top: 8px;
+  left: 12px;
   z-index: 100;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 200px;
   min-height: var(--kern-tipp);
   padding: 0 20px;
   border: 1.5px solid var(--kern-rand);
@@ -547,6 +552,12 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
   pointer-events: none;
 }
 .skip-link:focus { clip-path: none; pointer-events: auto; }
+@media (max-width: 359.98px) {
+  .skip-link { min-width: 180px; }
+}
+@media (min-width: 768px) {
+  .skip-link { left: 24px; min-width: 228px; }
+}
 
 /* Offline: zwei ruhige Zeilen auf Papier statt farbiger Kästen (Bauplan 3a, Punkt 4). „Du bist gerade offline“ steht über
    dem Inhalt, „Offline lernen“ im Fuß (app/learning-offline.tsx). */
@@ -554,7 +565,7 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin: 14px 0;
+  margin: 14px 0 24px;
   color: var(--kern-text);
   font-size: 16px;
 }
@@ -571,6 +582,12 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
 .offline-learning > div { flex: 1 1 300px; }
 .offline-learning strong { color: var(--kern-text); }
 .offline-learning p { margin-top: 4px; font-size: 16px; line-height: 1.5; }
+/* Am Handy steht der Fuß in der Mitte, die Offline-Zeile auch. */
+@media (max-width: 767.98px) {
+  .offline-learning { justify-content: center; text-align: center; }
+  .offline-ready { justify-content: center; }
+  .offline-progress progress { margin-inline: auto; }
+}
 .offline-message { flex-basis: 100%; }
 .offline-ready { display: flex; align-items: center; gap: 6px; color: var(--kern-richtig); font-weight: 700; }
 .offline-progress { flex-basis: 100%; min-width: 0; }
@@ -838,5 +855,7 @@ svg { font-family: "Trebuchet MS", Arial, sans-serif; }
    wenn sie auf demselben Feld liegen (Bauplan 3a, Punkt 3; kern-huelle, „leisteSystemfarben“). */
 @media (forced-colors: active) {
   .kern-leiste a[aria-current="page"] span { text-decoration: underline 3px; text-underline-offset: 4px; }
+  /* Chromium zwingt Farben am SVG nicht um: ohne diese Zeile bliebe die Pille am Handy hellgrün. */
+  .kern-leiste a[aria-current="page"] svg { background: none; color: inherit; }
   .stufen-knopf[aria-pressed="true"] { outline: 2px solid CanvasText; outline-offset: -2px; }
 }

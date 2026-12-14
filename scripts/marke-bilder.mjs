@@ -67,7 +67,7 @@ function symbol(groesse, rose, {grund = 'transparent', anteil}) {
 function vorschau(farben, rose) {
   return seite(`<div class="bild">${hoehen(farben.linie)}<div class="rose">${rose}</div><div class="text">
 <h1>WunderKompass</h1><p class="unter">Die große Abenteuer&shy;welt des Wissens</p>
-<p class="themen">Länder · Tiere · Geschichte · Erfindungen · Wissenschaft</p></div></div>`, `
+<p class="themen">Tiere · Zeitreise · Große Köpfe<br>Erfindungen · Bauwerke · Wissenschaft &amp; Weltall</p></div></div>`, `
 .bild{position:relative;width:1200px;height:630px;background:${farben.grund};display:flex;align-items:center;gap:60px;padding:0 80px 0 96px;overflow:hidden}
 .hoehen{position:absolute;left:-75px;top:-235px;width:1100px;height:1100px}
 .rose{position:relative;flex:0 0 330px;height:330px}.rose svg{width:100%;height:100%}

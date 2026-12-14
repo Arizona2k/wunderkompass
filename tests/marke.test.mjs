@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { inflateSync } from 'node:zlib';
 import { roseSvg } from '../app/kern/kompass-rose.ts';
 import { kernFarben, roseFarben } from '../scripts/marke-bilder.mjs';
 
@@ -16,6 +17,24 @@ function pngMasse(pfad) {
   assert.equal(daten.subarray(1, 4).toString('latin1'), 'PNG', `${pfad} ist keine PNG-Datei`);
   assert.equal(daten.subarray(12, 16).toString('latin1'), 'IHDR', `${pfad}: Kopf fehlt`);
   return `${daten.readUInt32BE(16)}x${daten.readUInt32BE(20)}`;
+}
+
+// Das Pixel oben links als #RRGGBB, bei durchsichtigem Grund „durchsichtig“ (Code-Prüfung 3a, K3). Das erste Pixel der ersten
+// Zeile steht bei jedem PNG-Filter roh in den Daten: Links und oben gibt es nichts, wovon es abgeleitet wäre.
+function pixelObenLinks(pfad) {
+  const daten = readFileSync(new URL(`../${pfad}`, import.meta.url));
+  const [tiefe, art] = [daten[24], daten[25]];
+  assert.ok(tiefe === 8 && (art === 2 || art === 6), `${pfad}: erwartet 8 Bit RGB oder RGBA, nicht Tiefe ${tiefe}, Farbtyp ${art}`);
+  const teile = [];
+  for (let stelle = 8; stelle < daten.length;) {
+    const laenge = daten.readUInt32BE(stelle);
+    if (daten.subarray(stelle + 4, stelle + 8).toString('latin1') === 'IDAT') teile.push(daten.subarray(stelle + 8, stelle + 8 + laenge));
+    stelle += 12 + laenge;
+  }
+  const [r, g, b, a = 255] = inflateSync(Buffer.concat(teile)).subarray(1, art === 6 ? 5 : 4);
+  if (a === 0) return 'durchsichtig';
+  assert.equal(a, 255, `${pfad}: Pixel oben links halb durchsichtig (${a})`);
+  return '#' + [r, g, b].map(wert => wert.toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
 const farben = kernFarben();
@@ -55,4 +74,15 @@ test('index.html: Kopffarbe wie im Manifest, Symbol für iPhone und iPad, Vorsch
   const vorschau = html.match(/<meta property="og:image" content="\/([^"]+)"\/>/);
   assert.ok(vorschau, 'og:image fehlt in index.html');
   assert.equal(pngMasse(`public/${vorschau[1]}`), '1200x630');
+});
+
+test('Symbole und Vorschaubild: Grund in der Kern-Farbe oder durchsichtig, wie das Skript sie malt', () => {
+  // iOS füllt Durchsichtiges schwarz, Android schneidet das maskierbare Symbol rund: beide brauchen Petrol bis an den Rand.
+  for (const [pfad, soll] of [
+    ['public/learning-icon-192.png', 'durchsichtig'],
+    ['public/learning-icon-512.png', 'durchsichtig'],
+    ['public/learning-icon-maskable-512.png', farben.petrol.toUpperCase()],
+    ['public/apple-touch-icon.png', farben.petrol.toUpperCase()],
+    ['public/og.png', farben.grund.toUpperCase()],
+  ]) assert.equal(pixelObenLinks(pfad), soll, `${pfad}: Grund oben links. ${NEU}`);
 });
