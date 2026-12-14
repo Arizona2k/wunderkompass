@@ -39,8 +39,10 @@ export const ANSICHTEN = [
   {name: 'Wort im Buch', hash: '#book/words/Meter', erwartet: '[data-route-focus="book-word-target-Meter"]'},
   {name: 'Globus', hash: '#globe', erwartet: '.map-kind-tabs'},
   // Der Pass liegt als Dialog über der Startseite; seine Leiste brach mit der Textschrift bei großer Schrift aus den
-  // Knöpfen (01.12.2026), und keine Ansicht hier zeigte ihn.
-  {name: 'Pass', hash: '', klick: '.kern-pass', erwartet: '.passport-atlas[role=dialog]'},
+  // Knöpfen (01.12.2026), und keine Ansicht hier zeigte ihn. Den Knopf im Kopf über seinen Namen finden, nicht über die
+  // Klasse: Der Stilvergleich fährt mit diesen Ansichten auch den alten Stand, und der Umbau der Hülle benennt Klassen
+  // im Kopf um (Code-Prüfung W, S1).
+  {name: 'Pass', hash: '', klick: '[aria-label="Entdeckerpass öffnen"]', erwartet: '.passport-atlas[role=dialog]'},
 ];
 
 // Öffnet eine Ansicht, prüft, dass es wirklich diese ist, und klappt alle Aufklapper auf.

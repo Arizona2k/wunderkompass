@@ -19,8 +19,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
+import {browserDateien} from './browser-dateien.mjs';
 
-const ORDNER = new URL('./browser/', import.meta.url);
 const LISTE = new URL('./fixtures/pass-lesen.json', import.meta.url);
 const LESEN = /localStorage\.getItem\(/g;
 const KOMMENTAR = /^\s*\/\//;
@@ -63,8 +63,9 @@ export function lesestellen(text) {
 
 function zaehle() {
   const zahlen = {};
-  for (const datei of fs.readdirSync(ORDNER, {recursive: true}).filter(name => name.endsWith('.mjs') && name !== 'harness.mjs').sort()) {
-    const zahl = lesestellen(fs.readFileSync(new URL(datei, ORDNER), 'utf8')).length;
+  // Auch die Werkzeuge, die den Browser fahren (tests/browser-dateien.mjs; Schlussprüfung W, Idee 1).
+  for (const {datei, text} of browserDateien({ohne: ['harness.mjs']})) {
+    const zahl = lesestellen(text).length;
     if (zahl) zahlen[datei] = zahl;
   }
   return zahlen;

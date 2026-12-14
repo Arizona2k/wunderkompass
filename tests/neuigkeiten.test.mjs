@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {NEUIGKEITEN, NEUSTART, datumLesbar, aufteilen} from '../app/kern/neuigkeiten.ts';
 
-const SYMBOLE = ['kompass', 'globus', 'stern', 'buch', 'lupe'];
+const SYMBOLE = ['kompass', 'globus', 'stern', 'buch', 'lupe', 'rose'];
 
 test('jeder Eintrag ist kurz, eindeutig und richtig datiert', () => {
   assert.ok(NEUIGKEITEN.length >= 1);

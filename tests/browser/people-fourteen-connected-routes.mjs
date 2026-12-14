@@ -19,8 +19,8 @@ async function actualConnectedRoutes(page,base,progress,entries,links){
   const topic=catalog.find(row=>row.id===entry.id);await page.goto(base+'/#home');
   await page.locator('[aria-label="Entdeckerpass öffnen"]:not([disabled])').waitFor();
   await page.bringToFront();await page.waitForFunction(()=>document.hasFocus());
-  const opener=page.getByRole('button',{name:'Lernwelt durchsuchen',exact:true});await opener.focus();await page.keyboard.press('Enter');
-  const input=page.getByRole('combobox',{name:'Lernwelt durchsuchen',exact:true});await input.waitFor();
+  const opener=page.getByRole('button',{name:'Suchen',exact:true});await opener.focus();await page.keyboard.press('Enter');
+  const input=page.getByRole('combobox',{name:'Suchen',exact:true});await input.waitFor();
   await page.waitForFunction(()=>document.hasFocus()&&document.activeElement?.matches('.search-dialog [role="combobox"]'));
   assert.equal(await input.inputValue(),'','a newly opened search starts with an empty actual input');
   await page.keyboard.type(topic.title);

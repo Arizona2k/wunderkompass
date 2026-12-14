@@ -21,7 +21,7 @@ export const CLAUDE = { GIT_AUTHOR_NAME: 'Claude', GIT_AUTHOR_EMAIL: 'noreply@an
 const FREMD = { ...CLAUDE, GIT_AUTHOR_NAME: 'Fremd', GIT_AUTHOR_EMAIL: 'fremd@example.org' };
 export const REPO = 'repos/Beispiel/projekt';
 
-// Alle Läufe grün: Der Beleg-Wächter prüft dann nur noch den Platzhalter.
+// Alle Läufe grün, der PR unten ohne Titel: Der Beleg-Wächter prüft dann nur noch den Platzhalter.
 const GRUEN = JSON.stringify({ check_runs: [
   { id: 1, name: 'Required quality checks', status: 'completed', conclusion: 'success' },
   { id: 2, name: 'Engine-Schnellprüfung (firefox)', status: 'completed', conclusion: 'success' },

@@ -2,12 +2,13 @@
 // Ausprobieren, Dazu passt und Bildnachweise.
 // Jeder Fall mit Lernstand prüft auch den Pass nach Neuladen: Dort hängt der Lernstand der Kinder.
 import assert from 'node:assert/strict';
-import {ready} from './harness.mjs';
+import {festeTagesentdeckung, ready, withPage} from './harness.mjs';
 import {BROWSER_ERROR_FIELDS, browserErrorArrays, browserErrorsSettled, monitorBrowserErrors} from '../../scripts/browser-errors.mjs';
 import {aufklapperErkennbar, bleibtGroesser, grosseSchriftWaechst, kontrast, schrift14, tippflaechen48, zeichenZeigtOffen} from './lesbarkeit.mjs';
 import {angezeigteFrage, antwortKnopf, antworteRichtig, ersteFrageAufStufe, falscheAntworten, ganzEinfach, hauptfrage, karteDa, mehrErfahren, rateMal, richtigeAntwort, richtigerKnopf, stufeWaehlen, zeigtFrage, zusatzfragen, zusatzfragenAufStufe} from './karte-hilfen.mjs';
 import catalog from '../../app/world-catalog.json' with {type: 'json'};
 import {karteStufen} from './karte-stufen.mjs';
+import {fotoLadeweg} from './foto-ladeweg.mjs';
 import photos from '../../app/world-photos.json' with {type: 'json'};
 import verbindungen from '../../app/world-connections.json' with {type: 'json'};
 import routen from '../../exports/content/world-routes.json' with {type: 'json'};
@@ -27,6 +28,8 @@ const EINE_FRAGE = catalog.find(t => t.id === 'animal-lion');
 // Karte mit großer Zeichnung im Kopf (Mondphasen) und Karte, deren Nachbarkachel diese Zeichnung zeigt (Apollo 11).
 const MOND = catalog.find(t => t.id === 'science-moon-phases');
 const APOLLO = catalog.find(t => t.id === 'history-apollo11');
+// Karte mit nummerierter Legende unter der Zeichnung (wie Wärme, Elastizität, Symmetrie und Zelle).
+const KOMET = catalog.find(t => t.id === 'science-comet');
 const HANDY = {width: 390, height: 844, touch: true};
 const BREIT = {width: 1440, height: 900};
 const SCHMAL = {width: 320, height: 700, touch: true};
@@ -94,12 +97,16 @@ export async function wissenskarte(ctx) {
   await ausprobierenNochEinmal(ctx);
   ctx.report.checks.push('Ausprobieren nach Ladefehler: Noch einmal versuchen lädt Skript und Stil, ohne die Seite neu zu laden; '
     + 'Zurück nach jeder Kachel von Dazu passt fokussiert die Kachel auch ohne Fokus beim Antippen (wie Safari)');
+  await fotoLadeweg(ctx);
   await mitKarte(ctx, SCHMAL, GUTENBERG.id, kennwortLesbar);
   const motivKarte = await motivkachel320(ctx);
   await mitKarte(ctx, HANDY, FOTOSYNTHESE.id, fotosyntheseZeichnungGestaltet);
+  for (const view of [HANDY, BREIT]) await mitKarte(ctx, view, KOMET.id, nummerierteLegendeLinks);
+  await withPage(ctx, {...HANDY, vorbereiten: context => festeTagesentdeckung(context, 'world:' + KOMET.id)}, legendeInTagesentdeckung);
   const mondKopf = [];
   for (const view of [SCHMAL, HANDY]) mondKopf.push(await mitKarte(ctx, view, MOND.id, zeichnungImKopfHandy));
   ctx.report.checks.push(`Kennwort auf dem Kartenbild ab 14 px; Motivkachel 320 px ohne Überlauf (${motivKarte}); Legende der Fotosynthese-Zeichnung gestaltet; `
+    + 'nummerierte Legende des Kometen linksbündig ohne Abstand darunter (390 und 1440 px, Tagesentdeckung 390 px); '
     + `Mondzeichnung im Kartenkopf ${mondKopf.join(' / ')} px hoch (320 / 390 px, höchstens ${ZEICHNUNG_KOPF_HANDY})`);
 }
 
@@ -515,6 +522,40 @@ async function fotosyntheseZeichnungGestaltet(page) {
   const rollen = page.locator('.photosynthesis-concept-roles');
   await rollen.waitFor(WARTEN);
   assert.equal(await rollen.evaluate(el => getComputedStyle(el).display), 'grid', 'die Legende der Zeichnung ist gestaltet (Stil der Zeichnung geladen)');
+}
+
+// Nummerierte Legende unter einer Zeichnung (fünf Karten, hier der Komet): Zeilen linksbündig und ohne Abstand darunter.
+// Eine gleich starke Regel aus article-atlas.css gewann, als science-diagram.css ins Startpaket kam (PR #148, Schlussprüfung V1).
+// Die Zeichnung steht nur, solange die Karte kein Foto hat (app/kern/karte/kartenbild.tsx); bekommt der Komet eines, nennt
+// der Schritt die Ursache statt eines nackten Timeouts (K1 der Code-Nachprüfung zu PR #148).
+async function nummerierteLegendeLinks(page) {
+  const bildart = await page.locator('.kartenbild-gross').first().getAttribute('data-bildart', WARTEN);
+  assert.equal(bildart, 'zeichnung', `Kartenbild des Kometen ist „${bildart}“ statt einer Zeichnung (Foto bekommen?): eine andere Karte mit nummerierter Legende wählen (keyedMarkers in app/science-diagram.tsx)`);
+  await legendeLinks(page.locator('[data-science-diagram="comet"]'));
+}
+
+// Dieselbe Legende in der Tagesentdeckung der Startseite: Schaubild mit `preview`, nicht kompakt (K2 ebenda). Bekommt der
+// Komet ein Foto, zeigt app/discovery-topic-media.tsx das Foto; dann nennt der Schritt die Ursache (Code-Prüfung PR #150, S4).
+async function legendeInTagesentdeckung(page) {
+  const medien = page.locator('.discovery-daily-media');
+  await medien.locator('[data-science-diagram], figure, img').first().waitFor(WARTEN);
+  const zeichnung = medien.locator('[data-science-diagram="comet"]');
+  assert.equal(await zeichnung.count(), 1, 'Tagesentdeckung zeigt beim Kometen keine Zeichnung (Foto bekommen?): eine andere Karte mit nummerierter Legende wählen (keyedMarkers in app/science-diagram.tsx)');
+  await legendeLinks(zeichnung);
+}
+
+async function legendeLinks(zeichnung) {
+  const zeilen = zeichnung.locator('.science-keyed-labels li');
+  await zeilen.first().waitFor(WARTEN);
+  const stile = await zeilen.evaluateAll(els => els.map(el => {
+    const s = getComputedStyle(el);
+    return {text: el.querySelector('span')?.textContent ?? el.textContent, ausrichtung: s.textAlign, unten: s.paddingBottom};
+  }));
+  assert.equal(stile.length, 3, 'drei nummerierte Zeilen');
+  for (const zeile of stile) {
+    assert.equal(zeile.ausrichtung, 'left', `„${zeile.text}“ steht linksbündig`);
+    assert.equal(zeile.unten, '0px', `„${zeile.text}“ ohne Abstand darunter`);
+  }
 }
 
 // „Mehr erfahren“ offen, über „Auf einer Lernroute“ in die Route und zurück: Der Bereich ist wieder offen, der Fokus liegt am

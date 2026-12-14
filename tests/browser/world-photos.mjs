@@ -6,7 +6,6 @@ import photos from '../../app/world-photos.json' with {type:'json'};
 import topics from '../../app/world-catalog.json' with {type:'json'};
 import naturePhotoCandidates from '../../app/nature-photo-candidates.json' with {type:'json'};
 import naturePlaces from '../../app/nature-new-places.json' with {type:'json'};
-import {prepareAxe} from './axe-loader.mjs';
 
 import ersetzteFotos from '../fixtures/ersetzte-fotos.json' with {type:'json'};
 
@@ -144,36 +143,11 @@ export async function worldPhotoFlow(browser,base,ready,monitor,report,shots){
  // A tabindex on the decorative figure steals this focus and breaks real Back.
  report.photoCardOpeners=await photoCardOpenerFlow(browser,base,ready,monitor,shots,{controlled:true});
  await paginatedCardBackFlow(browser,base,ready,monitor,report,shots);
- // A failed deferred catalog inside a clickable compact card must stay usable
- // without nesting another button. The article retains its explicit safe retry.
- {
-  const context=await browser.newContext({viewport:{width:320,height:900}}),page=await context.newPage();page.setDefaultTimeout(20000);
-  try{
-   await page.route('**/world-photos-*.json',route=>route.abort('failed'));
-   await page.goto(base+'/#world/animals');await ready(page);
-   const card=page.locator('.world-topic-tile').filter({has:page.locator('.world-photo [role=status]')}).first();
-   await card.getByText('Du kannst die Wissenskarte trotzdem öffnen.',{exact:true}).waitFor();
-   assert.equal(await card.locator('button,a,[tabindex]').count(),0,'failed compact photograph never nests controls inside a card');
-   await card.screenshot({path:shots+'/animal-photo-card-error-320.png'});await card.click();await page.locator('.wissenskarte').waitFor();
-   await page.getByRole('button',{name:'Bild erneut laden',exact:true}).waitFor();
-  }finally{await context.close();}
- }
- for(const failure of ['tampered','network']){
-  // Expected network errors belong to this isolated negative fixture only.
-  const context=await browser.newContext({viewport:{width:320,height:900}}),page=await context.newPage();page.setDefaultTimeout(20000);let requests=0;
-  try{
-   await page.route('**/world-photos-*.json',async route=>{requests++;if(requests===1){if(failure==='network')await route.abort('failed');else await route.fulfill({contentType:'application/json',body:'{"untrusted":true}'});}else await route.continue();});
-   await page.goto(base+'#world/topic/animal-whale-shark');await ready(page);
-   const retry=page.getByRole('button',{name:'Bild erneut laden',exact:true});await retry.waitFor();
-   assert.equal(await page.locator('.wissenskarte .world-photo img[src]').count(),0,'Never render images from an unverified catalog');
-   await prepareAxe(page);assert.deepEqual(await page.evaluate(async()=>(await window.axe.run('.wissenskarte',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}})).violations.map(v=>v.id)),[]);
-   await retry.focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>document.activeElement?.matches('.world-photo'));
-   await inspect(page,'whale-shark');assert.equal(requests,2,'Failure clears the shared pending request for a safe retry');
-  }finally{await context.close();}
- }
+ // Die Fehlerfälle ohne die späte Liste (Kacheln, Wissenskarte, Block der Bildnachweise, Naturort; Netzfehler und
+ // verfälschte Liste, neuer Versuch mit Fokus) laufen seit PR #148 im CI-Satz: tests/browser/foto-ladeweg.mjs.
  assert.equal(observed.length,ids.length*2);assert.deepEqual([...new Set(observed.map(row=>row.id))],ids);
- report.photoMetadata={images:ids,cases:observed,immediateHomeCredits:true,oneRequestPerSession:true,tamperAndNetworkRetry:true,retryFocus:true,photoCardBackFocus:true,seconds:(performance.now()-started)/1000};
- report.checks.push('All'+ids.length+' shown photos and complete rights at320/1440, including real Nature Book disclosures; bounded verified demand catalog, no home catalog request, tamper/network retry with focus');
+ report.photoMetadata={images:ids,cases:observed,immediateHomeCredits:true,oneRequestPerSession:true,photoCardBackFocus:true,seconds:(performance.now()-started)/1000};
+ report.checks.push('All'+ids.length+' shown photos and complete rights at320/1440, including real Nature Book disclosures; bounded verified demand catalog, no home catalog request');
 }
 
 export async function offlineWorldPhotos(page,report){

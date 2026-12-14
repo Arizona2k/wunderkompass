@@ -20,6 +20,7 @@ const FEHLERLISTE = 'docs/fehler-nicht-wiederholen.md';
 const FEHLERLISTE_BYTES = 40000;
 const FEHLERLISTE_HINWEIS = 36000; // ab hier ein Hinweis im Testlauf, damit vor dem Deckel Zeit zum Zusammenlegen bleibt
 const ZEILE_BYTES = 1000;
+const ZEILE_HINWEIS = 900; // ab hier ein Hinweis: sonst muss eine zusammengelegte Zeile beim nächsten Vorfall gleich wieder geteilt werden (Technik-Prüfung der Verdichtung, 09.12.2026, Idee 2)
 
 // Regel (Systemvorgabe, CLAUDE.md „Ehrlichkeit“ und Abschlusszeilen): keine Modellnamen im CHANGELOG. Linkziele
 // zählen nicht, weil alte Berichte so heißen (z. B. …-schlusspruefung-fable.md); der sichtbare Text zählt.
@@ -190,6 +191,10 @@ test('Fehlerliste: höchstens 40 000 Bytes, je Eintrag eine Zeile von höchstens
   const text = lesen(FEHLERLISTE);
   const bytes = Buffer.byteLength(text, 'utf8');
   if (bytes > FEHLERLISTE_HINWEIS) t.diagnostic(`Fehlerliste bei ${bytes} Bytes, Deckel ${FEHLERLISTE_BYTES}: Doppeltes zusammenlegen (Vorrat im Bericht docs/entwurf/2026-12-07-werkzeug-e5-fehlerliste-pruefung.md)`);
+  text.split('\n').forEach((zeile, i) => {
+    const laenge = Buffer.byteLength(zeile, 'utf8');
+    if (laenge > ZEILE_HINWEIS && laenge <= ZEILE_BYTES) t.diagnostic(`Fehlerliste Zeile ${i + 1} bei ${laenge} Bytes, Deckel ${ZEILE_BYTES}: verdichten oder eine Ausfallart in eine eigene Zeile ziehen`);
+  });
   assert.deepEqual(fehlerlisteFunde(text), []);
 });
 

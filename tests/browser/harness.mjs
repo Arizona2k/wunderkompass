@@ -112,7 +112,7 @@ export async function bedienbar(page) {
 // Meldung mit dem, was im Feld und im Fenster steht. Vorher wartete die Hilfe dann 30 s auf die Treffer und meldete nur
 // „Timeout“ (zweiter Fall in der CI: Lauf 46686613261, WebKit, PR #130, 01.12.2026; Ursache weiter offen, BACKLOG).
 export async function inSucheTippen(page, text) {
-  await page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}).click();
+  await page.getByRole('button', {name: 'Suchen', exact: true}).click();
   const dialog = page.getByRole('dialog');
   const input = dialog.locator('input');
   await input.waitFor();
@@ -343,7 +343,7 @@ export async function fokusNachAntwort(page, raum) {
 }
 
 // Wo der Fokus gerade liegt, kurz für Fehlermeldungen; ist die Seite weg, sagt die Antwort das.
-function fokusLage(page) {
+export function fokusLage(page) {
   return page.evaluate(() => !document.activeElement || document.activeElement === document.body ? 'BODY' : document.activeElement.outerHTML.slice(0, 90)).catch(() => 'unbekannt (Seite weg)');
 }
 
@@ -497,7 +497,8 @@ export async function tasteAuf(ziel, taste = 'Enter') {
 // `isMobile` kennt nur Chromium; andere Engines bekommen bei Touch nur `hasTouch`.
 // Scheitert `fn`, liegt ein Bild der Seite als `fehler-<breite>.png` bei den Bildern der Suite; die CI lädt es mit hoch.
 // Ohne Bild ließ sich der Suchfehler vom 01.12.2026 (PR #130) nicht mehr nachvollziehen.
-export async function withPage(ctx, {width, height, touch = false}, fn) {
+// `vorbereiten(context)` läuft vor dem ersten Laden, z. B. `context => festeTagesentdeckung(context, id)`.
+export async function withPage(ctx, {width, height, touch = false, vorbereiten}, fn) {
   const context = await ctx.browser.newContext({
     viewport: {width, height},
     reducedMotion: 'reduce',
@@ -506,6 +507,7 @@ export async function withPage(ctx, {width, height, touch = false}, fn) {
   });
   let page;
   try {
+    if (vorbereiten) await vorbereiten(context);
     page = await context.newPage();
     ctx.monitor(page);
     await page.goto(ctx.base);

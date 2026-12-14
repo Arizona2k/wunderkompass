@@ -1,0 +1,17 @@
+{
+  "css": [
+    "app/nature-photo.css",
+    "app/topic-map.css",
+    "app/science-diagram.css",
+    "app/globals.css"
+  ],
+  "pakete": [
+    "class-variance-authority",
+    "clsx",
+    "lucide-react",
+    "radix-ui",
+    "react",
+    "react-dom",
+    "tailwind-merge"
+  ]
+}

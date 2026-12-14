@@ -3,16 +3,67 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 14.12.2026 – Neuer Kopf: Kompass-Zeichen, runde Knöpfe, ruhige Leiste (Umbau-Schritt 3a)
+
+Oben links steht jetzt ein Kompass mit halb oranger, halb dunkelblauer Nadel (PR #153, [Bauplan](docs/entwurf/2026-12-09-huelle-bauplan.md), Schritt 3a).
+
+- **Marke:** Eine Zeichnung (`app/kern/kompass-rose.ts`) für Kopf, Tab-Symbol, App-Symbole und Vorschaubild; `scripts/marke-bilder.mjs` erzeugt die Bilder, `tests/marke.test.mjs` hält Farben, Grund und Manifest gleich. Der Name hat eine feste optische Größe, sonst setzt WebKit ihn rund 10 % schmaler.
+- **Kopf:** runde Knöpfe ab 48 px mit gleichlautendem Hinweis beim Darüberfahren, „Suchen“ statt „Lernwelt durchsuchen“, das Wort „Entdeckerpass“ ab 900 px. Unter 360 px ist der Name 16 px groß.
+- **Leiste:** Der aktive Eintrag ist überall Petrol, am Handy mit heller Fläche hinter dem Symbol; bei Systemfarben unterstrichen, ohne Fläche und vom Fokusrahmen verschieden.
+- **Sprunglink und Fuß:** „Zum Entdecken“ deckt beim Tabben die Marke ganz ab, die Lupe bleibt frei; die Offline-Zeile im Fuß steht im Kompass-Stil, am Handy in der Mitte.
+- **Tests:** `kern-huelle` misst Kopf und Leiste in elf Fällen von 320 bis 1440 px mit geladenen Schriften (Abstände, Knöpfe, Wort am Pass, Luft und gleiche Breite der Wörter, optische Größe) und die Leiste bei erzwungenen Farben.
+- **Was ist neu?:** Eintrag mit dem Kompass als Bild ([Kinder-Redaktion](docs/entwurf/2026-12-14-was-ist-neu-kompass-marke.md)).
+- **Helfer:** [Code](docs/entwurf/2026-12-14-huelle-3a-codepruefung.md), [Design](docs/entwurf/2026-12-14-huelle-3a-designpruefung.md), [Spieltest](docs/entwurf/2026-12-14-huelle-3a-spieltest.md); Verschobenes steht im BACKLOG (Punkt 29).
+- **Messwerte von PR #152** (Nachführung): *späte Funde:* keine (Test-Seite gebaut); *Dauer:* rund 1 Stunde (09.12.2026, 13:11 bis 14:25 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* 21 ohne die Schlussprüfung (Design-Prüfung 10, davon 2 im BACKLOG und 1 Frage; Code-Prüfung 4: V1, K1 bis K3; Spieltest 3: W1, W2, F9; eigene 4: Umbruch im Vorschaubild, Reihenfolge und Breite des Sprunglinks, veraltete Gegenprobe); *späte Funde* und *Dauer:* folgen (ab 09:08 Uhr), trägt der nächste Arbeits-PR nach.
+
+## 09.12.2026 – Nachführung zu PR #151 (Werkzeug)
+
+Für Kinder ändert sich nichts.
+
+- **PR-Titel ohne Zustand** (PR #152, [Bericht](docs/entwurf/2026-12-09-pr151-technik-spaeter-fund.md)): Der Titel von PR #151 endete noch auf „(Entwurf)“ und stand so im Text des Merge-Commits. Der Beleg-Wächter hält Merge und Auto-Merge jetzt an, solange der Titel einen Zustand trägt („(Entwurf)“, „(Entwurf, …)“, „[Entwurf]“, „Entwurf:“, „(Zwischenstand …)“, WIP, Draft) oder `#NNN` außerhalb von Backticks; ohne zusätzlichen Aufruf bei GitHub, mit zwölf Gegenproben. Von 151 bisherigen Titeln trifft das nur #151. Dazu ein Satz in `/pr`, zwei Lehren in der Fehlerliste und Sätze in den Anleitungen von `technik-pruefer`, `schluss-pruefer` und `code-pruefer`.
+- **Messwerte von PR #151** (Nachführung): *späte Funde:* 1 nach dem Merge (Titel „(Entwurf)“ im Text des Merge-Commits `d777240`, ohne Folgen für Seite und Prüfungen; alle 10 Stände mit CI-Lauf grün, Test-Seite gebaut, Build bei Vercel ohne Warnung der eigenen Plugins); *Dauer:* rund 3 Stunden (09.12.2026, 10:10 bis 13:11 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* 13 (nur der `schluss-pruefer` 10: zwei falsche Zahlen und ein fehlender Helfer im PR-Text, deutsche Formen wie „(Entwurf, …)“, zwei Grenzen ohne Testfall, `#NNN` in Backticks, falsche Gegenprobe im Bericht, offene Messwerte, Squash-Titel und Umbenennen nach Auto-Merge ungeprüft; Code-Prüfung 3: „Draft“ ohne Testfall, englische Formen mit Komma (nicht umgesetzt), Fehlalarm bei „Draft-…“); *späte Funde* und *Dauer:* folgen (ab 13:11 Uhr), trägt der nächste Arbeits-PR nach.
+
+## 09.12.2026 – Werkzeuge für den Umbau der Hülle (Werkzeug-PR W)
+
+Für Kinder ändert sich nichts. Vier Werkzeuge helfen, beim Umbau von Kopf, Leiste und Fuß (Umbau-Schritt 3) nichts aus Versehen zu verschieben (PR #151, [Bauplan](docs/entwurf/2026-12-09-huelle-bauplan.md), Teil W).
+
+- **CSS-Sieger alt gegen neu:** `node scripts/css-reihenfolge.mjs --sieger <ref>` meldet, wenn bei zwei gleich starken Regeln eine andere gewinnt oder eine neue still verliert, auch in einer Datei und über die `@import`-Dateien; am alten PR #148 findet es W1 und V1 wieder. Nachgeladene Teile rechnet es wie Vite, der Build gleicht das ab. Paare, deren Sieger vom Klickweg abhängt, stehen in `tests/fixtures/nachgeladen-paare.json` (6; ein neues Paar macht den Test rot). Zwei Selbstprüfungen am ganzen CSS der App.
+- **Stilvergleich:** `scripts/stilvergleich.mjs --alt <alter Build>` vergleicht berechnete Stile in den 17 Ansichten des Rundgangs, mit `--karten` auch einzelne Karten; `test-live` gegen diesen Stand: 0 Unterschiede.
+- **Seitenrundgang:** `scripts/rundgang/rundgang.mjs` nimmt Ansichten in Breiten, Engines und Geräteprofilen auf, kachelt ganze Seiten und misst Überlauf, Tippflächen und kleine Schrift.
+- **Roter Browser-Lauf:** Der Runner nennt je roter Suite Build-Stand und Browser-Version und weist auf bekannte Engine-Fehler hin (Firefox „too much recursion“ bis Firefox 162; eine Sperrklinke meldet, wann der Sonderfall weg kann).
+- **Stufen-Tabelle für 3b1** ([Bericht](docs/entwurf/2026-12-09-stufen-tabelle-3b1.md)): neues Inhalts-Paket „Experte ehrlich machen“ im BACKLOG (auf Reisen Stufe 2 ist „nein“ 52 von 52 Mal richtig). Gemessen: `.nature-atlas-link` verliert am Globus gegen `.secondary-button` (BACKLOG, Teilschritt 5).
+- **Messwerte von PR #150** (Nachführung): *späte Funde:* nach dem Merge keine (Test-Seite gebaut); *Dauer:* rund 3 Stunden (09.12.2026, 07:02 bis 10:10 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* 20 (Code-Prüfung 12: V1, S1, K1 bis K10; nur der `schluss-pruefer` 5: Überlauf gegen `innerWidth` gemessen, Zahlen im PR-Text, B1 bis B3; eigene 3: Gegenprobe ohne Sortierung, `p.a` gegen `li.a` gepaart, zwei ungewartete Fehlerprüfungen in den Werkzeugen); *späte Funde* und *Dauer:* in der Nachführung oben.
+
+## 09.12.2026 – Statische CSS-Prüfung und kürzere Fehlerliste (Werkzeug)
+
+Für Kinder ändert sich nichts. Wandert CSS zwischen Startpaket und nachgeladenen Teilen, nennt jetzt ein Unit-Test in rund 1 s die gleich starken Regeln, die den Sieger wechseln können (PR #150, [Bericht](docs/entwurf/2026-12-09-css-pruefung.md)). In PR #148 fielen so der Nachweis der Schaubilder und die Legende erst im Browser auf.
+
+- **Werkzeug:** `scripts/css-reihenfolge.mjs` liest den Importgraph ab `migration/main.tsx`, ordnet CSS auf allen Ladewegen und nennt Regelpaare mit möglichem neuem Sieger (`--alt <ref>`, `--nachgeladen`; Grenzen im Kopf der Datei). `tests/css-reihenfolge.test.mjs` (19 Tests) vergleicht Startpaket und Pakete mit `tests/fixtures/start-paket.json`, `build/start-paket.ts` gleicht die Liste bei jedem Build mit Vite ab; 39 Gegenproben. Der Rückblick auf PR #148 findet W1 und V1.
+- **Fehlerliste** von 36 489 auf 33 998 Bytes verdichtet (mit dem neuen Eintrag 34 800), kein Gegenmittel fällt weg ([Prüfung](docs/entwurf/2026-12-09-fehlerliste-verdichtung-pruefung.md)).
+- **Mitgenommen:** `wissenskarte` prüft die Legende auch in der Tagesentdeckung; der nie erreichte Fotosynthese-Zweig der Schaubilder ist gestrichen.
+- **Bauplan der Hülle** (Umbau-Schritt 3) in vier Teilen, freigegeben am 09.12.2026, alle sechs Fragen wie empfohlen ([Bauplan](docs/entwurf/2026-12-09-huelle-bauplan.md)).
+- **Messwerte von PR #149** (Nachführung): *späte Funde:* keine; *Dauer:* rund 20 Minuten (09.12.2026, 03:45 bis 04:05 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* 48 – `technik-pruefer` 10 (6 an der Fehlerliste, M1 an der CSS-Prüfung, 3 zum späten Fund; die 18 zum Bauplan zählen beim Bauplan), `code-pruefer` 21 in vier Runden, eigene 2, nur der `schluss-pruefer` 15 in zwei Runden (darunter zwei Klassen am selben Element, die die Paarsuche nicht verglich; alle behoben oder im BACKLOG); *späte Funde:* 1 – Engine-Schnellprüfung firefox auf 55de01da rot („too much recursion“ in der Suche, vermutlich Firefox-Fehler 2096645, nicht aus dem PR, lokal nicht nachstellbar; Fehlerliste und BACKLOG); *Dauer:* folgt (09.12.2026, ab 07:02 Uhr).
+
+## 09.12.2026 – Nachführung zu PR #148 (Unterlagen)
+
+- **Bericht** (PR #149): Die [Schluss-Nachprüfung](docs/entwurf/2026-12-09-pr148-schluss-nachpruefung.md) sagt jetzt, wie die Haltezeit des nativen Offline-Tests wirklich belegt ist: Bilder und Berichte lädt die CI nur bei roten Jobs hoch, `heldMs` gab es nach der grünen Vollprüfung nicht. Belegt ist sie über die grüne Vollprüfung (unter 12 s) und die Zeitstempel des roten Laufs auf `5688d1c` (rund 4 s). Derselbe Hinweis steht in der Anleitung des `technik-pruefer` (Punkt 2).
+- **Messwerte von PR #148** (Nachführung): *späte Funde:* nach dem Merge keine (Test-Seite gebaut); *Dauer:* rund 5½ Stunden (08.12.2026, 22:23 Uhr, bis 09.12.2026, 03:45 Uhr, ohne längere Pause).
+- **Messwerte:** trägt der nächste Arbeits-PR nach.
+
 ## 08.12.2026 – Startseite und Wissenskarte laden ruhig
 
 Beim Öffnen springt nichts mehr nach unten. Vorher rutschte der Fuß der Startseite am Handy um rund 2700 px, und ein Tipp genau dazwischen ging ins Leere (PR #148, [Bericht](docs/entwurf/2026-12-08-startseite-ruhig-laden.md)).
 
 - **Startseite:** Tagesentdeckung, Kopfbild und Aktivitäten kommen mit dem Startpaket statt nachgeladen (11,8 kB gzip mehr; die Ortskarte rechnet ihre Projektion selbst statt mit `d3-geo`, ein Unit-Test vergleicht beide). Fotos halten ihren Platz schon vor dem Laden frei. Die Ladezeile des Passes erscheint erst nach 800 ms.
-- **Wissenskarte und Welt-Übersicht:** Das Foto bringt seinen Nachweis gleich mit; die Stufe von 269 px auf der Karte und bis 374 px in der Welt-Übersicht ist weg. Firefox zeigt im freien Fotoplatz keinen Alt-Text mehr.
-- **Test:** `ladenOhneSprung` in `kern-huelle` hält Fotos und Schriften fest und verlangt, dass der Fuß ab der Überschrift an seinem Platz bleibt (Startseite 390, 1024 und 1440 px, Eisbär-Karte 320 px, Tierwelt 390 px, alle drei Engines; gegen den alten Stand rot). Ein Unit-Test sperrt `fallback={null}` und hält den Fotoplatz bei den `sizes` der Fotos. Ein Stilvergleich fand einen Nachweis, der durch die neue CSS-Reihenfolge kleiner wurde; die Regel hängt jetzt nicht mehr daran.
+- **Wissenskarte und Welt-Übersicht:** Das Foto bringt seinen Nachweis gleich mit; die Stufe von 269 px auf der Karte und bis 374 px in der Welt-Übersicht ist weg. Firefox zeigt im freien Fotoplatz keinen Alt-Text mehr. Nach „Noch einmal versuchen“ bei den Bildnachweisen bleibt der Fokus im Block.
+- **Test:** `ladenOhneSprung` in `kern-huelle` hält Fotos und Schriften fest und verlangt, dass der Fuß ab der Überschrift an seinem Platz bleibt (Startseite, Karte und Tierwelt, drei Engines; gegen den alten Stand rot). Ein Unit-Test sperrt `fallback={null}` und hält den Fotoplatz bei den `sizes` der Fotos. Die neue CSS-Reihenfolge verschob den Nachweis der Schaubilder und die Legende von fünf Karten; beide Regeln hängen nicht mehr an ihr.
 - **Offen** (BACKLOG): die Karte „Weiter entdecken“ bei gespeichertem Pass, der Schriftwechsel (25 bis 33 px beim ersten Besuch); `FUSS_AUSNAHMEN` bleibt bei 3.
 - **Messwerte von PR #147** (Nachführung): *späte Funde:* keine (CI auf `test-live` grün, Test-Seite gebaut); *Dauer:* rund 5¼ Stunden (08.12.2026, 16:42 bis 22:03 Uhr).
-- **Messwerte:** *Funde vor dem Merge:* folgt; *späte Funde:* folgt; *Dauer:* folgt (08.12.2026, ab 22:23 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* 58 – `kinder-redaktion` 3, `code-pruefer` 6, `technik-pruefer` 10 (darunter der Fokus im Block der Bildnachweise), `spieltester` 8 (meist älter als der PR, ins BACKLOG), `design-pruefer` 7, eigene 2, nur der `schluss-pruefer` 22 in zwei Runden (sechs vor dem Merge behoben, darunter die Legende auf fünf Karten und der zweite Fehler im Block, der Rest am Text oder ins BACKLOG); *späte Funde:* 4 rote Gruppen der Vollprüfung von Hand, eine Ursache (drei Fototests warteten auf die späte Fotoliste), Fehlerfälle jetzt im CI-Satz; *Dauer:* folgt (08.12.2026, ab 22:23 Uhr).
 
 ## 08.12.2026 – Rennen-Paket: Tests warten sicher auf Pass, Leiste und Dialog (Werkzeug)
 

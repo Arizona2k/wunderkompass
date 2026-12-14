@@ -34,6 +34,16 @@ test('Home photo questions grow from the canonical article and existing rights m
  assert(eligible>1,'several actual published motifs permit variety');
 });
 
+// Kacheln und Wissenskarte zeigen ihr Foto ohne die späte Liste aller Nachweise (PR #148): Jede Karte mit Foto bringt
+// ihre Fotodaten selbst mit, als homePhoto oder aus world-photo-core.json. Der Export setzt homePhoto nur für Karten, die
+// nicht heikel sind; bekäme eine heikle Karte ein Foto, lüde sie still wieder spät (Bericht des technik-pruefers, Befund 6).
+test('jede Karte mit Foto hat ihre Fotodaten sofort (homePhoto oder world-photo-core.json)',()=>{
+ const index=read('../app/world-index.json'),photos=read('../app/world-photos.json'),core=read('../app/world-photo-core.json');
+ const mitFoto=topics.filter(t=>t.image&&photos[t.image]);assert(mitFoto.length>1);
+ const ohne=mitFoto.filter(t=>!core[t.image]&&!index.find(e=>e.id===t.id)?.homePhoto).map(t=>t.id);
+ assert.deepEqual(ohne,[],'Karten mit Foto ohne Sofortdaten (homePhoto oder world-photo-core.json)');
+});
+
 test('Home connection selection grows from canonical edges sharing a published route',()=>{
  const projection=read('../app/discovery-connections.json'),index=read('../app/world-index.json'),bild=homeMediaCheck();assert(projection.length>DISCOVERY_CONNECTIONS.length);
  for(const edge of projection){const original=KNOWLEDGE_CONNECTIONS.find(c=>c.id===edge.id),route=routes.find(r=>r.id===edge.routeId);assert(original);assert.deepEqual(Object.keys(edge),['id','fromId','toId','why','label','question','routeId'],'nur Felder, die die Startseite liest');for(const key of ['fromId','toId','why'])assert.equal(edge[key],original[key]);const curated=DISCOVERY_CONNECTIONS.find(t=>t.id===edge.id);if(curated){assert.equal(route.id,curated.routeId);assert(route.topics.includes(edge.fromId)||route.topics.includes(edge.toId),'preserve the existing thematic continuation');}else assert(route.topics.includes(edge.fromId)&&route.topics.includes(edge.toId));for(const id of [edge.fromId,edge.toId])assert(index.some(t=>t.id===id&&!t.sensitive));assert(edge.question&&edge.label);assert.equal(edge.question,curated?.question??topics.find(t=>t.id===edge.fromId).question.prompt,'use an actual published question, not a sentence generated from article titles');}

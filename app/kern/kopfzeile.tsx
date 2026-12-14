@@ -1,8 +1,9 @@
 "use client";
 import type {MouseEvent} from 'react';
-import {Compass, IdCard, Search} from 'lucide-react';
+import {IdCard, Search} from 'lucide-react';
 import Bereichsleiste from './bereichsleiste';
 import type {BereichId} from './bereiche';
+import KompassRose from './kompass-rose-bild';
 
 type Props = {
   passBereit: boolean;
@@ -17,15 +18,15 @@ type Props = {
 export default function Kopfzeile({passBereit, bereich, onStart, onSuche, onPass, onBereich}: Props) {
   return <header className="kern-kopf">
     <a className="kern-marke" href="#home" aria-label="WunderKompass – Startseite" onClick={event => { event.preventDefault(); onStart(); }}>
-      <span className="kern-marke-zeichen" aria-hidden="true"><Compass size={24}/></span>
+      <KompassRose/>
       <span className="kern-marke-wort">WunderKompass</span>
     </a>
     <Bereichsleiste bereich={bereich} onBereich={onBereich}/>
     <div className="kern-knoepfe">
-      <button type="button" className="kern-knopf" aria-label="Lernwelt durchsuchen" title="Lernwelt durchsuchen" onClick={onSuche}>
+      <button type="button" className="kern-knopf" aria-label="Suchen" title="Suchen" onClick={onSuche}>
         <Search size={22} aria-hidden="true"/>
       </button>
-      <button type="button" className="kern-knopf kern-pass" aria-label="Entdeckerpass öffnen" disabled={!passBereit} onClick={onPass}>
+      <button type="button" className="kern-knopf kern-pass" aria-label="Entdeckerpass öffnen" title="Entdeckerpass öffnen" disabled={!passBereit} onClick={onPass}>
         <IdCard size={22} aria-hidden="true"/>
         <span>Entdeckerpass</span>
       </button>

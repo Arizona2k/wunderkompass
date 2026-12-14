@@ -5,6 +5,7 @@ import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import test, {mock} from 'node:test';
 import {SUITES} from './browser/suites.mjs';
+import {browserDateien} from './browser-dateien.mjs';
 import {newReport} from './browser/harness.mjs';
 import {FIREFOX_BILD_NEUSTART_MS, FIREFOX_SPEICHERKOPIE_MS, browserErrorArrays, browserErrorsAssert, browserErrorsComplete, browserErrorsSettled, meldeBildabbrueche, monitorBrowserErrors} from '../scripts/browser-errors.mjs';
 
@@ -112,12 +113,13 @@ function reachableModules(start) {
 
 // Chromium im Handy-Modus (isMobile) vergrößert innerWidth mit dem Überlauf: 10 px zu breit gibt dort
 // innerWidth 330 statt 320, und ein Vergleich mit innerWidth sieht nichts (Befund 21.11.2026, Startfrage).
-// Überlauf deshalb immer gegen document.documentElement.clientWidth messen.
+// Überlauf deshalb immer gegen document.documentElement.clientWidth messen. Die Sperrklinken dieser Datei lesen auch die
+// Werkzeuge, die den Browser fahren (tests/browser-dateien.mjs; Schlussprüfung W, V1 und Idee 1: der Rundgang verglich
+// über ein Feld mit innerWidth und lag außerhalb von tests/browser/; sein eigener Fall steht in tests/rundgang-werkzeug.test.mjs).
 test('Überlauf-Prüfungen messen nicht gegen innerWidth', () => {
-  const dir = new URL('./browser/', import.meta.url);
   const blind = [];
-  for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.mjs'))) {
-    fs.readFileSync(new URL(file, dir), 'utf8').split('\n').forEach((line, index) => {
+  for (const {datei: file, text} of browserDateien()) {
+    text.split('\n').forEach((line, index) => {
       if (/[<>]=?\s*innerWidth\b|\binnerWidth\s*[<>]|viewport:\s*innerWidth\b/.test(line)) blind.push(file + ':' + (index + 1));
     });
   }
@@ -141,10 +143,9 @@ const KARTENFRAGE_EIGEN = [
   [/\{[^}]*\bquestion\b[^}]*\}\s*=/, 'Kartenfrage aus einer Karte ausgepackt'],
 ];
 test('Kartenfragen und „Ganz einfach“ nur über karte-hilfen.mjs', () => {
-  const dir = new URL('./browser/', import.meta.url);
   const treffer = [];
-  for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.mjs') && name !== 'karte-hilfen.mjs')) {
-    fs.readFileSync(new URL(file, dir), 'utf8').split('\n').forEach((line, index) => {
+  for (const {datei: file, text} of browserDateien({ohne: ['karte-hilfen.mjs']})) {
+    text.split('\n').forEach((line, index) => {
       for (const [muster, grund] of KARTENFRAGE_EIGEN) if (muster.test(line)) treffer.push(file + ':' + (index + 1) + ' ' + grund);
     });
   }
@@ -163,11 +164,10 @@ function ungewarteteFehlerpruefungen(text) {
   });
 }
 test('Suiten prüfen Browserfehler nur nach dem Abwarten', () => {
-  const dir = new URL('./browser/', import.meta.url);
   const treffer = [];
   // run.mjs wartet selbst (browserErrorsSettled vor der Schlussprüfung in runSuite).
-  for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.mjs') && name !== 'run.mjs')) {
-    for (const stelle of ungewarteteFehlerpruefungen(fs.readFileSync(new URL(file, dir), 'utf8'))) treffer.push(file + ':' + stelle);
+  for (const {datei: file, text} of browserDateien({ohne: ['run.mjs']})) {
+    for (const stelle of ungewarteteFehlerpruefungen(text)) treffer.push(file + ':' + stelle);
   }
   assert.deepEqual(treffer, [], 'await browserErrorsAssert(proof) nehmen');
   // Gegenprobe: Die alten Schreibweisen schlagen an, die erlaubten nicht.

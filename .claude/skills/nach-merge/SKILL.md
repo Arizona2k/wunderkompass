@@ -12,6 +12,7 @@ Der Merge ist erst fertig, wenn die Test-Seite den neuen Stand zeigt, die Unterl
    - In `STATUS.md` unter „Adressen“ eintragen: „Test-Seite noch auf Stand `<sha>`“.
    - Im Bericht sagen. Nachgezogen wird mit dem nächsten Merge. Keine Deployments von Hand.
    - Bei einem Build-Fehler die Logs lesen. Ein Fehler im Build ist ein später Fund (Schritt 5).
+   - Ändert der PR `build/`, `vite.config.ts` oder `vercel.json`, auch bei `READY` das Protokoll dieses Builds lesen (`get_deployment` mit der Kennung aus `list_deployments`, dann `list_deployment_events`): Laufen die eigenen Plugins (Größenbudget, Abgleich in `build/start-paket.ts`) ohne Warnung durch? Im Container geprüft heißt nicht bei Vercel geprüft (Schlussprüfung W, Idee 2).
 3. **Beobachtung beenden:** `unsubscribe_pr_activity` für den PR. Erinnerungen, die nur diesem PR galten, löschen (`list_triggers`, dann `delete_trigger`).
 4. **Arbeitsbranch neu aufsetzen:** Zuerst `git fetch origin test-live` (sonst vergleicht der nächste Schritt mit dem alten Stand). Hat der Branch dann keine Commits mehr, die nicht in `test-live` stehen (`git log --oneline origin/test-live..HEAD` ist leer), dann `git checkout --no-track -B <branch> origin/test-live`. Sonst erst klären, was die übrigen Commits sind. Nichts verwerfen.
    - **Nach einem Squash-Merge** bleiben die alten Commits auf dem Branch; `origin/test-live..HEAD` ist darum nicht leer. Neu aufsetzen unter demselben Namen ginge nur mit Force-Push, und den hält der Push-Wächter an. Stattdessen:

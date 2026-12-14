@@ -15,8 +15,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import {tastenPauseMs} from './browser/harness.mjs';
+import {browserDateien} from './browser-dateien.mjs';
 
-const ORDNER = new URL('./browser/', import.meta.url);
 const LISTE = new URL('./fixtures/fokus-und-taste.json', import.meta.url);
 export const FOKUS_UND_TASTE = /\.focus\((?:\{[^()]*\})?\)(?:\s|;|\}|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*(?:await\s+)?(?:[\w$]+(?:\(\))?\.)+press\(/g;
 
@@ -24,12 +24,20 @@ const stellen = text => (text.match(FOKUS_UND_TASTE) ?? []).length;
 
 function zaehle() {
   const zahlen = {};
-  for (const datei of fs.readdirSync(ORDNER, {recursive: true}).filter(name => name.endsWith('.mjs')).sort()) {
-    const zahl = stellen(fs.readFileSync(new URL(datei, ORDNER), 'utf8'));
+  for (const {datei, text} of browserDateien()) {
+    const zahl = stellen(text);
     if (zahl) zahlen[datei] = zahl;
   }
   return zahlen;
 }
+
+test('Sperrklinken: lesen tests/browser/ und die Werkzeuge, die den Browser fahren (Code-Prüfung W, K10)', () => {
+  const dateien = browserDateien().map(({datei}) => datei);
+  for (const datei of ['harness.mjs', 'rundgang.mjs', 'scripts/stilvergleich.mjs', 'scripts/rundgang/rundgang.mjs', 'scripts/rundgang/messen.mjs']) {
+    assert.ok(dateien.includes(datei), `${datei} fehlt in browserDateien() (tests/browser-dateien.mjs)`);
+  }
+  assert.ok(!browserDateien({ohne: ['harness.mjs']}).some(({datei}) => datei === 'harness.mjs'), 'ohne nimmt Dateien heraus');
+});
 
 test('Tastendruck: je Datei so viele alte Stellen mit focus() und press( wie in der Liste, neue nehmen tasteAuf', () => {
   const gezaehlt = zaehle();
@@ -106,8 +114,8 @@ export function klickStellen(text) {
 
 test('Klick in Spielrunden: Antworten und Weiter-Knöpfe nur über klickNachBild', () => {
   const meldungen = [];
-  for (const datei of fs.readdirSync(ORDNER, {recursive: true}).filter(name => name.endsWith('.mjs')).sort()) {
-    for (const ausdruck of klickStellen(fs.readFileSync(new URL(datei, ORDNER), 'utf8'))) meldungen.push(`${datei}: ${ausdruck.slice(0, 120)} klickt direkt, bitte klickNachBild (tests/browser/harness.mjs)`);
+  for (const {datei, text} of browserDateien()) {
+    for (const ausdruck of klickStellen(text)) meldungen.push(`${datei}: ${ausdruck.slice(0, 120)} klickt direkt, bitte klickNachBild (tests/browser/harness.mjs)`);
   }
   assert.deepEqual(meldungen, []);
 });
@@ -159,8 +167,8 @@ export function fussKlickStellen(text) {
 
 test('Klick in den Fuß: nur über klickNachRuhe (Ausnahme mit Grund: offline-resilience.mjs)', () => {
   const meldungen = [];
-  for (const datei of fs.readdirSync(ORDNER, {recursive: true}).filter(name => name.endsWith('.mjs')).sort()) {
-    const stellen = fussKlickStellen(fs.readFileSync(new URL(datei, ORDNER), 'utf8')), erlaubt = FUSS_AUSNAHMEN[datei] ?? 0;
+  for (const {datei, text} of browserDateien()) {
+    const stellen = fussKlickStellen(text), erlaubt = FUSS_AUSNAHMEN[datei] ?? 0;
     if (stellen.length > erlaubt) for (const ausdruck of stellen) meldungen.push(`${datei}: ${ausdruck.slice(0, 120)} klickt direkt in den Fuß, bitte klickNachRuhe (tests/browser/harness.mjs)`);
     else if (stellen.length < erlaubt) meldungen.push(`${datei}: nur noch ${stellen.length} direkte Klicks in den Fuß, die Ausnahme erlaubt ${erlaubt}. Zahl in FUSS_AUSNAHMEN senken${stellen.length ? '' : ' (Eintrag löschen)'}.`);
   }
@@ -213,8 +221,8 @@ export function leistenKlickStellen(text) {
 
 test('Klick auf die Bereichsleiste: nur über bereichOeffnen', () => {
   const meldungen = [];
-  for (const datei of fs.readdirSync(ORDNER, {recursive: true}).filter(name => name.endsWith('.mjs') && name !== 'harness.mjs').sort()) {
-    for (const stelle of leistenKlickStellen(fs.readFileSync(new URL(datei, ORDNER), 'utf8'))) meldungen.push(`${datei}: ${stelle} klickt direkt auf die Leiste, bitte bereichOeffnen (tests/browser/harness.mjs)`);
+  for (const {datei, text} of browserDateien({ohne: ['harness.mjs']})) {
+    for (const stelle of leistenKlickStellen(text)) meldungen.push(`${datei}: ${stelle} klickt direkt auf die Leiste, bitte bereichOeffnen (tests/browser/harness.mjs)`);
   }
   assert.deepEqual(meldungen, []);
 });
@@ -275,8 +283,8 @@ export function passKnopfStellen(text) {
 
 test('Pass schließen per Knopf: nur über passSchliessen', () => {
   const meldungen = [];
-  for (const datei of fs.readdirSync(ORDNER, {recursive: true}).filter(name => name.endsWith('.mjs') && name !== 'harness.mjs').sort()) {
-    for (const stelle of passKnopfStellen(fs.readFileSync(new URL(datei, ORDNER), 'utf8'))) meldungen.push(`${datei}: ${stelle.slice(0, 120)} schließt den Pass selbst, bitte passSchliessen (tests/browser/harness.mjs)`);
+  for (const {datei, text} of browserDateien({ohne: ['harness.mjs']})) {
+    for (const stelle of passKnopfStellen(text)) meldungen.push(`${datei}: ${stelle.slice(0, 120)} schließt den Pass selbst, bitte passSchliessen (tests/browser/harness.mjs)`);
   }
   assert.deepEqual(meldungen, []);
 });
