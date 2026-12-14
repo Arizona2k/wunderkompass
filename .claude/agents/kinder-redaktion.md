@@ -20,7 +20,7 @@ Du meldest Befunde und machst Vorschläge. Du änderst nichts; Claude entscheide
   - `learning` (falls vorhanden): `starter`, `observe`, `benefit`
 - Hinweise zur Mini-Frage: `app/challenge-hints.json`, Schlüssel `<karten-id>:mini`, Feld `steps`.
 - „Kurzfassung vorlesen“ liest `title`, `intro`, `paragraphs` und alle `facts` hintereinander. Doppeltes hört das Kind also zweimal.
-- Bildtexte: `app/world-photos.json` (`alt_de`, `caption`, `label`), angezeigt in `app/world-media.tsx`. Die `caption` steht über der Nachweiszeile; im Aufklapper „Foto & Quelle“ stehen `caption` und `alt_de` untereinander, darum nichts doppeln. Alt-Text in kurzen Sätzen ohne Komma-Doppelsatz, Personen-`caption` nach dem Muster Name, Ort, Jahr (Restbilder, 14.12.2026).
+- Bildtexte: `app/world-photos.json` (`alt_de`, `caption`, `label`), angezeigt in `app/world-media.tsx`. Die `caption` steht über der Nachweiszeile; im Aufklapper „Foto & Quelle“ stehen `caption` und `alt_de` untereinander, darum nichts doppeln. Alt-Text in kurzen Sätzen ohne Komma-Doppelsatz, Personen-`caption` nach dem Muster Name, Ort, Jahr (Restbilder, 14.12.2026). Ortswörter (vorn, hinten, oben, links) in zwei Lesarten prüfen, im Bild und am Tier oder Ding; bei Luft- und Schrägbildern an ein Körperteil binden („am Kopf“ statt „vorn“; Blauwal, PR #156).
 - Viele Tierkarten wurden mit `content/enrich_world.py` erzeugt; dort entstehen wiederholte Sätze zwischen `intro`, `paragraphs`, `facts` und `more`. Melde solche Muster als Muster, nicht nur einzeln.
 - Lernreisen: `app/learning-data.ts`. Spiele: `app/world-game-bank.ts`, `app/*game*.tsx`. Labore: `app/research-*`.
 - Lies den Text im Zusammenhang: Was sieht das Kind zuerst, was danach?

@@ -311,6 +311,22 @@ Dateien:
 - `/home/user/wunderkompass/app/kern/neuigkeiten.ts`
 - `/home/user/wunderkompass/app/kern/neuigkeiten-ansicht.tsx`
 
+## Nachprüfung (Runde 3, 14.12.2026)
+
+Anlass: Die Design-Prüfung ([Bericht](2026-12-14-restbilder-designpruefung.md), Befund 5) fand „vorn“ in der Blauwal-Bildunterschrift mehrdeutig. Bericht der `kinder-redaktion`, wörtlich:
+
+### Kinder, Nachprüfung Runde 3
+
+**Urteil: kleines, aber echtes Problem. Bitte ändern.** Mein „passt“ aus Runde 2 (Nr. 5) hat nur geprüft, ob die Wolke zu sehen ist, nicht die zweite Lesart von „vorn“.
+
+- **Warum:** Ein Kind hört „vorn“ und schaut zuerst nach vorn im Bild, also unten oder zu sich hin. Bei einem Luftbild gibt es kein klares Vorn, und der Wal liegt schräg. Wird „vorn“ an den Wal gebunden („am Kopf“), sucht das Kind dort und lernt nebenbei, dass der Wal oben am Kopf ausatmet.
+- **Satz 2 neu:** „Die Nebelwolke am Kopf macht er beim Ausatmen.“
+  - Der Satz hat 8 Wörter und lässt sich gut vorlesen.
+  - Er spricht von Atem, nicht von einem Wasserstrahl, und passt damit zu den Blaslöchern oben auf dem Kopf.
+- **Doppeltes mit dem Alt-Text:** Der Alt-Text sagt „Vorn am Kopf steigt feiner Nebel auf.“ Im Aufklapper „Foto & Quelle“ stehen beide Texte untereinander, und beide nennen dann die Wolke am Kopf. Neu ist in der Bildunterschrift das Ausatmen, darum lässt sich die Überschneidung vertreten. Den Alt-Text würde ich so lassen: „Vorn am Kopf“ und „Hinten … die Schwanzflosse“ beziehen sich dort klar auf den Wal.
+
+**Für meine Anleitung:** Ortswörter in Bildtexten (vorn, hinten, oben, links) in zwei Lesarten prüfen: im Bild und am Tier oder Ding. Besonders bei Luft- und Schrägbildern sollen sie an ein Körperteil gebunden werden („am Kopf“ statt „vorn“). Anlass: Blauwal-Bildunterschrift, Restbilder-PR #156, 14.12.2026.
+
 ## Entscheidung (Claude, 14.12.2026)
 
 Darstellung: alle vier Bilder ganz (`fit: contain`), wie 33 von 34 Personenfotos; sonst wäre Mandela im breiten Kartenkopf nur Stirn und Augen, und Wal und Flugzeug wären an den Enden abgeschnitten (Vorschau mit `scripts/foto-einbau.mjs --vorschau`). Label: „Foto“ bei Personen, bei Tier und Gegenstand keins (die Karte zeigt dann „Foto“), wie im Bestand.
@@ -322,7 +338,7 @@ Darstellung: alle vier Bilder ganz (`fit: contain`), wie 33 von 34 Personenfotos
 | Meitner `alt_de` | 1 Satz, 15 Wörter | Fakten: stimmt; Kinder: Subjekt weit vom Verb, „dunkler“ doppelt | Vorschlag der Kinder-Redaktion (Nachprüfung) |
 | Meitner `caption` | „… In Wien ist sie auch geboren.“ | Fakten: „auch“ legt Wien als Ort des Fotos nahe, der Flughafen liegt in Schwechat; Kinder: passt | „Lise Meitner 1953 am Flughafen Wien. Geboren wurde sie in Wien.“ (Nachprüfung) |
 | Blauwal `alt_de` | 3 Sätze | Fakten: stimmt; Kinder: Komma-Doppelsatz teilen, „vorn“ ohne Bezug | Vorschlag der Kinder-Redaktion mit „Vorn am Kopf“ (Nachprüfung) |
-| Blauwal `caption` | „… von oben aus der Luft … Die Nebelwolke entsteht, wenn er ausatmet.“ | Fakten: stimmt, Quelle NOAA Stellwagen statt GREMM; Kinder: „von oben aus der Luft“ doppelt, Nebensatz abstrakt | „Ein Blauwal, aus der Luft fotografiert. Die Nebelwolke vorn macht er beim Ausatmen.“ (Nachprüfung) |
+| Blauwal `caption` | „… von oben aus der Luft … Die Nebelwolke entsteht, wenn er ausatmet.“ | Fakten: stimmt, Quelle NOAA Stellwagen statt GREMM; Kinder: „von oben aus der Luft“ doppelt, Nebensatz abstrakt | „Ein Blauwal, aus der Luft fotografiert. Die Nebelwolke am Kopf macht er beim Ausatmen.“ (Nachprüfung; „am Kopf“ statt „vorn“ aus Runde 3) |
 | Flyer `alt_de` | 3 Sätze, 201 Zeichen | Fakten: stimmt; Kinder: zu lang, Hintergrund und Füllwort weg | Vorschlag der Kinder-Redaktion (Nachprüfung) |
 | Flyer `caption` | „… Das Foto entstand 2022 in einem Museum in Washington, USA.“ | Fakten: beide Brüder flogen (Smithsonian); Kinder: zweite Jahreszahl verwirrt, Satz zum liegenden Piloten lädt zum Hinschauen ein | „Mit diesem Flugzeug flogen die Wright-Brüder 1903. Der Pilot lag dabei auf dem unteren Flügel.“ Satz 2 belegt (NPS, Centennial of Flight); „auf dem Bauch“ (freiwilliger Vorschlag der Faktenprüfung) nicht übernommen, weil „auf dem … auf dem“ beim Vorlesen holpert und die Kinder-Redaktion den Satz so freigab. Das Museum steht weiter in der Nachweiszeile |
 | alter Eintrag `blue-whale` `alt_de` | „… eine Wasserfontäne steigt über ihm auf.“ | Fakten und Kinder: Fehlvorstellung, steht weiter im öffentlichen Bildnachweis | Nachprüfung: Fakten stimmt; Kinder: zweimal „auf“ am Satzende, „Meeresoberfläche“ lang. Übernommen: „Der dunkle Rücken eines Blauwals taucht aus dem Meer auf. Darüber steigt eine Wolke aus seinem Atem hoch.“ (gleicher Inhalt, keine dritte Runde) |
@@ -338,3 +354,4 @@ Darstellung: alle vier Bilder ganz (`fit: contain`), wie 33 von 34 Personenfotos
 - „Für meine Anleitung“ 3 (Kinder-Redaktion, dort 1): übernommen in `.claude/agents/kinder-redaktion.md` („Foto & Quelle“, „Name, Ort, Jahr“).
 - „Für meine Anleitung“ 4 (Kinder-Redaktion, dort 2): übernommen in `.claude/agents/kinder-redaktion.md` („angeben“, „laut“).
 - Nebenbefund `question.why` beim Flugzeug: in `BACKLOG.md` zum bekannten Muster der Erfindungskarten („`question.why` besteht beim Flugzeug wörtlich“).
+- Runde 3, Vorschlag der Kinder-Redaktion für ihre Anleitung (Ortswörter): eingetragen in `.claude/agents/kinder-redaktion.md` („Ortswörter (vorn, hinten, oben, links)“).

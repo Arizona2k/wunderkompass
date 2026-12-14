@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T17:09:07.370Z",
+  "generatedAt": "2026-12-14T17:27:00.579Z",
   "personalProgressIncluded": false,
   "topics": 204,
   "categories": {
@@ -543,8 +543,8 @@
         "app/world-index.json"
       ],
       "entries": 204,
-      "bytes": 188803,
-      "sha256": "449919f511dfef443a645234761d34cdc49e24c91b1f0c523f33010b86e52667"
+      "bytes": 188806,
+      "sha256": "c692df52d9968b06f48233cbbdeff0e829dc2c4156d136416f6ab6351388a506"
     },
     {
       "file": "games.json",
@@ -561,8 +561,8 @@
         "app/world-photos.json"
       ],
       "entries": 101,
-      "bytes": 91905,
-      "sha256": "47ec5315df6b960f8d340a08c3abe63b0122ef99721f37260a3fcd976b1c8e99"
+      "bytes": 91908,
+      "sha256": "bb372d8c2a957b2741b0c86ee8ef8b51943b95550bc8074c7ca500dc6aa1b73f"
     },
     {
       "file": "journey-photo-metadata.json",
@@ -624,8 +624,8 @@
         "public/world/photo-credits.json"
       ],
       "entries": 2,
-      "bytes": 94439,
-      "sha256": "3bb6e892663f62ed33e470f9772471f797e8a8890958c7b135082a52009096dd"
+      "bytes": 94442,
+      "sha256": "0353d92abfa381e62e9b4087d239b38e206323399594c542b4905e9316c5de6b"
     },
     {
       "file": "research-questions.json",

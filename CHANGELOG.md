@@ -3,6 +3,18 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 14.12.2026 – Vier neue Fotos
+
+Lise Meitner, Nelson Mandela, der Blauwal und das Flugzeug der Wright-Brüder haben neue, freie Fotos (PR #156, BACKLOG Punkt 26, [Nachprüfung der Bilder](docs/entwurf/2026-12-14-bilder-restbilder-nachpruefung.md), [Prüfbericht der Texte](docs/entwurf/2026-12-14-bildtexte-restbilder-pruefung.md)).
+
+- **Fotos:** Meitner 1953 am Flughafen Wien (gemeinfrei, USIA), Mandela 1994 in Washington statt der Zeichnung (CC BY-SA 2.0), ein Blauwal aus der Luft (NOAA, gemeinfrei) und der Wright Flyer von 1903 im Museum (CC0). Alle vier stehen ganz im Kartenkopf (`fit: contain`), so wie fast alle Personenfotos; Nachweis mit Bearbeitungshinweis, wo das Foto auf Commons schon bearbeitet wurde.
+- **Bildtexte:** in einer Textrunde geschrieben und in zwei Runden geprüft. Der Blauwal-Text erklärt die Nebelwolke am Kopf als Atem; auch der alte Text im Bildnachweis spricht nicht mehr von einer „Wasserfontäne“. Einstein: „Schwarz-Weiß-Foto“.
+- **Helfer lernen mit:** Bildtexte mit Datum oder Ort (`fakten-pruefer`), „Foto & Quelle“ und „angeben“ (`kinder-redaktion`), Bildtexte und Bremse der Commons-API (`karten-autor`), Prüfung vor der Abgabe und Mischlizenzen (`bild-recherche`). Ideen (Springbrunnen-Irrtum, „Wo ist das Cockpit?“) stehen im BACKLOG.
+- **Startbilder:** nur noch Karten mit einer Startfrage bis 80 Zeichen (81 von 94). Sonst wäre Mandela mit einer Frage für Große aufs Startbild gerutscht, am Handy neun Zeilen ohne Foto im ersten Bildschirm; Test in `tests/discovery.test.mjs`.
+- **Was ist neu?:** „Vier neue Fotos“.
+- **Messwerte von PR #155** (Nachführung): *späte Funde:* keine (Test-Seite gebaut); *Dauer:* rund 1¾ Stunden (14.12.2026, 14:54 bis 16:42 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* beim Bau 2 (Urheber Meitner vom Einbau-Werkzeug angehalten; vier Berichtszeilen ohne Datei vom Unterlagen-Test); `bild-recherche` 3 (Mandela auf Commons retuschiert, alter Ausschnitt falsch, Blauwal zugeschnitten); `fakten-pruefer` 4 (Meitner „auch“, beide Brüder flogen, alte „Wasserfontäne“, drei Quellen in den Hinweisen); `kinder-redaktion` 8, in den Nachprüfungen 3; `design-pruefer` 2 (Mandela als Startbild, „vorn“ beim Blauwal), 4 weitere ins BACKLOG; nur der `schluss-pruefer` SCHLUSS; *späte Funde* und *Dauer* (ab 17:40 Uhr) trägt der nächste PR nach.
+
 ## 14.12.2026 – Leiste frei vom Home-Balken
 
 Auf Handys mit runden Ecken stehen die Wörter der Leiste jetzt über dem Home-Balken (PR #155, BACKLOG Phase 1, Punkt 14; Bild des Nutzers vom 14.12.2026).
