@@ -369,22 +369,38 @@
         "lon": -122.5
       }
     ],
-    "image": "blue-whale",
+    "image": "blue-whale-aerial",
     "group": "Säugetiere",
     "habitat": "Ozean",
     "continent": "Ozean",
     "homeQuestion": "Was frisst ein Blauwal überwiegend?",
     "homePhoto": {
-      "id": "blue-whale",
-      "author": "Fred Benko / NOAA",
+      "id": "blue-whale-aerial",
+      "src": "/world/animals/blue-whale-aerial-960.webp",
+      "author": "NOAA Photo Library",
       "license": "Public domain — NOAA",
-      "license_url": "https://commons.wikimedia.org/wiki/File:Bluewhale_300.jpg",
-      "source_page_url": "https://commons.wikimedia.org/wiki/File:Bluewhale_300.jpg",
-      "alt_de": "Der dunkle Rücken eines Blauwals taucht an der Meeresoberfläche auf; eine Wasserfontäne steigt über ihm auf.",
-      "width": 1200,
-      "height": 788,
-      "transformations_de": "Proportional verkleinert und als WebP komprimiert; Bildinhalt nicht beschnitten.",
-      "src": "/world/blue-whale.webp"
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NOAA",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Anim1754_-_Flickr_-_NOAA_Photo_Library.jpg",
+      "alt_de": "Ein Blauwal von oben im dunkelblauen Meer. Um seinen blaugrauen Rücken schäumt weißes Wasser. Vorn am Kopf steigt feiner Nebel auf. Hinten sieht man die Schwanzflosse.",
+      "caption": "Ein Blauwal, aus der Luft fotografiert. Die Nebelwolke am Kopf macht er beim Ausatmen.",
+      "width": 960,
+      "height": 665,
+      "transformations_de": "Auf Commons aus dem Original der NOAA zugeschnitten. Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "variants": [
+        {
+          "src": "/world/animals/blue-whale-aerial-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/animals/blue-whale-aerial-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/animals/blue-whale-aerial-960.webp",
+          "width": 960
+        }
+      ]
     }
   },
   {
@@ -1604,7 +1620,7 @@
       "license": "Public Domain",
       "license_url": "https://commons.wikimedia.org/wiki/File:Albert_Einstein_1921_by_F_Schmutzer.jpg",
       "source_page_url": "https://commons.wikimedia.org/wiki/File:Albert_Einstein_1921_by_F_Schmutzer.jpg",
-      "alt_de": "Albert Einstein mit Schnurrbart und dunklem Anzug auf einem Schwarzweißfoto.",
+      "alt_de": "Albert Einstein mit Schnurrbart und dunklem Anzug auf einem Schwarz-Weiß-Foto.",
       "caption": "Albert Einstein auf einem Foto von Ferdinand Schmutzer in Wien, 1921.",
       "width": 960,
       "height": 1261,
@@ -2064,7 +2080,37 @@
     ],
     "model": "flight",
     "year": 1903,
-    "date": "Gesteuerter Motorflug: 1903"
+    "date": "Gesteuerter Motorflug: 1903",
+    "image": "wright-flyer-1903",
+    "homeQuestion": "Bei welchem Problem half das Flugzeug?",
+    "homePhoto": {
+      "id": "wright-flyer-1903",
+      "src": "/world/inventions/wright-flyer-1903-960.webp",
+      "author": "Jim Preston (Smithsonian 3D Digitization), National Air and Space Museum",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:NASM-NASM2022-00100A-000001_I_1903_Wright_Flyer.jpg",
+      "alt_de": "Ein altes Flugzeug: Zwei lange Flügel aus hellem Stoff liegen übereinander. Dazwischen sieht man Holzstangen, Drähte, einen kleinen Motor und zwei schmale Propeller.",
+      "caption": "Mit diesem Flugzeug flogen die Wright-Brüder 1903. Der Pilot lag dabei auf dem unteren Flügel.",
+      "width": 960,
+      "height": 515,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "variants": [
+        {
+          "src": "/world/inventions/wright-flyer-1903-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/inventions/wright-flyer-1903-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/inventions/wright-flyer-1903-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "invention-phone",
@@ -5286,7 +5332,38 @@
     ],
     "locations": [],
     "field": "Politiker und Gegner der Apartheid",
-    "lifespan": "1918–2013"
+    "lifespan": "1918–2013",
+    "image": "nelson-mandela-1994",
+    "homeQuestion": "Mandela wurde 1990 freigelassen; 1994 fanden die ersten demokratischen Wahlen statt. Welche Erklärung passt zu dieser Abfolge?",
+    "homePhoto": {
+      "id": "nelson-mandela-1994",
+      "src": "/world/people/nelson-mandela-1994-960.webp",
+      "author": "John Mathew Smith (Kingkongphoto & www.celebrity-photos.com from Laurel)",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Nelson_Mandela_1994.jpg",
+      "alt_de": "Nelson Mandela lächelt. Er hat kurze graue Haare und trägt einen dunklen Anzug, ein hellblaues Hemd und eine gemusterte Krawatte.",
+      "caption": "Nelson Mandela 1994 bei einem Besuch in Washington, der Hauptstadt der USA. Da war er schon Präsident von Südafrika.",
+      "width": 960,
+      "height": 1241,
+      "transformations_de": "Auf Commons von mehreren Nutzern in Helligkeit, Farbe und Schärfe nachbearbeitet (Hintergrund weichgezeichnet). Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "label": "Foto",
+      "variants": [
+        {
+          "src": "/world/people/nelson-mandela-1994-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/people/nelson-mandela-1994-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/people/nelson-mandela-1994-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "person-chien_shiung_wu",
@@ -5349,33 +5426,33 @@
     "locations": [],
     "field": "Physikerin",
     "lifespan": "1878–1968",
-    "image": "lise-meitner",
+    "image": "lise-meitner-1953",
     "homeQuestion": "Welche Aussage beschreibt im behandelten Beispiel die physikalische Erklärung und nicht nur den chemischen Befund?",
     "homePhoto": {
-      "id": "lise-meitner",
-      "src": "/world/people/lise-meitner-960.webp",
-      "author": "IAEA Imagebank",
-      "license": "CC BY-SA 2.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/deed.en",
-      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lise_Meitner_arrives_in_Vienna_to_attend_the_opening_of_the_%22Atoms_at_Work%22_exhibition.jpg",
-      "alt_de": "Schwarz-Weiß-Foto: Eine alte Frau mit Mütze steht zwischen Männern in Anzügen, ein großer Mann mit Brille beugt sich zu ihr.",
-      "caption": "Lise Meitner ist die Frau mit der Mütze. 1963 kam sie mit über 80 Jahren zu einer Ausstellung über Atome nach Wien.",
+      "id": "lise-meitner-1953",
+      "src": "/world/people/lise-meitner-1953-960.webp",
+      "author": "Fotograf im Auftrag der United States Information Agency (ISB); Archiv: ÖNB Bildarchiv Austria",
+      "license": "Public domain — US-Regierungswerk (USIA)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-USIA",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lise_Meitner_(1878%E2%80%931968)_1953_OeNB_USIS_2955727.jpg",
+      "alt_de": "Schwarz-Weiß-Foto: Lise Meitner lacht und zupft an ihrem Lederhandschuh. Sie trägt eine dunkle Mütze und Jacke.",
+      "caption": "Lise Meitner 1953 am Flughafen Wien. Geboren wurde sie in Wien.",
       "width": 960,
-      "height": 720,
+      "height": 1167,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
       "label": "Foto",
       "variants": [
         {
-          "src": "/world/people/lise-meitner-320.webp",
+          "src": "/world/people/lise-meitner-1953-320.webp",
           "width": 320
         },
         {
-          "src": "/world/people/lise-meitner-640.webp",
+          "src": "/world/people/lise-meitner-1953-640.webp",
           "width": 640
         },
         {
-          "src": "/world/people/lise-meitner-960.webp",
+          "src": "/world/people/lise-meitner-1953-960.webp",
           "width": 960
         }
       ]
