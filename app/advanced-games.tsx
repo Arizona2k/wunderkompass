@@ -13,6 +13,7 @@ import { NATURE } from "./nature-data";
 import { PHOTOS } from "./learning-media";
 import {LearningHints} from './learning-hints';
 import {WOERTER} from './kern/woerter';
+import {LAENDER} from './memory-pairs';
 export const EXTRA_GAMES=[
  {id:"flags",name:"Flaggen-Forscher",text:"Erkenne Flaggen und erfahre, welches Land dazugehört.",icon:Flag},
  {id:"flag-memory",name:"Flaggen-Memory",text:"Merke dir Flaggen und die passenden Ländernamen.",icon:Flag},
@@ -31,7 +32,7 @@ export const EXTRA_GAMES=[
  {id:"ocean-find",name:"Ozean-Navigator",text:"Finde die fünf Ozeane auf der Weltkarte.",icon:Waves},
  {id:"neighbors",name:"Nachbarn entdecken",text:"Finde Deutschlands neun Nachbarländer.",icon:MapPin},
 ] as const;
-const COUNTRIES=[['DE','Deutschland','Berlin'],['FR','Frankreich','Paris'],['IT','Italien','Rom'],['JP','Japan','Tokio'],['AU','Australien','Canberra'],['CA','Kanada','Ottawa'],['BR','Brasilien','Brasília'],['EG','Ägypten','Kairo'],['IN','Indien','Neu-Delhi'],['KE','Kenia','Nairobi'],['ES','Spanien','Madrid'],['IR','Iran','Teheran']] as const;
+const COUNTRIES=LAENDER.map(({iso,land,hauptstadt})=>[iso,land,hauptstadt] as const);
 
 const FLAG_DESCRIPTIONS:Record<string,string>={DE:"Drei waagerechte Streifen: Schwarz, Rot, Gold",FR:"Drei senkrechte Streifen: Blau, Weiß, Rot",IT:"Drei senkrechte Streifen: Grün, Weiß, Rot",JP:"Ein roter Kreis auf weißem Grund",AU:"Blauer Grund, britische Flagge in der Ecke und weiße Sterne",CA:"Rote Seiten, weiße Mitte mit rotem Ahornblatt",BR:"Grüner Grund, gelbe Raute und blauer Kreis",EG:"Rot, Weiß, Schwarz mit goldenem Adler",IN:"Orange, Weiß, Grün mit blauem Rad",KE:"Schwarz, Rot, Grün mit weißen Streifen, Schild und Speeren",ES:"Rot, Gelb, Rot mit Wappen",IR:"Grün, Weiß, Rot mit rotem Zeichen in der Mitte"};
 type Question={q:string;choices:string[];correct:string;why:string;iso?:string;country?:Country;photo?:string};

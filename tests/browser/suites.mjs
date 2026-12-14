@@ -34,7 +34,7 @@ import {wissenskarte} from './wissenskarte.mjs';
 import {reiseKapitel} from './reise-kapitel.mjs';
 import {passSpielstaende, stufeImPass} from './pass-spielstaende.mjs';
 import {kontrast} from './kontrast.mjs';
-import {umbruch, umbruchKarten, umbruchReisen} from './umbruch.mjs';
+import {umbruch, umbruchKarten, umbruchReisen, umbruchSpiele} from './umbruch.mjs';
 
 // Ältere Abläufe erwarten (browser, base, ready, monitor, report, shots).
 const flow = fn => ({browser, base, ready, monitor, report, shots}) => fn(browser, base, ready, monitor, report, shots);
@@ -92,6 +92,8 @@ export const SUITES = [
   // den Rundgang). Im CI-Satz, weil die Vollprüfung diese Klasse auf dem Schriften-Branch dreimal spät fand (B1, B2).
   {name: 'umbruch-karten', set: 'ci', run: umbruchKarten},
   {name: 'umbruch-reisen', set: 'ci', run: umbruchReisen},
+  // Alle Spielräume und beide Memorys mit allen zwölf Namen (seit 14.12.2026; vorher öffnete keine Suite ein Spiel außer world:people).
+  {name: 'umbruch-spiele', set: 'ci', run: umbruchSpiele},
 
   // FULL: alles, was die alten Läufe portable-smoke und journey-engines erreichten.
   {name: 'components', set: 'full', chromiumOnly: true, run: flow(componentFlow)},

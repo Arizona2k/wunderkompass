@@ -24,8 +24,9 @@ const ANSICHTEN = ['reise-kapitel', 'solar-labels', 'globus-bedienung', 'spiel-f
 // Dazu die Tempo-Prüfung (Ladegröße, Layout-Rutschen), damit zu große Seiten schon im PR auffallen, der
 // Schriftkontrast auf ganzen Seiten, damit eine Farbänderung nicht erst in der Vollprüfung auffällt, und der Umbruch
 // bei 320 px mit großer Schrift in allen Engines, damit eine Schrift- oder Textänderung keine Wortbrüche bringt, auch
-// auf allen Karten und Reisekapiteln (seit 01.12.2026; vorher fand das nur die Vollprüfung, spät).
-const UMBRUCH = ['umbruch', 'umbruch-karten', 'umbruch-reisen'];
+// auf allen Karten und Reisekapiteln (seit 01.12.2026; vorher fand das nur die Vollprüfung, spät), in allen
+// Spielräumen und Memory-Namen (seit dem Memory-PR, 14.12.2026).
+const UMBRUCH = ['umbruch', 'umbruch-karten', 'umbruch-reisen', 'umbruch-spiele'];
 const CI = [...PASS_OFFLINE, ...ANSICHTEN, 'performance', 'kontrast', ...UMBRUCH];
 // Die große Prüfung: alles, was die alten Läufe portable-smoke und journey-engines erreichten.
 const FULL = [

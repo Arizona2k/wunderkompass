@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 
 // Text, der aus seinem eigenen Rahmen ragt, als Liste mit Überstand in px. Läuft im Browser:
 // `locator.evaluateAll(textAusserhalb)`. Darum ohne Bezug nach außen, Playwright überträgt nur den Quelltext.
-// Unsichtbares und Text in geschlossenen Aufklappern (außer der Zusammenfassung) zählt nicht.
+// Unsichtbares und Text in geschlossenen Aufklappern (außer der Zusammenfassung) zählt nicht, ebenso Text nur für
+// Vorleseprogramme (`sr-only`: ein Kasten von 1 px, der abschneidet; z. B. das Flaggenzeichen in CountryFlag, das sonst
+// im Flaggen-Memory 17 px „unter der Karte“ stand, Memory-PR).
 // Waagerecht zählt der Textkasten. Senkrecht zählt die Zeile, nicht der Platz, den die Schrift über und unter ihr für
 // gestapelte Akzente reserviert: Die Textschrift reserviert 1,61-mal die Schriftgröße (1,22 über, 0,39 unter der
 // Grundlinie), Zeilen sind 1,3- bis 1,5-mal so hoch. `Range.getClientRects()` liefert den reservierten Platz; der ragte
@@ -18,6 +20,12 @@ export function textAusserhalb(elemente) {
       const eltern = node.parentElement;
       if (!node.textContent.trim() || !eltern.getClientRects().length) continue;
       if (eltern.closest('details:not([open])') && !eltern.closest('summary')) continue;
+      let nurVorlesen = false;
+      for (let teil = eltern; teil && !nurVorlesen && teil !== element.parentElement; teil = teil.parentElement) {
+        const kasten = teil.getBoundingClientRect();
+        nurVorlesen = kasten.width <= 1 && kasten.height <= 1 && getComputedStyle(teil).overflow !== 'visible';
+      }
+      if (nurVorlesen) continue;
       const stil = getComputedStyle(eltern), zeile = Math.max(parseFloat(stil.lineHeight), 1.3 * parseFloat(stil.fontSize));
       const range = document.createRange();
       range.selectNodeContents(node);
