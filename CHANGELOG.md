@@ -3,6 +3,18 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 14.12.2026 – Leiste frei vom Home-Balken
+
+Auf Handys mit runden Ecken stehen die Wörter der Leiste jetzt über dem Home-Balken (PR #155, BACKLOG Phase 1, Punkt 14; Bild des Nutzers vom 14.12.2026).
+
+- **Seite bis an alle Ränder:** `viewport-fit=cover`. Kopf und Leiste reichen als Fläche bis an den Rand, ihr Inhalt hält die Schutzränder ein. Quer rückt der Inhalt links und rechts von Ecken und Insel weg. Suche, Pass, Hilfe, „Für Eltern“ und die Pass-Bestätigung bleiben im sicheren Bereich.
+- **Vorlese-Leiste:** Am Handy lag sie auf der Leiste, weil ihre Regel in `kern.css` gegen `globals.css` verlor (alter Fehler); jetzt liegt sie darüber.
+- **Test:** `schutzraender` in `kern-huelle` stellt die Ränder in Chromium über CDP nach (iPhone hochkant und quer, Android quer) und misst Startseite, Sprunglink, vier Dialoge, Eisbär-Karte und Vorlese-Leiste; gegen den alten Stand rot. Firefox und WebKit können keine Ränder nachstellen. `tests/marke.test.mjs` prüft das Viewport-Meta.
+- **Fehlerliste:** drei Lehren, dafür drei alte Zeilen gekürzt ([Bericht](docs/entwurf/2026-12-14-fehlerliste-kuerzung-leiste.md)).
+- **Was ist neu?:** „Unten ist wieder Platz“.
+- **Messwerte von PR #154** (Nachführung): *späte Funde:* keine (rot war nur der angekündigte Zwischenstand `65071abd` mit dem neuen Test; Test-Seite gebaut); *Dauer:* rund 2⅓ Stunden (14.12.2026, 12:27 bis 14:48 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* beim Bau 4 (Vorlese-Leiste auf der Leiste, alt; Dialog-Sperre nahm die Ränder von `body`; Messung gegen `innerWidth`; zugeklapptes „Mehr“ galt als sichtbar); Helfer folgen; *späte Funde* und *Dauer* (ab 14:54 Uhr) trägt der nächste PR nach.
+
 ## 14.12.2026 – Memory: Namen ganz lesbar, flache Karten am Handy
 
 Im Länder- und im Flaggen-Memory wird kein Name wie „Deutschland“ mehr mitten im Wort getrennt (PR #154, [Bericht](docs/entwurf/2026-12-14-memory-pr-bericht.md)).
