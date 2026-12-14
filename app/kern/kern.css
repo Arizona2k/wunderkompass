@@ -456,8 +456,9 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
   .kern-leiste a { font-size: 16px; }
   .large-reading .kern-leiste a { font-size: 17px; }
 }
+/* Marke unter 360 px: Bei 17 px rückt das Wort in Chromium und Firefox bis auf 4,5 px an die Lupe (kern-huelle, kopfPlatz). */
 @media (max-width: 359.98px) {
-  .kern-marke { font-size: 17px; }
+  .kern-marke { font-size: 16px; }
 }
 
 /* Tablet: Marke und Knöpfe oben, Leiste darunter. */
@@ -638,6 +639,9 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
   background: #FDEBDD;
   color: var(--kern-orange-text);
 }
+/* Eintrag über die Marke: die Rose selbst, so groß wie die anderen Symbolkreise und ohne eigenen Grund. */
+.kern-neuigkeiten-marke { background: none; }
+.kern-neuigkeiten-marke .kern-rose { width: 40px; height: 40px; }
 .kern-neuigkeiten time {
   display: block;
   font-size: 14px;

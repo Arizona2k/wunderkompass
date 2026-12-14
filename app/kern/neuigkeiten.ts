@@ -2,7 +2,8 @@
 // Ältere Einträge (vor dem Neustart) sind die frühere Chronik, in Kindersprache zusammengefasst
 // (Nutzerentscheid 21.11.2026). Einen neuen Eintrag immer oben anfügen.
 
-export type NeuigkeitSymbol = 'kompass' | 'globus' | 'stern' | 'buch' | 'lupe';
+// 'rose' ist die Marke selbst (app/kern/kompass-rose-bild.tsx), nur für Einträge über die Marke.
+export type NeuigkeitSymbol = 'kompass' | 'globus' | 'stern' | 'buch' | 'lupe' | 'rose';
 export type Neuigkeit = {id: string; datum: string /* JJJJ-MM-TT */; symbol: NeuigkeitSymbol; titel: string; text: string};
 
 // Tag des Neustarts. Was davor kam, steht unter „Früher“.
@@ -11,7 +12,7 @@ export const NEUSTART = '2026-11-21';
 const OBEN_HOECHSTENS = 6;
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
-  {id: 'kompass-marke', datum: '2026-12-14', symbol: 'kompass', titel: 'Ein Kompass zeigt den Weg', text: 'Oben links steht jetzt ein Kompass mit oranger Nadel. Am Handy zeigt dir unten eine helle Fläche, in welchem Bereich du gerade bist.'},
+  {id: 'kompass-marke', datum: '2026-12-14', symbol: 'rose', titel: 'Unser neues Zeichen: ein Kompass', text: 'Oben links steht jetzt ein Kompass. Seine Nadel ist halb orange und halb dunkelblau.'},
   {id: 'nichts-springt', datum: '2026-12-08', symbol: 'stern', titel: 'Alles bleibt an seinem Platz', text: 'Auf der Startseite und den Wissenskarten rutscht nichts mehr weg, wenn die Bilder kommen. So triffst du gleich den richtigen Knopf.'},
   {id: 'zurueck-im-spiel', datum: '2026-12-02', symbol: 'kompass', titel: 'Zurück aus dem Spiel', text: 'Gehst du zurück, landest du dort, wo du vorher warst. Lädst du die Seite neu, bleibst du im Spiel.'},
   {id: 'pflanzenfresser-profi', datum: '2026-12-01', symbol: 'lupe', titel: 'Mehr Tiere bei „Wer frisst was?“', text: 'Als Profi oder Experte triffst du jetzt auch Giraffe, Panda und Biber. Mit ihrer langen Zunge zupft die Giraffe Blätter zwischen spitzen Dornen ab.'},
