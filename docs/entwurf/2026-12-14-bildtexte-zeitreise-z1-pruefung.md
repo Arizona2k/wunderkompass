@@ -526,6 +526,75 @@ Claude, 14.12.2026. Richtig geht vor einfach; wo sich Fakten und Kindersprache w
 
 **Nachprüfung (Runde 2):** Geändert sind alle Bildunterschriften außer der Pyramide, dazu die genannten Alt-Texte, drei Hinweise und „Was ist neu?“. Sie gehen an den Prüfer, dessen Fach berührt ist: Apollo (Unterschrift und Bearbeitung), Schrift, Steinwerkzeug, Timbuktu, Papier (mit Urheber) und Flug an den `fakten-pruefer`; alle geänderten Texte an die `kinder-redaktion`; Apollo-Unterschrift gegen `rate-1`, Flug-Unterschrift gegen die Hauptfrage und die drei Hinweise an den `stufen-pruefer`. Den Restaurierungshinweis beim Flug bestätigt die `bild-recherche`. Ergebnis folgt hier.
 
+## Nachprüfung (Runde 2)
+
+Die Berichte der Runde 2 stehen wörtlich hier, sobald sie kommen. Gezählt werden ihre Ideen weiter ab 7 (siehe „Was daraus wurde“).
+
+### Stufen (Runde 2)
+
+Helfer: `stufen-pruefer` (opus / high), 14.12.2026. Bericht wörtlich (Überschrift „Ideen“ als Überschrift gesetzt).
+
+Ich habe keine Dateien geändert. Gelesen habe ich `docs/fehler-nicht-wiederholen.md` ganz (Zeile 1 bis 127) und in /home/user/wunderkompass/docs/entwurf/2026-12-14-bildtexte-zeitreise-z1-pruefung.md die Abschnitte „Stufen“ und „Entscheidung“. Dazu die vier Karten ganz aus `app/world-catalog.json`, ihre `:mini` aus `app/challenge-hints.json` und die Reihenfolge der Abschnitte auf der Karte in `app/kern/karte/wissenskarte.tsx`: „Stimmt das?“ steht in Zeile 287 direkt über „Ordne richtig“ in Zeile 289. Die Längen habe ich mit `node -e` gemessen.
+
+**1. history-apollo11, Bildunterschrift: passt.**
+- Für `rate-1` (Profi) schließt die Unterschrift nur „Neil Armstrong“ aus. Das zeigte schon die Urheberzeile zusammen mit einem Foto, das auf dem Mond aufgenommen ist.
+- „Des anderen Astronauten“ nennt keinen Namen. Zwischen Collins und Aldrin entscheidet das Kind nur mit Wissen oder mit Häppchen 2, und das steht unter der Frage. „Niemand, alle stiegen aus“ bleibt so schwach wie vorher.
+- Die Unterschrift enthält genau einen Antworttext wörtlich. Der geplante Test „Bildtext gegen Antworten“ (Grenze: zwei) bleibt damit grün.
+- Hauptfrage (Entdecker): Sie schließt „Nur Armstrong“ aus. Auf Entdecker ist das in Ordnung.
+- Länge 108 Zeichen. Gegen `rate-2` bis `rate-4` und `stimmt-1` kein Befund.
+
+**2. history-flight, Bildunterschrift: passt.**
+- Weder „erste“ noch „Motor“, „steuer…“ oder „Ballon“ kommt darin vor. „Flogen“ und „fliegt“ passen zu keiner Falle.
+- „Viermal“ und die beiden Namen helfen bei keiner Antwort.
+- Das Datum ist dasselbe wie im Steckbrief („Wann?“). Ein Widerspruch zu `surprise` ist damit nicht mehr da.
+
+**3. history-flight:mini: passt, eine kleine Verbesserung empfohlen.**
+- Der Hinweis nennt weder „Motor“ noch „steuerbar“. Er hat 106 Zeichen, also im erlaubten Bereich, und er stimmt mit `paragraphs` und `learning.starter` überein.
+- Die Umschreibung „nichts, was sie nach vorn schob“ führt mit einem Denkschritt zum Motor. Für Entdecker ist das gut, besonders mit einem Elternteil.
+- Kleiner Stolperstein: Die Schlussfrage „Was war 1903 neu?“ passt in Kinderlogik zur Falle „Sie waren die **ersten** Ballonfahrten“, denn „neu“ heißt fast „erste“. Wegen genau dieses Wortes wurde „erste“ aus der Unterschrift gestrichen.
+- Dazu kommt: Nach `learning.starter` war „lenken“ 1903 nicht neu, die richtige Antwort sagt aber „Motor und steuerbar“.
+- Ersatz für Satz 3: „Was bekam ihr Flugzeug 1903 dazu?“
+  - Ganzer Hinweis: „Die Brüder übten vorher mit Gleitflugzeugen. Die hatten nichts, was sie nach vorn schob. Was bekam ihr Flugzeug 1903 dazu?“
+  - 122 Zeichen, passt zu keiner falschen Antwort.
+- Alter Stand (Kein Bestandsschutz): Der Kartentitel „Ein gesteuertes Flugzeug mit Motor“ verrät die Antwort weiter, auf jeder Stufe. Der Hinweis ändert daran nichts. Das gehört zum Paket „Experte ehrlich machen“ oder zu einer neuen Hauptfrage.
+
+**4. history-timbuktu:mini: kleiner Befund.**
+- Der Hinweis hat 130 Zeichen und nennt weder „Lernen“ noch „Handel“. Beide Fragen führen je einen Schritt weiter („mitbringen“ zu Handel, „Bücher“ zu Lernen). Für Entdecker ist das gut.
+- Aber „Reisende“ trifft wörtlich die Falle „Hier begann die erste Mond**reise**“. Die Unterschrift (Nr. 5) lockt mit „Sternenhimmel“ schon in dieselbe Richtung. Dann zeigen zwei Texte direkt über und neben den Antworten auf dieselbe Falle, gegen den Pflichtsatz „passt nicht zu einer falschen Antwort“.
+- „Händler“ ginge nicht, denn das wäre fast wörtlich „Handels“. „Waren“ kann ein Kind beim Lesen als „waren“ lesen.
+- Ersatz: „Stell dir eine Stadt vor, in die viele Leute Sachen zum Verkaufen bringen. Und was tun die Menschen dort mit den vielen Büchern?“
+  - 128 Zeichen.
+  - Durch Absatz 1 der Karte belegt („Reisende brachten Waren …“).
+  - Den Wortlaut bitte noch mit der `kinder-redaktion` abstimmen.
+
+**5. history-timbuktu, Bildunterschrift: passt.**
+- „Buch“ und „Bibliothek“ schließen nur die Quatsch-Falle „nie Bücher“ aus, „Sternenhimmel“ lockt leicht zu „Mondreise“. Auf Entdecker ist das unkritisch, solange der Hinweis nicht dazukommt (siehe Nr. 4).
+- „Lernen“ steht nicht darin. Der Schritt von „Bibliothek“ zu „Zentrum des Lernens“ bleibt ein kleiner Denkschritt.
+- Die Karte hat keine `moreQuestions`. Damit spielen alle Stufen nur diese Hauptfrage, also keine weitere Frage betroffen.
+- Ob „aus Timbuktu“ (statt „in“) stimmt, gehört zum `fakten-pruefer`.
+
+**6. history-stone_tools: Bildunterschrift passt, Hinweis 2 von `ordnen-1` passt. Experte bleibt fair und wird nicht zu leicht.**
+- Bildunterschrift:
+  - Kein Ordnen-Teil kommt darin vor.
+  - „Noch viel älter“ verhindert, dass ein Kind „fast 2 Millionen“ für die ersten Steinwerkzeuge hält.
+  - Gegen Hauptfrage, `rate-1` bis `rate-4` und `stimmt-1` kein Befund.
+- Hinweis 2:
+  - Er nennt die Lösung nicht und hat 73 Zeichen.
+  - Er zeigt auf dieselbe Stelle wie der alte Hinweis, nur ohne die Sackgasse über die Bildunterschrift. „Stimmt das?“ steht direkt über „Ordne richtig“, das Kind findet die Stelle also.
+  - Er liefert nur eine von drei nötigen Beziehungen: Werkzeuge vor Feuer.
+- Was das Kind danach noch selbst verbinden muss:
+  - Dinosaurier vor Werkzeugen: 66 Millionen Jahre stehen nur in `rate-1`, sonst braucht es Wissen.
+  - 3,3 Millionen Jahre aus dem Steckbrief.
+  - Pyramiden zuletzt: Hinweis 1, „Millionen gegen tausende Jahre“.
+- Auf Experte erscheinen Tipps nur auf Wunsch. Die Aufgabe bleibt „zwei Tatsachen verbinden“ und ist kaum leichter als mit dem alten Hinweis, der schon auf `stimmt-1` zielte.
+
+**Unsicher:** Ob Kinder „Was war neu?“ wirklich mit „ersten“ verbinden und „Reisende“ mit „Mondreise“, kann nur Rückmeldung von echten Kindern klären. Ich melde es, weil es dieselbe Art Wortköder ist wie „erste“ in Runde 1.
+
+#### Ideen
+1. Der geplante Test „Bildtext gegen Antworten“ (Idee 5 aus Runde 1) sollte auch Hinweise (`:mini`, `hints`) gegen falsche Antworten prüfen, mit Wortstämmen ab 5 Buchstaben, z. B. „Reise“ in „Reisende“ und „Mondreise“.
+   - Anlass: Timbuktu-Hinweis Nr. 4. Dieselbe Art Köder fiel in Runde 1 bei „erste“ und „ersten Ballonfahrten“ auf.
+   - Nutzen: Ein Kind, das nach gleichen Wörtern sucht, landet nicht bei der Falle. Das lässt sich als Test fassen statt nur durch Lesen.
+
 ## Was daraus wurde
 
 Gezählt über die drei Berichte: Ideen 1 und 2 aus „Fakten“, 3 und 4 aus „Kinder“, 5 und 6 aus „Stufen“; ebenso „Für meine Anleitung“ 1 bis 6. Was „im Zeitreise-PR“ heißt, kommt mit dem Einbau der Bilder nach PR #156.
@@ -536,4 +605,5 @@ Gezählt über die drei Berichte: Ideen 1 und 2 aus „Fakten“, 3 und 4 aus �
 - Idee 4 („Stimmt das?“ zum Spiegelbild): nicht übernommen; die neue Bildunterschrift sagt es direkt über der Frage.
 - Idee 5 (Prüfung „Bildtext gegen Antworten“): im Zeitreise-PR als Unit-Test.
 - Idee 6 (längste Antwort bei Geschichtskarten): übernommen in `BACKLOG.md`: „23 von 34“ (Paket „Experte ehrlich machen“).
+- Idee 7 (Runde 2, Stufen: Hinweise gegen falsche Antworten): offen, kommt mit Idee 5 in den Zeitreise-PR.
 - „Für meine Anleitung“ 1 und 2 (`fakten-pruefer`), 3 und 4 (`kinder-redaktion`), 5 und 6 (`stufen-pruefer`): im Zeitreise-PR in die jeweilige Anleitung.
