@@ -12,6 +12,7 @@ Im Länder- und im Flaggen-Memory wird kein Name wie „Deutschland“ mehr mitt
 - **Texte:** Der Hinweis richtet sich nach dem, was gerade offen ist; nach einem Fehlpaar tippt man gleich die nächste Karte an ([Kinder-Redaktion](docs/entwurf/2026-12-14-memory-texte-kinder-redaktion.md)).
 - **Endkarte:** „Abenteuer geschafft!“ ist ein Baustein für alle Spiele und rollt nach dem letzten Paar ins Bild, nur bei einem Sieg im laufenden Spiel.
 - **Tests:** neue Suite `umbruch-spiele` (Wortbrüche in allen Spielräumen, Haken über Text), `portable-flows` prüft Weitertippen und das Rollen zur Endkarte mit dem obersten Paar; `tests/marke.test.mjs` prüft die Farben des Vorschaubilds Pixel für Pixel. `og.png` ist nicht mehr in der Offline-Liste, tote Regeln der alten Marke sind gestrichen.
+- **Safari am iPhone** (Bild des Nutzers): Das Wort „WunderKompass“ und die Überschriften sind so breit wie in Chromium; die Leiste reicht bis an den Bildschirmrand, der Schutzrand kommt im nächsten kleinen PR (BACKLOG).
 - **Helfer:** HELFER
 - **Messwerte von PR #153** (Nachführung): *späte Funde:* 1 – Vollprüfung firefox (`offline-tiere`) auf 34456a5e rot, Firefox-Fehler „too much recursion“, nicht aus dem PR ([Technik-Prüfung](docs/entwurf/2026-12-14-pr153-spaeter-fund-technik.md)); nach dem Merge keine (Test-Seite gebaut); *Dauer:* rund 2¾ Stunden (14.12.2026, 09:08 bis 11:50 Uhr).
 - **Messwerte:** *Funde vor dem Merge:* FUNDE; *späte Funde* und *Dauer:* folgen (ab 12:27 Uhr), trägt der nächste Arbeits-PR nach.
