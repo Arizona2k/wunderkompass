@@ -2,10 +2,11 @@
 // genau diesen Build-Ordner prüft (Schlussprüfung Beleg-Wächter, Idee 1, 01.12.2026).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { laufendeLaeufe, markeSetzen, sperrgrund } from '../scripts/lauf-sperre.mjs';
 
 function umgebung(t) {
@@ -65,4 +66,30 @@ test('Sperre: Browser-Runner setzt die Marke, `pnpm run build` prüft sie zuerst
   assert.match(paket.scripts.build, /^node scripts\/lauf-sperre\.mjs && vite build/);
   const runner = readFileSync(new URL('browser/run.mjs', import.meta.url), 'utf8');
   assert.match(runner, /process\.on\('exit', markeSetzen\(dist\)\)/);
+});
+
+// Schluss-Nachprüfung PR #148, Idee 2 (PR #158): Am 09.12.2026 liefen Typen, Lint und alle Unit-Tests, bevor der Build
+// wegen eines Browser-Laufs anhielt. Der erste Schritt von `pnpm run check` fragt darum die Sperre für dist/ seines
+// Arbeitsordners. Das echte Skript läuft in einem Wegwerf-Repository; die Marke liegt im echten Ordner der Marken, gilt
+// aber nur für dist/ des Wegwerf-Repositorys und sperrt keinen echten Build.
+test('Sperre: `pnpm run check` fragt sie im ersten Schritt und hält an, bevor etwas läuft', t => {
+  const paket = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.match(paket.scripts.check, /^node scripts\/beleg\.mjs --start && /);
+  const basis = mkdtempSync(path.join(os.tmpdir(), 'wk-sperre-check-'));
+  t.after(() => rmSync(basis, { recursive: true, force: true }));
+  execFileSync('git', ['init', '-q', basis]);
+  execFileSync('git', ['-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'leer'], { cwd: basis });
+  const startdatei = path.join(basis, '.git', 'wk-beleg', 'pruefkette-start.json');
+  const beleg = fileURLToPath(new URL('../scripts/beleg.mjs', import.meta.url));
+  const start = () => spawnSync(process.execPath, [beleg, '--start'], { cwd: basis, encoding: 'utf8', env: { ...process.env, npm_lifecycle_event: 'check' } });
+  const wegraeumen = markeSetzen(path.join(basis, 'dist'), { pid: laufStarten(t) });
+  t.after(wegraeumen);
+  const gesperrt = start();
+  assert.equal(gesperrt.status, 1, `${gesperrt.stdout}${gesperrt.stderr}`);
+  assert.match(gesperrt.stderr, /^Prüfkette angehalten: Ein Browser-Lauf prüft gerade .*wk-sperre-check-.*\/dist\/ \(PID \d+.*dann neu starten\.$/m);
+  assert.equal(existsSync(startdatei), false, 'kein Startpunkt, die Kette beginnt nicht');
+  wegraeumen();
+  const frei = start();
+  assert.equal(frei.status, 0, `${frei.stdout}${frei.stderr}`);
+  assert.ok(existsSync(startdatei), 'ohne Lauf beginnt die Kette');
 });
