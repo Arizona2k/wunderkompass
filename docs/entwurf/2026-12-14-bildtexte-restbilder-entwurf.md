@@ -189,6 +189,8 @@ Keine. Gespeicherte Antworten sind nicht betroffen. Die alte caption von `lise-m
    - Was ging: Vorschauen direkt von `upload.wikimedia.org/wikipedia/commons/thumb/<a>/<ab>/<Datei>/960px-<Datei>` mit 20 s Pause bei 429 und die Dateiseite über WebFetch.
    - ÖNB-Links (`bildarchivaustria.at`) leiten nach `onb.digital/result/BAG_<ID>` um. curl über den Proxy brach ab, WebFetch ging.
 
+## Quellen und Arbeitsdateien (Überschrift von Claude eingefügt)
+
 Gesichtete Quellen der Websuche: [Baleines en Direct: What is spout?](https://baleinesendirect.org/en/discover/life-of-whales/behaviour/spout/), [Wien Geschichte Wiki: Lise Meitner](https://www.geschichtewiki.wien.gv.at/Lise_Meitner), [SAHO: Rede vor dem Kongress 1990](https://www.sahistory.org.za/archive/address-joint-session-houses-congress-united-states-america-washington-dc-june-26-1990).
 
 Dateien im Scratchpad, nur Arbeitskopien:
@@ -197,3 +199,42 @@ Dateien im Scratchpad, nur Arbeitskopien:
 - /tmp/claude-0/s/544560271512/scratchpad/bilder/wal.jpg
 - /tmp/claude-0/s/544560271512/scratchpad/bilder/flyer.jpg
 - /tmp/claude-0/s/544560271512/scratchpad/texte.json
+
+## Nachtrag: Eintrag für „Was ist neu?“ (karten-autor, 14.12.2026, wörtlich)
+
+Entwurf für den Eintrag in „Was ist neu?“. Er ist noch nicht geprüft, am Projekt habe ich nichts geändert.
+
+```ts
+{id: 'vier-neue-fotos', datum: '2026-12-14', symbol: 'lupe', titel: 'Vier neue Fotos', text: 'Lise Meitner, Nelson Mandela, der Blauwal und das Flugzeug haben neue Fotos. Den Blauwal siehst du von oben, mit der Nebelwolke vom Ausatmen.'},
+```
+
+**Wie ich gewählt habe:**
+- Die ID `vier-neue-fotos` gibt es in `app/kern/neuigkeiten.ts` noch nicht. Die Datei habe ich danach durchsucht.
+- Das Symbol `lupe` nehme ich wie beim Eintrag `echte-fotos`.
+- Gezählt mit `node -e`: Der Titel hat 15 Zeichen (erlaubt sind 40). Der Text hat 141 Zeichen und 2 Sätze (erlaubt sind 160 und 2). Die Sätze haben 12 und 11 Wörter.
+- Der erste Satz liegt mit 12 Wörtern genau an der Grenze, weil die zwei Namen je zwei Wörter zählen. Eine kürzere Fassung mit 11 Wörtern wäre: „Vier Karten haben neue Fotos, zum Beispiel Nelson Mandela und das Flugzeug.“ Dann fehlen Meitner und der Blauwal in der Aufzählung.
+- „Neu sind …“ habe ich bewusst nicht geschrieben. Die kinder-redaktion hatte am 24.11. bemängelt, dass das „Was ist neu?“ doppelt.
+- Die Kartennamen stehen so wie die Kartentitel in `app/world-catalog.json`: „Lise Meitner“, „Nelson Mandela“, „Blauwal“, „Das Flugzeug“.
+
+**Quellen:**
+- „haben neue Fotos“: Mandela und das Flugzeug haben heute kein Foto, im Katalog fehlt bei beiden `image`. Blauwal und Meitner bekommen ein anderes Foto: `blue-whale` wird durch `blue-whale-aerial` ersetzt, `lise-meitner` durch `lise-meitner-1953`. Das gilt erst nach dem Einbau.
+- „von oben“: Das zeigt das Bild anim1754 selbst (https://commons.wikimedia.org/wiki/File:Anim1754_-_Flickr_-_NOAA_Photo_Library.jpg).
+- „Nebelwolke vom Ausatmen“: GREMM, Baleines en Direct, „What is spout?“ (https://baleinesendirect.org/en/discover/life-of-whales/behaviour/spout/).
+- Das Datum von Mandela und die Frage, ob beide Wright-Brüder flogen, kommen im Text nicht vor.
+
+**Offen:**
+1. Der Eintrag gilt nur, wenn alle vier Fotos eingebaut werden. Fällt ein Bild weg, zum Beispiel Mandela wegen der Herkunft, muss der erste Satz angepasst werden.
+2. Der Satz zum Blauwal hängt an zwei Dingen. Erstens muss die Bildunterschrift mit der Nebelwolke durch die Prüfung kommen. Zweitens muss die Wolke im Kartenausschnitt bei 320 px zu sehen sein (Punkt 4 unter „Offen“ im Bildtext-Entwurf).
+3. **Was nach „Früher“ rutscht:** Oben stehen höchstens `OBEN_HOECHSTENS = 6` Einträge. Mit dem neuen Eintrag ganz oben rutscht `pflanzenfresser-profi` vom 01.12.2026 („Mehr Tiere bei „Wer frisst was?““) nach „Früher“. Oben stehen dann:
+   - `vier-neue-fotos`
+   - `leiste-frei`
+   - `memory-namen`
+   - `kompass-marke`
+   - `nichts-springt`
+   - `zurueck-im-spiel`
+4. Alle drei Einträge vom 14.12. haben dasselbe Datum. Wo der neue Eintrag unter ihnen steht, entscheidet Claude. Ich schlage ganz oben vor.
+
+## Was daraus wurde (Claude, 14.12.2026)
+
+- Ideen 1 und 2: offen (Entscheidung nach der Prüfung, vor dem Merge).
+- „Für meine Anleitung“ 1 und 2: offen (Entscheidung nach der Prüfung, vor dem Merge).
