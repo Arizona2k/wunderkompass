@@ -12,7 +12,7 @@ export const NEUSTART = '2026-11-21';
 const OBEN_HOECHSTENS = 6;
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
-  {id: 'leiste-frei', datum: '2026-12-14', symbol: 'kompass', titel: 'Unten ist wieder Platz', text: 'Auf Handys mit runden Ecken stehen die Wörter der Leiste jetzt frei. Beim Vorlesen bleibt die Leiste zu sehen.'},
+  {id: 'leiste-frei', datum: '2026-12-14', symbol: 'kompass', titel: 'Die Leiste unten passt aufs Handy', text: 'Runde Handy-Ecken schneiden „Start“ und „Buch“ nicht mehr ab. Beim Vorlesen bleibt die Leiste zu sehen.'},
   {id: 'memory-namen', datum: '2026-12-14', symbol: 'spiel', titel: 'Memory: Namen ganz lesbar', text: 'In beiden Memorys werden lange Namen wie Deutschland nicht mehr zerteilt. Nach einem falschen Paar tippst du gleich die nächste Karte an.'},
   {id: 'kompass-marke', datum: '2026-12-14', symbol: 'rose', titel: 'Unser neues Zeichen: ein Kompass', text: 'Oben links steht jetzt ein Kompass. Seine Nadel ist halb orange und halb dunkelblau.'},
   {id: 'nichts-springt', datum: '2026-12-08', symbol: 'stern', titel: 'Alles bleibt an seinem Platz', text: 'Auf der Startseite und den Wissenskarten rutscht nichts mehr weg, wenn die Bilder kommen. So triffst du gleich den richtigen Knopf.'},

@@ -99,4 +99,14 @@ Alle drei klärt nur ein echtes Gerät; im PR-Text steht dazu bisher nur der Saf
 
 ## Was daraus wurde
 
-(folgt)
+- V1: Die Vorlese-Leiste misst jetzt auch ihre Mitte (`schutzMitte` in `tests/browser/kern-huelle.mjs`, waagerecht; Dialoge und Bestätigung waagerecht und senkrecht). Mutationsprobe ohne die Regel `.earth-app .speech-player { margin-left }`: rot („Android quer: Vorlese-Leiste … Abweichung -16.0 px“); mit der Regel grün auf dem geprüften Build. Die übrigen sechs Regeln stehen als „ungemessen“ im Kommentar über `SCHUTZ_FAELLE` und im BACKLOG (Punkt 14, mit den Fällen, die sie messen würden). Der PR-Text sagt „K2 zum Teil“.
+- V2: `CHANGELOG.md` zählt fünf Lehren (zwei neue Zeilen, drei Ergänzungen) und vier gekürzte alte Zeilen; der erste Satz des Kürzungsberichts ist richtiggestellt.
+- V3: `CHANGELOG.md` nennt die Funde der Schlussprüfung unter „Messwerte“ (nur der `schluss-pruefer` 4, 1 weiterer ins BACKLOG).
+- V4: Kein Nachlauf des `design-pruefer`. Ersatz ist die Messung dieses Berichts (14 Rand-Fälle, je normal, große Schrift und mit Bewegung, 294 Messzeilen, keine rot) mit den drei Bildern und den eigenen Bildern vom Pass quer und von der Vorlese-Leiste; der PR-Text sagt das in einem Satz.
+- B1: BACKLOG, Punkt 14, „Nach PR #155 offen“.
+- B2: PR-Text sagt „in Safari hochkant 34 px“; `CHANGELOG.md` nannte den Fall schon. Der Design-Bericht bleibt wörtlich.
+- Fragen 1 bis 3: BACKLOG, Punkt 14 („Am echten Gerät klären“); der Nutzer schaut am iPhone.
+- Idee 1: BACKLOG, bei der Prüfung „tote Regeln“.
+- Idee 2: BACKLOG (Technik und Prüfung, „Offene Dialoge im Stilvergleich“).
+- Für meine Anleitung 1: übernommen in `.claude/agents/schluss-pruefer.md`: „Schutzrand-PRs“, „auch ohne `viewport-fit=cover`“.
+- Für meine Anleitung 2: übernommen in `.claude/agents/schluss-pruefer.md`: „Eigene Dialog-Proben“, „erst auf `detached` warten“.
