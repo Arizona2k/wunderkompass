@@ -896,3 +896,139 @@ Vorschlag zur Prüfung (nur Fakten und Kinder; Stufen ist nicht berührt, weil k
 - **„Was ist neu?“ (neu):** „Acht Karten der Zeitreise haben jetzt Bilder, vom Steinwerkzeug bis zur Mondlandung. Dort sieht man sogar Fußspuren im Mondstaub.“
 
 Zu prüfen ist die Aussage „kein Wind, darum bleiben Fußspuren sehr lange“: Gibt es eine verlässliche Quelle (z. B. NASA)? Ist „sehr lange“ richtig oder zu vage, und wäre eine Zahl besser und belegt? Sind auf diesem Foto wirklich Fußspuren der Astronauten zu sehen?
+
+### Kinder (Runde 3)
+
+Helfer: `kinder-redaktion` (opus / high), 14.12.2026. Bericht wörtlich.
+
+**Gesamteindruck: geht so.** Der Tausch ist richtig. Die Fußspuren sind wirklich zu sehen: Ich habe mir `public/world/history/aldrin-apollo-11-640.webp` angesehen. Unten links liegen mehrere Abdrücke mit Rillen, gut zu erkennen. „Groß“ sind sie aber nicht, eher deutlich. Der Text in „Was ist neu?“ passt. In der Bildunterschrift verliert Satz 1 seine Aufgabe, sobald „des anderen Astronauten“ fehlt.
+
+**1. Bildunterschrift `aldrin-apollo-11` (`caption`): Fund (vor dem Einbau beheben)**
+
+- **Satz 1 räumt „Nur Armstrong“ nicht mehr auf, er lockt eher dorthin.** Lesart eines Kindes: Unter dem Bild eines einzelnen Astronauten steht „Neil Armstrong machte dieses Foto“. Direkt darunter steht in der Nachweiszeile noch einmal „Neil A. Armstrong (NASA)“. Ein 5- bis 7-Jähriges liest einen Namen unter einem Personenbild als „das ist er“. Dass der Fotograf nicht im Bild ist, muss es selbst folgern. Darunter steht die Frage „Wer gehörte zum Apollo-11-Team im Raumschiff?“, und das Bild scheint „Nur Armstrong“ zu bestätigen. Bisher hat erst „des anderen Astronauten“ klar gemacht, dass es zwei Menschen waren (Stufen-Prüfung, Zeilen 388, 436 und 541 im Bericht). Ohne diese Worte gehört der Fotograf auch nicht mehr zur Aussage und doppelt nur die Nachweiszeile.
+- **Der Weil-Satz** hat 12 Wörter und ist nicht verschachtelt. Mit Vorlesen geht er. Für Kinder, die allein lesen, kommt aber erst der Grund und dann die Sache, und das bremst.
+- **„bleiben … sehr lange“** hat denselben Wortstamm und dieselbe Bedeutung wie `stimmt-1`: „Armstrong und Aldrin **blieben** weniger als einen Tag auf dem Mond.“ Ein Kind, das nur überfliegt, liest „bleiben sehr lange auf dem Mond“ und neigt zu „stimmt nicht“. Dazu ist „sehr lange“ unscharf (das sieht der Fakten-Prüfer an).
+- **Doppelt mit dem Alt-Text:** Es gibt keine 3 Wörter in Folge, die gleich sind. In der Bedeutung doppelt es sich aber („Fußspuren im Staub … sehr lange“ gegen „Im Staub sieht man Fußspuren und seinen langen Schatten“). Das fällt dort auf, wo `caption` und `alt_de` im Aufklapper „Foto & Quelle“ untereinander stehen. Das gilt hier für das Entdecken-Paar „Mond & Zeitreise“ (`app/discovery-central.tsx` mit `DiscoveryTopicMedia`) und für die Tagesentdeckung (`app/discovery-daily.tsx`).
+- Gegen die Karte gibt es keine 4 Wörter in Folge, die gleich sind („Eagle auf dem Mond“ und „Tag auf dem Mond“ unterscheiden sich vom ersten Wort an). Auch der Hinweis von `rate-1` passt nicht zu einer falschen Antwort.
+
+**Vorschlag `caption`** (121 Zeichen, zwei Sätze mit je 9 Wörtern, ohne Komma):
+„Neil Armstrong fotografierte 1969 den anderen Astronauten auf dem Mond. Dort pustet kein Wind die Fußspuren im Staub weg.“
+
+- „Den anderen Astronauten“ ohne Namen hat die Stufen-Prüfung schon freigegeben, und `rate-1` bleibt eine Denkfrage.
+- „pustet … weg“ kennen Kinder. Es behauptet keine Dauer und kommt nicht mit „blieben“ in `stimmt-1` in Konflikt.
+- „Dort“ zeigt eindeutig auf „auf dem Mond“.
+- Prüfung: keine 3 Wörter in Folge wie im Alt-Text, keine 4 wie in der Karte.
+
+**Dazu `alt_de`, letzter Satz** (gegen das Doppeln in „Foto & Quelle“), aus „Im Staub sieht man Fußspuren und seinen langen Schatten.“ wird
+„Auch sein langer Schatten ist zu sehen.“
+
+Das ist ein kurzer Satz ohne Ortswort. Wer einen Screenreader nutzt, hört die Fußspuren trotzdem, denn die sichtbare Bildunterschrift wird mitgelesen.
+
+Wenn es kleiner bleiben soll, mindestens Satz 2 so: „Dort weht kein Wind. Darum bleiben die Fußspuren im Staub lange erhalten.“ Dann bleibt aber der Fund zu Satz 1 offen.
+
+**2. „Was ist neu?“, `zeitreise-bilder`: passt**
+
+- Der Text hat 129 Zeichen und 2 Sätze.
+- „Dort“ lässt zwei Lesarten zu: bei der Mondlandung oder in den acht Karten. Beide sind richtig, und „Mondstaub“ macht das Ziel eindeutig.
+- Der Text fordert nicht auf, hier auf der Seite hinzuschauen. „Dort sieht man“ zeigt weg zur Karte, und das Symbol `lupe` verspricht nichts.
+- Bei den Titeln und Texten oben nebeneinander gibt es nichts Doppeltes.
+- Wenn ihr wollt, geht es noch klarer: „Auf dem Foto vom Mond siehst du sogar Fußspuren im Staub.“ (zusammen 142 Zeichen). Nötig ist das nicht.
+
+**3. Spiegelbild weg, Fußspuren rein: passt**
+
+- Das Spiegelbild ist schon im Bild mit 640 px nur ein winziger Fleck. Dass es wegfällt, ist richtig.
+- Die Abdrücke sind sicher zu sehen, im Bericht besser „deutlich“ als „groß“ schreiben.
+- Ein Wort, das Kinder anders kennen könnten: Kleine erwarten bei „Fußspuren“ vielleicht die Form eines Fußes mit Zehen. Hier sind es Stiefelsohlen mit Rillen. Das ist kein Fehler, nur zur Kenntnis. „Stiefelspuren“ wäre genauer, liest sich aber schwerer.
+
+**Unsicher**
+- Ob „kein Wind, darum bleiben Spuren lange“ belegt ist und ob die Karte dafür schon eine Quelle hat (Pflichtsatz „Jede Aussage hat eine Quelle“), prüft der Fakten-Prüfer. Mein Vorschlag mit „pustet weg“ braucht nur den Beleg „kein Wind auf dem Mond“.
+- Wie groß die Abdrücke im Kartenkopf am Handy in CSS-px sind, habe ich nicht gemessen. Ich habe nur das Bild mit 640 px angesehen.
+
+**Für meine Anleitung**
+1. Das Beispiel „(Armstrong im Helm)“ in „Wo die Texte liegen“ ist mit diesem Tausch veraltet. Vorschlag: „(Armstrong fotografiert den anderen Astronauten)“. Dazu der Satz: „Ein Name unter dem Bild einer Person gilt für Kinder als ‚das ist er‘, besonders wenn die Nachweiszeile ihn wiederholt. Ist der Fotograf nicht im Bild, muss die `caption` das ausdrücklich sagen.“
+2. Behauptet ein Text, was man im Bild sieht („sieht man“, „spiegelt sich“), sieh dir das Bild selbst an (`public/…/<id>-320.webp` oder `-640.webp` mit Read). Die Größe am Handy misst der `design-pruefer`.
+
+**Ideen**
+1. **Satz-Check „sieht man“ in Bildtexten.** In `app/world-photos.json` und `app/kern/neuigkeiten.ts` alle Sätze mit „sieht man“, „siehst du“ oder „spiegelt“ suchen und je einmal mit dem `design-pruefer` gegen die Größe im Kartenkopf halten. Nutzen: Kein Kind sucht mehr etwas, das am Handy nur ein Punkt ist. Anlass: das Helm-Spiegelbild, 2 × 5 px.
+2. **Lesbarkeits-Check für Bildunterschriften.** Bildunterschriften mit einem Nebensatz am Anfang („Weil …,“ oder „Als …,“) suchen und als zwei Hauptsätze in der Reihenfolge „Sache, dann Grund“ umschreiben. Nutzen: Die Bildunterschrift ist der erste Text, den Kinder ab 8 allein lesen. Anlass: der Weil-Satz hier. Wie oft das sonst vorkommt, habe ich nicht gezählt.
+
+Gelesen: `docs/fehler-nicht-wiederholen.md` (ganz), `.claude/agents/kinder-redaktion.md`, `docs/entwurf/2026-12-14-bildtexte-zeitreise-z1-pruefung.md` (Runde 3 und die Stufen-Stellen zu „Nur Armstrong“), `app/world-catalog.json` (`history-apollo11`), `app/world-photos.json` (`aldrin-apollo-11`), `app/kern/neuigkeiten.ts`, `app/challenge-hints.json`, `app/discovery-topic-media.tsx`.
+
+### Fakten (Runde 3)
+
+Helfer: `fakten-pruefer` (opus / high), 14.12.2026. Bericht wörtlich.
+
+**1. Bildunterschrift `aldrin-apollo-11`, Satz 2: „Weil dort kein Wind weht, bleiben die Fußspuren im Staub sehr lange.“**
+
+- **Urteil:** Der Satz stimmt, mit einer Einschränkung zum Wortlaut.
+- **Beleg für den Grund:** NASA Science, „Weather on the Moon“ (https://science.nasa.gov/moon/weather-on-the-moon/): „The Moon's exosphere is much too thin to produce weather as we know it on Earth.“ Dort steht auch: „On the Moon, snow does not fall. Thunder never rolls.“ Wind kann die Spuren also nicht verwischen.
+- **Beleg für „sehr lange“:**
+  - NASA SVS 4185 (https://svs.gsfc.nasa.gov/4185) zur Aufnahme der Sonde LRO von 2011, 42 Jahre nach der Landung: „The trails of disturbed regolith created by the astronauts' boots are still clearly visible“.
+  - LROC/ASU (https://www.lroc.asu.edu/images/484) beschreibt die Pfade als „dark paths around the Lunar Module“. Der Abgasstrahl beim Rückstart hat die Spuren am Landeplatz also nicht ganz ausgelöscht.
+- **Keine Zahl „Millionen Jahre“:** Diese Angabe ist veraltet. NASA, Pressemitteilung 16-33 vom 13.10.2016 (https://www.nasa.gov/news-release/earths-moon-hit-by-surprising-number-of-meteoroids/), zitiert Robinson: „the Apollo astronaut tracks will be gone in tens of thousands of years rather than millions“. Kleine Einschläge wälzen die obersten Zentimeter um, „99 percent of the surface would be overturned … after about 81,000 years“. Belegbar wäre nur „viele tausend Jahre“. „Sehr lange“ ist richtig, genau genug und sicherer als jede Zahl. Es behauptet weder „für immer“ noch „Millionen“.
+- **Fund (Lockgefahr):** „bleiben … sehr lange“ klingt fast wie der Satz aus „Stimmt das?“: „Armstrong und Aldrin **blieben weniger als einen Tag** auf dem Mond“ (wahr). Rate-4 sagt außerdem „Auf dem Mond blieben sie fast einen Tag“. Ein Kind, das nur überfliegt, verbindet „bleiben sehr lange“ leicht mit den Astronauten und tippt dann „stimmt nicht“. Der Test `bildtext-hinweise` sieht das nicht, denn er vergleicht nur mit falschen Antworten von Auswahlfragen.
+- **Vorschlag (genauer Wortlaut):** „Neil Armstrong machte dieses Foto 1969 auf dem Mond. Weil dort kein Wind weht, sieht man die Fußspuren im Staub noch sehr lange.“
+  - Der Satz hat kein „bleiben“ mehr und schickt das Kind zum Hinsehen.
+  - Andere Fassung, die ganz ohne Zeitangabe auskommt: „… Weil dort kein Wind weht, verwehen die Fußspuren im Staub nicht.“ Ob Kinder „verwehen“ kennen, sollte die `kinder-redaktion` prüfen.
+- **Quelle eintragen:** Die drei Kartenquellen tragen diesen Satz nicht. Damit „jede Aussage hat eine Quelle“ erfüllt ist, gehören NASA „Weather on the Moon“ und NASA SVS 4185 in den Bildeintrag (`docs/bilder/zeitreise-z1-2026-12-14.json`) bzw. in den Prüfbericht.
+- **Hinweis „kein Wind“:** NASA nennt den Sonnenwind ausdrücklich „wind“, mit Anführungszeichen. Für 5- bis 10-Jährige ist „kein Wind“ trotzdem richtig. Bekommt eine Mondkarte später den Sonnenwind, sollte man das dort auflösen. Heute steht „Sonnenwind“ in keiner Karte (grep in `app/world-catalog.json`).
+
+**2. Zeigt das Foto Fußspuren der Astronauten?**
+
+- **Urteil:** Ja. Ich habe `public/world/history/aldrin-apollo-11-960.webp` selbst angesehen.
+- **Was man sieht:** Unten links und unten in der Mitte sind mehrere Stiefelabdrücke mit Querrillen im Vordergrund. Neben Aldrins rechtem Stiefel liegt ein frischer Abdruck.
+- **Was das Journal sagt:** Das Apollo Lunar Surface Journal schreibt bei AS11-40-5903 nichts von Fußspuren (https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/images11.html#5903). Dort steht nur: „He is moving his right foot forward, as can be seen by the mound of dirt building up in front of the toe of that boot“. Die Nachbarbilder 5874 und 5875 nennen dagegen „well-defined footprints in the foreground“. Für 5903 ist der Beleg also das Bild selbst, zusammen mit dem Alt-Text.
+- **Wer die Spuren machte, ist nicht belegt.** Satz und Alt-Text behaupten das auch nicht, so passt es.
+- **Einschränkung zur Größe:** Laut Design-Prüfung ist das Bild im Kartenkopf 232 CSS-px breit (ab 768 px 332). Die Abdrücke werden dort nur etwa 15 × 10 bis 27 × 15 CSS-px groß. Auf 240 px verkleinert sind sie als gestreifte Flecken zu erkennen, aber nicht „groß“. Ob das für „sieht man“ reicht, sollte der `design-pruefer` an einem echten Bildschirmfoto bestätigen.
+
+**3. „Was ist neu?“, `zeitreise-bilder`: „Acht Karten der Zeitreise haben jetzt Bilder, vom Steinwerkzeug bis zur Mondlandung. Dort sieht man sogar Fußspuren im Mondstaub.“**
+
+- **Urteil:** passt.
+- **Gezählt:** `docs/bilder/zeitreise-z1-2026-12-14.json` hat 8 Einträge, darunter Steinwerkzeug und Apollo 11. Das Feuer-Bild war schon vorher da.
+- **Inhalt:** „Dort“ meint die Karte zur Mondlandung, und Fußspuren sind dort zu sehen (siehe Punkt 2, mit derselben Einschränkung zur Größe).
+- **Hinweis:** `app/kern/neuigkeiten.ts` Zeile 15 enthält noch den alten Satz über das Spiegelbild.
+
+**4. Verrät der neue Satz eine Antwort?**
+
+- **Antworten:** Nein. Der Satz verrät weder die Startfrage (Armstrong, Aldrin und Collins) noch rate-1 (Collins), rate-2 (Fallschirme ins Meer), rate-3 (8 Tage) oder rate-4 (3 Tage).
+- **„Stimmt das?“:** Er verrät den Satz nicht, zieht aber in die falsche Richtung („bleiben sehr lange“, siehe Punkt 1). Darum der Vorschlag ohne „bleiben“.
+- **Übrige Pflichtsätze:** Keine Frage, keine Antwort und kein Hinweis ändern sich. Es ist keine Tierkarte, also braucht `animal-inquiries.json` nichts. Keine ID ändert sich.
+
+**Quellenlage:** Die Kartenquellen (NASA-Überblick, ALSJ, Bergung) sind gut, tragen aber den neuen Satz nicht. Er braucht NASA „Weather on the Moon“ und NASA SVS 4185. Für die Dauer gilt die NASA-Meldung von 2016. Ältere Angaben wie „mindestens eine Million Jahre“ (AMNH) oder „100 Millionen“ (Presse) sind überholt und sollten nicht verwendet werden.
+
+**Nicht geprüft:**
+- Der Wortlaut, wie die Rückstartflamme bei Apollo 11 die Flagge umwarf. Ich habe ihn in `a11.launch.html` nicht gefunden und ihn darum nicht als Beleg verwendet.
+- Die Sichtbarkeit auf einem echten Gerät. Ich habe nur das verkleinerte Bild angesehen.
+
+**Ideen**
+1. Eine Profi-Frage oder ein „Stimmt das?“: „Eine Raumsonde kann die Wege der Astronauten heute noch von oben sehen“ (wahr). Beleg: NASA SVS 4185 und LROC 484, Aufnahme von 2011. Nutzen: Das Kind sieht, dass Spuren auf dem Mond Jahrzehnte halten. Das ist ein echter Bezug zur Mondkarte (`science-moon-phases`) ohne Mythos.
+2. Für eine künftige Mondkarte: Kleine Einschläge (Mikrometeoriten) wälzen den Staub langsam um, so ist auf dem Mond das „Wetter aus dem All“. Beleg: NASA „Weather on the Moon“ und NASA 16-33. Nutzen: Das verhindert die Fehlvorstellung „auf dem Mond ändert sich nie etwas“, die „kein Wind“ allein erzeugen kann.
+
+**Für meine Anleitung**
+1. Bildtexte, die „man sieht …“ sagen, gegen die Anzeigegröße aus der Design-Prüfung rechnen: Bildbreite im Kartenkopf ÷ Originalbreite × Größe des Gegenstands. Sonst wiederholt sich der Fall mit dem Spiegelbild im Helm.
+2. Zeitangaben aus Pop-Quellen („Millionen Jahre“) gegen neuere Fachmeldungen derselben Behörde prüfen, besonders bei Mond und Raumfahrt (Meldung NASA 16-33 von 2016). Außerdem Bildtexte auf Wortanklänge zum Satz aus „Stimmt das?“ lesen (hier „bleiben“ und „blieben“), nicht nur zu falschen Antworten.
+
+## Entscheidung nach Runde 3
+
+Das war die zweite und letzte Nachprüfrunde (`/textrunde`, Schritt 6). Claude hat entschieden, eingebaut wurde in `app/world-photos.json`, `docs/bilder/zeitreise-z1-2026-12-14.json` und `app/kern/neuigkeiten.ts`.
+
+| Text | Fakten | Kinder | Entscheidung mit Grund |
+|---|---|---|---|
+| `aldrin-apollo-11`, `caption` | stimmt; „bleiben … sehr lange“ lockt zu „blieben“ in `stimmt-1`; Vorschlag „sieht man … noch sehr lange“ | Satz 1 ohne „den anderen Astronauten“ lockt zu „Nur Armstrong“; „bleiben“ wie Fakten; Weil-Satz bremst; Vorschlag „fotografierte … den anderen Astronauten … Dort pustet kein Wind die Fußspuren im Staub weg.“ | **Fassung der Kinder-Redaktion.** Sie löst beide Funde (kein „bleiben“, der zweite Astronaut ist wieder genannt), behauptet keine Dauer und braucht nur den Beleg „kein Wind“ (NASA „Weather on the Moon“, Fakten Runde 3). „Den anderen Astronauten“ ohne Namen hatte die Stufen-Prüfung schon freigegeben. |
+| `aldrin-apollo-11`, `alt_de`, letzter Satz | – | doppelt in „Foto & Quelle“ die `caption`; Vorschlag „Auch sein langer Schatten ist zu sehen.“ | **Übernommen.** Wer einen Screenreader nutzt, hört die Fußspuren in der `caption`. |
+| `zeitreise-bilder` („Was ist neu?“) | passt | passt | **„Dort sieht man sogar Fußspuren im Mondstaub.“** Claude hat das Bild mit 320 px selbst angesehen: Die Abdrücke unten links sind als gestreifte Flecken zu erkennen, klein, aber da (Teilprüfung am Bild, nicht am Gerät). |
+
+**Quellen des neuen Satzes:** NASA Science, „Weather on the Moon“ (https://science.nasa.gov/moon/weather-on-the-moon/, kein Wetter, also kein Wind); die Fußspuren zeigt das Foto selbst (AS11-40-5903, Fakten Runde 3, Punkt 2). Für spätere Texte zur Dauer gilt NASA 16-33 von 2016 („tens of thousands of years rather than millions“), nicht „Millionen Jahre“.
+
+**Offen und bewusst so gelassen:** Die Startfrage wird durch „den anderen Astronauten“ etwas leichter, weil „Nur Armstrong“ wegfällt. Das war mit der alten `caption` genauso und ist von der Stufen-Prüfung freigegeben (Runde 1 und 2).
+
+### Was daraus wurde (Runde 3)
+
+| Vorschlag | Was daraus wurde |
+|---|---|
+| Kinder, „Für meine Anleitung“ 1 (Beispiel „Armstrong im Helm“ ersetzen, Name unter einem Personenbild) | in `.claude/agents/kinder-redaktion.md` |
+| Kinder, „Für meine Anleitung“ 2 (Bild selbst ansehen, wenn ein Text etwas Sichtbares behauptet) | in `.claude/agents/kinder-redaktion.md` |
+| Fakten, „Für meine Anleitung“ 1 (Größe im Kartenkopf nachrechnen) und 2 (Zeitangaben gegen neuere Fachmeldungen, Wortanklang zu „Stimmt das?“) | in `.claude/agents/fakten-pruefer.md` |
+| Kinder, Idee 1 (Satz-Check „sieht man“) | gleich erledigt: Außer Apollo zeigen nur Walhai („erkennst du das … Fleckenmuster“) und Arches („Durch die Öffnungen siehst du …“) auf etwas im Bild, beides groß im Bild; nichts zu tun |
+| Kinder, Idee 2 (Nebensatz am Satzanfang) | gleich gezählt: in den Bildtexten nur „Als sie neu war, …“ (Pyramide), in Runde 1 geprüft; nichts zu tun |
+| Fakten, Idee 1 (Profi-Frage „Eine Raumsonde sieht die Wege der Astronauten heute noch“) und Idee 2 (Mikrometeoriten als „Wetter aus dem All“) | als Kandidaten in das BACKLOG-Paket „Experte ehrlich machen“ (die Ideen-Sammlung ist voll, und beide sind Fragen für Karten) |

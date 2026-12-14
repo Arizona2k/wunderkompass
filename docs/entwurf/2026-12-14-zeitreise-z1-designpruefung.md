@@ -134,7 +134,7 @@ Alle Messungen und Aufnahmen liegen in `/tmp/claude-0/s/245646116875/scratchpad/
 |---|---|
 | Befund 1 (Wilbur bei 320 px) | eingebaut: `first-flight-1903` mit `focus: "85% 55%"`, auch in der Vorschlagsdatei `docs/bilder/zeitreise-z1-2026-12-14.json` |
 | Befund 2 (Pyramidenspitze in „Dazu passt“) | eingebaut: `great-pyramid-southeast` mit `focus: "50% 40%"`, ebenso in der Vorschlagsdatei |
-| Befund 3 (Spiegelbild nicht zu sehen) | Satz 2 der Bildunterschrift und der Satz in „Was ist neu?“ zeigen jetzt auf die Fußspuren im Staub; geprüft von `fakten-pruefer` und `kinder-redaktion` in Runde 3 des [Prüfberichts](2026-12-14-bildtexte-zeitreise-z1-pruefung.md) |
+| Befund 3 (Spiegelbild nicht zu sehen) | eingebaut: Die Bildunterschrift lautet jetzt „Neil Armstrong fotografierte 1969 den anderen Astronauten auf dem Mond. Dort pustet kein Wind die Fußspuren im Staub weg.“, „Was ist neu?“ zeigt auf die Fußspuren im Mondstaub; geprüft von `fakten-pruefer` und `kinder-redaktion` in Runde 3, Entscheidung im [Prüfbericht](2026-12-14-bildtexte-zeitreise-z1-pruefung.md) |
 | Befund 4 (Steinwerkzeug `cover`) | nicht in diesem PR: Bis zum neuen Bildkopf in Z2 gilt die Linie aus PR #156 (Museumsstücke ganz); übernommen in `BACKLOG.md`: „Steinwerkzeug klein in `contain`“ |
 | Befund 5 (Papier klein) | ebenso mit dem neuen Bildkopf in Z2; übernommen in `BACKLOG.md`: „Papier (Hochformat) füllt im Kopf“ |
 | Befund 6 (leere Streifen in der Tagesentdeckung) | übernommen in `BACKLOG.md`: „Tagesentdeckung: `.world-photo.media-contain img`“ |
