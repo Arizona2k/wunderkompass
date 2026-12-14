@@ -883,3 +883,16 @@ Gezählt über die drei Berichte: Ideen 1 und 2 aus „Fakten“, 3 und 4 aus �
 - Idee 9 (Runde 2, Fakten: „Wann?“ der Schrift-Karte ab Uruk IV): übernommen in `BACKLOG.md`: „Uruk IV“ (erst nach dem Met-Essay, mit Blick auf Zeitleiste und Spiele).
 - Idee 10 (Runde 2, Fakten: Profi-Frage zu Wilbur): übernommen in `BACKLOG.md`: „Warum lief Wilbur“ (Paket „Experte ehrlich machen“, zusammen mit dem verräterischen Kartentitel).
 - „Für meine Anleitung“ 10 und 11 (Runde 2, Fakten: Ausschnitt gegen Ausgangsfoto auch auf Drehen prüfen; Ersatzwege bei gesperrten Seiten): im Zeitreise-PR in die Anleitung des `fakten-pruefer`, von 11 nur die Ersatzwege, nicht die Liste der heute gesperrten Seiten.
+
+## Nachtrag nach der Design-Prüfung (Runde 3, nur Apollo 11)
+
+Claude, 14.12.2026, 21:30 Uhr. Laut [Design-Prüfung](2026-12-14-zeitreise-z1-designpruefung.md), Befund 3, ist Armstrongs Spiegelbild im Helm im Kartenkopf nur 2 × 5 CSS-px groß (ab 768 px 3 × 7). Auch am iPhone ist es nur ein heller Punkt. Satz 2 der Bildunterschrift und der Satz in „Was ist neu?“ schicken das Kind also auf eine Suche ohne Ziel. Ersetzt werden sie durch etwas, das man wirklich sieht: die Fußspuren im Staub. Der Alt-Text nennt sie schon, das Foto zeigt sie groß im Vordergrund. Der Satz verrät keine Antwort, weder der Startfrage („Wer gehörte zum Apollo-11-Team im Raumschiff?“) noch von `rate-1` noch von „Stimmt das?“ („Armstrong und Aldrin blieben weniger als einen Tag auf dem Mond.“). Satz 1 bleibt, denn er räumt Stufen-Befund 7 auf („Nur Armstrong“).
+
+Vorschlag zur Prüfung (nur Fakten und Kinder; Stufen ist nicht berührt, weil keine Frage, Antwort oder Hinweis wechselt):
+
+- **`aldrin-apollo-11`, caption (alt):** „Neil Armstrong machte dieses Foto 1969 auf dem Mond. Er spiegelt sich klein im Helm des anderen Astronauten.“
+- **caption (neu):** „Neil Armstrong machte dieses Foto 1969 auf dem Mond. Weil dort kein Wind weht, bleiben die Fußspuren im Staub sehr lange.“
+- **„Was ist neu?“, `zeitreise-bilder` (alt):** „Acht Karten der Zeitreise haben jetzt Bilder, vom Steinwerkzeug bis zur Mondlandung. Dort spiegelt sich sogar der Fotograf im Helm.“
+- **„Was ist neu?“ (neu):** „Acht Karten der Zeitreise haben jetzt Bilder, vom Steinwerkzeug bis zur Mondlandung. Dort sieht man sogar Fußspuren im Mondstaub.“
+
+Zu prüfen ist die Aussage „kein Wind, darum bleiben Fußspuren sehr lange“: Gibt es eine verlässliche Quelle (z. B. NASA)? Ist „sehr lange“ richtig oder zu vage, und wäre eine Zahl besser und belegt? Sind auf diesem Foto wirklich Fußspuren der Astronauten zu sehen?

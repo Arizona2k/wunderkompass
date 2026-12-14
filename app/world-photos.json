@@ -2221,7 +2221,7 @@
     "width": 960,
     "height": 640,
     "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
-    "focus": "50% 55%",
+    "focus": "50% 40%",
     "variants": [
       {
         "src": "/world/history/great-pyramid-southeast-320.webp",
@@ -2334,7 +2334,7 @@
     "width": 960,
     "height": 623,
     "transformations_de": "Auf Commons restauriert (Schmutz, Kratzer und Flecken entfernt, Ecke unten links ergänzt, gedreht und zugeschnitten). Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
-    "focus": "70% 55%",
+    "focus": "85% 55%",
     "variants": [
       {
         "src": "/world/history/first-flight-1903-320.webp",
