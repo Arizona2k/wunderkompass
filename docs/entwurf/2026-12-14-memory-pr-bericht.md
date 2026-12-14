@@ -25,6 +25,7 @@ Suite `umbruch-spiele` gegen den Build von `origin/test-live` (`81b7ab9`, `QA_DI
 - Auf dem Bild bei 320 px mit großer Schrift lag der grüne Haken einer gefundenen Karte über „Hauptstadt“. Neue Prüfung `hakenUeberText` in `tests/browser/umbruch.mjs` (Fall „Memory-Namen“): Sie schneidet den Kasten des Hakens mit jeder Textzeile der Karte.
 - Gegenprobe gegen den Build mit dem alten Haken (24 px, 6 px vom Rand), Chromium: rot in drei Fällen, nicht nur im bekannten: 320 px groß (5 × 20 px über „Hauptstadt“), 430 px normal (5 × 2 px) und 480 px groß (3 × 5 px), je 12 Karten.
 - Ein kleinerer Haken nur für flache Karten hätte 430 und 480 px nicht gelöst und bei 320 px groß nur 1 px Luft gelassen. Darum sitzt der Haken jetzt auf der Ecke der Karte (22 px, zur Hälfte außerhalb, weißer Ring); die Karte schneidet nichts mehr ab (`overflow: hidden` entfällt). Der Haken ragt höchstens 9 px hinaus, weniger als der Abstand der Karten (10 px), und bleibt im Bild (gemessen bei 320 px groß, 430 und 768 px: rechter Rand 313, 423 und 752 px, kein Querscrollen).
+- `umbruch-spiele` und `portable-flows` mit Haken an der Ecke, Weitertippen und oberstem Siegpaar (Stand 7d442f61, Lauf bis 13:18 Uhr): grün in Chromium (19,9 s und 109,7 s), Firefox (29,2 s und 118,8 s) und WebKit (39,1 s und 128,9 s).
 
 ## Texte nach der Kinder-Redaktion
 

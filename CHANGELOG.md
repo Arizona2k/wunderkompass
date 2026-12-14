@@ -3,6 +3,19 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 14.12.2026 – Memory: Namen ganz lesbar, flache Karten am Handy
+
+Im Länder- und im Flaggen-Memory wird kein Name wie „Deutschland“ mehr mitten im Wort getrennt (PR #154, [Bericht](docs/entwurf/2026-12-14-memory-pr-bericht.md)).
+
+- **Ein Baustein:** Beide Memorys nutzen `app/kern/memory-spiel.tsx` und eine Länderliste; Raster mit 2, 3 und 4 Spalten, am Handy flache Karten, größere Schrift ([Rasterwahl](docs/entwurf/2026-12-14-memory-raster-design.md)). Gespeicherte Spielstände behalten ihre Form.
+- **Haken an der Ecke:** Der Haken eines gefundenen Paars sitzt auf der Kartenecke und verdeckt keinen Text mehr (vorher bei 320 px groß, 430 px und 480 px groß).
+- **Texte:** Der Hinweis richtet sich nach dem, was gerade offen ist; nach einem Fehlpaar tippt man gleich die nächste Karte an ([Kinder-Redaktion](docs/entwurf/2026-12-14-memory-texte-kinder-redaktion.md)).
+- **Endkarte:** „Abenteuer geschafft!“ ist ein Baustein für alle Spiele und rollt nach dem letzten Paar ins Bild, nur bei einem Sieg im laufenden Spiel.
+- **Tests:** neue Suite `umbruch-spiele` (Wortbrüche in allen Spielräumen, Haken über Text), `portable-flows` prüft Weitertippen und das Rollen zur Endkarte mit dem obersten Paar; `tests/marke.test.mjs` prüft die Farben des Vorschaubilds Pixel für Pixel. `og.png` ist nicht mehr in der Offline-Liste, tote Regeln der alten Marke sind gestrichen.
+- **Helfer:** HELFER
+- **Messwerte von PR #153** (Nachführung): *späte Funde:* 1 – Vollprüfung firefox (`offline-tiere`) auf 34456a5e rot, Firefox-Fehler „too much recursion“, nicht aus dem PR ([Technik-Prüfung](docs/entwurf/2026-12-14-pr153-spaeter-fund-technik.md)); nach dem Merge keine (Test-Seite gebaut); *Dauer:* rund 2¾ Stunden (14.12.2026, 09:08 bis 11:50 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* FUNDE; *späte Funde* und *Dauer:* folgen (ab 12:27 Uhr), trägt der nächste Arbeits-PR nach.
+
 ## 14.12.2026 – Neuer Kopf: Kompass-Zeichen, runde Knöpfe, ruhige Leiste (Umbau-Schritt 3a)
 
 Oben links steht jetzt ein Kompass mit halb oranger, halb dunkelblauer Nadel (PR #153, [Bauplan](docs/entwurf/2026-12-09-huelle-bauplan.md), Schritt 3a).
