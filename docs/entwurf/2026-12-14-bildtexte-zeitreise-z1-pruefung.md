@@ -595,6 +595,136 @@ Ich habe keine Dateien geändert. Gelesen habe ich `docs/fehler-nicht-wiederhole
    - Anlass: Timbuktu-Hinweis Nr. 4. Dieselbe Art Köder fiel in Runde 1 bei „erste“ und „ersten Ballonfahrten“ auf.
    - Nutzen: Ein Kind, das nach gleichen Wörtern sucht, landet nicht bei der Falle. Das lässt sich als Test fassen statt nur durch Lesen.
 
+### Kinder (Runde 2)
+
+Helfer: `kinder-redaktion` (opus / high), 14.12.2026. Bericht wörtlich (die fett gesetzten Schlussteile als Überschriften).
+
+Ich habe `docs/fehler-nicht-wiederholen.md` ganz gelesen (Zeilen 1 bis 127), dazu den Prüfbericht samt Entscheidung, die acht Karten in `app/world-catalog.json`, die Mini-Hinweise in `app/challenge-hints.json`, `app/kern/neuigkeiten.ts` und die Nachbarbilder in `app/world-photos.json` (`wright-flyer-1903`, `neil-armstrong`). Ich habe keine Datei geändert.
+
+**Gesamteindruck: gut.** Fast alles passt. Vor dem Einbau sollten drei Stellen geändert werden: der Timbuktu-Hinweis (Nr. 8), der Flug-Hinweis (Nr. 10) und die Urheberzeile beim Papier (Nr. 9). Bei Nr. 3 und Nr. 10 (Bildunterschrift) schlage ich kleinere Verbesserungen vor.
+
+**1. apollo11 alt:** passt. Der Text ist auf der Karte nur für Screenreader da. Er beschreibt das Aussehen, die Bildunterschrift das Spiegelbild, also steht nichts doppelt.
+
+**2. apollo11 caption:** passt.
+- Direkt darunter steht „Foto: Neil A. Armstrong (NASA)“, also zweimal, wer fotografiert hat. Das ist vertretbar: Satz 1 bereitet Satz 2 vor, und die Nachweiszeile ist klein gedruckt.
+- „Er“ zeigt eindeutig auf Armstrong. „auf dem Mond“ lässt sich nur als Ort lesen.
+
+**3. apollo11 transformations_de:** Satz 1 passt. Diese Zeile lesen eher Große. „beschnitten“ kennen Kinder von der Hecke, und das passt hier sogar.
+- Satz 2 ändern in: „Auch ohne den Streifen ist der Himmel auf dem Mond schwarz.“
+- **Grund:** „ohne ihn“ zeigt über die Klammer „(Apollo Lunar Surface Journal)“ hinweg zurück auf „Streifen“. Beim Vorlesen ist „Journal“ das zuletzt gehörte Wort. Wenn das Bezugswort vorne steht, ist sofort klar, was gemeint ist.
+
+**4. writing alt und caption:** passt.
+- „Irak“ knüpft an die Einleitung an („im heutigen Irak“).
+- „etwa 5000 Jahre“ passt zu „Wann? etwa 3200–3000 v. Chr.“.
+- „kleiner als deine Hand“ trifft auch für eine Kinderhand zu.
+- Zweimal „etwa“ hintereinander ist hinnehmbar.
+
+**5. printing alt und caption:** passt.
+- „Werkstatt“ greift den Titel „Druckwerkstatt“ auf.
+- Es gibt keine zweite Jahreszahl, und „Bibel“ ist neutral benannt.
+
+**6. pyramids alt:** passt. „Ecke“ und „oben“ meinen im Bild und an der Pyramide dasselbe.
+
+**7. stone_tools caption und `ordnen-1` Hinweis 2:** beides passt.
+- In der Bildunterschrift klingt „alt, ältesten, älter“ beim Vorlesen etwas schwer, ist aber verständlich. Satz 2 schließt sauber an die Einleitung an („die ältesten bekannten Werkzeuge“).
+- Der Hinweis führt zu `stimmt-1` (Werkzeuge vor Feuer), und dort steht die richtige Reihenfolge. Er nennt die Lösung nicht und hat etwa 70 Zeichen. „Stimmt das?“ ist derselbe Name, den auch `rate-4` (Rückmeldung zur falschen Antwort) benutzt.
+
+**8. timbuktu:** Alt-Text und Bildunterschrift passen. „mit der Hand abgeschrieben“ ist ein Beispiel zu `learning.starter`, sagt aber nicht dasselbe noch einmal.
+- **Mini-Hinweis ändern.** „Reisende“ hat denselben Wortstamm wie die falsche Antwort „Hier begann die erste **Mondreise**“. Kinder, die nach gleichen Wörtern suchen, landen dort. Das verstößt gegen den Pflichtsatz „passt nicht zu einer falschen Antwort“, in der Lesart mit gleichem Wortstamm. „Händler“ wäre kein Ersatz, denn das steht zu nah an der richtigen Antwort („… Handels“).
+- Ersatz: „Stell dir eine Stadt vor, in die Leute von weit her kommen. Was bringen sie mit? Und was tun die Menschen dort mit den vielen Büchern?“ (rund 125 Zeichen)
+- „Was bringen sie mit?“ führt weiter zum Absatz „Reisende brachten Waren, Nachrichten und Wissen“.
+
+**9. paper:** Alt-Text und Bildunterschrift passen.
+- Optional: Im Alt-Text heißt das Gerät „Rahmen mit Gitter“, in der Bildunterschrift „Sieb“. Wer einen Screenreader nutzt, hört beides und denkt vielleicht an zwei Dinge. Möglich wäre: „Ein Mann hält ein eckiges Sieb in ein Becken voller Wasser.“
+- **Urheberzeile ändern** in: „Unbekannter Künstler (wohl aus einer Ausgabe des chinesischen Buchs Tiangong Kaiwu, erstmals 1637)“. Gründe:
+  - Sichtbar steht „Spätere Darstellung · Unbekannt (…)“. Das liest sich wie „die Darstellung ist unbekannt“.
+  - Die übrigen Nachweise schreiben „Unbekannter Künstler“, „Unbekannter Maler“ oder „Unbekannter Fotograf“ (`app/world-photos.json`).
+  - „Tiangong Kaiwu“ ist ein fremder Name ohne Erklärung. „des chinesischen Buchs“ erklärt ihn, und „Ausgabe“ ist dann nicht mehr als Geldausgabe zu lesen.
+  - Das gestrichene „Bild“ stand schon in der Bildunterschrift („Das Bild entstand …“).
+  - Die Zuschreibung bleibt gleich. Den `fakten-pruefer` bitte nur fragen, ob „Künstler“ für einen Holzschnitt aus einem Buch passt; sonst „Unbekannt“ lassen und nur „des chinesischen Buchs“ ergänzen.
+- Hinweis: „1637“ ist dann ein zweites Jahr auf der Karte. Es steht aber nur klein im Nachweis und belegt die „über 1500 Jahre“, darum ist das vertretbar.
+
+**10. flight:** Der Alt-Text passt.
+- **Bildunterschrift, Satz 2:** „Wilbur schaut rechts zu“ hat zwei Lesarten: Er steht rechts, oder er schaut nach rechts. Ortswörter sollen an „im Bild“ gebunden sein.
+  - Ersatz: „Am 17. Dezember 1903 flogen die Wright-Brüder viermal. Hier fliegt Orville. Rechts im Bild schaut Wilbur zu.“
+  - Satz 1 passt: ohne „erste“, mit demselben Datum wie bei „Wann?“.
+- **Mini-Hinweis ändern.** Drei Gründe:
+  - „Die hatten nichts, was sie nach vorn schob“: „Die“ und „sie“ können beim Vorlesen auch die Brüder meinen.
+  - „schob“ ist für 5- bis 7-Jährige eine ungewohnte Form.
+  - „Was war 1903 neu?“ lädt zur falschen Antwort „Sie waren die **ersten** Ballonfahrten“ ein, denn „neu“ und „die ersten“ heißen für Kinder fast dasselbe.
+  - Ersatz: „Die Brüder übten vorher mit Gleitflugzeugen. Ein Gleitflugzeug hat nichts, was es nach vorn schiebt. Was kam 1903 dazu?“ (rund 115 Zeichen)
+  - Der Ersatz nennt „Motor“ nicht und passt zu keiner falschen Antwort. Er widerspricht auch `learning.starter` nicht („Gleitflugzeugen ohne Motor … 1903 flogen sie dann mit Motor“).
+
+**11. „Was ist neu?“:** passt.
+- „Dort“ zeigt auf „Mondlandung“ und schickt das Kind zur Karte; auf der Neuigkeiten-Seite selbst wird nichts zum Hinschauen versprochen.
+- Der Text hat etwa 130 Zeichen in 2 Sätzen.
+- Der Nachbareintrag „Vier neue Fotos“ nennt „das Flugzeug“. Das ist die Karte `invention-airplane` mit einem anderen Bild (`wright-flyer-1903`), nicht die Flug-Karte. Doppelt ist also nichts, nur thematisch nah.
+
+**Unsicher**
+- Ob „Künstler“ für den Holzschnitt stimmt (siehe Nr. 9), muss der `fakten-pruefer` sagen.
+- Ob Wilbur bei 320 px rechts im Bildausschnitt bleibt, muss der `design-pruefer` prüfen. Sonst zeigt „Rechts im Bild“ ins Leere.
+
+#### Ideen
+1. **Prüfung „Hinweis gegen falsche Antworten nach Wortstamm“:**
+   - **Was:** Ein Unit-Test meldet, wenn ein Mini-Hinweis mit einer falschen Antwort derselben Frage einen Wortstamm ab 5 Buchstaben teilt („Reisende“ und „Mondreise“).
+   - **Anlass:** Nr. 8 in dieser Runde. Das ist dieselbe Fehlerart wie beim Clownfisch (Fehlerliste, Abschnitt „Texte“), und durch bloßes Lesen rutscht sie leicht durch.
+   - **Nutzen:** Kinder, die nach gleichen Wörtern suchen, werden nicht zur Falle gelockt.
+
+#### Für meine Anleitung
+1. Der Absatz „Bildtexte“ sagt, `caption` und `alt_de` stünden im Aufklapper „Foto & Quelle“ untereinander. Auf der Wissenskarte gilt etwas anderes:
+   - Die Bildunterschrift steht immer sichtbar direkt über „Rate mal!“, darunter die Urheberzeile.
+   - Der Alt-Text ist dort nur für Screenreader da.
+   - Den Aufklapper gibt es nur in den Entdecken-Ansichten.
+   - Darum: Bildunterschrift und Urheberzeile gemeinsam als ersten sichtbaren Text lesen. Die Urheberzeile beginnt mit dem Kennwort („Spätere Darstellung ·“) und muss sich danach als Person lesen lassen („Unbekannter Künstler“, nicht „Unbekannt“).
+2. Im Abschnitt „Fragen und Rückmeldungen“ ergänzen: Hinweise auch auf Bedeutungsnähe zu falschen Antworten lesen, nicht nur auf gleiche Wörter („neu“ neben „die ersten“; Flug-Hinweis, 14.12.2026).
+
+#### Dateien
+
+- /home/user/wunderkompass/docs/entwurf/2026-12-14-bildtexte-zeitreise-z1-pruefung.md
+- /home/user/wunderkompass/app/world-catalog.json (history-apollo11, -writing, -printing, -pyramids, -stone_tools, -timbuktu, -paper, -flight)
+- /home/user/wunderkompass/app/challenge-hints.json
+- /home/user/wunderkompass/app/world-photos.json
+- /home/user/wunderkompass/app/kern/karte/karten-daten.ts (Kennwort „Spätere Darstellung“)
+- /home/user/wunderkompass/app/kern/neuigkeiten.ts
+
+### Bildnachweis Flug (Runde 2)
+
+Helfer: `bild-recherche` (sonnet / medium), 14.12.2026, Frage nach dem Restaurierungshinweis bei `File:First flight2.jpg`. Bericht wörtlich (die fett gesetzten Schlussteile als Überschriften).
+
+**Ergebnis: wahrscheinlich ja, aber der Wikitext sagt es nicht ausdrücklich.**
+
+Der Wikitext von File:First_flight2.jpg kam über `index.php?action=raw`. Die API gab mehrfach 429, auch nach Pausen. Ich habe nichts geändert und nichts heruntergeladen.
+
+**Wo der Satz steht:** im Feld `|other_versions=` der `{{Information}}`-Vorlage dieser Datei, nicht in `|Description=`. Wörtlich:
+
+„[[Image:Wrightflyer_highres.jpg|thumb|left|75px|Original version]] (unrestored), [[:Image:Wrightflyer.jpg]] (featured). This restoration was created from a new download of the highest resolution Library of Congress file available. Rotated and cropped. Dirt, scratches, stains, and various pigmentation variances corrected. Missing data at lower left corner patched and blended in. Selective filter adjustments (despeckle, unsharp mask). Histogram adjusted."
+
+**Einordnung:**
+- Der Satz steht nicht bei einer fremden Datei. Er steht auf der Seite von First flight2.jpg und folgt auf die Verweise auf die unrestaurierte Fassung (Wrightflyer_highres.jpg) und die andere restaurierte (Wrightflyer.jpg).
+- „This restoration“ nennt keinen Dateinamen. Dass damit First flight2.jpg gemeint ist, schließe ich aus dem Zusammenhang:
+  - Die Datei heißt „Wright First Flight 1903Dec17 (restore 115-OverlayMask).png“ und gehört als „Photo editing mask“ zu dieser Seite.
+  - „Rotated and cropped“ passt zu einem eigenen Ausschnitt.
+- Darum den Vorspann nur so weit behaupten, wie der Text ihn deckt.
+- Ein Fehler wäre nur, falls der Satz die featured-Fassung Wrightflyer.jpg meint. Das lässt sich mit dem Wikitext allein nicht ausschließen.
+
+**Vorschlag für den Vorspann von `transformations_de`** (deckt der Wikitext):
+„Auf Commons restauriert (Schmutz, Kratzer und Flecken entfernt, Helligkeit angepasst, gedreht und zugeschnitten).“
+
+Das kürzere Muster „Auf Commons restauriert (Schmutz und Kratzer entfernt).“ wäre auch gedeckt. Der Wikitext nennt zusätzlich „stains“, einen Filter (Despeckle, Unsharp Mask), Histogramm-Anpassung und eine ergänzte Ecke unten links. Wer es genau will, schreibt „Auf Commons restauriert (Schmutz, Kratzer und Flecken entfernt, Ecke unten links ergänzt).“
+
+**Urheber, Lizenz, Quelle laut Wikitext:**
+- Lizenz: `{{PD-US-expired}}` in `=={{int:license-header}}==`. Das stimmt mit dem Bildbericht (Zeile 214) überein.
+- Urheber: `{{Creator | Wikidata = Q6259960}}`. Ich habe die Wikidata-ID nicht aufgelöst. Gemeint ist John T. Daniels, wie im Bildbericht. Die Wörter für `--nur-pruefen` kommen aus dem Commons-Feld „Artist“. Sie stehen nicht im Wikitext, das Skript prüft sie weiter.
+- Quelle: `{{LOC-image|id=ppprs.00626}}`, also Library of Congress, https://www.loc.gov/pictures/resource/ppprs.00626/. Der Nachweis „John T. Daniels (Library of Congress)“ passt. Datum: 1903-12-17.
+- Die Orte und Fakten im Bildbericht stimmen mit der englischen Beschreibung überein: Kill Devil Hills, 36,6 m in 12 s um 10:35 Uhr, Orville liegend auf dem unteren Flügel. Wilbur lief nebenher und „just released his hold on the forward upright of the right wing“. Die Warnung, den Mann rechts nicht als Wilbur zu benennen, bleibt richtig.
+
+Am Rand fiel mir auf, dass unter `{{extracted image|Firstflight 2 croped.jpg}}` ein Ausschnitt dieser Datei verlinkt ist. Der Bildbericht nutzt ihn nicht. Das ist unproblematisch.
+
+**Ideen:** keine.
+
+#### Für meine Anleitung
+Bei Hinweisen auf Restaurierungen den Rohtext über `index.php?title=File:...&action=raw` holen. Das ging, als die API 429 gab. Auch das Feld `other_versions` lesen, nicht nur `Description`.
+
 ## Was daraus wurde
 
 Gezählt über die drei Berichte: Ideen 1 und 2 aus „Fakten“, 3 und 4 aus „Kinder“, 5 und 6 aus „Stufen“; ebenso „Für meine Anleitung“ 1 bis 6. Was „im Zeitreise-PR“ heißt, kommt mit dem Einbau der Bilder nach PR #156.
@@ -606,4 +736,7 @@ Gezählt über die drei Berichte: Ideen 1 und 2 aus „Fakten“, 3 und 4 aus �
 - Idee 5 (Prüfung „Bildtext gegen Antworten“): im Zeitreise-PR als Unit-Test.
 - Idee 6 (längste Antwort bei Geschichtskarten): übernommen in `BACKLOG.md`: „23 von 34“ (Paket „Experte ehrlich machen“).
 - Idee 7 (Runde 2, Stufen: Hinweise gegen falsche Antworten): offen, kommt mit Idee 5 in den Zeitreise-PR.
+- Idee 8 (Runde 2, Kinder: Wortstamm im Hinweis): offen, gleiche Prüfung wie Idee 7.
 - „Für meine Anleitung“ 1 und 2 (`fakten-pruefer`), 3 und 4 (`kinder-redaktion`), 5 und 6 (`stufen-pruefer`): im Zeitreise-PR in die jeweilige Anleitung.
+- „Für meine Anleitung“ 7 und 8 (Runde 2, Kinder): im Zeitreise-PR in die Anleitung der `kinder-redaktion`.
+- „Für meine Anleitung“ 9 (Runde 2, Bildnachweis: Rohtext über `action=raw`, Feld `other_versions`): im Zeitreise-PR in die Anleitung der `bild-recherche`.
