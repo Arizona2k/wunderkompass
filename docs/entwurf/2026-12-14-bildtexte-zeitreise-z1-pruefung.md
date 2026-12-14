@@ -524,7 +524,7 @@ Claude, 14.12.2026. Richtig geht vor einfach; wo sich Fakten und Kindersprache w
 - Fakten, Ort beim Flug: kein Ort in der Bildunterschrift, „Wo?“ nennt ihn schon.
 - Stufen-Befund 6 (`why` bei Buchdruck und Papier erklärt nichts) und die Lücken (sechs Karten nur mit der Entdecker-Hauptfrage): ins BACKLOG zum Paket „Experte ehrlich machen“, siehe „Was daraus wurde“.
 
-**Nachprüfung (Runde 2):** Geändert sind alle Bildunterschriften außer der Pyramide, dazu die genannten Alt-Texte, drei Hinweise und „Was ist neu?“. Sie gehen an den Prüfer, dessen Fach berührt ist: Apollo (Unterschrift und Bearbeitung), Schrift, Steinwerkzeug, Timbuktu, Papier (mit Urheber) und Flug an den `fakten-pruefer`; alle geänderten Texte an die `kinder-redaktion`; Apollo-Unterschrift gegen `rate-1`, Flug-Unterschrift gegen die Hauptfrage und die drei Hinweise an den `stufen-pruefer`. Den Restaurierungshinweis beim Flug bestätigt die `bild-recherche`. Ergebnis folgt hier.
+**Nachprüfung (Runde 2):** Geändert sind alle Bildunterschriften außer der Pyramide, dazu die genannten Alt-Texte, drei Hinweise und „Was ist neu?“. Sie gehen an den Prüfer, dessen Fach berührt ist: Apollo (Unterschrift und Bearbeitung), Schrift, Steinwerkzeug, Timbuktu, Papier (mit Urheber) und Flug an den `fakten-pruefer`; alle geänderten Texte an die `kinder-redaktion`; Apollo-Unterschrift gegen `rate-1`, Flug-Unterschrift gegen die Hauptfrage und die drei Hinweise an den `stufen-pruefer`. Den Restaurierungshinweis beim Flug bestätigt die `bild-recherche`. Ergebnis: Abschnitt „Entscheidung nach Runde 2“.
 
 ## Nachprüfung (Runde 2)
 
@@ -725,9 +725,141 @@ Am Rand fiel mir auf, dass unter `{{extracted image|Firstflight 2 croped.jpg}}` 
 #### Für meine Anleitung
 Bei Hinweisen auf Restaurierungen den Rohtext über `index.php?title=File:...&action=raw` holen. Das ging, als die API 429 gab. Auch das Feld `other_versions` lesen, nicht nur `Description`.
 
+### Fakten (Runde 2)
+
+Helfer: `fakten-pruefer` (opus / high), 14.12.2026. Bericht wörtlich (Überschriften eine Stufe tiefer gesetzt, die Hauptüberschrift als fette Zeile).
+
+**Nachprüfung Runde 2, Bildtexte Zeitreise Z1 (fakten-pruefer, 14.12.2026)**
+
+Kurz: Neun der zehn Texte stimmen, vier davon mit Einschränkung. Bei Nr. 3 fehlt etwas: Die Tafel wurde auf Commons nicht nur zugeschnitten, sondern auch um 90° gedreht. Außerdem trägt die Quelle CDLI P005481 nur diese eine Tafel, nicht den Beginn der Schrift in Uruk. Bei Nr. 9 lässt „schaut zu“ Wilbur wie einen bloßen Zuschauer wirken, obwohl er eben noch den Flügel gehalten hatte (Vorschlag unten). Geändert habe ich nichts.
+
+Gelesen habe ich `docs/fehler-nicht-wiederholen.md` ganz (Zeile 1 bis 127), dazu im Prüfbericht die Abschnitte „Fakten“, „Kinder“, „Stufen“ und „Entscheidung“, die sechs Karten ganz in `app/world-catalog.json` und die alten Mini-Hinweise in `app/challenge-hints.json`. Meine Arbeitsdateien liegen in `/tmp/claude-0/s/544560271512/scratchpad/fp-z1r2/`.
+
+---
+
+**1. history-apollo11, caption**
+- **Urteil:** stimmt.
+- **Beleg:** ALSJ-Bildliste, AS11-40-5903 (https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/images11.html): „Neil is, of course, visible in reflection on Buzz's visor.“ (Zitat aus Runde 1.)
+- Nur das Jahr zu nennen ist richtig (siehe Runde 1, 21. Juli UT).
+- „Helm“ für das Visier ist kindgerecht und richtig, denn das goldene Visier sitzt am Überhelm.
+
+**2. history-apollo11, transformations_de**
+- **Satz 1: stimmt.** ALSJ, „A Brief History of AS11-40-5903“ (https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11-5903history.html): „it was cropped at the bottom and sides, and a black area was added at the top to give the released version visual balance.“ „Streifen“ statt „black area“ passt.
+- **Satz 2 („Der Himmel auf dem Mond ist auch ohne ihn schwarz.“): stimmt.**
+  - Allgemein: NASA Beginner's Guide to Aeronautics, Moon (https://www.nasa.gov/aeronautics/aeronautics-stem/bga/moon/, gleicher Text bei https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/moon/): „The Moon has no appreciable atmosphere. The sky is always black“.
+  - Auf diesem Foto: Ich habe den Scan vom Originalfilm angesehen (Commons `Aldrin_Apollo_11_original.jpg`). Über dem Horizont liegt dort schon ohne Zusatz ein schmaler schwarzer Himmelsstreifen. Laut derselben ALSJ-Seite reichte der Rucksack (OPS) im Original bis an den oberen Bildrand („the top of Buzz's OPS was at the top edge of the field-of-view“).
+  - Als Beleg für Satz 2 genügt die NASA-Seite; sie kann bei Bedarf in den Nachweis.
+
+**3. history-writing**
+- **caption: stimmt.**
+  - CDLI P005481 (https://cdli.mpiwg-berlin.mpg.de/artifacts/5481/json): `"height":"61.0","width":"42.0"`, `"period":"Uruk III (ca. 3200-3000 BC)"`, `"provenience":"Ešnunna (mod. Tell Asmar)"`, Region „Central Mesopotamia“.
+  - „Etwa 5000 Jahre“ deckt die Datierung von CDLI (5200 bis 5000 Jahre) und die jüngere der Met (5100 bis 4900 Jahre) ab.
+  - Commons sagt ausdrücklich „found in Tell Asmar“; der Ort liegt im Irak.
+- **transformations_de-Vorspann: stimmt mit Einschränkung, unvollständig.**
+  - Commons-Wikitext (action=raw): „|source=[[:File:Clay accounting ball … - DSC07070.JPG]] |author=* Original: Daderot * Derivative work : Zunkir“.
+  - Ich habe das Ausgangsfoto (3840 px) neben den Ausschnitt gelegt. Im Ausgangsfoto steht die Tafel **hochkant** (dritte Tafel von links), im Ausschnitt liegt sie **quer**. Zunkir hat sie also auch um eine Vierteldrehung gedreht, passend zur CDLI-Aufnahme.
+  - **Vorschlag:** „Auf Commons aus einem größeren Foto zugeschnitten und um eine Vierteldrehung gedreht. Von uns proportional …“
+- **CDLI P005481 als zweite Kartenquelle für „Wann? etwa 3200–3000 v. Chr.“: trägt nur diese Tafel und ihre Zeit, nicht den Beginn der Schrift in Uruk.**
+  - Der Datensatz gilt einer Verwaltungstafel (`"genre":"Administrative"`) aus Ešnunna, nicht aus Uruk. Sie belegt: Um 3200 bis 3000 v. Chr. schrieb man in Mesopotamien Zeichen auf Ton, auch für die Verwaltung.
+  - Uruk und den Anfang der Schrift belegt sie nicht. CDLI selbst setzt die ältere Stufe früher an: Periodenliste (https://cdli.mpiwg-berlin.mpg.de/periods/3/json): „Uruk IV (ca. 3350-3200 BC)“, danach Uruk III „ca. 3200-3000 BC“.
+  - Die Karte sagt nirgends „Beginn“; der `sourceNote` nennt den Anker „ungefähr … keinen einzelnen Erfindungstag“. Darum ist „etwa 3200–3000“ als Zeit früher Tontafeln nicht falsch.
+  - **Vorschlag:** CDLI mit einem Label aufnehmen, das sagt, was die Quelle trägt, z. B. „CDLI: Tontafel P005481 aus Ešnunna (Uruk-III-Zeit, um 3200–3000 v. Chr.)“, und nicht als Beleg für „Schrift begann in Uruk um 3200“ verwenden. Siehe Idee 1.
+
+**4. history-stone_tools, caption: stimmt.**
+- **„Fast 2 Millionen“:** Commons „Olduvai Gorge, Tanzania, 1.8-2 million years old“; Smithsonian zu einem vergleichbaren Stück „1.8 million years old“ (Runde 1).
+- **„Die ältesten Werkzeuge aus Kenia“:** Kartenquelle NHM (https://www.nhm.ac.uk/discover/news/2023/february/oldest-remains-ancient-human-relative-paranthropus-suggest-possible-tool-use.html): „The oldest known tools, dating to around 3.3 million years ago, were unearthed in Lomekwi“ (Runde 1).
+- Der Abstand beträgt 1,3 bis 1,5 Millionen Jahre, „noch viel älter“ trifft also zu. Der Satz stimmt mit „Wo? Lomekwi, Kenia“ und der Einleitung überein.
+
+**5. history-stone_tools:ordnen-1, Hinweis 2 neu: stimmt.**
+- Die Karte hat genau eine Behauptung, `stimmt-1`: „Steinwerkzeuge gab es schon, bevor jemand Feuer nutzte.“ Sie vergleicht direkt die Teile „Die ersten Steinwerkzeuge entstehen“ und „Frühe Verwandte des Menschen nutzen Feuer“.
+- Die Überschrift heißt in der App wirklich „Stimmt das?“ (`app/kern/karte/stimmt-das.tsx`, Zeile 50). `rate-4` verweist schon genauso dorthin („Das steht bei „Stimmt das?“.“).
+- Der Hinweis nennt keine Reihenfolge, hat etwa 73 Zeichen und passt zu keiner falschen Ordnung.
+- `stimmt-1` selbst ist richtig: Werkzeuge vor 3,3 Millionen Jahren, Feuer frühestens vor etwa 1 bis 1,8 Millionen Jahren (Kartenquellen Smithsonian; nicht neu geöffnet).
+
+**6. history-timbuktu, caption: stimmt mit Einschränkung.**
+- **„Buch über den Sternenhimmel“:** Commons-Wikitext: „traité d'astronomie provenant de Gao, Mali“. Im Bild steht dazu „البروج“ (Tierkreis, Runde 1).
+- **„Gehört einer Bibliothek aus Timbuktu“:** Commons „Mamma Haidara Memorial Library“, Nr. 2256. HMML (https://hmml.org/collections/repositories/mali/mamma-haidara-library): „City Timbuktu … Repository Mamma Haidara Library“.
+- **„Mit der Hand abgeschrieben“:** Dass es eine Handschrift ist, zeigt das Bild selbst. Dass sie *ab*geschrieben ist, belegt nur Commons: „artist = Musa al-Kansûsi (copist)“, wohl nach dem Schild der IMA-Ausstellung 2017. Eine zweite Quelle habe ich wieder nicht gefunden.
+- Das Risiko ist gering, denn die Karte sagt in `more` schon „Kopieren und Bewahren brauchten viel Arbeit“. Es ist aber dieselbe Lage wie bei „1731“, das Claude gestrichen hat.
+- **Vorschlag:** Wer streng bleiben will, schreibt „Ein altes Buch über den Sternenhimmel, mit der Hand geschrieben.“ Sonst den Satz lassen und im Bericht „‚abgeschrieben‘ nur Commons (copist)“ festhalten.
+
+**7. history-timbuktu:mini neu: stimmt.**
+- Der Hinweis behauptet nur, dass viele Reisende kamen und es viele Bücher gab. Beides steht schon auf der Karte („Reisende brachten Waren, Nachrichten und Wissen über Handelswege dorthin“, „Handschriften bewahrten Wissen“).
+- Zusätzlicher Beleg, nur als Einstieg: Wikipedia „Timbuktu“, die sich auf Singleton (Libraries & Culture 39, 2004) beruft: „An active trade in books between Timbuktu and other parts of the Islamic world“; „imported through the lively booktrade“.
+- Die Kartenquelle UNESCO war gesperrt (403 über curl und WebFetch).
+- Beide Fragen führen sachlich richtig zu „Handel“ und „Lernen“. Keines der beiden Wörter steht im Hinweis.
+- Nur zur Weitergabe an den `stufen-pruefer`: „Reisende“ hat den Wortstamm von „Mondreise“ (falsche Antwort). Wer nach gleichen Wörtern sucht, kann dorthin gelockt werden.
+
+**8. history-paper, caption und author: stimmt.**
+- **Caption:** Kartenquelle Georgia Tech (https://paper.gatech.edu/early-papermaking): „A paper mold, probably a sieve … was used to dip up the fiber slurry from the vat“. Das trägt „schöpfte … mit einem Sieb Papierbrei aus dem Becken“.
+- **„Über 1500 Jahre“:** Das Buch erschien 1637, das Bild also frühestens 1637. 1637 − 105 = 1532. Auch gegen Cai Luns Todesjahr 121 bleiben es über 1500 Jahre.
+- **author:** Der Wikitext auf Commons nennt weiterhin nur „Ming dynasty woodcut … date=1600“, ohne Buch. Die Zuordnung zum Tiangong Kaiwu bleibt ein Schluss aus dem Bildtitel 蕩料入簾 (Runde 1); „wohl“ sichert das richtig ab. „Erstmals 1637“: Vorwort bei Project Gutenberg Nr. 25273 „崇禎丁丑“ und Golas 2015 (Runde 1).
+
+**9. history-flight, caption: stimmt mit Einschränkung.**
+- **„Viermal am 17. Dezember 1903“:** NPS (https://www.nps.gov/wrbr/learn/historyculture/thefirstflight.htm): „The brothers took turns flying three more times that day … the fourth and last of the day“.
+- **„Hier fliegt Orville“:** LOC (https://www.loc.gov/item/00652085/?fo=json, `summary`): „Orville Wright at the controls of the machine, lying prone on the lower wing“.
+- **„Wilbur schaut rechts zu“:**
+  - „Rechts“ stimmt; er steht im Bild rechts.
+  - „Schaut zu“ stimmt für diesen Augenblick, verkürzt aber falsch. Laut LOC lief er nebenher und hatte den Flügel eben erst losgelassen: „Wilbur Wright running alongside to balance the machine, has just released his hold on the forward upright of the right wing“. Laut NPS „The flyer moved down the rail as Wilbur steadied the wings“.
+  - Auf dem Foto ist er auch im Schritt zu sehen. „Schaut zu“ macht aus dem Helfer einen Zuschauer.
+- **Vorschlag:** „Am 17. Dezember 1903 flogen die Wright-Brüder viermal. Hier fliegt Orville. Wilbur rechts hat bis eben den Flügel gehalten.“ Oder kürzer: „… Hier fliegt Orville, und Wilbur ist rechts nebenher gelaufen.“
+
+**10. history-flight:mini neu: stimmt.**
+- NPS (dieselbe Seite) belegt die Gleitflüge ohne Motor: Wilbur „It is possible to fly without motors, but not without knowledge and skill.“ Dazu „With over a thousand glides from atop Big Kill Devil Hill“ und „they could now control an aircraft while in flight … But first, the Wrights had to power their aircraft.“
+- Die Gleitflugzeuge hatten also keinen eigenen Antrieb (sie glitten vom Hügel) und waren schon lenkbar.
+- Darum ist Claudes Fassung richtiger als der Vorschlag des `stufen-pruefer` („ließen sich schwer lenken“). Sie widerspricht weder `learning.starter` („übten lange mit Gleitflugzeugen ohne Motor. So lernten sie, ein Flugzeug zu lenken“) noch `more` („Frühere Gleitversuche halfen dabei, Flügel und Steuerflächen zu verbessern“).
+- „Nichts, was sie nach vorn schob“ meint ein Teil am Flugzeug. Dass Helfer beim Start an den Flügelenden mitliefen, macht den Satz nicht falsch.
+- Etwa 108 Zeichen. Weder „Motor“ noch „steuerbar“ steht darin, und der Hinweis passt zu keiner falschen Antwort.
+
+---
+
+**Quellenlage:** ALSJ, NASA BGA, CDLI (JSON und Periodenliste), LOC (JSON), NPS, HMML und Georgia Tech habe ich selbst gelesen. Die Commons-Wikitexte gingen über `action=raw` (die API gab 429). Gesperrt waren UNESCO whc, LOC-Sammlungsseiten und Britannica (403 über curl und WebFetch), der Met-Essay (429) sowie Wayback und archive.org (429 oder Abbruch).
+
+**Nicht geprüft:**
+- Met-Essay „The Origins of Writing“ (429): Was die Kartenquelle über den Beginn in Uruk sagt, bleibt offen.
+- UNESCO-Seite zu Timbuktu (403).
+- Ein Scan der Tiangong-Kaiwu-Ausgabe von 1637 zum Bildvergleich (die Commons- und Wikisource-Suche war überlastet).
+
+#### Ideen
+1. **history-writing, „Wann?“ ehrlich machen:** Nach CDLI beginnen die Tafeln aus Uruk schon in der Stufe Uruk IV, um 3350 bis 3200 v. Chr. (https://cdli.mpiwg-berlin.mpg.de/periods/3/json). Möglich wäre „vor über 5000 Jahren, die ältesten Tafeln um 3300 v. Chr.“. Vorher den Met-Essay lesen, sobald er nicht mehr 429 meldet. Nutzen: Die Zeitleiste zeigt dann nicht die zweite Stufe als Anfang.
+2. **Flug, Teamarbeit sichtbar machen:** Steht der Satz zu Wilbur wie in Vorschlag 9 da, passt eine spätere Profi-Frage „Warum lief Wilbur neben dem Flugzeug her?“ (Antwort: Er hielt den Flügel gerade, LOC). Sie verbindet Bild und Text zu einer Denkfrage.
+
+#### Für meine Anleitung
+1. **Commons „Derivative work“:** Ausschnitt und Ausgangsfoto nebeneinander legen und dabei nicht nur auf den Zuschnitt, sondern auch auf Drehen, Spiegeln und Farbe achten. Der Wikitext geht über `commons.wikimedia.org/w/index.php?title=File:<Name>&action=raw` (dort kein 429), die Bilder über `Special:FilePath/<Name>?width=<px>`. Anlass: Tontafel Z1, gedreht, ohne dass der Nachweis es sagte.
+2. **Gesperrt am 14.12.2026:** whc.unesco.org, loc.gov/collections, britannica.com (403 auf beiden Wegen) und web.archive.org (WebFetch verweigert, curl 429). Ersatz: Wikipedia per curl mit `action=raw`, nur als Wegweiser zur dort zitierten Fachquelle; für LOC-Einzelobjekte geht `loc.gov/item/<id>/?fo=json`.
+
+## Entscheidung nach Runde 2
+
+Alle vier Berichte der Runde 2 liegen vor (Stufen, Kinder, Bildnachweis, Fakten). Eine dritte Runde gibt es nicht (Kurzbefehl `/textrunde`, Schritt 6). Claude entscheidet. Wo eine Fassung aus zwei Vorschlägen zusammengesetzt ist, steht das dabei. Diese Texte kommen in den Zeitreise-PR.
+
+| Text-ID | Fund Fakten (R2) | Fund Kinder (R2) | Fund Stufen (R2) | Entscheidung |
+|---|---|---|---|---|
+| history-apollo11, caption | stimmt | passt | passt, gegen `rate-1` fair | bleibt: „Neil Armstrong machte dieses Foto 1969 auf dem Mond. Er spiegelt sich klein im Helm des anderen Astronauten.“ |
+| history-apollo11, transformations_de | beide Sätze stimmen (ALSJ, NASA) | Satz 2 umstellen | – | Satz 2 nach Kinder: „Auch ohne den Streifen ist der Himmel auf dem Mond schwarz.“ |
+| history-writing, caption | stimmt (CDLI: 61 × 42 mm, Uruk III, Tell Asmar) | passt | – | bleibt |
+| history-writing, transformations_de | unvollständig: auch um 90° gedreht | – | – | Vorspann nach Fakten: „Auf Commons aus einem größeren Foto zugeschnitten und um eine Vierteldrehung gedreht.“ |
+| history-writing, zweite Quelle | CDLI trägt nur diese Tafel und ihre Zeit, nicht den Beginn in Uruk | – | – | CDLI kommt mit dem Label nach Fakten auf die Karte: „CDLI: Tontafel P005481 aus Ešnunna (Uruk-III-Zeit, um 3200–3000 v. Chr.)“. „Wann?“ bleibt im Zeitreise-PR unverändert (Idee 9) |
+| history-stone_tools, caption und `ordnen-1` Hinweis 2 | stimmen | passen | passen, Experte bleibt fair | bleiben |
+| history-timbuktu, caption | „abgeschrieben“ belegt nur Commons („copist“) | passt | passt | streng wie bei „1731“: „Ein altes Buch über den Sternenhimmel, mit der Hand geschrieben. Es gehört einer Bibliothek aus Timbuktu.“ |
+| history-timbuktu, mini | stimmt; „Reisende“ hat den Stamm von „Mondreise“ | „Leute von weit her“ statt „Reisende“ | „Reisende“ lockt zu „Mondreise“; Vorschlag „Sachen zum Verkaufen“ | aus Kinder und Stufen zusammengesetzt, kurze Sätze: „Stell dir eine Stadt vor, in die Leute von weit her kommen. Sie bringen Sachen zum Verkaufen mit. Was tun die Menschen dort mit den vielen Büchern?“ (Begründung unten) |
+| history-paper, caption | stimmt (Georgia Tech; über 1500 Jahre) | passt | – | bleibt |
+| history-paper, author | stimmt, „wohl“ sichert ab | „Unbekannter Künstler“, „des chinesischen Buchs“ | – | nach Kinder: „Unbekannter Künstler (wohl aus einer Ausgabe des chinesischen Buchs Tiangong Kaiwu, erstmals 1637)“, mit `autor_abweichung_ok` |
+| history-paper, alt | – | „eckiges Sieb“ statt „Rahmen mit Gitter“ (freiwillig) | – | übernommen, passt zum Wort „Sieb“ in der Unterschrift: „… Ein Mann hält ein eckiges Sieb in ein Becken voller Wasser. Links im Bild stehen zwei Holzeimer.“ |
+| history-flight, caption | „schaut zu“ macht aus dem Helfer einen Zuschauer (LOC: lief nebenher, hielt eben noch den Flügel) | zwei kurze Sätze statt „und“ | passt | aus Fakten und Kinder: „Am 17. Dezember 1903 flogen die Wright-Brüder viermal. Hier fliegt Orville. Rechts ist Wilbur: Er hat eben noch den Flügel gehalten.“ |
+| history-flight, mini | stimmt (NPS: Gleitflüge ohne Antrieb, schon lenkbar) | Satz 2 allgemein, „Was kam dazu?“ | Satz 3: „Was bekam ihr Flugzeug 1903 dazu?“ | aus Kinder (Satz 2) und Stufen (Satz 3): „Die Brüder übten vorher mit Gleitflugzeugen. Ein Gleitflugzeug hat nichts, was es nach vorn schiebt. Was bekam ihr Flugzeug 1903 dazu?“ |
+| history-flight, transformations_de | – | – | – | Vorspann nach `bild-recherche`, genau wie der Wikitext ihn deckt: „Auf Commons restauriert (Schmutz, Kratzer und Flecken entfernt, Ecke unten links ergänzt, gedreht und zugeschnitten).“ |
+
+**Wilbur rechts im Bild:** Der Bildbericht Z1 riet, den Mann rechts nicht als Wilbur zu benennen, und die `bild-recherche` hielt das in Runde 2 für richtig. Die Library of Congress benennt ihn aber in der Beschreibung genau dieses Fotos ausdrücklich: „Wilbur Wright running alongside to balance the machine, has just released his hold on the forward upright of the right wing“ (`loc.gov/item/00652085`, gelesen vom `fakten-pruefer` in beiden Runden), und der National Park Service schreibt dasselbe. Darum wird Wilbur genannt; die Warnung im Bildbericht ist damit überholt.
+
+**„Büchern“ im Timbuktu-Hinweis:** Das Wort steckt im Stamm der falschen Antwort „Dort gab es nie Bücher.“. Der Hinweis widerspricht dieser Antwort aber, er stützt sie nicht. Anders war es bei „Reisende“ und „Mondreise“: Dort passt das Wort zur falschen Antwort. Alle drei Prüfer ließen „vielen Büchern“ in Runde 2 stehen. Die geplante Prüfung der Hinweise gegen falsche Antworten nach Wortstamm (Ideen 7 und 8) trifft diesen Fall. Sie bekommt darum eine Ausnahmenliste mit Grund, und dieser Hinweis steht als erster Eintrag darin.
+
+**Auf der Karte gefunden, nicht Teil dieser Runde:** Der Titel der Flug-Karte „Ein gesteuertes Flugzeug mit Motor“ verrät die Antwort der Hauptfrage („Sie waren mit Motor und steuerbar“; `stufen-pruefer`, Runde 2). Er kommt ins BACKLOG zum Paket „Experte ehrlich machen“ (siehe „Was daraus wurde“).
+
+**Offen nach zwei Runden:** nichts, was den Einbau aufhält. Ob „Wann?“ bei der Schrift-Karte früher beginnen sollte (Uruk IV, um 3350 bis 3200 v. Chr.), klärt erst der Met-Essay; bis dahin bleibt die Zeitangabe, wie sie ist (Idee 9, BACKLOG).
+
 ## Was daraus wurde
 
-Gezählt über die drei Berichte: Ideen 1 und 2 aus „Fakten“, 3 und 4 aus „Kinder“, 5 und 6 aus „Stufen“; ebenso „Für meine Anleitung“ 1 bis 6. Was „im Zeitreise-PR“ heißt, kommt mit dem Einbau der Bilder nach PR #156.
+Gezählt über die drei Berichte: Ideen 1 und 2 aus „Fakten“, 3 und 4 aus „Kinder“, 5 und 6 aus „Stufen“; ebenso „Für meine Anleitung“ 1 bis 6. Runde 2 zählt in der Reihenfolge ihrer Abschnitte weiter: Ideen 7 (Stufen), 8 (Kinder), 9 und 10 (Fakten); „Für meine Anleitung“ 7 und 8 (Kinder), 9 (Bildnachweis), 10 und 11 (Fakten). Was „im Zeitreise-PR“ heißt, kommt mit dem Einbau der Bilder nach PR #156.
 
 - Idee 1 (Vermerk im Pariser Exemplar): übernommen in `BACKLOG.md`: „Vermerk von 1456“ (Kandidat für eine Profi-Frage beim Buchdruck).
 - Idee 2 (Zeitangabe der Schrift-Karte): im Zeitreise-PR; CDLI P005481 kommt als zweite Quelle auf die Karte, sie datiert die Tafel wie die Karte auf 3200 bis 3000 v. Chr.
@@ -740,3 +872,6 @@ Gezählt über die drei Berichte: Ideen 1 und 2 aus „Fakten“, 3 und 4 aus �
 - „Für meine Anleitung“ 1 und 2 (`fakten-pruefer`), 3 und 4 (`kinder-redaktion`), 5 und 6 (`stufen-pruefer`): im Zeitreise-PR in die jeweilige Anleitung.
 - „Für meine Anleitung“ 7 und 8 (Runde 2, Kinder): im Zeitreise-PR in die Anleitung der `kinder-redaktion`.
 - „Für meine Anleitung“ 9 (Runde 2, Bildnachweis: Rohtext über `action=raw`, Feld `other_versions`): im Zeitreise-PR in die Anleitung der `bild-recherche`.
+- Idee 9 (Runde 2, Fakten: „Wann?“ der Schrift-Karte ab Uruk IV): übernommen in `BACKLOG.md`: „Uruk IV“ (erst nach dem Met-Essay, mit Blick auf Zeitleiste und Spiele).
+- Idee 10 (Runde 2, Fakten: Profi-Frage zu Wilbur): übernommen in `BACKLOG.md`: „Warum lief Wilbur“ (Paket „Experte ehrlich machen“, zusammen mit dem verräterischen Kartentitel).
+- „Für meine Anleitung“ 10 und 11 (Runde 2, Fakten: Ausschnitt gegen Ausgangsfoto auch auf Drehen prüfen; Ersatzwege bei gesperrten Seiten): im Zeitreise-PR in die Anleitung des `fakten-pruefer`, von 11 nur die Ersatzwege, nicht die Liste der heute gesperrten Seiten.
