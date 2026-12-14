@@ -236,5 +236,6 @@ Entwurf für den Eintrag in „Was ist neu?“. Er ist noch nicht geprüft, am P
 
 ## Was daraus wurde (Claude, 14.12.2026)
 
-- Ideen 1 und 2: offen (Entscheidung nach der Prüfung, vor dem Merge).
-- „Für meine Anleitung“ 1 und 2: offen (Entscheidung nach der Prüfung, vor dem Merge).
+- Idee 1 (Echtheit im Museum): übernommen in `BACKLOG.md` (Phase 1, Punkt 23, „Vorgemerkt aus der Restbilder-Runde“: „Echtheit im Museum“), mit der Erklärung aus der Faktenprüfung (Reparatur nach dem Unfall, Stoff 1927 und 1985 erneuert; dass das Gerüst noch von 1903 ist, belegt keine Quelle).
+- Idee 2 (wie Wale atmen): übernommen in `BACKLOG.md` (dieselbe Zeile: „Springbrunnen-Irrtum“), berichtigt: Bartenwale wie der Blauwal haben zwei Blaslöcher, nicht nur eines.
+- „Für meine Anleitung“ 1 und 2: übernommen in `.claude/agents/karten-autor.md` („Bildtexte:“, „429“).

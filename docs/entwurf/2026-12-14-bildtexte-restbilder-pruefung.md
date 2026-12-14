@@ -1,6 +1,102 @@
 # Bildtexte für vier Restbilder: Prüfberichte (14.12.2026)
 
-Geprüft wird der [Entwurf des `karten-autor`](2026-12-14-bildtexte-restbilder-entwurf.md) (Mandela, Lise Meitner, Blauwal, Wright Flyer; `alt_de`, `caption` und der Eintrag für „Was ist neu?“). Die Berichte stehen wörtlich darunter, ohne den Rahmen der Übergabe. Die Ideen und Anleitungs-Vorschläge zählt „Was daraus wurde“ der Reihe nach durch: zuerst die der Kinder-Redaktion, dann die der Faktenprüfung.
+Geprüft wird der [Entwurf des `karten-autor`](2026-12-14-bildtexte-restbilder-entwurf.md) (Mandela, Lise Meitner, Blauwal, Wright Flyer; `alt_de`, `caption` und der Eintrag für „Was ist neu?“). Die Berichte stehen wörtlich darunter, ohne den Rahmen der Übergabe; im Faktenbericht sind die Überschriften eine Ebene tiefer gesetzt. Die Ideen und Anleitungs-Vorschläge zählt „Was daraus wurde“ der Reihe nach durch: zuerst die der Faktenprüfung (1 und 2), dann die der Kinder-Redaktion (3 und 4).
+
+## Fakten
+
+### Fakten: Bildtexte für vier Restbilder (Prüfung des Entwurfs `docs/entwurf/2026-12-14-bildtexte-restbilder-entwurf.md`, 14.12.2026)
+
+Gelesen habe ich `docs/fehler-nicht-wiederholen.md` bis Zeile 127 (Ende), den ganzen Entwurf, alle vier Karten vollständig (`app/world-catalog.json`), die alten Fotoeinträge `blue-whale` und `lise-meitner` (`app/world-photos.json`) und die Bildberichte vom 24.11. (`-mandela.md`, `-offene-fragen.md`, `-texte-fakten-pruefer.md`). Die vier Arbeitskopien unter /tmp/claude-0/s/544560271512/scratchpad/bilder/ habe ich angesehen, dazu die Ausschnitte (Hände bei Meitner, Kopf des Wals, Mitte des Flyers). Geändert habe ich nichts. Arbeitsdateien liegen in /tmp/claude-0/s/544560271512/scratchpad/fakten/.
+
+#### 1. Nelson Mandela (`person-nelson_mandela`, `nelson-mandela-1994`)
+
+- **alt_de** „Nelson Mandela lächelt. Er hat kurze graue Haare und trägt einen dunklen Anzug, ein hellblaues Hemd und eine gemusterte Krawatte.“
+  - **Urteil:** stimmt. Das Bild zeigt ein leichtes Lächeln, kurze, grau melierte Haare, einen dunklen Anzug, ein hellblaues Hemd und eine Krawatte mit kleinem schwarz-weißem Karomuster.
+- **caption** „Nelson Mandela bei einem Besuch in Washington, USA. Der Fotograf gibt als Datum Oktober 1994 an.“
+  - **Urteil:** stimmt mit Einschränkung. In sich ist der Text nicht stimmig: Der Ort steht als Tatsache da, das Datum als Angabe des Fotografen. Beide stammen aber aus demselben Satz des Fotografen („From Wash D.C. Longworth building October 4, 1994“).
+  - **Beleg, dass das Datum trägt (zwei unabhängige amtliche Quellen für genau diesen Tag und Ort):**
+    - Office of the Historian, US-Außenministerium, https://history.state.gov/departmenthistory/visits/south-africa: „President Nelson Mandela – State visit. Arrived in the U.S. October 2; also visited New York City and addressed the U.N. General Assembly. Addressed joint meeting of Congress. – October 4–7, 1994“.
+    - Library of Congress Information Bulletin vom 9.1.1995 (Wayback: http://web.archive.org/web/20250421212143/https://www.loc.gov/loc/lcib/9501/mandela.html): „On Oct. 4 President Nelson Mandela of South Africa visited the Library during a reception sponsored by the Congressional Black Caucus“. Die Kongressbibliothek steht am Capitol Hill, wie das Longworth-Gebäude.
+    - Dieselbe Seite nennt den Amtsantritt: „on May 10, 1994 … sworn in as president“.
+  - **Mein Urteil:** Der Fotograf nennt das Datum auf den Tag genau, und an genau diesem Tag ist Mandela amtlich am Capitol Hill belegt. Das reicht, um „1994“ als Tatsache zu schreiben. Dann stimmt auch „Da war er schon Präsident von Südafrika“: Er war seit dem 10.5.1994 im Amt, und es war ein Staatsbesuch als Präsident. „Bei einem Besuch“ stimmt ebenfalls, denn das Außenministerium nennt ihn „State visit“. Restrisiko: Die Aufnahme selbst könnte falsch datiert sein. Denkbar wäre etwa der Besuch im Juni 1990, und dann wäre der Präsidenten-Satz falsch. Dafür fand ich keinen Hinweis.
+  - **Vorschlag:** „Nelson Mandela 1994 bei einem Besuch in Washington, USA. Da war er schon Präsident von Südafrika.“ Das passt zur Karte („wurde 1994 Präsident“, „im Mai übernahm … mit Mandela als Präsidenten“). Ob Claude „Washington, der Hauptstadt der USA“ schreibt, entscheidet die `kinder-redaktion`.
+- **Hinweis im Entwurf zu „Mandela's first trip to the United States“ (ungenau):**
+  - Der Satz steht in der Commons-Beschreibung („From Wash D.C. Longworth building October 4, 1994. Mandela's first trip to the United States.“). Auf der Flickr-Seite des Fotografen steht er heute nicht; dort steht nur „From Wash D.C. Longworth building October 4, 1994 © copyright John Mathew Smith 2001“. Das habe ich über WebFetch gelesen, und der Bericht vom 24.11. zitiert es genauso.
+  - Als „erste Reise als Präsident“ gelesen stimmt der Satz sogar (laut Außenministerium Ankunft am 2.10.1994).
+  - Nicht übernehmen ist richtig. Der Satz taugt aber nicht als Beleg dafür, dass sich der Fotograf irrt. Im JSON-`hinweis` steht „aus der Flickr-Beschreibung“; das sollte „aus der Commons-Beschreibung“ heißen.
+
+#### 2. Lise Meitner (`person-lise_meitner`, `lise-meitner-1953`)
+
+- **alt_de** „Schwarz-Weiß-Foto: Lise Meitner mit dunkler Mütze und dunkler Jacke lacht und zupft an ihrem Lederhandschuh.“
+  - **Urteil:** stimmt. Ausschnitt geprüft: Ihre linke Hand steckt im Lederhandschuh, die Finger der bloßen rechten Hand ziehen an dessen Rand. Die Kopfbedeckung ist dunkel und hat keine Krempe; „Mütze“ passt zum üblichen Wortsinn (Kopfbedeckung ohne Krempe). Ob Kinder dabei an eine Strickmütze denken, entscheidet die `kinder-redaktion`. Sachlich falsch ist das Wort nicht.
+- **caption** „Lise Meitner 1953 am Flughafen Wien. In Wien ist sie auch geboren.“
+  - **Jahr und Ort:** stimmen nach der Quelle. Die ÖNB (https://onb.digital/result/BAG_2955727, per WebFetch) nennt: Titel „Bildnis Lise Meitner (1878-1968)“, Beschreibung „Am Flughafen Wien-Schwechat.“, Datierung „1953“, Sammlung „USIS - United States Information Services“. Einen unabhängigen Beleg für eine Wienreise 1953 fand ich nicht (Websuche ohne Treffer, die ANNO-Zeitungssuche war über den Proxy nicht erreichbar). Die Datierung beruht also auf der ÖNB, einer starken Archivquelle.
+  - **Name des Flughafens 1953:** „Flughafen Wien“ ist als heutiger Name des Ortes für Kinder richtig genug, aber genau genommen nicht zeitgenau. 1953 war der Platz die britische „Royal-Air-Force-Station“ Schwechat. Ab März 1953 fertigte die österreichische „Austrian Handling Unit“ ab, die Wiener Flughafenbetriebsgesellschaft entstand im Dezember 1953 und übernahm im Januar 1954. BEA flog Wien-Schwechat schon 1946 an. Beleg: Austria-Forum, https://austria-forum.org/af/AEIOU/Flughafen_Wien_AG („installierte eine ‚Royal-Air-Force-Station‘“, „Ab März 1953 erfolgte die Abfertigung durch die österreichischen ‚Austrian Handling Unit‘“, „bereits 1946 flogen die BEA Wien-Schwechat an“).
+  - **„In Wien ist sie auch geboren“:** Der Geburtsort stimmt. Wien Geschichte Wiki (Stadt Wien), https://www.geschichtewiki.wien.gv.at/Lise_Meitner: „* 7. November 1878 Wien“. Das „auch“ legt aber nahe, dass das Foto in Wien entstand; der Flughafen liegt in Schwechat in Niederösterreich (Austria-Forum: „befindet sich in der niederösterreichischen Gemeinde Schwechat“). Das ist klein, aber vermeidbar.
+  - **Vorschlag:** „Lise Meitner 1953 am Flughafen von Wien. Geboren ist sie in Wien.“ Oder ohne Bezug auf den Ort des Fotos: „… am Flughafen Wien. Geboren wurde sie in Wien.“ Beides stimmt für 1953 und für heute.
+  - **Karte:** Kein Widerspruch. Sie lebte 1953 in Schweden (Karte: „schwedisches Exil“).
+
+#### 3. Blauwal (`animal-blue-whale`, `blue-whale-aerial`)
+
+- **alt_de** „Ein Blauwal von oben im dunkelblauen Meer. Um seinen langen, blaugrauen Rücken schäumt weißes Wasser. Vorn steigt feiner Nebel auf, hinten sieht man die Schwanzflosse.“
+  - **Urteil:** stimmt. Die Nebelwolke liegt am Kopfende und treibt nach links; die Schwanzflosse liegt oben rechts an der Oberfläche.
+- **caption, Satz 2** „Die Nebelwolke entsteht, wenn er ausatmet.“
+  - **Urteil:** stimmt. Es gibt eine stärkere Quelle als GREMM: NOAA Office of National Marine Sanctuaries, Stellwagen Bank, https://stellwagen.noaa.gov/visit/whalewatching/whale-behaviors.html. Dort steht: „A spout (or blow) is the cloud of air and condensed water vapor that forms when a whale exhales.“ Per curl vollständig gelesen.
+  - Der Satz behauptet nicht, dass nur Atemluft in der Wolke steckt. Das ist gut, denn National Geographic nennt zusätzlich Schleim und Meerwassertröpfchen vom Blasloch.
+  - Die Seite der Smithsonian (ocean.si.edu) war per curl und per WebFetch gesperrt (403).
+  - **Vorschlag:** In `quellen` NOAA Stellwagen statt GREMM oder zusätzlich nennen.
+- **caption, Satz 1** „Ein Blauwal, von oben aus der Luft fotografiert.“
+  - **Urteil:** stimmt mit Einschränkung; vertretbar. Weder die NOAA Digital Library (https://www.noaa.gov/media/digital-library-photo/pl23anim1754jpg, per WebFetch: nur „Blue whale“, „NOAA's Ark“, keine Angaben zu Fotograf, Ort, Datum oder Flugzeug) noch Flickr noch Commons nennen ein Luftfahrzeug. Das Bild zeigt aber einen ganzen, etwa 25 m langen Wal steil von oben ohne Horizont, und das geht praktisch nur aus der Luft. Commons ordnet die Datei in „Aerial photographs of whales“ und „Whales spouting“ ein, das sind nur Einordnungen von Nutzern. Gegen Ort und Gerät hält sich der Satz richtig zurück.
+- **Fund in der Nähe (Kein Bestandsschutz):** Der alte Eintrag `blue-whale` hat als alt_de „…; eine Wasserfontäne steigt über ihm auf.“ (`app/world-photos.json` Zeile 143, auch `app/world-index.json` Zeile 383). „Wasserfontäne“ bedient die typische Fehlvorstellung, dass Wale Wasser spritzen; nach NOAA ist es eine Wolke aus Luft und kondensiertem Wasserdampf. Bleibt der Eintrag in der Fotoliste oder im Index, sollte er heißen: „…; eine Wolke aus ausgeatmeter Luft steigt über ihm auf.“
+- **Fund in Idee 2 des Entwurfs (falsch):** „Wale atmen Luft durch ein Loch oben am Kopf“ stimmt beim Blauwal nicht. NOAA Ocean Today, https://oceantoday.noaa.gov/whaleanatomy/, sagt: „all baleen whales have two blowholes“. Orca und Großer Tümmler haben eines. Kommt der Satz, dann so: „Wale atmen Luft durch Nasenlöcher oben am Kopf. Der Blauwal hat zwei davon.“
+
+#### 4. Wright Flyer (`invention-airplane`, `wright-flyer-1903`)
+
+- **alt_de** „Ein altes Flugzeug vor schwarzem Hintergrund. Es hat zwei lange, helle Flügel aus Stoff übereinander, dazwischen Holzstangen und Drähte. Dazu kommen ein kleiner Motor und zwei lange, schmale Propeller.“
+  - **Urteil:** stimmt. Ich sehe Stoffflügel, Holzstreben, viele Drähte, einen dunklen Motor in der Mitte und zwei schmale graue Propeller; eine Pilotenfigur ist nicht zu sehen.
+  - Die Smithsonian (s. u.) bestätigt: „one 12-horsepower Wright … engine driving two pusher propellers“, „Airframe: Wood“, „Fabric Covering: Muslin“.
+- **caption** „Mit diesem Flugzeug flogen die Wright-Brüder 1903.“
+  - **Urteil:** stimmt; beide Brüder flogen. Smithsonian NASM, https://airandspace.si.edu/collection-objects/1903-wright-flyer/nasm_A19610048000 (Kartenquelle, per curl gelesen): „At 10:35 a.m. the Flyer lifted off … Three more flights were made that morning, the brothers alternating as pilot. … With Wilbur at the controls, the fourth and last flight covered 255.6 m (852 ft) in 59 seconds.“
+  - Der neue Stoff ändert daran nichts. Es ist dasselbe Objekt (A19610048000), und „mit diesem Flugzeug“ sagt nicht, dass jedes Teil von 1903 ist. Eine Ersatzfassung mit „flog Orville Wright“ ist nicht nötig.
+- **caption** „Das Foto entstand 2022 in einem Museum in Washington, USA.“
+  - **Urteil:** stimmt. Commons, https://commons.wikimedia.org/wiki/File:NASM-NASM2022-00100A-000001_I_1903_Wright_Flyer.jpg (per WebFetch): „Photography for a condition report on the 1903 Wright Flyer A19610048000 in the Wright Brothers Gallery 209 …“, Datum 5. Januar 2022, Smithsonian's National Air and Space Museum, Washington, DC, Foto Jim Preston, Herkunft 3d.si.edu.
+  - Der schwarze Hintergrund ist wohl nachbearbeitet. Commons sagt dazu nichts; der Satz bleibt trotzdem richtig.
+- **Kleine Ungenauigkeiten nur in den Hinweisen des Entwurfs (nicht in den Kindertexten):**
+  - „Stoff 1927/28 erneuert“: Die Smithsonian schreibt „When the fabric was replaced in 1927“ und „preparing it for loan … in late 1926 and early 1927“; die Ausleihe nach London folgte 1928. Besser „1927 und 1985“.
+  - „Das Gerüst ist das von 1903“ (Entwurf Zeile 104 und Idee 1, „Das Holzgerüst ist von 1903“) sagt mehr, als die Quelle trägt. Die Smithsonian nennt den Flyer nach dem 17.12.1903 „severely damaged“, nach dem Hochwasser von 1913 „submerged in water and mud for eleven days“, und 1916 „Orville repaired and reassembled the airplane“. Wie viel Holz ersetzt wurde, steht dort nicht. Für das „Stimmt das?“ aus Idee 1 schlage ich als Erklärung vor: „Nach einem Unfall wurde das Flugzeug repariert, und den Stoff auf den Flügeln haben Fachleute später erneuert.“
+
+#### Karten gegen Texte
+
+Bei keiner der vier Karten widerspricht ein Bildtext der Karte. Die Unterschriften nennen keine Antwort einer Hauptfrage.
+
+#### Quellenlage
+
+- Die Kartenquellen der Flugzeugkarte (Smithsonian NASM) tragen alle Aussagen zum Flyer direkt und sind die beste mögliche Quelle.
+- Beim Blauwal sind die Kartenquellen (NOAA Fisheries, WWF) zum Blas stumm. NOAA Stellwagen ist als Beleg für die Unterschrift stärker als GREMM. Eine neue Kartenquelle ist nicht nötig; käme eine, gehört sie auch in `app/animal-inquiries.json`.
+- Mandela: Die Bildangabe beruht auf dem Fotografen, ist aber durch Außenministerium und Library of Congress für diesen Tag und Ort gestützt.
+- Meitner: ÖNB-Archivangabe, ohne zweite Quelle für 1953.
+
+#### Nicht geprüft
+
+- Eine zweite Quelle für Meitners Wienreise 1953: Die ANNO-Zeitungssuche brach über den Proxy ab, die Websuche fand nichts.
+- Ob der Mandela-Scan gegenüber dem Original verändert ist und wer genau beim Empfang am 4.10.1994 dabei war.
+- Smithsonian Ocean (ocean.si.edu) und die AMNH-Seite zu Blaslöchern: per curl und WebFetch 403. Ersatz waren NOAA Stellwagen und NOAA Ocean Today.
+- Die Commons-API bremste mit 429; Dateiseiten habe ich per WebFetch gelesen.
+
+#### Ideen
+
+1. **„Stimmt das?“ beim Blauwal gegen die Fontänen-Fehlvorstellung:** „Wale spritzen beim Auftauchen Wasser aus dem Kopf.“, `isTrue: false`. Erklärung: „Die Wolke ist warme Atemluft. Draußen wird sie zu feinem Nebel.“ Quelle NOAA Stellwagen (oben). Nutzen: Das neue Foto zeigt genau diese Wolke, und die Fehlvorstellung ist verbreitet (sie stand sogar im alten alt_de).
+2. **Konkrete Zahl auf der Flugzeugkarte:** Die Karte nennt nur „1903“. Die Kartenquelle selbst gibt kindgerechte Zahlen: erster Flug „12-second flight, traveling 36 m“, längster Flug am selben Tag 59 Sekunden und 255,6 m. Etwa: „Der erste Flug dauerte 12 Sekunden und ging 36 Meter weit.“ Nutzen: Kinder können sich 12 Sekunden und 36 Meter vorstellen (zum Beispiel eine Turnhallenlänge) und merken, wie klein der Anfang war.
+
+#### Für meine Anleitung
+
+1. **Bildtexte mit Datum oder Ort:** Prüfe die Angabe des Fotografen gegen amtliche Tagesbelege (Besuchslisten des Außenministeriums, Bulletins der Library of Congress, Archivkataloge). Lies Flickr-Original und Commons-Beschreibung getrennt und ordne jede Aussage der richtigen Stelle zu; Commons fügt oft Sätze hinzu, die beim Fotografen nicht stehen (Mandela, 14.12.2026).
+2. **Zugänge, die hier gingen oder nicht gingen:**
+   - Commons-API: 429, die Dateiseite per WebFetch ging.
+   - NOAA Digital Library: curl bekommt ein Captcha (405), WebFetch geht.
+   - stellwagen.noaa.gov, oceantoday.noaa.gov, airandspace.si.edu und history.state.gov: curl geht.
+   - Alte loc.gov-Seiten: über `archive.org/wayback/available?url=…` oder webarchive.library.unt.edu per curl.
+   - Gesperrt waren ocean.si.edu und amnh.org (beide Wege) sowie anno.onb.ac.at (Proxy bricht ab).
 
 ## Kinder
 
@@ -110,7 +206,135 @@ Nichts. Bildtexte haben kein `more`. Die Vorsicht beim Mandela-Datum und die Ang
 
 Dateien: /home/user/wunderkompass/docs/entwurf/2026-12-14-bildtexte-restbilder-entwurf.md (geprüft), /home/user/wunderkompass/app/world-photos.json (Bestand, Nebenbefund `blue-whale`), /home/user/wunderkompass/app/world-catalog.json (Karten).
 
+## Nachprüfung (Runde 2, 14.12.2026)
+
+Beide Berichte stehen hier wörtlich; ihre Überschriften hat Claude eine Ebene tiefer gesetzt.
+
+### Fakten, Runde 2 (Nachprüfung der geänderten Texte, 14.12.2026)
+
+Kurzfassung: Alle zehn Texte stimmen. Für Text 7 habe ich einen freiwilligen Vorschlag („auf dem Bauch“). Geändert habe ich nichts.
+
+1. **Mandela, caption** „Nelson Mandela 1994 bei einem Besuch in Washington, der Hauptstadt der USA. Da war er schon Präsident von Südafrika.“
+   - **Urteil:** stimmt.
+   - **Beleg Besuch:** Das US-Außenministerium nennt einen Staatsbesuch vom 4. bis 7.10.1994 (https://history.state.gov/departmenthistory/visits/south-africa).
+   - **Beleg Tag und Ort:** Laut Library of Congress war Mandela am 4.10. am Capitol Hill: „On Oct. 4 President Nelson Mandela … visited the Library during a reception sponsored by the Congressional Black Caucus“ (http://web.archive.org/web/20250421212143/https://www.loc.gov/loc/lcib/9501/mandela.html).
+   - **Beleg Präsident:** Dieselbe LOC-Seite nennt den Amtsantritt „May 10, 1994 … sworn in as president“.
+   - Washington, D.C. ist die Hauptstadt der USA.
+   - Restrisiko wie in Runde 1: Das genaue Aufnahmedatum steht nur beim Fotografen.
+
+2. **Meitner, alt_de** „Schwarz-Weiß-Foto: Lise Meitner lacht und zupft an ihrem Lederhandschuh. Sie trägt eine dunkle Mütze und Jacke.“
+   - **Urteil:** stimmt, am Bild und am Ausschnitt der Hände geprüft (linke Hand im Lederhandschuh, die bloße rechte zieht daran; dunkle Kopfbedeckung ohne Krempe, dunkle Jacke).
+
+3. **Meitner, caption** „Lise Meitner 1953 am Flughafen Wien. Geboren wurde sie in Wien.“
+   - **Urteil:** stimmt.
+   - **Beleg Foto:** ÖNB, „Am Flughafen Wien-Schwechat.“, 1953, Sammlung USIS (https://onb.digital/result/BAG_2955727).
+   - **Beleg Geburtsort:** „* 7. November 1878 Wien“ (https://www.geschichtewiki.wien.gv.at/Lise_Meitner).
+   - „Flughafen Wien“ ist der heutige Name. Für Kinder ist das richtig genug, und das „auch“ ist weg.
+
+4. **Blauwal, alt_de** „Ein Blauwal von oben im dunkelblauen Meer. Um seinen blaugrauen Rücken schäumt weißes Wasser. Vorn am Kopf steigt feiner Nebel auf. Hinten sieht man die Schwanzflosse.“
+   - **Urteil:** stimmt, am Bild und am Ausschnitt des Kopfes geprüft. Der Nebel liegt am Kopfende, die Schwanzflosse oben rechts.
+
+5. **Blauwal, caption** „Ein Blauwal, aus der Luft fotografiert. Die Nebelwolke vorn macht er beim Ausatmen.“
+   - **Urteil:** stimmt.
+   - **Beleg:** NOAA Stellwagen Bank: „A spout (or blow) is the cloud of air and condensed water vapor that forms when a whale exhales.“ (https://stellwagen.noaa.gov/visit/whalewatching/whale-behaviors.html).
+   - „Aus der Luft“ zeigt nur das Bild, und das ist vertretbar (ganzer Wal steil von oben, kein Horizont). NOAA nennt kein Luftfahrzeug (https://www.noaa.gov/media/digital-library-photo/pl23anim1754jpg).
+
+6. **Flyer, alt_de** „Ein altes Flugzeug: Zwei lange Flügel aus hellem Stoff liegen übereinander. Dazwischen sieht man Holzstangen, Drähte, einen kleinen Motor und zwei schmale Propeller.“
+   - **Urteil:** stimmt (Bild geprüft).
+   - **Beleg:** Smithsonian NASM: „Airframe: Wood“, „Fabric Covering: Muslin“, „one 12-horsepower … engine driving two pusher propellers“ (https://airandspace.si.edu/collection-objects/1903-wright-flyer/nasm_A19610048000).
+
+7. **Flyer, caption** „Mit diesem Flugzeug flogen die Wright-Brüder 1903. Der Pilot lag dabei auf dem unteren Flügel.“
+   - **Satz 1:** stimmt. NASM: „Three more flights were made that morning, the brothers alternating as pilot“ (URL wie bei 6).
+   - **Satz 2:** stimmt.
+     - National Park Service (Wright Brothers National Memorial), https://www.nps.gov/articles/wrightflyer.htm: „you would lie prone in a hip cradle designed to warp the wings and control the rudder“, außerdem „The engine was mounted to the right of the pilot's cradle“.
+     - U.S. Centennial of Flight Commission, https://centennialofflight.net/wbh/wr_experience/controls/control/WBstory.htm: „The Wrights' controls of 1900-1905 were essentially the same design: the pilot lay down on the lower wing, facing the front of the aircraft. With his left hand he controlled the elevator in front, and, with a hip cradle, used his body to warp the wings.“
+   - „Auf dem unteren Flügel“ ist genau der Wortlaut der Quelle und damit genau genug. Die Smithsonian-Objektseite selbst sagt nichts zur Lage des Piloten. Die Quelle für Satz 2 ist darum NPS oder Centennial of Flight, nicht die Kartenquelle.
+   - **Vorschlag (freiwillig):** „Der Pilot lag dabei auf dem Bauch auf dem unteren Flügel.“ „Prone“ heißt bäuchlings, und so stellen sich Kinder nicht vor, dass er auf dem Rücken lag. Die Hüftschale muss nicht in den Text.
+
+8. **Alter Eintrag `blue-whale`, alt_de** „Der dunkle Rücken eines Blauwals taucht an der Meeresoberfläche auf. Über ihm steigt eine Wolke aus seinem Atem auf.“
+   - **Urteil:** stimmt. Ich habe `public/world/blue-whale.webp` angesehen: Rücken mit Blaslochwulst, darüber eine senkrechte Blassäule.
+   - **Beleg:** NOAA Stellwagen wie bei 5. Die Fehlvorstellung von der „Wasserfontäne“ ist damit weg.
+
+9. **„Was ist neu?“** Titel „Vier neue Fotos“, Text „Lise Meitner, Nelson Mandela, der Blauwal und das Flugzeug haben neue Fotos. Den Blauwal siehst du von oben, mit der Nebelwolke vom Ausatmen.“
+   - **Urteil:** stimmt. Beleg für die Nebelwolke: NOAA wie bei 5. „Neue Fotos“ passt auch für Mandela und das Flugzeug, die bisher keines hatten.
+
+10. **Einstein, alt_de** „Schwarz-Weiß-Foto“ statt „Schwarzweißfoto“
+    - **Urteil:** stimmt. Beide Schreibweisen sind nach Duden zulässig, die neue ist die mit Bindestrich wie bei Meitner.
+    - Geprüft habe ich wie erbeten nur die Schreibweise. Das Einstein-Bild selbst habe ich nicht angesehen.
+
+**Nicht geprüft:** der Artikel der Smithsonian-Zeitschrift zur Hüftschale (smithsonianmag.com: 403 per curl). NPS und Centennial of Flight tragen den Satz auch ohne ihn.
+
+Arbeitsdateien liegen unter /tmp/claude-0/s/544560271512/scratchpad/fakten/.
+
+### Kinder, Nachprüfung Runde 2
+
+Acht der zehn Texte passen. Zwei brauchen noch eine kleine Änderung: Nr. 8 und Satz 2 im Eintrag für „Was ist neu?“ (Nr. 9). Ich habe nur die geänderten Texte geprüft.
+
+1. **Mandela, caption: passt.** „Lise Meitner 1953 am Flughafen Wien“ hat dieselbe Form, die beiden Unterschriften passen also zueinander. „schon“ verbindet das Foto sauber mit der Karte (Intro: „wurde 1994 Präsident“). Neues Doppeltes entsteht dadurch nicht.
+
+2. **Meitner, alt_de: passt.**
+
+3. **Meitner, caption: passt.** Ohne „auch“ behauptet der Text nicht mehr, dass das Foto in Wien entstand. „Geboren wurde sie in Wien.“ lässt sich gut vorlesen, weil der Satz mit „Wien“ endet und damit Satz 1 aufgreift.
+
+4. **Blauwal, alt_de: passt.**
+
+5. **Blauwal, caption: passt.** Das Bild wird ganz gezeigt, die Wolke ist darum immer zu sehen und „vorn“ stimmt.
+
+6. **Flyer, alt_de: passt.**
+
+7. **Flyer, caption: passt.** Das gilt, sobald Satz 2 belegt ist. „Der Pilot“ in der Einzahl ist richtig, weil bei jedem Flug nur einer flog.
+
+8. **Alter Eintrag `blue-whale`: kleiner Vorschlag.**
+   - **Problem:** Beide Sätze enden auf „auf“ („taucht … auf“, „steigt … auf“). Beim Vorlesen klingt das holprig. Außerdem ist „Meeresoberfläche“ ein langes Wort, und es geht auch ohne.
+   - **Wortlaut:** „Der dunkle Rücken eines Blauwals taucht aus dem Meer auf. Darüber steigt eine Wolke aus seinem Atem hoch.“
+
+9. **„Was ist neu?“**
+   - **Titel „Vier neue Fotos“: passt** (15 Zeichen).
+     - Unschön ist nur, dass „neu“ dann zweimal untereinander steht: unter der Seitenüberschrift „Was ist neu?“ und direkt neben „Unser neues Zeichen: ein Kompass“. Die Bedeutung ist dieselbe, es ist also kein Verstoß.
+     - Wer es ändern will: „Frische Fotos für vier Karten“ (29 Zeichen).
+   - **Satz 1: passt.**
+     - Er sagt, was neu ist, und nennt die vier Karten. Damit grenzt er sich klar vom Eintrag „Neue Fotos und alte Bilder“ unter „Früher“ ab.
+     - Mit 12 Wörtern liegt er an der Grenze, das geht für eine Aufzählung in Ordnung.
+   - **Satz 2: bitte ändern.**
+     - **Problem:** „Den Blauwal siehst du von oben, mit der Nebelwolke vom Ausatmen.“ fordert zum Hinschauen auf. Auf „Was ist neu?“ ist der Wal aber nicht zu sehen, dort steht nur das Lupen-Symbol aus `SYMBOLE`. Das verstößt gegen Punkt 10 meiner Prüfliste (Lehre „Kompass-Marke“).
+     - Dazu kommt „Nebelwolke vom Ausatmen“: Das ist schwerfälliges Nominaldeutsch, und es verrät schon die Antwort, die auf der Karte erst das Foto zeigt.
+     - **Wortlaut:** „Beim Blauwal erfährst du, woher die Nebelwolke über dem Wasser kommt.“
+     - Der neue Satz hat 11 Wörter. Der ganze Text hat dann etwa 148 Zeichen und 2 Sätze.
+     - **Grund:** Der Satz macht neugierig und schickt das Kind zur Karte. Er verspricht nichts, was auf dieser Seite zu sehen sein müsste.
+     - Keine Lösung wird verraten. Tierdetektiv und Mini-Frage zum Walhai trennen Wal und Walhai zwar über das Atmen, ihre Hinweise sagen aber schon „größter lebender Fisch“ und „Kiemen“.
+   - **Was nach „Früher“ rutscht:** Ich habe nachgezählt. Mit dem neuen Eintrag ganz oben rutscht `pflanzenfresser-profi` nach „Früher“, die übrigen fünf bleiben oben. Die Titel, die oben nebeneinander stehen, verwenden kein Schlüsselwort in anderer Bedeutung.
+
+10. **Einstein, alt_de: passt.**
+
+Dateien:
+- `/home/user/wunderkompass/docs/entwurf/2026-12-14-bildtexte-restbilder-entwurf.md` (Nachtrag ab Zeile 203)
+- `/home/user/wunderkompass/app/kern/neuigkeiten.ts`
+- `/home/user/wunderkompass/app/kern/neuigkeiten-ansicht.tsx`
+
+## Entscheidung (Claude, 14.12.2026)
+
+Darstellung: alle vier Bilder ganz (`fit: contain`), wie 33 von 34 Personenfotos; sonst wäre Mandela im breiten Kartenkopf nur Stirn und Augen, und Wal und Flugzeug wären an den Enden abgeschnitten (Vorschau mit `scripts/foto-einbau.mjs --vorschau`). Label: „Foto“ bei Personen, bei Tier und Gegenstand keins (die Karte zeigt dann „Foto“), wie im Bestand.
+
+| Text | Entwurf | Befund | Entscheidung |
+|---|---|---|---|
+| Mandela `alt_de` | 2 Sätze | Fakten: stimmt; Kinder: passt | unverändert |
+| Mandela `caption` | „… Der Fotograf gibt als Datum Oktober 1994 an.“ | Fakten: 1994 amtlich belegt (Außenministerium, Library of Congress), Präsidenten-Satz richtig; Kinder: Amtsdeutsch, „angeben“ = prahlen, „der Hauptstadt der USA“ besser als nur „USA“ | „Nelson Mandela 1994 bei einem Besuch in Washington, der Hauptstadt der USA. Da war er schon Präsident von Südafrika.“ (Nachprüfung) |
+| Meitner `alt_de` | 1 Satz, 15 Wörter | Fakten: stimmt; Kinder: Subjekt weit vom Verb, „dunkler“ doppelt | Vorschlag der Kinder-Redaktion (Nachprüfung) |
+| Meitner `caption` | „… In Wien ist sie auch geboren.“ | Fakten: „auch“ legt Wien als Ort des Fotos nahe, der Flughafen liegt in Schwechat; Kinder: passt | „Lise Meitner 1953 am Flughafen Wien. Geboren wurde sie in Wien.“ (Nachprüfung) |
+| Blauwal `alt_de` | 3 Sätze | Fakten: stimmt; Kinder: Komma-Doppelsatz teilen, „vorn“ ohne Bezug | Vorschlag der Kinder-Redaktion mit „Vorn am Kopf“ (Nachprüfung) |
+| Blauwal `caption` | „… von oben aus der Luft … Die Nebelwolke entsteht, wenn er ausatmet.“ | Fakten: stimmt, Quelle NOAA Stellwagen statt GREMM; Kinder: „von oben aus der Luft“ doppelt, Nebensatz abstrakt | „Ein Blauwal, aus der Luft fotografiert. Die Nebelwolke vorn macht er beim Ausatmen.“ (Nachprüfung) |
+| Flyer `alt_de` | 3 Sätze, 201 Zeichen | Fakten: stimmt; Kinder: zu lang, Hintergrund und Füllwort weg | Vorschlag der Kinder-Redaktion (Nachprüfung) |
+| Flyer `caption` | „… Das Foto entstand 2022 in einem Museum in Washington, USA.“ | Fakten: beide Brüder flogen (Smithsonian); Kinder: zweite Jahreszahl verwirrt, Satz zum liegenden Piloten lädt zum Hinschauen ein | „Mit diesem Flugzeug flogen die Wright-Brüder 1903. Der Pilot lag dabei auf dem unteren Flügel.“ Satz 2 belegt (NPS, Centennial of Flight); „auf dem Bauch“ (freiwilliger Vorschlag der Faktenprüfung) nicht übernommen, weil „auf dem … auf dem“ beim Vorlesen holpert und die Kinder-Redaktion den Satz so freigab. Das Museum steht weiter in der Nachweiszeile |
+| alter Eintrag `blue-whale` `alt_de` | „… eine Wasserfontäne steigt über ihm auf.“ | Fakten und Kinder: Fehlvorstellung, steht weiter im öffentlichen Bildnachweis | Nachprüfung: Fakten stimmt; Kinder: zweimal „auf“ am Satzende, „Meeresoberfläche“ lang. Übernommen: „Der dunkle Rücken eines Blauwals taucht aus dem Meer auf. Darüber steigt eine Wolke aus seinem Atem hoch.“ (gleicher Inhalt, keine dritte Runde) |
+| Einstein `alt_de` | „Schwarzweißfoto“ | Kinder: uneinheitlich | „Schwarz-Weiß-Foto“ |
+| „Was ist neu?“ | Entwurf des `karten-autor` (Nachtrag) | Fakten: stimmt; Kinder: Satz 2 fordert zum Hinschauen auf, obwohl dort kein Wal zu sehen ist, und verrät die Auflösung | Titel „Vier neue Fotos“; Text „Lise Meitner, Nelson Mandela, der Blauwal und das Flugzeug haben neue Fotos. Beim Blauwal erfährst du, woher die Nebelwolke über dem Wasser kommt.“ |
+| Quellen in den Hinweisen | „Flickr-Beschreibung“, „1927/28“, „Gerüst von 1903“ | Fakten: „Commons-Beschreibung“, „1927 und 1985“, Gerüst nicht belegt | nur Hinweise, nicht in Kindertexten; in Idee 1 des `karten-autor` berücksichtigt (BACKLOG) |
+
 ## Was daraus wurde (Claude, 14.12.2026)
 
-- Ideen 1 und 2 (Kinder-Redaktion): offen (Entscheidung vor dem Merge).
-- „Für meine Anleitung“ 1 und 2 (Kinder-Redaktion): offen (Entscheidung vor dem Merge).
+- Ideen 1 und 3 (Faktenprüfung, dort Idee 1; Kinder-Redaktion, dort Idee 1): übernommen in `BACKLOG.md` (Phase 1, Punkt 23, „Vorgemerkt aus der Restbilder-Runde“: „Springbrunnen-Irrtum“, „zwei Blaslöcher“), zusammen mit Idee 2 des `karten-autor`. Die Karte bekommt „Stimmt das?“ erst beim Ausrollen der Tierwelt, nicht in diesem Bilder-PR.
+- Ideen 2 und 4 (Faktenprüfung, dort Idee 2; Kinder-Redaktion, dort Idee 2): übernommen in `BACKLOG.md` (dieselbe Zeile: „12 Sekunden, 36 Meter“, „Wo ist das Cockpit?“).
+- „Für meine Anleitung“ 1 und 2 (Faktenprüfung): übernommen in `.claude/agents/fakten-pruefer.md` („Bildtexte mit Datum oder Ort“, „archive.org/wayback/available“).
+- „Für meine Anleitung“ 3 (Kinder-Redaktion, dort 1): übernommen in `.claude/agents/kinder-redaktion.md` („Foto & Quelle“, „Name, Ort, Jahr“).
+- „Für meine Anleitung“ 4 (Kinder-Redaktion, dort 2): übernommen in `.claude/agents/kinder-redaktion.md` („angeben“, „laut“).
+- Nebenbefund `question.why` beim Flugzeug: in `BACKLOG.md` zum bekannten Muster der Erfindungskarten („`question.why` besteht beim Flugzeug wörtlich“).
