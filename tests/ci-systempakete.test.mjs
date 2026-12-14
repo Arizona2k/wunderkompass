@@ -7,6 +7,12 @@
 // Minute. Kürzer nicht: Jeder Schritt, der keinen Abbruch erwarten lässt (auch jeder schnelle), übersteht so eine
 // Stockung von knapp 0,5 s. Mit 0,15 s galt ein gesunder Ersatz-Download nach einer kurzen Stockung einmal als langsam
 // (07.12.2026, `pnpm test` im Container; Fehlerliste, „Shell-Fallen in CI-Skripten“).
+// Shell-Fallen in diesen Skripten (dieselbe Zeile der Fehlerliste, 02. und 07.12.2026): `set -e` gilt nicht in Funktionen,
+// die mit `||` aufgerufen werden, darum dort jeder Schritt mit `|| return $?`; `kill -KILL` an `sudo` lässt `apt-get`
+// weiterlaufen, darum startet sich das Skript als root neu; `set --` überschreibt die Parameter, darum vorher sichern;
+// `SECONDS` zählt ganze Sekunden, darum haben Dauern eine Sekunde Spiel. Neue Zeittests laufen vor dem Commit mehrmals,
+// rote Meldungen zeigen kB/s, und ein Kind, das ein Signal übergehen soll, meldet sich erst bereit (Gegenprobe
+// „stoppen ohne KILL“ in tests/gegenproben/ci-systempakete.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
