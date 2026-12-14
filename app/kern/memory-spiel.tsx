@@ -18,16 +18,18 @@ import {SpielGeschafft} from './spiel-geschafft';
 // Karten werden nicht blass (button:disabled in app/globals.css; Befund 1).
 export type MemoryKarte = {id: number; pair: number; art: string; name: string; inhalt?: ReactNode; ansage?: string};
 
-export function MemorySpiel({karten, paareSchluessel, sieg, hinweise, onWin}: {
+export function MemorySpiel({karten, paareSchluessel, sieg, onWin}: {
   karten: MemoryKarte[];
   paareSchluessel: 'matched' | 'found';
   sieg: string;
-  hinweise: {start: string; weiter: string};
   onWin: () => void;
 }) {
   const [offen, setOffen] = useSavedGame<number[]>('open', []);
   const [paare, setPaare] = useSavedGame<number[]>(paareSchluessel, []);
   const fehlpaar = offen.length === 2, geschafft = paare.length === 6;
+  // Der Hinweis richtet sich nach dem, was gerade offen ist, nicht nur nach der Zahl der Paare: So lobt er nicht nach
+  // einem Fehlpaar (Kinder-Redaktion, docs/entwurf/2026-12-14-memory-texte-kinder-redaktion.md, Befund 3).
+  const hinweis = offen.length === 1 ? 'Welche Karte passt dazu?' : paare.length ? 'Such dir die nächste Karte aus.' : 'Tippe eine Karte an. Merk dir, wo sie liegt.';
   function tippen(karte: MemoryKarte) {
     if (geschafft || paare.includes(karte.pair) || offen.includes(karte.id)) return;
     const erste = offen.length === 1 ? karten.find(k => k.id === offen[0]) : undefined;
@@ -39,7 +41,7 @@ export function MemorySpiel({karten, paareSchluessel, sieg, hinweise, onWin}: {
     if (naechste.length === 6) onWin();
   }
   return <>
-    <div className="game-status"><span>{paare.length} von 6 Paaren</span><span>{fehlpaar ? 'Kein Paar. Tipp weiter!' : 'Ohne Zeitdruck'}</span></div>
+    <div className="game-status"><span>{paare.length} von 6 Paaren</span><span>{fehlpaar ? 'Kein Paar. Tippe weiter!' : 'Lass dir Zeit'}</span></div>
     <Progress value={paare.length / 6 * 100} aria-label="Gefundene Memory-Paare" className="journey-progress"/>
     <div className="memory-grid">{karten.map((karte, i) => {
       const gefunden = paare.includes(karte.pair), sichtbar = gefunden || offen.includes(karte.id);
@@ -49,14 +51,14 @@ export function MemorySpiel({karten, paareSchluessel, sieg, hinweise, onWin}: {
         <span className="memory-card-front" aria-hidden="true"><Compass size={30}/><small>{i + 1}</small></span>
         <span className="memory-card-back" aria-hidden="true">{sichtbar && <>
           {karte.inhalt ?? <><small>{karte.art}</small><strong>{karte.name}</strong></>}
-          {gefunden && <span className="memory-haken"><Check size={16} strokeWidth={3}/></span>}
+          {gefunden && <span className="memory-haken"><Check size={14} strokeWidth={3}/></span>}
         </>}</span>
       </button>;
     })}</div>
     <div className="game-feedback" aria-live="polite">{geschafft ? <SpielGeschafft text={sieg}/> : fehlpaar ? <>
-      <strong>Diese zwei gehören noch nicht zusammen.</strong>
-      <p>Merk dir beide Karten. Dann tipp eine neue Karte an.</p>
-      <button className="primary-button" onClick={() => setOffen([])}>Karten wieder zudecken</button>
-    </> : <p>{paare.length ? hinweise.weiter : hinweise.start}</p>}</div>
+      <strong>Diese zwei passen nicht zusammen.</strong>
+      <p>Merk dir beide Karten. Dann tippe eine zugedeckte Karte an.</p>
+      <button className="secondary-button" onClick={() => setOffen([])}>Karten wieder zudecken</button>
+    </> : <p>{hinweis}</p>}</div>
   </>;
 }

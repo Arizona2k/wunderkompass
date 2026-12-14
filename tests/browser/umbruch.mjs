@@ -257,6 +257,27 @@ function memoryRunden(ab) {
   };
 }
 
+// Der Haken einer gefundenen Karte sitzt oben in der Ecke. Wird es eng, legt er sich über die Zeile „Land“ oder
+// „Hauptstadt“ (320 px mit großer Schrift, im Memory-PR auf den Bildern gesehen). Gemessen an den Zeilen des Texts:
+// Sein Kasten kann breiter sein als die Schrift. Läuft in der Seite, darum ohne Hilfen von außen.
+function hakenUeberText(karten) {
+  const funde = [];
+  for (const karte of karten) {
+    const haken = karte.querySelector('.memory-haken')?.getBoundingClientRect();
+    if (!haken) continue;
+    for (const text of karte.querySelectorAll('.memory-card-back small, .memory-card-back strong')) {
+      const bereich = document.createRange();
+      bereich.selectNodeContents(text);
+      for (const zeile of bereich.getClientRects()) {
+        const breit = Math.min(zeile.right, haken.right) - Math.max(zeile.left, haken.left);
+        const hoch = Math.min(zeile.bottom, haken.bottom) - Math.max(zeile.top, haken.top);
+        if (breit > 0 && hoch > 0) funde.push({text: text.textContent, ueberlappt: `${Math.round(breit)} × ${Math.round(hoch)} px`});
+      }
+    }
+  }
+  return funde;
+}
+
 async function spielOeffnen(page, name) {
   await page.locator('.game-room-header h1').filter({hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)}).waitFor();
   await ready(page);
@@ -299,7 +320,10 @@ export async function umbruchSpiele(ctx) {
         await spielOeffnen(page, spiel.name);
         await page.locator('.memory-card.matched').nth(11).waitFor();
       },
-      zusatz: async page => (await page.locator('.memory-card').evaluateAll(textAusserhalb)).map(fund => `Text ragt aus der Karte: ${JSON.stringify(fund)}`),
+      zusatz: async page => [
+        ...(await page.locator('.memory-card').evaluateAll(textAusserhalb)).map(fund => `Text ragt aus der Karte: ${JSON.stringify(fund)}`),
+        ...(await page.locator('.memory-card').evaluateAll(hakenUeberText)).map(fund => `Haken liegt über dem Text: ${JSON.stringify(fund)}`),
+      ],
     })),
     auswahl: '.memory-grid',
   });

@@ -115,14 +115,16 @@ export async function geographyFacts(page, report) {
   report.checks.push('Geography: sourced Canada land/freshwater area, Benin/Burundi capitals, four retained/new cities and readable language names');
 }
 
-// Länder-Memory mit fünf gefundenen Paaren, gespeichert vor dem ersten Laden; offen ist das sechste (Karten 11 und 12).
+// Länder-Memory mit fünf gefundenen Paaren, gespeichert vor dem ersten Laden. Offen ist das erste Paar (Karten 1 und 2,
+// ganz oben): Ohne Rollen läge die Endkarte danach unter dem Feld. Mit dem letzten Paar unten lag sie in der Gegenprobe
+// gegen den alten Stand schon im Bild, weil Playwright vor dem Tippen zur Karte rollt.
 export function memoryFastGeschafft(context) {
   const pass = createSave();
   const laender = LAENDER.slice(0, 6);
   pass.progress.gameSessions.memory = {
     cards: laender.flatMap(({land, hauptstadt}, i) => [{id: 2 * i, pair: i, label: land, type: 'Land'}, {id: 2 * i + 1, pair: i, label: hauptstadt, type: 'Hauptstadt'}]),
     open: [],
-    matched: [0, 1, 2, 3, 4],
+    matched: [1, 2, 3, 4, 5],
   };
   return context.addInitScript(({key, save}) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save));
@@ -138,8 +140,8 @@ export async function memorySieg(page, report) {
   await ready(page);
   const karten = page.locator('.memory-card');
   await karten.nth(11).waitFor();
-  await klickNachBild(karten.nth(10), {tippen: true});
-  await klickNachBild(karten.nth(11), {tippen: true});
+  await klickNachBild(karten.nth(0), {tippen: true});
+  await klickNachBild(karten.nth(1), {tippen: true});
   const titel = page.getByRole('heading', {name: 'Abenteuer geschafft!', exact: true});
   await titel.waitFor();
   // Fokus und Lage zusammen abwarten: Die Seite rollt im nächsten Bild. Sichtbar heißt über der unteren Leiste, die die
@@ -184,16 +186,30 @@ export async function memoryRound(page, ready, report) {
   assert.equal(await cards.nth(0).getAttribute('aria-label'), first);
   // Learn the shuffled board through actual clicks, retaining only observed labels.
   const observed = new Map([[0, first.replace(/, Paar gefunden$/, '')]]);
+  // Nach dem ersten Fehlpaar geht es einmal ohne den Knopf weiter: Das Tippen auf die nächste verdeckte Karte deckt
+  // die zwei zu und die neue auf (Memory-PR, 14.12.2026).
+  let weiterGetippt = null;
   for (let i = 1; i < 12; i++) {
     if (await cards.nth(i).isDisabled()) continue;
     await cards.nth(i).click();
     observed.set(i, (await cards.nth(i).getAttribute('aria-label')).replace(/, Paar gefunden$/, ''));
+    if (weiterGetippt === i) {
+      const offen = await page.locator('.memory-card.flipped:not(.matched)').evaluateAll(karten =>
+        karten.map(karte => [...karte.parentElement.children].indexOf(karte)));
+      assert.deepEqual(offen, [i], 'Nach einem Fehlpaar deckt das Tippen auf eine neue Karte die zwei zu und nur sie auf');
+      report.checks.push('Memory: tapping a new card after a wrong pair covers the pair');
+    }
     const cover = page.getByRole('button', { name: 'Karten wieder zudecken', exact: true });
     if (await cover.count()) {
+      if (weiterGetippt === null && i < 11 && !(await cards.nth(i + 1).isDisabled())) {
+        weiterGetippt = i + 1;
+        continue;
+      }
       await cover.click();
       report.checks.push('Memory wrong pair rejected');
     }
   }
+  assert.ok(weiterGetippt, 'Die Runde hatte ein Fehlpaar, nach dem eine neue Karte angetippt wurde');
   const capitals = new Map([
     ['Deutschland', 'Berlin'], ['Frankreich', 'Paris'], ['Italien', 'Rom'],
     ['Spanien', 'Madrid'], ['Japan', 'Tokio'], ['Australien', 'Canberra'],

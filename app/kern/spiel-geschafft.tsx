@@ -33,6 +33,6 @@ export function SpielGeschafft({text}: {text: string}) {
     <Trophy size={42} aria-hidden="true"/>
     <h3 ref={titel} tabIndex={-1}>Abenteuer geschafft!</h3>
     <p>{text}</p>
-    <span><Check size={17} aria-hidden="true"/> Ein Stempel für deinen Entdeckerpass</span>
+    <span><Check size={17} aria-hidden="true"/> Dein Stempel ist im Entdeckerpass.</span>
   </div>;
 }
