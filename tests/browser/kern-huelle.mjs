@@ -45,6 +45,9 @@ export async function kernHuelle(ctx) {
   if (ctx.engine === 'chromium') {
     await buchLeisteZiehen(ctx);
     ctx.report.checks.push('Buch am Rechner mit sichtbaren Scrollbalken (Chromium): Fenster von 900 auf 300 px und zurück gezogen, Bereichsleiste wechselt ohne ResizeObserver-Schleife');
+    const schutz = await schutzraender(ctx);
+    ctx.report.checks.push(`Schutzränder (Chromium, nachgestellt: ${SCHUTZ_FAELLE.map(f => f.name).join(', ')}): Startseite und Eisbär-Karte oben und unten, Suche, Pass, Hilfe, „Für Eltern“, Sprunglink und Vorlese-Leiste liegen im sicheren Bereich, `
+      + `die Leiste am Handy reicht mit ihrer Fläche bis an den Rand, die Vorlese-Leiste liegt über ihr. Abstand zum Schutzrand in px: ${JSON.stringify(schutz)}`);
   }
   ctx.report.checks.push('Buch am Handy gedreht (390 ↔ 844 px): Bereichsleiste wechselt ohne ResizeObserver-Schleife, Pfeile passen zur Leiste, gewählter Bereich (auch „Kleiner Atlas“) bleibt ganz sichtbar');
   await grosseSchrift320(ctx);
@@ -1259,4 +1262,205 @@ async function axeOhneVerstoss(page, wo) {
   const verstoesse = await page.evaluate(async () => (await window.axe.run('.kern-neuigkeiten', {runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']}}))
     .violations.map(v => ({id: v.id, ziele: v.nodes.map(n => n.target)})));
   assert.deepEqual(verstoesse, [], `${wo}: axe meldet Verstöße`);
+}
+
+// Schutzränder (BACKLOG Phase 1, Punkt 14): Am iPhone lag der Home-Balken über den Wörtern der Leiste, die runden Ecken schnitten
+// an „Start“ und „Buch“ (Bild des Nutzers, 14.12.2026). Mit `viewport-fit=cover` reicht die Seite bis an alle Ränder; Kopf, Inhalt,
+// Fuß, Leiste, Dialoge, Sprunglink und Vorlese-Leiste halten die Schutzränder frei (`env(safe-area-inset-*)`, app/kern/kern.css).
+// Nur Chromium: Nur dort stellt Playwright Schutzränder nach (CDP `Emulation.setSafeAreaInsetsOverride`). Chromium setzt sie dabei
+// auch ohne `viewport-fit=cover`; das Meta selbst prüft tests/marke.test.mjs. Ob Safari die Ränder so meldet, zeigt nur ein echtes
+// Gerät (Vorschau am iPhone des Nutzers). Werte wie am iPhone 16 Pro (hochkant oben 62, unten 34; quer seitlich 62, unten 21) und
+// ein Android-Handy quer mit Kamera links (32 px), Gestenleiste (16 px) und fester Leiste unten (unter 768 px breit).
+// Gemessen werden Text, Links, Knöpfe, Felder, Bilder und Zeichen im Fenster, beschnitten von Rollbereichen darüber: seitlich
+// immer; Inhalt im Fluss oben ganz oben auf der Seite und unten am Seitenende (dazwischen rollt er unter den Rand, das ist richtig);
+// feste Teile (Leiste, Dialoge, Vorlese-Leiste) oben und unten immer. Die feste Leiste reicht mit ihrer Fläche bis an den Rand.
+const SCHUTZ_FAELLE = [
+  {name: 'iPhone hochkant', view: {width: 402, height: 874, touch: true}, rand: {top: 62, right: 0, bottom: 34, left: 0}},
+  {name: 'iPhone quer', view: {width: 874, height: 402, touch: true}, rand: {top: 0, right: 62, bottom: 21, left: 62}},
+  {name: 'Android quer', view: {width: 740, height: 360, touch: true}, rand: {top: 0, right: 0, bottom: 16, left: 32}},
+];
+const SCHUTZ_DIALOGE = [
+  ['Suche', page => page.getByRole('button', {name: 'Suchen', exact: true}), '.search-dialog'],
+  ['Pass', page => page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}), '.passport-dialog'],
+  ['Hilfe', page => page.getByRole('button', {name: 'So geht’s', exact: true}), '.help-dialog'],
+  ['Für Eltern', page => page.getByRole('contentinfo').getByRole('button', {name: 'Für Eltern', exact: true}), '.parent-guide'],
+];
+const SCHUTZ_KARTE = 'world/topic/animal-polar-bear';
+
+export async function schutzraender(ctx) {
+  const gemessen = {};
+  for (const {name, view, rand} of SCHUTZ_FAELLE) {
+    const vorbereiten = async context => {
+      await festeTagesentdeckung(context);
+      await context.addInitScript(vorleseOhneEnde);
+    };
+    await withPage(ctx, {...view, vorbereiten}, async page => {
+      await schutzSetzen(page, rand);
+      await page.locator('.discovery-hero').waitFor();
+      const start = await schutzSeite(page, view, rand, `${name}, Startseite`);
+      const sprung = page.locator('.skip-link');
+      await sprung.focus();
+      await page.waitForFunction(() => document.activeElement?.classList.contains('skip-link'), null, WARTEN);
+      schutzKasten(await sprung.boundingBox(), view, rand, `${name}: Sprunglink „Zum Entdecken“`);
+      await sprung.blur();
+      for (const [was, knopf, auswahl] of SCHUTZ_DIALOGE) {
+        await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+        const oeffner = knopf(page);
+        // Nach Ruhe: „Für Eltern“ steht im Fuß, und den schieben nachgeladene Teile (Regel 3).
+        await klickNachRuhe(oeffner);
+        const dialog = page.locator(auswahl);
+        await dialog.waitFor();
+        await page.evaluate(() => new Promise(fertig => requestAnimationFrame(() => requestAnimationFrame(fertig))));
+        schutzKasten(await dialog.boundingBox(), view, rand, `${name}: Dialog ${was}`);
+        if (was === 'Suche') {
+          await page.keyboard.press('Escape');
+          await dialog.waitFor({state: 'hidden'});
+        } else {
+          await dialogSchliessen(page, dialog, oeffner, `schutzraender ${name}: Fokus kommt nach ${was} nicht zum Öffner zurück`);
+        }
+      }
+      await ladeanfragen(page)();
+      await page.evaluate(ziel => { location.hash = ziel; }, SCHUTZ_KARTE);
+      await page.locator('#world-topic-title').waitFor(WARTEN);
+      const karte = await schutzSeite(page, view, rand, `${name}, Eisbär-Karte`);
+      await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+      await page.locator('.wissenskarte-kopf').getByRole('button', {name: 'Vorlesen', exact: true}).tap();
+      const spieler = page.locator('.speech-player');
+      await spieler.waitFor(WARTEN);
+      const leisteOben = await page.locator(LEISTE).evaluate(nav => (getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : Infinity));
+      const vorlesen = await spieler.boundingBox();
+      schutzKasten(vorlesen, view, rand, `${name}: Vorlese-Leiste`);
+      assert.ok(vorlesen.y + vorlesen.height <= leisteOben + 0.5, `schutzraender ${name}: Vorlese-Leiste (unten ${vorlesen.y + vorlesen.height}) liegt auf der Leiste (oben ${leisteOben})`);
+      gemessen[name] = {start, karte};
+    });
+  }
+  return gemessen;
+}
+
+async function schutzSetzen(page, rand) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', {insets: rand});
+  // Erst messen, wenn die Seite die Ränder übernommen hat: Ein Probe-Element liest sie zurück.
+  await page.waitForFunction(soll => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.body.append(probe);
+    const stil = getComputedStyle(probe);
+    const ist = [stil.paddingTop, stil.paddingRight, stil.paddingBottom, stil.paddingLeft].map(parseFloat);
+    probe.remove();
+    return ist.join() === [soll.top, soll.right, soll.bottom, soll.left].join();
+  }, rand, WARTEN);
+}
+
+// Ganz oben und am Seitenende: alle Inhalte im Fenster gegen die Schutzränder. Gibt die engsten Abstände zurück.
+async function schutzSeite(page, view, rand, wo) {
+  await ladeanfragen(page)();
+  await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+  await page.waitForFunction(() => scrollY === 0, null, WARTEN);
+  const oben = await page.evaluate(inhaltsKaesten);
+  await page.evaluate(() => scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'}));
+  await page.waitForFunction(() => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    if (Math.abs(scrollY - max) > 1) scrollTo({top: max, behavior: 'instant'});
+    return Math.abs(scrollY - max) <= 1;
+  }, null, WARTEN);
+  const unten = await page.evaluate(inhaltsKaesten);
+  const leisteOben = await page.locator(LEISTE).evaluate(nav => (getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect() : null));
+  const funde = [];
+  const rechts = view.width - rand.right, boden = view.height - rand.bottom;
+  for (const [lage, kaesten] of [['oben', oben], ['unten', unten]]) {
+    for (const k of kaesten) {
+      if (k.left < rand.left - 0.5 || k.right > rechts + 0.5) funde.push(`${lage}: ${k.was} seitlich ${k.left.toFixed(1)} bis ${k.right.toFixed(1)}`);
+      if ((k.fest || lage === 'oben') && k.top < rand.top - 0.5) funde.push(`${lage}: ${k.was} oben bei ${k.top.toFixed(1)}`);
+      if ((k.fest || lage === 'unten') && k.bottom > boden + 0.5) funde.push(`${lage}: ${k.was} unten bei ${k.bottom.toFixed(1)}`);
+      if (lage === 'unten' && leisteOben && !k.fest && k.bottom > leisteOben.top + 0.5) funde.push(`unten: ${k.was} unter der Leiste (${k.bottom.toFixed(1)} > ${leisteOben.top.toFixed(1)})`);
+    }
+  }
+  if (leisteOben) {
+    assert.ok(Math.abs(leisteOben.bottom - view.height) <= 0.5 && leisteOben.left <= 0.5 && Math.abs(leisteOben.right - view.width) <= 0.5,
+      `schutzraender ${wo}: Die Fläche der Leiste reicht nicht bis an den Rand (${JSON.stringify(leisteOben)})`);
+  }
+  assert.deepEqual(funde.slice(0, 8), [], `schutzraender ${wo}: ${funde.length} Inhalte liegen im Schutzrand ${JSON.stringify(rand)}`);
+  const alle = [...oben, ...unten];
+  return {
+    inhalte: alle.length,
+    links: Math.round(Math.min(...alle.map(k => k.left)) - rand.left),
+    rechts: Math.round(rechts - Math.max(...alle.map(k => k.right))),
+    // Luft zwischen den Wörtern der Leiste und dem Schutzrand unten (dort liegt der Home-Balken).
+    ...(leisteOben ? {leisteWortUnten: Math.round(boden - Math.max(...unten.filter(k => k.fest && k.was.startsWith('Text')).map(k => k.bottom)))} : {}),
+  };
+}
+
+function schutzKasten(box, view, rand, wo) {
+  assert.ok(box, `schutzraender ${wo}: nicht sichtbar`);
+  const lage = {links: box.x, oben: box.y, rechts: box.x + box.width, unten: box.y + box.height};
+  assert.ok(lage.links >= rand.left - 0.5 && lage.rechts <= view.width - rand.right + 0.5
+    && lage.oben >= rand.top - 0.5 && lage.unten <= view.height - rand.bottom + 0.5,
+  `schutzraender ${wo} liegt im Schutzrand ${JSON.stringify(rand)}: ${JSON.stringify(lage)}`);
+}
+
+// Läuft in der Seite (als Text übergeben, darum nur Seitenglobale): Kästen aller sichtbaren Inhalte im Fenster, beschnitten von
+// Rollbereichen darüber; `fest` heißt: in einem Teil mit `position: fixed` (rollt nicht mit). Unsichtbar ist auch der Inhalt eines
+// zugeklappten <details>: Chromium gibt ihm Kästen, obwohl er nicht gezeichnet wird (`checkVisibility` weiß es).
+function inhaltsKaesten() {
+  const sichtbar = new Map();
+  const zuSehen = el => {
+    if (!sichtbar.has(el)) sichtbar.set(el, el.checkVisibility({visibilityProperty: true, opacityProperty: true}));
+    return sichtbar.get(el);
+  };
+  const lagen = new Map();
+  const ohneGrenze = {left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity};
+  const lage = el => {
+    if (!el || el === document.body || el === document.documentElement) return {versteckt: false, fest: false, grenze: ohneGrenze};
+    if (lagen.has(el)) return lagen.get(el);
+    const eltern = lage(el.parentElement);
+    const stil = getComputedStyle(el);
+    const fest = stil.position === 'fixed';
+    // Ein fester Teil entkommt dem Beschnitt seiner Vorfahren (keiner von ihnen hat transform).
+    const grenze = {...(fest ? ohneGrenze : eltern.grenze)};
+    if (stil.overflowX !== 'visible' && el.getClientRects().length) {
+      const b = el.getBoundingClientRect();
+      grenze.left = Math.max(grenze.left, b.left); grenze.top = Math.max(grenze.top, b.top);
+      grenze.right = Math.min(grenze.right, b.right); grenze.bottom = Math.min(grenze.bottom, b.bottom);
+    }
+    const wert = {versteckt: eltern.versteckt || stil.clipPath !== 'none', fest: eltern.fest || fest, grenze};
+    lagen.set(el, wert);
+    return wert;
+  };
+  const kaesten = [];
+  const nimm = (el, r, was) => {
+    const {versteckt, fest, grenze} = lage(el);
+    if (versteckt || !zuSehen(el)) return;
+    const k = {left: Math.max(r.left, grenze.left), top: Math.max(r.top, grenze.top), right: Math.min(r.right, grenze.right), bottom: Math.min(r.bottom, grenze.bottom)};
+    if (k.right - k.left < 1 || k.bottom - k.top < 1) return;
+    // Fenster aus clientWidth: innerWidth wächst am Handy mit einem Überlauf mit (tests/browser-suites.test.mjs).
+    const {clientWidth: breite, clientHeight: hoehe} = document.documentElement;
+    if (k.right <= 0 || k.left >= breite || k.bottom <= 0 || k.top >= hoehe) return;
+    kaesten.push({...k, fest, was});
+  };
+  const name = el => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : ''}`;
+  const gang = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let knoten = gang.nextNode(); knoten; knoten = gang.nextNode()) {
+    const text = knoten.data.trim();
+    const el = knoten.parentElement;
+    if (!text || !el || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName)) continue;
+    const bereich = document.createRange();
+    bereich.selectNodeContents(knoten);
+    for (const r of bereich.getClientRects()) nimm(el, r, `Text „${text.slice(0, 30)}“ (${name(el)})`);
+  }
+  for (const el of document.body.querySelectorAll('a, button, input, select, textarea, img, svg, video, canvas, [role=button]')) {
+    if (el.parentElement?.closest('svg')) continue;
+    const titel = (el.getAttribute('aria-label') ?? el.getAttribute('alt') ?? el.textContent ?? '').trim().slice(0, 30);
+    for (const r of el.getClientRects()) nimm(el, r, `${name(el)}${titel ? ` „${titel}“` : ''}`);
+  }
+  return kaesten;
+}
+
+// Sprachausgabe, die nie fertig wird: Die Vorlese-Leiste bleibt stehen, bis der Test sie misst.
+function vorleseOhneEnde() {
+  window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  Object.defineProperty(window, 'speechSynthesis', {value: {
+    cancel() {}, addEventListener() {}, removeEventListener() {}, speak() {},
+    getVoices() { return [{lang: 'de-DE', localService: true, voiceURI: 'test-lokal'}]; },
+  }});
 }
