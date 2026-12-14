@@ -116,3 +116,11 @@ test('Startbilder haben eine kurze Startfrage, und es bleiben genug zur Abwechsl
  assert(ids.includes('invention-airplane')&&ids.includes('animal-blue-whale'),'Flugzeug und Blauwal bleiben Startbilder');
  assert(HOME_MOTIFS.length>=60,`nur ${HOME_MOTIFS.length} Startbilder`);
 });
+
+// Browser-Suiten nehmen die Startbilder aus HOME_MOTIFS und bauen den Filter nie nach: Eine Kopie mit dem alten Filter
+// wartete in home-visits auf 13 Motive, die es seit PR #156 nicht mehr gibt (Schlussprüfung PR #156, V1).
+test('Keine Browser-Suite baut die Startbild-Auswahl selbst',()=>{
+ const ordner=new URL('./browser/',import.meta.url);
+ const kopien=fs.readdirSync(ordner).filter(n=>n.endsWith('.mjs')).flatMap(n=>fs.readFileSync(new URL(n,ordner),'utf8').split('\n').map((z,i)=>[n+':'+(i+1),z])).filter(([,z])=>/\.filter\([^;]*homeQuestion/.test(z)&&!/!motive\.has/.test(z)).map(([ort])=>ort);
+ assert.deepEqual(kopien,[],'Startbilder aus HOME_MOTIFS (app/discovery-selection.ts) nehmen');
+});
