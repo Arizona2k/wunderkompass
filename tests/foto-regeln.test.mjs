@@ -76,12 +76,13 @@ test('pruefeVorschlag lehnt KI-Bilder, unbekannte Labels und eine fremde Quellse
 
 test('vergleicheCommons verlangt gleiche Lizenz, passenden Urheber und genug Breite', () => {
   const commons = {lizenz: 'CC BY-SA 4.0', urheber: 'Ji-Elle (own work)', breite: 3000};
-  assert.doesNotThrow(() => vergleicheCommons(vorschlag(), commons));
+  assert.equal(vergleicheCommons(vorschlag(), commons), 'Urheber passt');
   assert.throws(() => vergleicheCommons(vorschlag(), {...commons, lizenz: 'CC BY 4.0'}), /Lizenz weicht ab/);
   assert.throws(() => vergleicheCommons(vorschlag(), {...commons, lizenz: 'CC BY-NC 4.0'}), /bei Commons nicht erlaubt/);
   assert.throws(() => vergleicheCommons(vorschlag({license: 'Fair use'}), commons), /im Vorschlag nicht erlaubt/);
   assert.throws(() => vergleicheCommons(vorschlag(), {...commons, urheber: 'Jemand anderes'}), /Urheber weicht ab/);
-  assert.doesNotThrow(() => vergleicheCommons(vorschlag({autor_abweichung_ok: 'Commons nennt das Museum'}), {...commons, urheber: 'Jemand anderes'}));
+  // Eine Ausnahme wird in der Ausgabe von --nur-pruefen genannt, nicht als „passt“ (Nachprüfung PR #156, H6).
+  assert.equal(vergleicheCommons(vorschlag({autor_abweichung_ok: 'Commons nennt das Museum'}), {...commons, urheber: 'Jemand anderes'}), 'Urheber weicht ab, Ausnahme: Commons nennt das Museum');
   assert.throws(() => vergleicheCommons(vorschlag(), {...commons, breite: 800}), /nur 800 px/);
   // Urheber zählt nur als ganze Wörter: ein kurzer Name passt nicht in einen längeren.
   assert.throws(() => vergleicheCommons(vorschlag({author: 'Ann'}), {...commons, urheber: 'Joanne Smith'}), /Urheber weicht ab/);

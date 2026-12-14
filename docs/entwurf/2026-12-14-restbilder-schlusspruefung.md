@@ -119,7 +119,7 @@ Aufgeräumt: Meine zwei Server (Ports 4291 und 4292) sind über ihre PID beendet
 
 ## Was daraus wurde
 
-- V1: behoben. `tests/browser/discovery-central.mjs` nimmt die Startbilder aus `HOME_MOTIFS` und prüft dazu jedes entfallene Motiv: gesetzt im Sitzungsstand, gezeigt wird ein gültiges aus `HOME_MOTIFS` mit seinem Foto (13 Fälle und eine unbekannte ID, bei 320 px). Die Sperre in `tests/discovery.test.mjs` war gegen die alte Zeile 426 rot und ist jetzt grün; `home-visits` lief grün (Chromium, 147 s).
+- V1: behoben. `tests/browser/discovery-central.mjs` nimmt die Startbilder aus `HOME_MOTIFS` und prüft dazu jedes entfallene Motiv: gesetzt im Verlaufseintrag und (seit der [Nachprüfung](2026-12-14-restbilder-schluss-nachpruefung.md), V1, auch über `pagehide` hinweg) im Sitzungsstand, gezeigt wird ein gültiges aus `HOME_MOTIFS` mit seinem Foto (13 Fälle und eine unbekannte ID, bei 320 px). Die Sperre in `tests/discovery.test.mjs` war gegen die alte Zeile 426 rot und ist jetzt grün; `home-visits` lief grün (Chromium, 147 s).
 - V2: behoben. Neuer Zusatzlauf in `/pruefen`, Schritt 2 (Startseite oder Fotos: `home`, `home-visits`, `animals`); vor dem Merge laufen diese Suiten und die Vollprüfung von Hand.
 - V3: behoben. Die Anleitung des `design-pruefer` setzt das Startmotiv in WebKit über den Rückweg wie `alleStartfragen`.
 - H1: behoben im CHANGELOG und im PR-Text (81 statt 92, 12 fallen weg, auch Meitner; Mandela war nie eins).

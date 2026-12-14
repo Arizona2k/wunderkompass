@@ -117,10 +117,13 @@ test('Startbilder haben eine kurze Startfrage, und es bleiben genug zur Abwechsl
  assert(HOME_MOTIFS.length>=60,`nur ${HOME_MOTIFS.length} Startbilder`);
 });
 
-// Browser-Suiten nehmen die Startbilder aus HOME_MOTIFS und bauen den Filter nie nach: Eine Kopie mit dem alten Filter
-// wartete in home-visits auf 13 Motive, die es seit PR #156 nicht mehr gibt (Schlussprüfung PR #156, V1).
-test('Keine Browser-Suite baut die Startbild-Auswahl selbst',()=>{
- const ordner=new URL('./browser/',import.meta.url);
- const kopien=fs.readdirSync(ordner).filter(n=>n.endsWith('.mjs')).flatMap(n=>fs.readFileSync(new URL(n,ordner),'utf8').split('\n').map((z,i)=>[n+':'+(i+1),z])).filter(([,z])=>/\.filter\([^;]*homeQuestion/.test(z)&&!/!motive\.has/.test(z)).map(([ort])=>ort);
- assert.deepEqual(kopien,[],'Startbilder aus HOME_MOTIFS (app/discovery-selection.ts) nehmen');
+// Browser-Suiten und Werkzeuge nehmen die Startbilder aus HOME_MOTIFS und bauen den Filter nie nach: Eine Kopie mit dem
+// alten Filter wartete in home-visits auf 13 Motive, die es seit PR #156 nicht mehr gibt (Schlussprüfung PR #156, V1).
+// Gezählt werden die Fundstellen von homeQuestion je Datei, nicht eine Schreibweise: Ein Muster je Zeile ließ Umbruch,
+// benannte Funktion, flatMap und Blöcke durch (Nachprüfung PR #156, V2). Eine neue Stelle, die die Frage nur liest,
+// trägt sich hier ein.
+test('Keine Browser-Suite baut die Startbild-Auswahl selbst',async()=>{
+ const {browserDateien}=await import('./browser-dateien.mjs');
+ const stellen=Object.fromEntries(browserDateien().map(({datei,text})=>[datei,text.split('homeQuestion').length-1]).filter(([,n])=>n));
+ assert.deepEqual(stellen,{'discovery-central.mjs':3},'Startbilder aus HOME_MOTIFS (app/discovery-selection.ts) nehmen; homeQuestion nur lesen, nie danach auswählen');
 });

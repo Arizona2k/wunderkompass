@@ -55,7 +55,8 @@ export function pruefeVorschlag(vorschlag, {fotos, katalog}) {
   return karte;
 }
 
-// Vergleicht den Vorschlag mit dem, was Commons heute sagt: Lizenz, Breite, Urheber.
+// Vergleicht den Vorschlag mit dem, was Commons heute sagt: Lizenz, Breite, Urheber. Gibt zurück, wie der Urheber
+// passt, für die Ausgabe von --nur-pruefen (eine Ausnahme heißt dort nicht mehr „Urheber passt“, Nachprüfung PR #156, H6).
 export function vergleicheCommons(vorschlag, commons) {
   const commonsLizenz = lizenzArt(commons.lizenz);
   if (!commonsLizenz) throw new Error(`Lizenz bei Commons nicht erlaubt: „${commons.lizenz}“`);
@@ -69,6 +70,7 @@ export function vergleicheCommons(vorschlag, commons) {
   if (!passt && !vorschlag.autor_abweichung_ok) {
     throw new Error(`Urheber weicht ab: Vorschlag „${vorschlag.author}“, Commons „${commons.urheber}“ (sonst autor_abweichung_ok mit Begründung)`);
   }
+  return passt ? 'Urheber passt' : `Urheber weicht ab, Ausnahme: ${vorschlag.autor_abweichung_ok}`;
 }
 
 // Die Breiten, in denen ein Foto gebaut wird. Nie hochskalieren: Ein schmaleres Original (ab 640 px, nur mit

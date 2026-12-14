@@ -425,11 +425,13 @@ export async function neuigkeitenAnsicht(page,width,shots,{engine='chromium',cap
 
 // Die Motivliste kommt aus der App (HOME_MOTIFS), nie als eigener Filter: Engt die App sie ein (PR #156: Startfrage
 // höchstens 80 Zeichen), wartete eine Kopie auf Motive, die es nicht mehr gibt. Ein gespeichertes entfallenes Motiv
-// (alter Sitzungsstand) weicht einem gültigen; tests/discovery.test.mjs hält fest, dass keine Suite den Filter nachbaut.
+// (Verlaufseintrag und Sitzungsstand) weicht einem gültigen; tests/discovery.test.mjs hält fest, dass keine Suite den
+// Filter nachbaut. Die Seite schreibt ihr Motiv beim Verlassen (pagehide) in den Sitzungsstand zurück, darum setzt
+// `setze` ihn dort noch einmal; sonst käme nur der Verlaufseintrag an (Nachprüfung PR #156, V1).
 async function immediateHomePhotoCases(browser,base,ready,monitor,report,shots){
  const entries=HOME_MOTIFS,motive=new Set(entries.map(t=>t.id)),photos=await read('../../app/world-photos.json'),trail=(await read('../../app/discovery-connections.json'))[0].id,observed=[];
  const entfallen=[...(await read('../../app/world-index.json')).filter(t=>t.homeQuestion&&t.image&&!motive.has(t.id)).map(t=>t.id),'topic-gibt-es-nicht'],ersetzt=[];
- const setze=(page,id)=>page.evaluate(({id,trail})=>{history.replaceState({...history.state,wunderHero:id,wunderTrail:trail},'');sessionStorage.setItem('wunderkompass-discovery-visit',JSON.stringify({heroId:id,trailId:trail,lastInputAt:Date.now(),idleDue:false}));},{id,trail});
+ const setze=(page,id)=>page.evaluate(({id,trail})=>{history.replaceState({...history.state,wunderHero:id,wunderTrail:trail},'');const stand=JSON.stringify({heroId:id,trailId:trail,lastInputAt:Date.now(),idleDue:false});sessionStorage.setItem('wunderkompass-discovery-visit',stand);addEventListener('pagehide',()=>sessionStorage.setItem('wunderkompass-discovery-visit',stand),{once:true});},{id,trail});
  for(const width of[320,1440]){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}),page=await context.newPage();monitor(page);page.setDefaultTimeout(20000);let requests=0;
   try{
