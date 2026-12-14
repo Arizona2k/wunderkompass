@@ -11,6 +11,7 @@ export const NEUSTART = '2026-11-21';
 const OBEN_HOECHSTENS = 6;
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
+  {id: 'kompass-marke', datum: '2026-12-14', symbol: 'kompass', titel: 'Ein Kompass zeigt den Weg', text: 'Oben links steht jetzt ein Kompass mit oranger Nadel. Am Handy zeigt dir unten eine helle Fläche, in welchem Bereich du gerade bist.'},
   {id: 'nichts-springt', datum: '2026-12-08', symbol: 'stern', titel: 'Alles bleibt an seinem Platz', text: 'Auf der Startseite und den Wissenskarten rutscht nichts mehr weg, wenn die Bilder kommen. So triffst du gleich den richtigen Knopf.'},
   {id: 'zurueck-im-spiel', datum: '2026-12-02', symbol: 'kompass', titel: 'Zurück aus dem Spiel', text: 'Gehst du zurück, landest du dort, wo du vorher warst. Lädst du die Seite neu, bleibst du im Spiel.'},
   {id: 'pflanzenfresser-profi', datum: '2026-12-01', symbol: 'lupe', titel: 'Mehr Tiere bei „Wer frisst was?“', text: 'Als Profi oder Experte triffst du jetzt auch Giraffe, Panda und Biber. Mit ihrer langen Zunge zupft die Giraffe Blätter zwischen spitzen Dornen ab.'},

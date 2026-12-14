@@ -6,7 +6,7 @@ const ship='Warum kann ein Schiff aus schwerem Material schwimmen?';
 const settle=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
 async function visibleTarget(target){assert(await target.evaluate(e=>{const style=getComputedStyle(e),box=e.getBoundingClientRect();return e===document.activeElement&&style.outlineStyle!=='none'&&parseFloat(style.outlineWidth)>=2&&box.top>=0&&box.bottom<=innerHeight;}),'explicit keyboard destination has a visible outline and is in view');}
 async function choose(page,term,kind){
- await page.getByRole('button',{name:'Lernwelt durchsuchen',exact:true}).click();
+ await page.getByRole('button',{name:'Suchen',exact:true}).click();
  const dialog=page.getByRole('dialog'),field=dialog.locator('input');await field.pressSequentially(term);
  const target=page.locator('[role=option]').filter({has:page.getByText(term,{exact:true})});
  const option=page.locator('[role=option][data-value="'+kind+':'+term+'"]');await option.waitFor();

@@ -6,8 +6,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f4f8fa",
-  "theme_color": "#203c47",
+  "background_color": "#EDF1EA",
+  "theme_color": "#FFFFFF",
   "description": "Erde, Tiere, Geschichte, Technik und Wissenschaft spielerisch entdecken.",
   "icons": [
     {
@@ -20,7 +20,13 @@
       "src": "/learning-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/learning-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

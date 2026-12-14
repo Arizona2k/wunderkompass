@@ -557,8 +557,8 @@ async function kopfOhneZaehler(page, width) {
   const pass = page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true});
   assert.doesNotMatch(await pass.innerText(), /\d/, `kopfOhneZaehler ${width}: Pass-Knopf zeigt einen Zähler`);
   assert.equal(await page.getByRole('button', {name: 'Hilfe öffnen', exact: true}).count(), 0, `kopfOhneZaehler ${width}: Kopf hat noch einen Hilfe-Knopf`);
-  await page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}).click();
-  const suche = page.getByRole('dialog', {name: 'Lernwelt durchsuchen', exact: true});
+  await page.getByRole('button', {name: 'Suchen', exact: true}).click();
+  const suche = page.getByRole('dialog', {name: 'Suchen', exact: true});
   await suche.waitFor();
   await page.keyboard.press('Escape');
   await suche.waitFor({state: 'hidden'});
@@ -615,7 +615,7 @@ async function leisteVerdecktNichts(page, width) {
 // Suche, Pass und Eltern-Dialog liegen auf dem Handy über der Leiste.
 async function dialogUeberLeiste(page) {
   const dialoge = [
-    ['Suche', page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}), '.search-dialog'],
+    ['Suche', page.getByRole('button', {name: 'Suchen', exact: true}), '.search-dialog'],
     ['Pass', page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}), '.passport-dialog'],
     ['Eltern-Dialog', page.getByRole('contentinfo').getByRole('button', {name: 'Für Eltern', exact: true}), '.parent-guide'],
   ];
@@ -884,7 +884,7 @@ async function hilfeAufStart(page, width) {
 
 // Der Fokusrahmen des Suchfelds im Suchdialog liegt ganz frei, nichts schneidet ihn ab.
 async function suchfeldRahmen(page, width) {
-  await page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}).click();
+  await page.getByRole('button', {name: 'Suchen', exact: true}).click();
   const feld = page.getByRole('dialog').locator('input');
   await feld.waitFor();
   await page.waitForFunction(() => document.activeElement?.tagName === 'INPUT');
@@ -920,7 +920,7 @@ async function platzhalterPassen(page, wo) {
     return ueber ? [i.placeholder] : [];
   }));
   const gefunden = [];
-  await page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}).click();
+  await page.getByRole('button', {name: 'Suchen', exact: true}).click();
   await page.getByRole('dialog').locator('input').waitFor();
   gefunden.push(...await zuLang());
   await page.keyboard.press('Escape');

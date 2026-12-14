@@ -325,21 +325,20 @@
   min-width: 0;
   border-radius: var(--kern-rund);
   color: var(--kern-text);
+  font-family: var(--kern-schrift-kopf);
+  font-optical-sizing: auto;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: var(--kern-kopf-gewicht);
   text-decoration: none;
   white-space: nowrap;
 }
-.kern-marke-zeichen {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: var(--kern-orange);
-  color: #fff;
-}
+/* Kompass-Rose (app/kern/kompass-rose.ts). Sie ist ein Bildzeichen: Bei erzwungenen Farben behält sie ihre Farben, sonst
+   würde die weiße Scheibe zur Fläche in Textfarbe. */
+.kern-rose { flex: 0 0 auto; width: 36px; height: 36px; forced-color-adjust: none; }
+.kern-rose-flaeche { fill: var(--kern-flaeche); stroke: var(--kern-text); }
+.kern-rose-striche { stroke: var(--kern-text); }
+.kern-rose-nord { fill: var(--kern-orange); }
+.kern-rose-sued { fill: var(--kern-text); }
 
 .kern-knoepfe {
   grid-area: knoepfe;
@@ -373,6 +372,9 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
    aus demselben Grund in der Textschrift (in playground.css und globals.css, Befund 5). */
 .secondary-button[aria-pressed], .visual-choice button { font-family: var(--kern-schrift-text); }
 .kern-knopf:disabled { color: var(--kern-text-leise); cursor: progress; }
+/* Suche und Pass: runde 48-px-Knöpfe mit Rand wie „.rund“ in der Stilprobe C. Nur im Kopf: „.kern-knopf“ an anderen
+   Stellen (Stufenwahl, Stufenvorschlag, „Ordne richtig“) bleibt, wie er ist (Bauplan 3a, Punkt 2). */
+.kern-knoepfe .kern-knopf { padding: 0; border: 1.5px solid var(--kern-rand); border-radius: 999px; }
 .kern-pass span { display: none; }
 
 .kern-leiste { grid-area: leiste; }
@@ -397,16 +399,16 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
   transition: background-color 150ms ease, color 150ms ease;
 }
 .kern-leiste a svg { flex: 0 0 auto; }
+/* Gleiche Stärke wie die anderen Wörter: Beim Wechsel des Bereichs springt kein Wort. */
 .kern-leiste a[aria-current="page"] {
   background: var(--kern-petrol-zart);
   color: var(--kern-petrol-dunkel);
-  font-weight: 800;
 }
 .kern-leiste a:focus-visible { outline-offset: -3px; }
 [data-reduced-motion] .kern-leiste a { transition: none; }
 
 @media (hover: hover) {
-  .kern-leiste a:not([aria-current="page"]):hover { background: #EEF4F3; color: var(--kern-text); }
+  .kern-leiste a:not([aria-current="page"]):hover { background: var(--kern-grund); color: var(--kern-text); }
   .kern-knopf:not(:disabled):hover { background: var(--kern-petrol-zart); }
   .kern-fuss-links :is(a, button):hover { background: var(--kern-petrol-zart); }
 }
@@ -436,13 +438,23 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
     border-radius: 0;
     font-size: 14px;
   }
+  /* Aktiver Bereich wie in der Stilprobe C: eine Petrol-Pille hinter dem Symbol. Jedes Symbol hat den Platz dafür, darum
+     springt beim Wechsel nichts. 48 px breit, weil ein Feld bei 320 px innen nur 49 px hat. */
+  .kern-leiste a svg { box-sizing: border-box; width: 48px; height: 30px; padding: 4px 13px; border-radius: 999px; }
+  .kern-leiste a[aria-current="page"] { background: none; color: var(--kern-text); }
+  .kern-leiste a[aria-current="page"] svg { background: var(--kern-petrol-zart); color: var(--kern-petrol-dunkel); }
   body { padding-bottom: calc(var(--kern-leiste-hoehe) + env(safe-area-inset-bottom)); }
   html { scroll-padding-bottom: calc(var(--kern-leiste-hoehe) + env(safe-area-inset-bottom)); }
   .speech-player { bottom: calc(var(--kern-leiste-hoehe) + env(safe-area-inset-bottom) + 12px); }
 }
-/* Größere Schrift: 15 px, sobald sechs Felder dafür breit genug sind (ab 360 px). */
+/* Schrift der Leiste nach Messung (Bauplan 3a, Punkt 3): 14 px unter 360 px, 15 px ab 360 px, 16 px ab 390 px. „Größere
+   Schrift“ eine Stufe mehr nur dort, wo zwischen zwei Wörtern noch 4 px frei bleiben (kern-huelle, „leisteLuft“). */
 @media (min-width: 360px) and (max-width: 767.98px) {
-  .large-reading .kern-leiste a { font-size: 15px; }
+  .kern-leiste a { font-size: 15px; }
+}
+@media (min-width: 390px) and (max-width: 767.98px) {
+  .kern-leiste a { font-size: 16px; }
+  .large-reading .kern-leiste a { font-size: 17px; }
 }
 @media (max-width: 359.98px) {
   .kern-marke { font-size: 17px; }
@@ -451,10 +463,10 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
 /* Tablet: Marke und Knöpfe oben, Leiste darunter. */
 @media (min-width: 768px) {
   .kern-kopf { padding: 8px 24px; column-gap: 16px; }
-  .kern-marke { font-size: 20px; gap: 10px; }
-  .kern-marke-zeichen { width: 40px; height: 40px; }
-  .kern-pass span { display: inline; }
+  .kern-marke { font-size: 21px; gap: 10px; }
+  .kern-rose { width: 40px; height: 40px; }
   .kern-leiste ul { display: flex; gap: 8px; }
+  .kern-leiste a { border-radius: 999px; }
   .kern-leiste li { flex: 1 1 0; }
   .large-reading .kern-leiste a { font-size: 18px; }
 }
@@ -465,6 +477,11 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
     padding-bottom: 12px;
   }
   .kern-knoepfe { justify-self: end; }
+}
+/* Das Wort „Entdeckerpass“ ab 900 px (Stilprobe C), dann ist der Pass-Knopf eine Pille. */
+@media (min-width: 900px) {
+  .kern-knoepfe .kern-pass { padding: 0 18px 0 14px; }
+  .kern-pass span { display: inline; }
 }
 /* Rechner: eine Reihe, Leiste in der Mitte. */
 @media (min-width: 1200px) {
@@ -506,8 +523,75 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
   cursor: pointer;
 }
 .kern-fuss-links a[aria-current="page"] { background: var(--kern-petrol-zart); border-color: var(--kern-petrol); cursor: default; }
-.kern-fuss .offline-learning { width: min(100%, 760px); margin-top: 0; text-align: left; }
 .kern-fuss-satz { margin: 0; font-size: 16px; }
+
+/* Sprunglink „Zum Entdecken“: erst sichtbar, wenn er den Fokus hat. */
+.skip-link {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--kern-tipp);
+  padding: 0 20px;
+  border: 1.5px solid var(--kern-rand);
+  border-radius: 999px;
+  background: var(--kern-flaeche);
+  color: var(--kern-petrol-dunkel);
+  font-weight: 700;
+  text-decoration: none;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.skip-link:focus { clip-path: none; pointer-events: auto; }
+
+/* Offline: zwei ruhige Zeilen auf Papier statt farbiger Kästen (Bauplan 3a, Punkt 4). „Du bist gerade offline“ steht über
+   dem Inhalt, „Offline lernen“ im Fuß (app/learning-offline.tsx). */
+.offline-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 14px 0;
+  color: var(--kern-text);
+  font-size: 16px;
+}
+.offline-note svg { flex: 0 0 auto; margin-top: 2px; color: var(--kern-petrol); }
+.offline-learning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  width: min(100%, 760px);
+  color: var(--kern-text-leise);
+  text-align: left;
+}
+.offline-learning > div { flex: 1 1 300px; }
+.offline-learning strong { color: var(--kern-text); }
+.offline-learning p { margin-top: 4px; font-size: 16px; line-height: 1.5; }
+.offline-message { flex-basis: 100%; }
+.offline-ready { display: flex; align-items: center; gap: 6px; color: var(--kern-richtig); font-weight: 700; }
+.offline-progress { flex-basis: 100%; min-width: 0; }
+.offline-progress p { margin-block: 0.5rem; line-height: 1.5; }
+.offline-progress progress {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  height: 1rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--kern-petrol-zart);
+  accent-color: var(--kern-petrol);
+  appearance: none;
+}
+.offline-progress progress::-webkit-progress-bar { border-radius: 999px; background: var(--kern-petrol-zart); }
+.offline-progress progress::-webkit-progress-value { border-radius: 999px; background: var(--kern-petrol); }
+.offline-progress progress::-moz-progress-bar { border-radius: 999px; background: var(--kern-petrol); }
+@media (forced-colors: active) {
+  .offline-progress progress::-webkit-progress-value { background: Highlight; }
+  .offline-progress progress::-moz-progress-bar { background: Highlight; }
+}
 
 /* ---------- „Was ist neu?“ ---------- */
 /* Überschriften brauchen 1,36 statt 1,18: Ober- und Unterlänge der Schrift sind zusammen höher als 1,18 (früher Nunito,
@@ -745,7 +829,9 @@ svg { font-family: "Trebuchet MS", Arial, sans-serif; }
   .world-game-room .world-photo.compact img { height: 150px; }
 }
 
+/* Erzwungene Farben: Der aktive Bereich ist unterstrichen, der Fokus ist ein Rahmen. So sind beide verschieden, auch
+   wenn sie auf demselben Feld liegen (Bauplan 3a, Punkt 3; kern-huelle, „leisteSystemfarben“). */
 @media (forced-colors: active) {
-  .kern-leiste a[aria-current="page"] { outline: 2px solid CanvasText; outline-offset: -2px; }
+  .kern-leiste a[aria-current="page"] span { text-decoration: underline 3px; text-underline-offset: 4px; }
   .stufen-knopf[aria-pressed="true"] { outline: 2px solid CanvasText; outline-offset: -2px; }
 }

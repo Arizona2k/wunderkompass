@@ -112,7 +112,7 @@ export async function bedienbar(page) {
 // Meldung mit dem, was im Feld und im Fenster steht. Vorher wartete die Hilfe dann 30 s auf die Treffer und meldete nur
 // „Timeout“ (zweiter Fall in der CI: Lauf 46686613261, WebKit, PR #130, 01.12.2026; Ursache weiter offen, BACKLOG).
 export async function inSucheTippen(page, text) {
-  await page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}).click();
+  await page.getByRole('button', {name: 'Suchen', exact: true}).click();
   const dialog = page.getByRole('dialog');
   const input = dialog.locator('input');
   await input.waitFor();
