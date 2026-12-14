@@ -160,7 +160,7 @@ Die Kachel in der App ist laut `app/kern/karte/karte.css` 150 px hoch (`.dazu-pa
 |---|---|
 | Survivor Tree für `history-september11` | angenommen für den PR Z3/Z4 (Plan in `STATUS.md`). Der Baum ist kein Werk und die Becken sind nicht im Bild; der Satz „überlebte die Anschläge“ geht in der Textrunde Z3/Z4 an den `fakten-pruefer` (911memorial.org). Vor dem Einbau sieht der `design-pruefer` den Zuschnitt in der App an. Das Motiv folgt dem Wunsch des Nutzers (14.12.2026: bei belastenden Themen Gedenkorte, aber nie ohne Bild). |
 | Kupferstich 1734 für `history-steam` | angenommen für den PR Z3/Z4, Label „Historischer Druck“; Bildtexte sagen „1734“. Reserve: Nachbau (Anhang). |
-| Für meine Anleitung 1 (Feld `zuschnitt`) | übernommen in `.claude/agents/bild-recherche.md`. |
+| Für meine Anleitung 1 (Feld `zuschnitt`) | übernommen in `.claude/agents/bild-recherche.md`: „Muss ein Mensch oder Rand weg“ |
 | Für meine Anleitung 2 (Kachel 150 px) | nur halb richtig: Bis 560 px Breite ist die Kachel 120 px hoch, darüber 150 px (`app/kern/karte/karte.css`, Regel `@media (max-width: 560px)`). Die Anleitungen nennen 120 px für 320 bis 430 px zu Recht; der Satz nennt jetzt beide Höhen. `--vorschau <ordner>` schreibt außer in diesen Ordner nur in den Cache `.qa-output/`, der nicht ins Repository kommt (`.gitignore`); das darf die `bild-recherche` nutzen, steht jetzt in ihrer Anleitung. |
 | Idee 1 (`--vorschau-klein`) | nicht jetzt: Mit dem Hinweis oben reicht `--vorschau`; das Bremsen von Wikimedia beim Original ist der eigentliche Engpass und bleibt auch mit kleiner Vorschau, wenn danach eingebaut wird. |
 | Idee 2 (Newcomen-Animation) | nicht übernommen: Animierte Bilder passen nicht ins Foto-Raster, und ein Dampf-Labor ist nicht geplant. |
