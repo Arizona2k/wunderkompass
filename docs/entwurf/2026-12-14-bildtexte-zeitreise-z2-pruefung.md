@@ -632,9 +632,191 @@ Die acht Vorschaubilder habe ich selbst angesehen, den Kompassring vergrößert.
 - [IPN: Westerplatte 1 September 2024](https://eng.ipn.gov.pl/en/news/11454,Celebrations-at-the-Monument-to-the-Defenders-of-the-Coast-at-Westerplatte-1-Sep.html)
 - [Polskie Radio: 87th anniversary](https://polskieradio.pl/395/7784/Artykul/3726093,poland-marks-87th-anniversary-of-start-of-world-war-ii)
 
+## Design
+
+Helfer: `design-pruefer` (opus / high), 14.12.2026, Teilprüfung ohne Browser auf dem Entwurf. Bericht wörtlich, Überschriften eine Ebene tiefer, nur die Liste der Arbeitsdateien unter „Dateien“ zusammengefasst.
+
+**Das ist eine Teilprüfung ohne Browser.** Wie im Auftrag verlangt lief kein Browser. Ich habe die Kastengrößen aus dem CSS (`app/kern/karte/karte.css`, `app/globals.css`) und aus den Messungen der Z1-Prüfung nachgerechnet. Die Z1-Messdateien lagen noch unter `/tmp/claude-0/s/245646116875/scratchpad/design-z1/`.
+
+Danach habe ich `object-fit` und `object-position` mit Pillow nachgestellt, aus den 960-px-Vorlagen in `/tmp/claude-0/s/245646116875/scratchpad/z2text/img/`. Alle Bögen und Lupen habe ich selbst angesehen. Die echte Prüfung mit Screenshots folgt nach dem Einbau.
+
+Den Prüfbericht der anderen Prüfer habe ich nicht gelesen. Im Repository habe ich nichts geändert; `git status` ist leer.
+
+**Wichtiger Vorbehalt:** STATUS und BACKLOG planen für Z2 einen **neuen Bildkopf für flache und hohe Bilder**. Meine Zahlen gelten für den **heutigen** Kopf. Ändern sich die Rahmen, muss die Rechnung neu laufen. Die Skripte sind dafür gebaut (siehe unten).
+
+### Grundlage: Rahmengrößen
+
+**Kartenkopf**, gemessen in Z1, in Chromium, Firefox und WebKit gleich:
+
+| Breite | Rahmen | Inhalt bei `contain` (14 px Rand) | mit Kennwort-Schild (oben 46 px) |
+|---|---|---|---|
+| 320 px | 292 × 260 | 264 × 232 | 264 × 200 |
+| 390 px | 362 × 260 | 334 × 232 | 334 × 200 |
+| 768 px | 722 × 360 | 694 × 332 | 694 × 300 |
+| 1280 px | 502 × 360 | 474 × 332 | 474 × 300 |
+
+- Nur gerechnet, nicht gemessen: 430 px (402 × 260), 560 px (532 × 260), 599 px (≈ 571 × 260) und 899 px (760 × 360). Bei 900 px setzt das zweispaltige Raster ein, mit etwa 405 × 360; den Seitenrand dort habe ich geschätzt.
+- Daraus folgt das Seitenverhältnis des Kopfs: von 1,12 (am schmalsten) bis etwa 2,2 (am flachsten).
+
+**„Dazu passt“-Kachel:**
+- **Fotos mit `cover`:**
+  - bis 560 px: 120 px hoch, 255 bis 398 px breit (am engsten bei 430 px mit 398 × 120)
+  - darüber: 150 px hoch, 227 bis 353 px breit
+- **Fotos mit `contain`:** Die Kachel schneidet sie trotzdem mit `cover` zu. Grund: `.dazu-passt-bild .world-photo img` steht nach `globals.css`. Der Inhaltskasten ist (Breite − 16) × 164 px bis 600 px, darüber × 174 px; das deckt sich mit Z1 (272 × 164, 334 × 174). Wirksam ist dabei `object-position`, also das Feld `focus`, sonst 50 % 50 %.
+
+**Welche Karten zeigen die Fotos heute in „Dazu passt“?** Gezählt mit `connectionsFor` aus `world-connections.json`; maßgeblich ist der erste Nachbar.
+- UNO: auf `person-nelson_mandela`, `history-ww2` und `history-september11`
+- ISS: auf `person-mae_jemison`
+- Westerplatte (`history-ww2`): auf `history-ww1` und `history-holocaust`
+- Mauerfall: auf `history-reunification` und `history-berlin_wall_build`
+- Webb, Web, Null und Kompass: heute auf keiner Karte
+
+### Antwort auf die Hauptfrage: die fünf Details im Kartenkopf am Handy
+
+Größen in CSS-px. Ein CSS-px ist am iPhone etwa 0,16 mm.
+
+| Detail | 320 px | 390 px | 768 px | 1280 px | zu finden? | Empfehlung |
+|---|---|---|---|---|---|---|
+| Denkmal auf der Westerplatte (`cover`, 30 % 30 %) | 32 × 77 | 32 × 77 | 59 × 142 | 44 × 106 | ja: graue Säule vor hellem Himmel, überall ganz im Bild (oben mindestens 36 px Rand) | **Satz behalten** |
+| Orangen auf der ISS (`cover`, 50 % 40 %) | je 18–20 | je 18–20 | je 32–37 | je 24–28 | ja: leuchtend orange, alle drei überall ganz im Bild | **Satz behalten**, auch „Was ist neu?“ |
+| Zettel am Web-Server (`contain`) | 38 × 23 (rote Schrift 29 × 11) | 44 × 26 | 63 × 38 | 63 × 38 | ja: weißer Fleck auf schwarzem Würfel, Schrift unlesbar | **Satz behalten** („sagt auf Englisch“ verspricht kein Lesen) |
+| Punkt als Null (`contain`, Schild „Historischer Druck“) | 4,4 × 4,1 | 5,6 × 5,2 | 11,6 × 10,8 | 7,9 × 7,4 | knapp: als Fleck sichtbar, die gedruckte „0“ darunter ist am Handy nur rund 6 px hoch und nicht lesbar | **Ersatz nehmen**, solange der Kopf den Streifen so zeigt (siehe Bild 7) |
+| Rotes Zeichen am Kompass (`contain`) | 10,5 × 4,4, Striche unter 1 px | 13 × 5,6 | 20 × 8 | 19 × 8 | **nein**: in Originalgröße nicht als rot zu erkennen, erst in dreifacher Vergrößerung ein roter Strich | **Ersatz nehmen** (siehe Bild 8) |
+
+**Die Schätzungen im Entwurf liegen daneben:**
+- Denkmal: Er nennt 22 × 52; es ist 32 × 77, also größer.
+- Orangen: Er nennt 14 px; es sind 18 bis 20 px.
+- Kompass: Er nennt einen Rahmen von 224 × 149 und für das rote Zeichen 6 px. Richtig ist ein Rahmen von 264 × 175, und das Zeichen ist 10 × 4 px groß, mit Strichen unter 1 px. Darum ist es nicht zu sehen.
+
+### Je Bild
+
+#### 1. `history-ww2`: Westerplatte (`cover`, Fokus 30 % 30 %)
+- **Kopf:**
+  - Das Denkmal (im Original x 236–314, y 121–310) ist bei allen Breiten von 320 bis 1280 px ganz im Bild.
+  - Bei 320 px ist von x 72–791 zu sehen. Die Säulen rechts werden angeschnitten, das stört nicht.
+- **Kachel:** Am engsten ist es bei 430 px (398 × 120). Dort ist y 105–395 zu sehen, das Denkmal hat oben noch 6,6 px Rand. Unten werden die Säulen gekappt, das ist annehmbar.
+- **Vorschlag:** Fokus `30% 30%` behalten. **Satz behalten.**
+
+#### 2. `history-un`: Flaggen (`cover`, 50 % 50 %)
+- **Kopf:** Bei 320 px ist x 121–839 zu sehen. Die Flaggen von Iran bis Italien sind im Bild. Der Gebäuderand (x ab 852) fehlt bei 320 px ganz, bei 390 px fast ganz.
+- **Bildunterschrift:** Sie sagt nur „vor dem Haus der UNO“, nicht „siehst du“; das passt.
+- **Alt-Text:** Er beschreibt das ganze Bild, auch das Gebäude. Das ist in Ordnung.
+- **Kachel:** Bei 430 px ist y 175–465 zu sehen. Die goldenen Kugeln der rechten Masten werden gekappt, die Flaggen bleiben. Als Stimmungsbild trägt es.
+- **Vorschlag:** `50% 50%` behalten. Ein anderer Fokus bringt das Gebäude erst bei rund 70 % ins Bild und schneidet dafür die Iran-Flagge an; das lohnt nicht.
+
+#### 3. `history-berlin_wall_fall`: Mauer und Tor (`cover`, 50 % 50 %)
+- **Kopf:** überall gut. Das Tor ist bei 320 px 140 × 60 px groß, oben bleiben mindestens 39 px Rand.
+- **Kachel:** Bei 430 px wird die **Quadriga um 3 px angeschnitten** (y 178–468).
+- **Vorschlag:** **Fokus `50% 40%`.**
+  - Kachel: Rand oben 11 bis 39 px in allen Kachelbreiten.
+  - Kopf: unverändert bei 320, 390, 900 und 1280 px; bei 560 bis 899 px wird der Rand oben sogar größer.
+  - Satz („Das Brandenburger Tor …“) behalten.
+
+#### 4. `history-iss`: Besatzung mit Orangen (`cover`, 50 % 40 %)
+- **Kopf:** Orangen und Köpfe sind bei allen Breiten ganz im Bild. Am knappsten ist es bei 599 px: Haaransatz links mit 0,5 px Rand.
+- **Kachel:** Mit 40 % werden bei 390 und 430 px **Haare und Stirn gekappt** (bis 24 px über dem Rand); bei 1280 px trifft es den Haaransatz.
+- **Vorschlag:** **Fokus `50% 30%`.**
+  - Kachel: Die Orangen bleiben überall drin (unten mindestens 12,7 px Rand). Nur bei 390 und 430 px fehlt noch der oberste Haaransatz des linken Mannes (5 bis 10 px).
+  - Kopf: unverändert bei 320, 390, 900 und 1280 px; bei 599 und 768 px bleibt oben mehr Rand (12,6 statt 0,5 px).
+- **Satz behalten.** „Vor ihnen schweben drei Orangen“ ist am Handy einlösbar.
+
+#### 5. `history-webb`: Südlicher Ringnebel (`cover`, 50 % 50 %, Kennwort „Teleskopbild“)
+- **Kopf:** Der blaue Ring ist überall ganz im Bild: bei 320 px 88 × 95, bei 768 px 218 × 235.
+- **Kennwort-Schild:** Es liegt oben links auf dunklem Himmel, nicht auf dem Ring. Weiß auf `rgb(21 48 58 / .9)` hat 13,9 : 1. Der Rand des Schilds verschwimmt mit dem schwarzen Himmel, das Wort bleibt gut lesbar.
+- **Nachweiszeile im Kopf:**
+  - Wortlaut: „Teleskopbild: NASA, ESA, CSA, STScI, and the Webb ERO Production Team · Public domain — NASA“ (95 Zeichen).
+  - 16 px in `#4d646f` auf Weiß, Kontrast 6,24 : 1, also AA. Bei 320 px rund drei Zeilen.
+  - „Teleskopbild:“ steht vorn und ist **gut lesbar**.
+- **Welt-Kachel** (`world-view.tsx`, `TopicTile`):
+  - Dort steht der Nachweis in der `compact-credit`-Zeile mit **11 px** (6,15 : 1), wohl drei bis vier Zeilen.
+  - In dieser Kachel ist das 11-px-Wort der einzige Hinweis „Teleskopbild“, denn das Schild gibt es dort nicht.
+  - Das ist Altbestand (Z1, Befund 7), wird mit diesem Nachweis aber schlimmer. Gerechnet, nicht gemessen.
+- **Kachel „Dazu passt“** (heute nicht angezeigt): Bei 390 und 430 px wird der Ring oben und unten knapp angeschnitten (−2 und −9 px). Erst wenn eine Verbindung dazukommt, wäre Fokus `50% 48%` zu prüfen.
+- **Vorschlag:** `50% 50%` behalten, Label „Teleskopbild“ behalten.
+
+#### 6. `history-web`: NeXT-Rechner (`contain`)
+- **Kopf:** bei 320 px 264 × 198, das sind 85 % der Fläche. Der Zettel ist 38 × 23 px groß und gut zu finden.
+- `cover` würde den Zettel nur rund 1,3-mal größer machen, aber bei 768 px Bildschirm und Tastatur abschneiden. Darum lohnt es nicht.
+- **Kachel** (heute nicht angezeigt): Mit 50 % 50 % bleibt der Zettel in allen Breiten ganz drin (38 × 23 bis 54 × 33).
+- **Vorschlag:** `contain` behalten. **Satz behalten.**
+
+#### 7. `history-zero`: Zahlzeichen-Streifen (`contain`, Kennwort „Historischer Druck“)
+- **Kopf:**
+  - Der Streifen (6,6 : 1) füllt immer nur die Breite: bei 320 px 264 × 40 px in einem 292 × 260 px großen Rahmen. Rund 86 % des Kopfs sind leere Fläche in der Farbe `--motiv-grund`.
+  - Der Punkt ist bei 320 px 4,4 px groß, bei 390 px 5,6 px. Als dunkler Fleck ist er da. Die Ziffer „0“ darunter, die ihn erst als Null erklärt, ist am Handy aber rund 6 px hoch und nicht lesbar.
+  - „Die Null war darin ein dicker Punkt“ schickt das Kind auf eine Suche, die nur mit Vergrößern gelingt. Das ist dieselbe Art Fehler wie beim Helm in Z1, nur weniger schlimm.
+  - **Empfehlung: Ersatzsatz nehmen**, solange der Kopf den ganzen Streifen in einer Zeile zeigt.
+- **Mit dem neuen Kopf für flache Bilder:**
+  - Mehr als die volle Breite geht nicht. Ohne Rand wären es bei 320 px 292 px, dann ist der Punkt erst rund 5 px groß.
+  - Den Satz behalten könnte man nur mit einem Bild in zwei Zeilen (Idee 1). Gerechnet ergibt das rund 9 px für den Punkt und rund 13 px für die Ziffern.
+- **Kachel** (heute nicht angezeigt, aber eine Falle für später): Mit 50 % 50 % zeigt sie nur die Zeichen 3 bis 5, **ohne die Null** (`null-kachel-50-gegen-100.png`).
+  - **Vorschlag: `focus: "100% 50%"` setzen.** Dann zeigt die Kachel „7 8 9 0“ mit dem Punkt, 18 × 17 px groß.
+  - Im Kopf, in der Welt-Kachel und in der Tagesentdeckung ändert das nichts, denn mit `contain` füllt der Streifen immer die ganze Breite.
+  - Vorher prüfen, ob `scripts/foto-einbau.mjs` und die Fototests `focus` zusammen mit `fit: contain` erlauben. `foto-regeln.mjs` prüft laut Zeile 40 nur die Form des Werts.
+
+#### 8. `history-compass`: chinesischer Kompass (`contain`)
+- **Kopf:**
+  - Der Kompass ist bei 320 px nur 99 px breit, das rote Zeichen 10,5 × 4,4 px mit Strichen unter 1 px. In Originalgröße ist es auf keinem Bogen zu erkennen, auch nicht bei 1280 px.
+  - **Empfehlung: Ersatzsatz nehmen** („Er ist nur knapp 9 Zentimeter breit.“ verspricht nichts zum Hinschauen).
+- **Möglich, wenn der neue Kopf die Linie „Museumsstücke ganz“ ohnehin neu fasst:** `cover` mit **Fokus `38% 60%`**.
+  - Der Kompass wird rund 1,5-mal so groß: 147 px bei 320 px, 271 px bei 768 px.
+  - Er bleibt bei allen gerechneten Breiten von 320 bis 1280 px ganz im Bild. Mit 40 % 50 % würde der Sockel bei 560, 599 und 899 px um bis zu 10 px gekappt.
+  - Der Deckel wird bei 320, 390, 900 und 1280 px angeschnitten, bei 320 px um 51 von 138 px.
+  - Auch damit ist das rote Zeichen nur 15 × 6 px groß, also trotzdem Ersatzsatz.
+- **Kachel** (heute nicht angezeigt): Mit 50 % 50 % wird bei 390 und 430 px der untere Rand des Sockels gekappt, der Ring bleibt. Unkritisch.
+
+### Zusammenfassung der Vorschläge
+
+| Karte | Darstellung | Bildunterschrift |
+|---|---|---|
+| ww2 | `cover` 30 % 30 % (bleibt) | behalten |
+| un | `cover` 50 % 50 % (bleibt) | behalten |
+| berlin_wall_fall | **`cover` 50 % 40 %** | behalten |
+| iss | **`cover` 50 % 30 %** | behalten |
+| webb | `cover` 50 % 50 %, Label „Teleskopbild“ | behalten |
+| web | `contain` (bleibt) | behalten |
+| zero | `contain` mit **`focus: "100% 50%"`** (nur für die Kachel) | **Ersatz** (außer bei zweizeiligem Bild) |
+| compass | `contain`; mit neuem Kopf möglich: `cover` 38 % 60 % | **Ersatz** |
+
+### Was gut ist
+- Fünf der acht Bilder tragen im Kopf ohne Änderung: Westerplatte, ISS, Mauer, Webb und Web.
+- Die Orangen sind das stärkste Detail: leuchtend und rund 19 px groß. Dass „Was ist neu?“ darauf zeigt, ist richtig gewählt.
+- Webb mit Schild „Teleskopbild“ wirkt ruhig. Das Schild liegt nicht auf dem Motiv.
+
+### Nicht geprüft
+- **Keine Browser-Läufe** in keiner Engine; die Nachstellung rechnet nur `object-fit` und `object-position` nach. Nicht nachgestellt sind Schriftbild, Unschärfe beim Umrechnen und die echten WebP-Stufen 320, 640 und 960.
+- Breiten 430, 560, 599, 899 und 900 px: nur gerechnet, den Seitenrand dort habe ich geschätzt.
+- Welt-Kachel, Tagesentdeckung, Wissensspuren und Startmotiv. Ob eine der Karten ins Startmotiv kommt (Mini-Frage höchstens 80 Zeichen), habe ich nicht geprüft.
+- Der neue Bildkopf für flache Bilder: Es gibt ihn noch nicht.
+- Echte Geräte und Bildschirmleser.
+
+### Dateien
+
+Von Claude zusammengefasst: Messwerte (`messung.jsonl`), Skripte der Nachstellung (`sim.py`, `rechnen.py`, `varianten.py`, `details.py`, `boegen.py`, `kacheln.py`), alle acht Köpfe bei 320, 390, 768 und 1280 px, Lupen in dreifacher Auflösung und Vergleiche der Kacheln als PNG; sie lagen im Scratchpad jenes Chats und gehen mit ihm verloren.
+
+### Ideen
+1. **Den Null-Streifen zweizeilig zuschneiden** (1 bis 3 oben, 4 bis 0 unten, Schnitt bei x ≈ 470 von 960).
+   - **Nutzen:** Der Punkt wird im Kopf bei 320 px rund doppelt so groß (etwa 9 statt 4,4 px), die Ziffern darunter werden mit rund 13 px lesbar. Dann trägt der Satz „Die Null war darin ein dicker Punkt“, und der Kopf ist nicht mehr zu 86 % leer.
+   - **Anlass:** Bild 7.
+   - **Bedingung:** Das Bild ist gemeinfrei; die Bearbeitung kommt in `transformations_de`. Vorher klären, ob `foto-einbau.mjs` einen eigenen Zuschnitt erlaubt; sonst bleibt nur der Ersatzsatz.
+2. **Mein Nachstell-Skript als Grundstock für den Unit-Test „Feld `motiv`“** (BACKLOG, Z1 Idee 1).
+   - `sim.py` rechnet schon für jeden Rahmen (Kopf mit und ohne Schild, Kachel 120, 150, 164 und 174 px), ob ein Rechteck ganz drin bleibt.
+   - **Nutzen:** Diese Vorprüfung fand ohne Browser den Anschnitt der Quadriga bei 430 px, die Haare auf der ISS und die fehlende Null in der Kachel. In JavaScript nachgebaut, mit den Rahmen aus dem CSS, würde ein Test solche Fehler vor dem Einbau rot melden.
+   - **Wichtig:** Der Test muss `contain`-Fotos in „Dazu passt“ als `cover` mit Rand 8 rechnen; diese Abweichung kennt sonst niemand.
+
+### Für meine Anleitung
+1. **Unter „Neues Foto für eine Karte“ ergänzen:**
+   - In „Dazu passt“ werden auch Fotos mit `fit: contain` mit `cover` zugeschnitten, in (Breite − 16) × 164 px (bis 600 px) bzw. × 174 px. `focus` wirkt dort also auch bei `contain`.
+   - Wer ein `contain`-Bild einbaut, prüft den Ausschnitt der Kachel. Bei sehr breiten Streifen wie der Null ist sonst das Wichtigste weg.
+   - Welche Karten ein Foto in „Dazu passt“ zeigen, bestimmt nur der **erste** Eintrag aus `connectionsFor` (`app/knowledge-connections.ts`), nicht `related`. Die alte Anleitung nennt `related`; das ist veraltet (`app/kern/karte/karten-daten.ts`, Zeile 191: „`related` kommt nie vor“).
+2. **Für Vorprüfungen ohne Browser:**
+   - Die Rahmen des Kopfs stehen in der Z1-Messung (292/362/722/502 × 260/360 px). Mit `contain` gehen 14 px Rand ab, mit Kennwort-Schild oben 46 px.
+   - Die Größen in Entwürfen nachrechnen, nicht übernehmen: Hier lagen drei von fünf Schätzungen um den Faktor 1,3 bis 1,8 daneben.
+   - Ein Detail gilt erst als „zu finden“, wenn es in **Originalgröße** (1 CSS-px = 1 Bildpunkt) erkennbar ist, nicht in der Lupe.
+
 ## Was daraus wurde (Claude, 14.12.2026)
 
-Gezählt über die ganze Datei: Stufen hat Ideen 1 und 2 und „Für meine Anleitung“ 1 und 2, Kinder hat Ideen 3 und 4 und „Für meine Anleitung“ 3 und 4, Fakten hat Ideen 5 und 6 und „Für meine Anleitung“ 5 und 6. Die Befunde zu den Bildtexten entscheidet der Abschnitt „Entscheidung“ (folgt, wenn alle Berichte da sind).
+Gezählt über die ganze Datei: Stufen hat Ideen 1 und 2 und „Für meine Anleitung“ 1 und 2, Kinder hat Ideen 3 und 4 und „Für meine Anleitung“ 3 und 4, Fakten hat Ideen 5 und 6 und „Für meine Anleitung“ 5 und 6, Design hat Ideen 7 und 8 und „Für meine Anleitung“ 7 und 8. Die Befunde zu den Bildtexten entscheidet der Abschnitt „Entscheidung“ (folgt; alle vier Berichte sind da).
 
 | Vorschlag | Entscheidung |
 |---|---|
@@ -648,3 +830,7 @@ Gezählt über die ganze Datei: Stufen hat Ideen 1 und 2 und „Für meine Anlei
 | Ideen 5 und 6 (Webb: Lichtpunkte sind meist Galaxien; UNO: 195 Flaggen) | übernommen in `BACKLOG.md` als Kandidaten im Paket „Experte ehrlich machen“: „Lichtpunkten auf diesem Bild“, „195 Flaggen“ |
 | Für meine Anleitung 5 (DoD-Datum am Monatsersten) | übernommen in `.claude/agents/fakten-pruefer.md`: „oft nur ein Platzhalter für den Monat“; die Lehre steht auch in `.claude/agents/bild-recherche.md` |
 | Für meine Anleitung 6 (Versionsgeschichte als Kette) | übernommen in `.claude/agents/fakten-pruefer.md`: „Versionsgeschichte auf Commons als Kette lesen“; die Lehre steht auch in `.claude/agents/bild-recherche.md` |
+| Idee 7 (Null-Streifen zweizeilig zuschneiden) | offen: kommt in die Entscheidung Z2, mit dem neuen Bildkopf; vorher klären, ob `scripts/foto-einbau.mjs` einen eigenen Zuschnitt dieser Form erlaubt |
+| Idee 8 (Nachstellung als Grundstock für den Test „Feld `motiv`“) | übernommen in `BACKLOG.md` bei Idee 1 der Design-Prüfung Z1: „Anschnitt der Quadriga“ |
+| Für meine Anleitung 7 („Dazu passt“: `contain` wird wie `cover` beschnitten; es zählt der erste Eintrag aus `connectionsFor`) | übernommen in `.claude/agents/design-pruefer.md`: „der erste Eintrag aus“; die Höhen des Kastens dort aus dem CSS nachgesehen (`app/globals.css`, Zeilen 120 und 121, schlägt die 120-px-Regel aus `app/kern/karte/karte.css`) |
+| Für meine Anleitung 8 (Vorprüfung ohne Browser: Rahmen, nachrechnen, Originalgröße) | übernommen in `.claude/agents/design-pruefer.md`: „in Originalgröße“ |
