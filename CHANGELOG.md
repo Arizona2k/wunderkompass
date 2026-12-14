@@ -3,6 +3,20 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 14.12.2026 – Neuer Kopf: Kompass-Zeichen, runde Knöpfe, ruhige Leiste (Umbau-Schritt 3a)
+
+Oben links steht jetzt ein Kompass mit halb oranger, halb dunkelblauer Nadel (PR #153, [Bauplan](docs/entwurf/2026-12-09-huelle-bauplan.md), Schritt 3a).
+
+- **Marke:** Eine Zeichnung (`app/kern/kompass-rose.ts`) für Kopf, Tab-Symbol, App-Symbole und Vorschaubild; `scripts/marke-bilder.mjs` erzeugt die Bilder, `tests/marke.test.mjs` hält Farben, Grund und Manifest gleich. Der Name hat eine feste optische Größe; ohne sie setzt WebKit unter Linux (Testbrowser) ihn rund 10 % schmaler, echtes Safari ist noch nicht geprüft.
+- **Kopf:** runde Knöpfe ab 48 px mit gleichlautendem Hinweis beim Darüberfahren, „Suchen“ statt „Lernwelt durchsuchen“, das Wort „Entdeckerpass“ ab 900 px. Unter 360 px ist der Name 16 px groß.
+- **Leiste:** Der aktive Eintrag ist überall Petrol, am Handy mit heller Fläche hinter dem Symbol; bei Systemfarben unterstrichen, ohne Fläche und vom Fokusrahmen verschieden.
+- **Sprunglink und Fuß:** „Zum Entdecken“ deckt beim Tabben die Marke ganz ab, die Lupe bleibt frei; die Offline-Zeile im Fuß steht im Kompass-Stil, am Handy in der Mitte.
+- **Tests:** `kern-huelle` misst Kopf und Leiste in elf Fällen von 320 bis 1440 px mit geladenen Schriften (Abstände, Knöpfe, Wort am Pass, Luft und gleiche Breite der Wörter, optische Größe) und die Leiste bei erzwungenen Farben.
+- **Was ist neu?:** Eintrag mit dem Kompass als Bild ([Kinder-Redaktion](docs/entwurf/2026-12-14-was-ist-neu-kompass-marke.md)).
+- **Helfer:** [Code](docs/entwurf/2026-12-14-huelle-3a-codepruefung.md), [Design](docs/entwurf/2026-12-14-huelle-3a-designpruefung.md), [Spieltest](docs/entwurf/2026-12-14-huelle-3a-spieltest.md), [Schlussprüfung](docs/entwurf/2026-12-14-huelle-3a-schlusspruefung.md); Verschobenes steht im BACKLOG (Punkt 29).
+- **Messwerte von PR #152** (Nachführung): *späte Funde:* keine (Test-Seite gebaut); *Dauer:* rund 1 Stunde (09.12.2026, 13:11 bis 14:25 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* 34 (Design-Prüfung 10, davon 2 im BACKLOG und 1 Frage; Code-Prüfung 4; Kinder-Redaktion 4; Spieltest 3; eigene 4: Umbruch im Vorschaubild, Reihenfolge und Breite des Sprunglinks, veraltete Gegenprobe; nur die Schlussprüfung 9: zwei zu starke Sätze, Messwerte, ein ungenannter roter Lauf, 6 ins BACKLOG); *späte Funde* und *Dauer:* folgen (ab 09:08 Uhr), trägt der nächste Arbeits-PR nach.
+
 ## 09.12.2026 – Nachführung zu PR #151 (Werkzeug)
 
 Für Kinder ändert sich nichts.

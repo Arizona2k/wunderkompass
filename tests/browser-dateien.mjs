@@ -8,7 +8,7 @@ import fs from 'node:fs';
 
 const BROWSER = new URL('./browser/', import.meta.url);
 const WURZEL = new URL('../', import.meta.url);
-export const WERKZEUGE = ['scripts/stilvergleich.mjs', 'scripts/rundgang/'];
+export const WERKZEUGE = ['scripts/stilvergleich.mjs', 'scripts/rundgang/', 'scripts/marke-bilder.mjs'];
 
 const module = (ordner, vorsatz = '') => fs.readdirSync(new URL(vorsatz, ordner), {recursive: true})
   .filter(name => name.endsWith('.mjs')).sort().map(name => vorsatz + name);

@@ -19,7 +19,7 @@ export async function tippenWaehrendKapiteltexteKommen(ctx, report) {
       ctx.monitor(page);
       await page.goto(ctx.base);
       await ready(page);
-      await page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}).click();
+      await page.getByRole('button', {name: 'Suchen', exact: true}).click();
       const dialog = page.getByRole('dialog'), input = dialog.locator('input'), laden = dialog.getByText('Kapiteltexte werden noch ergänzt …', {exact: true});
       await laden.waitFor();
       zeitgeber = setTimeout(freigeben, verzoegerung);
@@ -60,7 +60,7 @@ export async function searchAndHistory(page, report) {
     await page.locator('.world-mini-question').waitFor();
     assert.equal(new URL(page.url()).hash, '#world/topic/' + id.slice(6));
   }
-  await page.getByRole('button', { name: 'Lernwelt durchsuchen', exact: true }).click();
+  await page.getByRole('button', { name: 'Suchen', exact: true }).click();
   await page.getByRole('dialog').locator('input').fill('zzzzzz');
   await page.getByText('Dazu haben wir noch keinen passenden Treffer. Probiere ein kürzeres Wort.', { exact: true }).waitFor();
   assert.equal(await page.getByRole('option').count(), 0);
@@ -83,8 +83,8 @@ export async function geographyFacts(page, report) {
     ['Benin', 'Porto-Novo', 'Regierungssitz befindet sich in Cotonou', 'Französisch, Fon, Yoruba, Anii und weitere Sprachen'],
     ['Burundi', 'Gitega', 'Bujumbura bleibt ein wichtiges Wirtschaftszentrum', 'Rundi, Französisch, Englisch, Suaheli und weitere Sprachen'],
   ]) {
-    await page.getByRole('button', {name:'Lernwelt durchsuchen', exact:true}).click();
-    await page.getByRole('combobox', {name:'Lernwelt durchsuchen', exact:true}).fill(name);
+    await page.getByRole('button', {name:'Suchen', exact:true}).click();
+    await page.getByRole('combobox', {name:'Suchen', exact:true}).fill(name);
     await page.getByRole('option').getByText(name, {exact:true}).click();
     await page.locator('.capital-line').getByText(capital, {exact:true}).waitFor();
     const details=page.locator('.place-portrait-wide .portrait-details');
@@ -103,8 +103,8 @@ export async function geographyFacts(page, report) {
     ['Bujumbura', 'Wirtschaftszentrum'], ['Cotonou', 'Regierungssitz'],
     ['Gitega', 'politische Hauptstadt'], ['Porto-Novo', 'offizielle Hauptstadt'],
   ]) {
-    await page.getByRole('button', {name:'Lernwelt durchsuchen', exact:true}).click();
-    await page.getByRole('combobox', {name:'Lernwelt durchsuchen', exact:true}).fill(name);
+    await page.getByRole('button', {name:'Suchen', exact:true}).click();
+    await page.getByRole('combobox', {name:'Suchen', exact:true}).fill(name);
     await page.getByRole('option').getByText(name, {exact:true}).click();
     await page.locator('.info-card').getByRole('heading', {name,exact:true}).waitFor();
     await page.locator('.info-card').getByText(meaning,{exact:false}).first().waitFor();

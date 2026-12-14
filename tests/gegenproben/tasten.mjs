@@ -64,7 +64,7 @@ export const fehler = [
   { kennung: 'werkzeug-taste-ohne-sperre', name: 'Ein Tastendruck gleich nach focus() im Stilvergleich bleibt unbemerkt', datei: 'scripts/stilvergleich.mjs',
     alt: '// Grenzen: Zustände wie :hover', neu: '// x.focus(); y.press(\n// Grenzen: Zustände wie :hover', erwartet: [SPERRE] },
   { kennung: 'werkzeuge-nicht-gelesen', name: 'Die Sperrklinken lesen die Werkzeuge nicht', datei: 'tests/browser-dateien.mjs',
-    alt: "export const WERKZEUGE = ['scripts/stilvergleich.mjs', 'scripts/rundgang/'];", neu: 'export const WERKZEUGE = [];', erwartet: [DATEIEN] },
+    alt: "export const WERKZEUGE = ['scripts/stilvergleich.mjs', 'scripts/rundgang/', 'scripts/marke-bilder.mjs'];", neu: 'export const WERKZEUGE = [];', erwartet: [DATEIEN] },
   { kennung: 'werkzeuge-ohne-unterordner', name: 'Die Sperrklinken lesen von scripts/rundgang/ nur den Namen, nicht die Dateien', datei: 'tests/browser-dateien.mjs',
     alt: "(pfad.endsWith('/') ? module(WURZEL, pfad) : [pfad])", neu: '[pfad]', erwartet: [DATEIEN] },
 ];

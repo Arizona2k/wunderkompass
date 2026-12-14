@@ -1,6 +1,7 @@
 // Neuer Kern: Grundlage (Schrift, Farben, Fokus) und Hülle (Kopf, Leiste, Fuß).
 // Die Grundlage läuft schmal mit Touch (320 × 568) und breit (1440 × 900),
-// die Hülle bei 320 und 390 px mit Touch sowie bei 768 und 1440 px.
+// die Hülle bei 320 und 390 px mit Touch sowie bei 768 und 1440 px; Kopf und Leiste zusätzlich in den Fällen von
+// KOPF_FAELLE (360, 899, 900 und 1200 px, auch mit „Größerer Schrift“).
 import assert from 'node:assert/strict';
 import {withPage, ready, ladeanfragen, klickNachRuhe, festeTagesentdeckung, dialogSchliessen, bereichOeffnen} from './harness.mjs';
 import {homeContrast} from './discovery-central.mjs';
@@ -48,6 +49,13 @@ export async function kernHuelle(ctx) {
   ctx.report.checks.push('Buch am Handy gedreht (390 ↔ 844 px): Bereichsleiste wechselt ohne ResizeObserver-Schleife, Pfeile passen zur Leiste, gewählter Bereich (auch „Kleiner Atlas“) bleibt ganz sichtbar');
   await grosseSchrift320(ctx);
   ctx.report.checks.push('Hülle 320 mit größerer Schrift: Leiste lesbar, Beispieltexte passen, Suchfeld ganz sichtbar, Pass unverändert');
+  const kopf = await kopfUndLeiste(ctx);
+  ctx.report.checks.push(`Kopf in ${KOPF_FAELLE.length} Breiten (320 bis 1440, auch 899/900; 320, 360, 390 und 1200 mit größerer Schrift; geladene Schriften${ctx.engine === 'chromium' ? ', Chromium ohne Schrift-Hinting' : ''}): `
+    + `Marke, Leiste und Knöpfe mindestens ${KOPF_LUFT_PX} px auseinander und im Fenster, Marke im Link und mit optischer Größe ihrer Schriftgröße, `
+    + `Suche und Pass runde Knöpfe ab 48 px mit gleichlautendem Hinweis, Wort am Pass erst ab ${PASS_WORT_AB} px; `
+    + `Leiste am Handy mit „Start“, „Welten“ und „Spielen“ aktiv mindestens ${LEISTE_LUFT_PX} px zwischen zwei Wörtern, jedes Wort gleich breit (± ${WORT_GLEICH_PX} px). Gemessen: ${JSON.stringify(kopf)}`);
+  const systemfarben = await leisteSystemfarben(ctx);
+  ctx.report.checks.push(`Leiste mit Systemfarben (390 und 1440): aktiver Bereich unterstrichen ohne Rahmen und ohne Pille, Tastaturfokus Rahmen ohne Unterstreichung, beides auf dem aktiven Bereich: ${JSON.stringify(systemfarben)}`);
   const sprung = await schriftenOhneSprung(ctx);
   ctx.report.checks.push(`Schriften verzögert geladen (320): Absatz, Überschrift und Hauptknopf behalten ihre Zeilenhöhe (± ${ZEILE_GRENZE_PX} px), die Breite des Texts ändert sich um höchstens ${SPRUNG_GRENZE * 100} %`
     + `${sprung.ohneOptischeGroesse ? ' (WebKit ohne optische Größe: Breite nur beim Absatz)' : ''}; Startseite lädt genau die drei Startdateien, keine Erweiterung. Gemessen: ${JSON.stringify(sprung)}`);
@@ -409,10 +417,10 @@ async function ladenOhneSprung(ctx) {
 // merkt sich die Seite die Elemente (data-schrift-probe), damit der zweite Aufruf dieselben misst. Gemessen wird mit einer
 // unsichtbaren Kopie des Texts im Element selbst: Sie erbt Schrift, Größe, Stärke und Laufweite.
 function schriftMasse(page, {warten = false} = {}) {
-  return page.evaluate(async warten => {
+  return page.evaluate(async ([warten, laden]) => {
     if (warten) {
       // Je Startschrift einzeln laden: fonts.ready allein kann sich erfüllen, bevor eine Schrift angefragt ist (WebKit).
-      await Promise.all(['500 1em "WunderKompass Text"', '700 1em "WunderKompass Text"', '740 1em "Bricolage Grotesque Variable"'].map(s => document.fonts.load(s)));
+      await Promise.all(laden.map(s => document.fonts.load(s)));
       await document.fonts.ready;
     }
     const main = document.querySelector('main');
@@ -444,8 +452,9 @@ function schriftMasse(page, {warten = false} = {}) {
     const fest = probe.getBoundingClientRect().width;
     probe.remove();
     return {masse, geladen, optischFest: Math.abs(auto - fest) < 0.5};
-  }, warten);
+  }, [warten, START_SCHRIFTEN_LADEN]);
 }
+const START_SCHRIFTEN_LADEN = ['500 1em "WunderKompass Text"', '700 1em "WunderKompass Text"', '740 1em "Bricolage Grotesque Variable"'];
 
 // Springt das Programm auf eine Überschrift, zeigt sie keinen Rahmen –
 // auch wenn der Link per Tastatur geöffnet wurde (dann gilt sonst :focus-visible).
@@ -557,8 +566,8 @@ async function kopfOhneZaehler(page, width) {
   const pass = page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true});
   assert.doesNotMatch(await pass.innerText(), /\d/, `kopfOhneZaehler ${width}: Pass-Knopf zeigt einen Zähler`);
   assert.equal(await page.getByRole('button', {name: 'Hilfe öffnen', exact: true}).count(), 0, `kopfOhneZaehler ${width}: Kopf hat noch einen Hilfe-Knopf`);
-  await page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}).click();
-  const suche = page.getByRole('dialog', {name: 'Lernwelt durchsuchen', exact: true});
+  await page.getByRole('button', {name: 'Suchen', exact: true}).click();
+  const suche = page.getByRole('dialog', {name: 'Suchen', exact: true});
   await suche.waitFor();
   await page.keyboard.press('Escape');
   await suche.waitFor({state: 'hidden'});
@@ -615,7 +624,7 @@ async function leisteVerdecktNichts(page, width) {
 // Suche, Pass und Eltern-Dialog liegen auf dem Handy über der Leiste.
 async function dialogUeberLeiste(page) {
   const dialoge = [
-    ['Suche', page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}), '.search-dialog'],
+    ['Suche', page.getByRole('button', {name: 'Suchen', exact: true}), '.search-dialog'],
     ['Pass', page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}), '.passport-dialog'],
     ['Eltern-Dialog', page.getByRole('contentinfo').getByRole('button', {name: 'Für Eltern', exact: true}), '.parent-guide'],
   ];
@@ -652,9 +661,7 @@ async function grosseSchrift320(ctx) {
     ...(ctx.engine === 'chromium' ? {isMobile: true} : {}),
   });
   try {
-    await context.addInitScript(({key, save}) => {
-      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save));
-    }, {key: SAVE_KEY, save: pass});
+    await passVorher(pass)(context);
     const page = await context.newPage();
     const anfragenFertig = ladeanfragen(page);
     ctx.monitor(page);
@@ -680,6 +687,223 @@ async function grosseSchrift320(ctx) {
   } finally {
     await context.close();
   }
+}
+
+// Ein Pass, der vor dem ersten Laden im Speicher liegt (Regel 7 im Kopf von harness.mjs: vor dem Laden ohne passUmschreiben).
+const passVorher = pass => context => context.addInitScript(({key, save}) => {
+  if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save));
+}, {key: SAVE_KEY, save: pass});
+function grosseSchriftPass() {
+  const pass = createSave();
+  pass.progress.settings.largeText = true;
+  return pass;
+}
+
+// Kopf und Leiste nach dem Umbau 3a (Bauplan Hülle, Punkte 1 bis 3), gemessen an den Inhalten (Rose, Wort, Links, Knöpfe), nicht
+// an den Zellen des Rasters: Die Zelle der Marke ist breiter als ihr Inhalt.
+// - Marke, Leiste und Knöpfe stoßen nicht aneinander, wo sie in einer Reihe stehen, und bleiben im Fenster. Engste Fälle der
+//   Messung vom 14.12.2026 (die Marke ist mit fester optischer Größe in allen drei Engines gleich breit): 320 px (Marke gegen Knöpfe, 12,8 px frei)
+//   und 1200 px, wo alles in einer Reihe steht (29 px, mit „Größerer Schrift“ 32 px).
+// - Rose und Wort bleiben im Link der Marke (Fokusrahmen).
+// - Das Wort der Marke hat die optische Größe seiner Schriftgröße, so breit wie mit „opsz“ gleich der Schriftgröße: WebKit unter
+//   Linux wendet „font-optical-sizing: auto“ nicht an und setzte es rund 10 % schmaler (Fehlerliste).
+// - Suche und Pass sind runde Knöpfe ab 48 px mit gleichlautendem Hinweis (title); das Wort „Entdeckerpass“ steht erst ab 900 px
+//   daneben (899 und 900 px eigens).
+// - Leiste am Handy („leisteLuft“): Zwischen zwei Wörtern bleiben mindestens 4 px, damit Leseanfänger sie getrennt sehen. Gemessen
+//   mit „Start“, „Welten“ und „Spielen“ aktiv; dabei bleibt jedes Wort gleich breit (± 0,1 px), sonst spränge es beim Wechsel des
+//   Bereichs (etwa mit fetter Schrift am aktiven Eintrag; die Textschrift hat nur 500 und 700). Engste Fälle der Messung vom
+//   14.12.2026: 320 px (14 px Schrift, 4,6 px Luft) und 390 px mit „Größerer Schrift“ (17 px, 5,8 px).
+// Mit geladenen Schriften; Chromium wie schriftenOhneSprung ohne Schrift-Hinting (Fehlerliste „Chromium unter Linux rundet
+// Schriftbreiten“), sonst misst er schmaler als Handys.
+const KOPF_LUFT_PX = 8;
+const PASS_WORT_AB = 900;
+const LEISTE_LUFT_PX = 4;
+const WORT_GLEICH_PX = 0.1;
+const KOPF_FAELLE = [
+  {name: '320', view: {width: 320, height: 568, touch: true}, luft: true},
+  {name: '320 große Schrift', view: {width: 320, height: 568, touch: true}, gross: true, luft: true},
+  {name: '360', view: {width: 360, height: 740, touch: true}, luft: true},
+  {name: '360 große Schrift', view: {width: 360, height: 740, touch: true}, gross: true, luft: true},
+  {name: '390 große Schrift', view: {width: 390, height: 844, touch: true}, gross: true, luft: true},
+  {name: '768', view: {width: 768, height: 1024}},
+  {name: '899', view: {width: 899, height: 800}},
+  {name: '900', view: {width: 900, height: 800}},
+  {name: '1200', view: {width: 1200, height: 800}},
+  {name: '1200 große Schrift', view: {width: 1200, height: 800}, gross: true},
+  {name: '1440', view: BREIT},
+];
+
+async function kopfUndLeiste(ctx) {
+  const eigener = ctx.engine === 'chromium'
+    ? await ctx.browserType.launch({...ctx.launchOptions, args: [...(ctx.launchOptions.args ?? []), '--font-render-hinting=none']})
+    : null;
+  const gemessen = {};
+  try {
+    for (const {name, view, gross, luft} of KOPF_FAELLE) {
+      await withPage({...ctx, browser: eigener ?? ctx.browser}, {...view, vorbereiten: gross ? passVorher(grosseSchriftPass()) : undefined}, async page => {
+        if (gross) await page.locator('.earth-app.large-reading').waitFor();
+        await startSchriftenGeladen(page, `kopfPlatz ${name}`);
+        await leiste(page, view.width, name);
+        gemessen[name] = {kopf: await kopfPlatz(page, view.width, name)};
+        if (!luft) return;
+        const start = await leisteLuft(page, name);
+        const woerter = {Start: start.messung};
+        for (const id of ['world', 'games']) {
+          const {wort} = BEREICHE.find(b => b.id === id);
+          await bereichOeffnen(page, id, {tippen: view.touch});
+          await page.waitForFunction(([auswahl, gesucht]) => document.querySelector(auswahl + ' [aria-current="page"]')?.textContent.trim() === gesucht,
+            [LEISTE, wort], WARTEN);
+          const wo = `${name}, „${wort}“ aktiv`;
+          const danach = await leisteLuft(page, wo);
+          for (const [gleich, breite] of Object.entries(start.breiten)) {
+            assert.ok(Math.abs(danach.breiten[gleich] - breite) <= WORT_GLEICH_PX,
+              `leisteLuft ${wo}: „${gleich}“ ist ${danach.breiten[gleich].toFixed(2)} statt ${breite.toFixed(2)} px breit, das Wort springt beim Wechsel`);
+          }
+          woerter[wort] = danach.messung;
+        }
+        gemessen[name].leiste = woerter;
+      });
+    }
+  } finally {
+    await eigener?.close();
+  }
+  return gemessen;
+}
+
+async function startSchriftenGeladen(page, wo) {
+  const geladen = await page.evaluate(async laden => {
+    await Promise.all(laden.map(s => document.fonts.load(s)));
+    await document.fonts.ready;
+    return [...document.fonts].filter(face => /^(WunderKompass Text|Bricolage Grotesque Variable)$/.test(face.family.replace(/["']/g, '')) && face.status === 'loaded').length;
+  }, START_SCHRIFTEN_LADEN);
+  assert.ok(geladen >= 3, `${wo}: nur ${geladen} Startschriften geladen, gemessen würde in der Ersatzschrift`);
+}
+
+async function kopfPlatz(page, width, name) {
+  const kopf = await page.evaluate(() => {
+    const flaeche = els => {
+      const boxen = els.filter(Boolean).map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+      return {links: Math.min(...boxen.map(r => r.left)), rechts: Math.max(...boxen.map(r => r.right)),
+        oben: Math.min(...boxen.map(r => r.top)), unten: Math.max(...boxen.map(r => r.bottom))};
+    };
+    const kopf = document.querySelector('.kern-kopf');
+    const rose = kopf.querySelector('.kern-marke .kern-rose');
+    const knoepfe = [...kopf.querySelectorAll('.kern-knoepfe button')];
+    // Breite des Worts, so wie es steht und mit „opsz“ gleich der Schriftgröße (danach wieder wie vorher).
+    const wort = kopf.querySelector('.kern-marke-wort');
+    const optisch = {groesse: parseFloat(getComputedStyle(wort).fontSize), breite: wort.getBoundingClientRect().width};
+    const vorher = wort.style.fontVariationSettings;
+    wort.style.fontVariationSettings = `"opsz" ${optisch.groesse}`;
+    optisch.soll = wort.getBoundingClientRect().width;
+    wort.style.fontVariationSettings = vorher;
+    return {
+      optisch,
+      fenster: document.documentElement.clientWidth,
+      teile: {
+        Marke: flaeche([rose, kopf.querySelector('.kern-marke-wort')]),
+        Leiste: flaeche([...kopf.querySelectorAll('nav[aria-label="Bereiche"] a')]),
+        Knöpfe: flaeche(knoepfe),
+      },
+      rose: rose?.getBoundingClientRect().width ?? 0,
+      link: (({left, right}) => ({left, right}))(kopf.querySelector('.kern-marke').getBoundingClientRect()),
+      knoepfe: knoepfe.map(knopf => {
+        const r = knopf.getBoundingClientRect();
+        return {name: knopf.getAttribute('aria-label'), titel: knopf.getAttribute('title'), breite: r.width, hoehe: r.height,
+          rund: parseFloat(getComputedStyle(knopf).borderTopLeftRadius) >= r.height / 2};
+      }),
+      passWort: Boolean(kopf.querySelector('.kern-pass span')?.checkVisibility()),
+    };
+  });
+  const wo = `kopfPlatz ${name}`;
+  assert.ok(kopf.rose >= 32, `${wo}: Kompass-Rose fehlt oder ist kleiner als 32 px (${kopf.rose})`);
+  // Rose und Wort liegen ganz im Link der Marke, sonst schneidet der Fokusrahmen das Wort (320 px vor dem Zwei-Spalten-Raster).
+  const {Marke} = kopf.teile;
+  assert.ok(Marke.links >= kopf.link.left - 0.5 && Marke.rechts <= kopf.link.right + 0.5,
+    `${wo}: Marke ragt aus ihrem Link (${Marke.links.toFixed(1)} bis ${Marke.rechts.toFixed(1)}, Link ${kopf.link.left.toFixed(1)} bis ${kopf.link.right.toFixed(1)})`);
+  const {optisch} = kopf;
+  assert.ok(Math.abs(optisch.breite - optisch.soll) <= 0.5,
+    `${wo}: Wort der Marke ${optisch.breite.toFixed(1)} px breit, mit „opsz“ ${optisch.groesse} wären es ${optisch.soll.toFixed(1)} px (optische Größe fehlt)`);
+  let kleinsteLuft = Infinity;
+  const teile = Object.entries(kopf.teile);
+  for (const [i, [a, boxA]] of teile.entries()) {
+    assert.ok(boxA.links >= -0.5 && boxA.rechts <= kopf.fenster + 0.5, `${wo}: ${a} ragt aus dem Fenster (${boxA.links.toFixed(1)} bis ${boxA.rechts.toFixed(1)} von ${kopf.fenster})`);
+    for (const [b, boxB] of teile.slice(i + 1)) {
+      if (!(boxA.oben < boxB.unten && boxB.oben < boxA.unten)) continue;
+      const luft = Math.max(boxB.links - boxA.rechts, boxA.links - boxB.rechts);
+      assert.ok(luft >= KOPF_LUFT_PX, `${wo}: zwischen ${a} und ${b} nur ${luft.toFixed(1)} px`);
+      kleinsteLuft = Math.min(kleinsteLuft, luft);
+    }
+  }
+  assert.deepEqual(kopf.knoepfe.map(knopf => knopf.name), ['Suchen', 'Entdeckerpass öffnen'], `${wo}: Knöpfe im Kopf`);
+  for (const knopf of kopf.knoepfe) {
+    assert.ok(knopf.breite >= 48 && knopf.hoehe >= 48, `${wo}: „${knopf.name}“ ist kleiner als 48 × 48 px (${knopf.breite} × ${knopf.hoehe})`);
+    assert.ok(knopf.rund, `${wo}: „${knopf.name}“ ist nicht rund`);
+    assert.equal(knopf.titel, knopf.name, `${wo}: „${knopf.name}“ ohne gleichlautenden Hinweis beim Darüberfahren (title)`);
+  }
+  const [suche, pass] = kopf.knoepfe;
+  assert.ok(Math.abs(suche.breite - suche.hoehe) <= 0.5, `${wo}: „Suchen“ ist kein Kreis (${suche.breite} × ${suche.hoehe})`);
+  assert.equal(kopf.passWort, width >= PASS_WORT_AB, `${wo}: Wort „Entdeckerpass“ ${kopf.passWort ? 'sichtbar' : 'fehlt'}`);
+  if (!kopf.passWort) assert.ok(Math.abs(pass.breite - pass.hoehe) <= 0.5, `${wo}: Pass ohne Wort ist kein Kreis (${pass.breite} × ${pass.hoehe})`);
+  return Math.round(kleinsteLuft * 10) / 10;
+}
+
+// Gibt die Messung für den Bericht und die Breite jedes Worts für den Vergleich zwischen zwei aktiven Bereichen zurück.
+async function leisteLuft(page, wo) {
+  const woerter = await leisteVon(page).evaluate(nav => [...nav.querySelectorAll('a span')].map(span => {
+    const r = span.getBoundingClientRect();
+    return {wort: span.textContent.trim(), links: r.left, rechts: r.right, breite: r.width, schrift: parseFloat(getComputedStyle(span).fontSize)};
+  }));
+  assert.equal(woerter.length, BEREICHE.length, `leisteLuft ${wo}: Wörter der Leiste`);
+  let kleinste = {luft: Infinity};
+  for (let i = 1; i < woerter.length; i++) {
+    const luft = woerter[i].links - woerter[i - 1].rechts;
+    if (luft < kleinste.luft) kleinste = {luft, zwischen: `${woerter[i - 1].wort}/${woerter[i].wort}`};
+  }
+  assert.ok(kleinste.luft >= LEISTE_LUFT_PX, `leisteLuft ${wo}: zwischen „${kleinste.zwischen}“ nur ${kleinste.luft.toFixed(1)} px`);
+  return {messung: {luft: Math.round(kleinste.luft * 10) / 10, zwischen: kleinste.zwischen, schrift: woerter[0].schrift},
+    breiten: Object.fromEntries(woerter.map(({wort, breite}) => [wort, breite]))};
+}
+
+// Systemfarben („leisteSystemfarben“, Bauplan Hülle, Punkt 3): Mit erzwungenen Farben (etwa Kontrastdesign unter Windows) ist der
+// aktive Bereich unterstrichen und ohne Rahmen, der Tastaturfokus ist ein Rahmen ohne Unterstreichung; liegt der Fokus auf dem
+// aktiven Bereich, zeigt er beides. Vorher war der aktive Bereich ein Rahmen wie der Fokus. Die Pille hinter dem Symbol fällt weg
+// (Chromium zwingt Farben am SVG nicht um, sie bliebe hellgrün). Nachgestellt mit emulateMedia; greift
+// die Nachstellung in einer Engine nicht (matchMedia bleibt aus), steht das ehrlich im Bericht statt einer Prüfung.
+async function leisteSystemfarben(ctx) {
+  const ergebnis = {};
+  for (const view of [{width: 390, height: 844}, BREIT]) {
+    await withPage(ctx, view, async page => {
+      await page.emulateMedia({forcedColors: 'active'});
+      if (!await page.evaluate(() => matchMedia('(forced-colors: active)').matches)) {
+        ergebnis[view.width] = 'in dieser Engine nicht nachstellbar';
+        return;
+      }
+      const wo = `leisteSystemfarben ${view.width}`;
+      const nav = leisteVon(page);
+      const start = nav.getByRole('link', {name: 'Start', exact: true});
+      const welten = nav.getByRole('link', {name: 'Welten', exact: true});
+      const zustand = link => link.evaluate(el => {
+        const stil = getComputedStyle(el);
+        return {unterstrichen: getComputedStyle(el.querySelector('span')).textDecorationLine.includes('underline'),
+          rahmen: stil.outlineStyle !== 'none' && parseFloat(stil.outlineWidth) >= 2,
+          pille: !['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(el.querySelector('svg')).backgroundColor)};
+      });
+      await page.evaluate(() => document.activeElement?.blur());
+      assert.deepEqual(await zustand(start), {unterstrichen: true, rahmen: false, pille: false}, `${wo}: aktiver Bereich ohne Fokus`);
+      assert.deepEqual(await zustand(welten), {unterstrichen: false, rahmen: false, pille: false}, `${wo}: anderer Bereich ohne Fokus`);
+      // Erst eine Taste, dann der Fokus: So zählt er als Tastaturfokus (:focus-visible), wie in discovery-central.
+      await page.keyboard.press('Tab');
+      for (const [link, erwartet, was] of [[welten, {unterstrichen: false, rahmen: true, pille: false}, 'Fokus auf einem anderen Bereich'],
+        [start, {unterstrichen: true, rahmen: true, pille: false}, 'Fokus auf dem aktiven Bereich']]) {
+        await link.focus();
+        assert.ok(await link.evaluate(el => el.matches(':focus-visible')), `${wo}: ${was} zählt nicht als Tastaturfokus`);
+        assert.deepEqual(await zustand(link), erwartet, `${wo}: ${was}`);
+      }
+      assert.deepEqual(await zustand(welten), {unterstrichen: false, rahmen: false, pille: false}, `${wo}: anderer Bereich nach dem Fokus`);
+      ergebnis[view.width] = 'geprüft';
+    });
+  }
+  return ergebnis;
 }
 
 // Nach einem Tipp in der Leiste bringt „Zurück“ die Lesestelle und die Markierung zurück.
@@ -884,7 +1108,7 @@ async function hilfeAufStart(page, width) {
 
 // Der Fokusrahmen des Suchfelds im Suchdialog liegt ganz frei, nichts schneidet ihn ab.
 async function suchfeldRahmen(page, width) {
-  await page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}).click();
+  await page.getByRole('button', {name: 'Suchen', exact: true}).click();
   const feld = page.getByRole('dialog').locator('input');
   await feld.waitFor();
   await page.waitForFunction(() => document.activeElement?.tagName === 'INPUT');
@@ -920,7 +1144,7 @@ async function platzhalterPassen(page, wo) {
     return ueber ? [i.placeholder] : [];
   }));
   const gefunden = [];
-  await page.getByRole('button', {name: 'Lernwelt durchsuchen', exact: true}).click();
+  await page.getByRole('button', {name: 'Suchen', exact: true}).click();
   await page.getByRole('dialog').locator('input').waitFor();
   gefunden.push(...await zuLang());
   await page.keyboard.press('Escape');
