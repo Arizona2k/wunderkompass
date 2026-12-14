@@ -2,7 +2,7 @@
 // Urheber und Quelle passen zur Commons-Datei, nie hochskaliert.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pruefeVorschlag, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, vereinfacht, pruefeLizenzLink} from '../scripts/foto-regeln.mjs';
+import {pruefeVorschlag, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, vereinfacht, pruefeLizenzLink, bildBearbeitung, commonsBearbeitungAus} from '../scripts/foto-regeln.mjs';
 
 const katalog = [
   {id: 'animal-orca', category: 'animals', image: 'orca'},
@@ -130,4 +130,17 @@ test('fokusGueltig und pruefeZuschnitt nehmen nur sinnvolle Angaben an', () => {
 test('vereinfacht macht Schreibweisen von Namen vergleichbar', () => {
   assert.equal(vereinfacht('Ji-Elle'), 'ji elle');
   assert.equal(vereinfacht('José Reynaldo da Fonseca'), 'jose reynaldo da fonseca');
+});
+
+test('bildBearbeitung nennt erst die Bearbeitung auf Commons, dann unsere, und ein Neu-Export behält sie', () => {
+  const ohne = bildBearbeitung(vorschlag(), [320, 640, 960]);
+  assert.equal(ohne, 'Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.');
+  const mit = bildBearbeitung(vorschlag({commons_bearbeitung: 'Auf Commons restauriert (Kratzer entfernt).'}), [320, 640]);
+  assert.equal(mit, 'Auf Commons restauriert (Kratzer entfernt). Von uns proportional auf 320 und 640 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.');
+  assert.equal(commonsBearbeitungAus(mit), 'Auf Commons restauriert (Kratzer entfernt).');
+  assert.equal(commonsBearbeitungAus(ohne), undefined);
+  assert.equal(commonsBearbeitungAus(undefined), undefined);
+  assert.throws(() => pruefeVorschlag(vorschlag({commons_bearbeitung: 'ohne Punkt'}), bestand), /commons_bearbeitung/);
+  assert.throws(() => pruefeVorschlag(vorschlag({commons_bearbeitung: ' '}), bestand), /commons_bearbeitung/);
+  assert.equal(pruefeVorschlag(vorschlag({commons_bearbeitung: 'Auf Commons gedreht.'}), bestand).id, 'animal-okapi');
 });

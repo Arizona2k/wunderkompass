@@ -39,6 +39,9 @@ export function pruefeVorschlag(vorschlag, {fotos, katalog}) {
   if (vorschlag.label != null && !Object.hasOwn(LABEL_IM_BESTAND, vorschlag.label)) throw new Error(`unbekanntes label „${vorschlag.label}“`);
   if (vorschlag.focus != null && !fokusGueltig(vorschlag.focus)) throw new Error(`focus „${vorschlag.focus}“ ist keine Angabe wie „50% 20%“`);
   if (vorschlag.zuschnitt != null) pruefeZuschnitt(vorschlag.zuschnitt);
+  if (vorschlag.commons_bearbeitung != null && !/^\S.*\.$/s.test(String(vorschlag.commons_bearbeitung).trim())) {
+    throw new Error('commons_bearbeitung muss ein ganzer Satz mit Punkt am Ende sein');
+  }
   pruefeLizenzLink(vorschlag.license, vorschlag.license_url);
   const karte = katalog.find(k => k.id === vorschlag.karte);
   if (!karte) throw new Error('Karte nicht im Katalog');
@@ -53,6 +56,23 @@ export function pruefeVorschlag(vorschlag, {fotos, katalog}) {
     throw new Error('foto_id gibt es schon; Foto-IDs werden nie wiederverwendet');
   }
   return karte;
+}
+
+// Text für transformations_de: was auf Commons schon am Bild gemacht wurde (Feld commons_bearbeitung, z. B. ein
+// Zuschnitt oder eine Restaurierung), dann was wir gemacht haben. Ein Neu-Export holt den Commons-Teil aus dem
+// vorhandenen Eintrag (commonsBearbeitungAus), damit er beim Neubau nicht verloren geht.
+export function bildBearbeitung(vorschlag, breiten) {
+  const zahlen = breiten.length === 3 ? `${breiten[0]}, ${breiten[1]} und ${breiten[2]}` : `${breiten[0]} und ${breiten[1]}`;
+  const ausschnitt = vorschlag.zuschnitt ? `Ausschnitt aus dem Original (${vorschlag.zuschnitt.grund}), dann ` : '';
+  const rest = vorschlag.zuschnitt ? 'kein weiterer Beschnitt' : 'Bildinhalt nicht beschnitten';
+  const unser = `${ausschnitt}${ausschnitt ? 'p' : 'P'}roportional auf ${zahlen} Pixel Breite verkleinert und als WebP gespeichert; ${rest}, keine KI-Bildänderung.`;
+  const commons = vorschlag.commons_bearbeitung?.trim();
+  return commons ? `${commons} Von uns ${unser[0].toLowerCase()}${unser.slice(1)}` : unser;
+}
+
+export function commonsBearbeitungAus(transformations) {
+  const stelle = String(transformations ?? '').indexOf(' Von uns ');
+  return stelle > 0 ? transformations.slice(0, stelle) : undefined;
 }
 
 // Vergleicht den Vorschlag mit dem, was Commons heute sagt: Lizenz, Breite, Urheber. Gibt zurück, wie der Urheber

@@ -2786,10 +2786,11 @@
       ],
       "hints": [
         "Vergleiche: Millionen Jahre sind viel länger her als tausende Jahre.",
-        "Eine Stelle auf der Karte vergleicht zwei dieser Teile direkt. Such sie."
+        "Bei „Stimmt das?“ vergleicht ein Satz zwei dieser Teile direkt. Such ihn."
       ],
       "aufloesung": "Zuerst starben die Dinosaurier aus, vor etwa 66 Millionen Jahren. Viel später, vor etwa 3,3 Millionen Jahren, entstanden die ersten Steinwerkzeuge. Feuer nutzten frühe Verwandte des Menschen erst danach. Die ältesten sicheren Spuren sind etwa 1 Million Jahre alt. Die Pyramiden sind erst rund 4.500 Jahre alt."
-    }
+    },
+    "image": "olduvai-chopper-bm"
   },
   {
     "id": "history-fire",
@@ -2894,6 +2895,10 @@
       {
         "label": "The Metropolitan Museum of Art · The Origins of Writing",
         "url": "https://www.metmuseum.org/essays/the-origins-of-writing"
+      },
+      {
+        "label": "CDLI: Tontafel P005481 aus Ešnunna (Uruk-III-Zeit, um 3200–3000 v. Chr.)",
+        "url": "https://cdli.mpiwg-berlin.mpg.de/artifacts/5481"
       }
     ],
     "aliases": [
@@ -2929,7 +2934,8 @@
         "Eine Tontafel ist keine Bauanleitung für Satelliten. Die Quelle beschreibt frühe Aufzeichnungen etwa über Güter und Mengen."
       ]
     },
-    "sourceNote": "Der Met-Artikel erklärt frühe Bildzeichen und abstrakte Markierungen sowie spätere Lautverwendungen. Der Zeitanker ist ungefähr und bezeichnet keinen einzelnen Erfindungstag. Khipus zeigen eine andere Form von Aufzeichnung; ihre Verbindung hier ist ein Vergleich, keine behauptete direkte historische Übertragung."
+    "sourceNote": "Der Met-Artikel erklärt frühe Bildzeichen und abstrakte Markierungen sowie spätere Lautverwendungen. Der Zeitanker ist ungefähr und bezeichnet keinen einzelnen Erfindungstag. Khipus zeigen eine andere Form von Aufzeichnung; ihre Verbindung hier ist ein Vergleich, keine behauptete direkte historische Übertragung. Der CDLI-Eintrag datiert die Tontafel auf dem Bild.",
+    "image": "proto-cuneiform-tablet-oim"
   },
   {
     "id": "history-pyramids",
@@ -2993,7 +2999,8 @@
     },
     "learning": {
       "starter": "Die große Pyramide war ein Grab für einen König. Viele Menschen bauten gemeinsam daran, Stein auf Stein."
-    }
+    },
+    "image": "great-pyramid-southeast"
   },
   {
     "id": "history-paper",
@@ -3068,7 +3075,8 @@
     "checkedAt": "2026-11-07",
     "learning": {
       "starter": "Auf Papier kann man schreiben und malen. In China lernten Menschen früh, Papier zu machen. Cai Lun am Kaiserhof machte die Herstellung besser."
-    }
+    },
+    "image": "papermaking-tiangong-kaiwu"
   },
   {
     "id": "history-zero",
@@ -3348,7 +3356,8 @@
     },
     "learning": {
       "starter": "In Europa schrieb man Bücher vorher meist mit der Hand ab. Mit Gutenbergs Druckwerkstatt ging das viel schneller. So bekamen viel mehr Menschen Bücher."
-    }
+    },
+    "image": "gutenberg-bible-bnf"
   },
   {
     "id": "history-voyages1492",
@@ -3696,7 +3705,8 @@
     },
     "learning": {
       "starter": "Die beiden Brüder übten lange mit Gleitflugzeugen ohne Motor. So lernten sie, ein Flugzeug zu lenken. 1903 flogen sie dann mit Motor."
-    }
+    },
+    "image": "first-flight-1903"
   },
   {
     "id": "history-ww1",
@@ -4225,7 +4235,8 @@
           "Rechne noch einmal: 8 minus 4 minus fast 1."
         ]
       }
-    ]
+    ],
+    "image": "aldrin-apollo-11"
   },
   {
     "id": "history-web",
@@ -9703,7 +9714,8 @@
     "sourceNote": "Der Zeitanker ordnet das Thema ein. Er ist weder ein genauer Beginn noch ein Ende einer ganzen Kultur. Heutige Küsten auf der Karte zeigen keine historischen Grenzen.",
     "learning": {
       "starter": "In Timbuktu gab es viele Bücher, mit der Hand geschrieben. Gelehrte lasen und besprachen sie in Schulen."
-    }
+    },
+    "image": "kitab-fi-al-falak"
   },
   {
     "id": "history-greece",

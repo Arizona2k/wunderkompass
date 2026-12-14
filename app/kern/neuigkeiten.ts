@@ -12,6 +12,7 @@ export const NEUSTART = '2026-11-21';
 const OBEN_HOECHSTENS = 6;
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
+  {id: 'zeitreise-bilder', datum: '2026-12-14', symbol: 'lupe', titel: 'Bilder für die Zeitreise', text: 'Acht Karten der Zeitreise haben jetzt Bilder, vom Steinwerkzeug bis zur Mondlandung. Dort spiegelt sich sogar der Fotograf im Helm.'},
   {id: 'vier-neue-fotos', datum: '2026-12-14', symbol: 'lupe', titel: 'Vier neue Fotos', text: 'Lise Meitner, Nelson Mandela, der Blauwal und das Flugzeug haben neue Fotos. Beim Blauwal erfährst du, woher die Nebelwolke über dem Wasser kommt.'},
   {id: 'leiste-frei', datum: '2026-12-14', symbol: 'kompass', titel: 'Die Leiste unten passt aufs Handy', text: 'Runde Handy-Ecken schneiden „Start“ und „Buch“ nicht mehr ab. Beim Vorlesen bleibt die Leiste zu sehen.'},
   {id: 'memory-namen', datum: '2026-12-14', symbol: 'spiel', titel: 'Memory: Namen ganz lesbar', text: 'In beiden Memorys werden lange Namen wie Deutschland nicht mehr zerteilt. Nach einem falschen Paar tippst du gleich die nächste Karte an.'},

@@ -857,6 +857,14 @@ Alle vier Berichte der Runde 2 liegen vor (Stufen, Kinder, Bildnachweis, Fakten)
 
 **Offen nach zwei Runden:** nichts, was den Einbau aufhält. Ob „Wann?“ bei der Schrift-Karte früher beginnen sollte (Uruk IV, um 3350 bis 3200 v. Chr.), klärt erst der Met-Essay; bis dahin bleibt die Zeitangabe, wie sie ist (Idee 9, BACKLOG).
 
+## Nachtrag beim Einbau
+
+Claude, 14.12.2026, zwei kleine Angleichungen an die Entscheidung nach Runde 2, ohne neue Aussage:
+
+- `history-flight`, alt: Satz 3 heißt jetzt „Rechts im Bild sieht man einen Mann.“ statt „… steht ein Mann und schaut zu.“ Grund: derselbe Fakten-Fund wie bei der Bildunterschrift (Wilbur ist kein Zuschauer, LOC).
+- `history-timbuktu`, author: ohne „1731“, also „Marie-Lan Nguyen (Foto); Handschrift von Musa al-Kansûsi, Mamma-Haidara-Bibliothek“. Grund: Die Urheberzeile steht sichtbar unter der Bildunterschrift, und eine Jahreszahl mit nur einer Quelle kommt nicht auf die Karte (Entscheidung, Runde 1).
+- Die Vorspänne der Bildnachweise (Apollo, Schrift, Flug) setzt jetzt das Feld `commons_bearbeitung` des Einbau-Skripts, nicht mehr eine Nacharbeit von Hand. Vorschlagsdatei: `docs/bilder/zeitreise-z1-2026-12-14.json`.
+
 ## Was daraus wurde
 
 Gezählt über die drei Berichte: Ideen 1 und 2 aus „Fakten“, 3 und 4 aus „Kinder“, 5 und 6 aus „Stufen“; ebenso „Für meine Anleitung“ 1 bis 6. Runde 2 zählt in der Reihenfolge ihrer Abschnitte weiter: Ideen 7 (Stufen), 8 (Kinder), 9 und 10 (Fakten); „Für meine Anleitung“ 7 und 8 (Kinder), 9 (Bildnachweis), 10 und 11 (Fakten). Was „im Zeitreise-PR“ heißt, kommt mit dem Einbau der Bilder nach PR #156.
