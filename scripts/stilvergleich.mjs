@@ -135,7 +135,8 @@ export function berichtZeilen(name, breite, ergebnis, {hoechstens = 40} = {}) {
 export const kartenAnsicht = id => ({name: `Karte ${id}`, hash: `#world/topic/${id}`, erwartet: 'article.wissenskarte:not(.wissenskarte-eingebettet)'});
 
 // Math.random mit festem Startwert (mulberry32), als Init-Skript vor dem ersten Laden: gleiche Folge auf beiden Seiten.
-function zufallFest(startwert) {
+// Auch für eigene Vergleiche alt gegen neu mit Bildern (Anleitung des design-pruefer).
+export function zufallFest(startwert) {
   let s = startwert;
   Math.random = () => {
     s = (s + 0x6D2B79F5) | 0;

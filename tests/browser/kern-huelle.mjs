@@ -46,8 +46,8 @@ export async function kernHuelle(ctx) {
     await buchLeisteZiehen(ctx);
     ctx.report.checks.push('Buch am Rechner mit sichtbaren Scrollbalken (Chromium): Fenster von 900 auf 300 px und zurück gezogen, Bereichsleiste wechselt ohne ResizeObserver-Schleife');
     const schutz = await schutzraender(ctx);
-    ctx.report.checks.push(`Schutzränder (Chromium, nachgestellt: ${SCHUTZ_FAELLE.map(f => f.name).join(', ')}): Startseite und Eisbär-Karte oben und unten, Suche, Pass, Hilfe, „Für Eltern“, Sprunglink und Vorlese-Leiste liegen im sicheren Bereich, `
-      + `die Leiste am Handy reicht mit ihrer Fläche bis an den Rand, die Vorlese-Leiste liegt über ihr. Abstand zum Schutzrand in px: ${JSON.stringify(schutz)}`);
+    ctx.report.checks.push(`Schutzränder (Chromium, nachgestellt: ${SCHUTZ_FAELLE.map(f => f.name).join(', ')}): Startseite und Eisbär-Karte oben und unten, Suche, Pass mit Bestätigung „Pass neu beginnen“, Hilfe, „Für Eltern“, Sprunglink und Vorlese-Leiste liegen im sicheren Bereich, `
+      + `der Pass nutzt dessen Höhe, Kopf und Leiste am Handy reichen mit ihrer Fläche bis an den Rand und die Seite wird nicht breiter, auch bei offenem Dialog, die Vorlese-Leiste liegt über der Leiste. Abstand zum Schutzrand in px: ${JSON.stringify(schutz)}`);
   }
   ctx.report.checks.push('Buch am Handy gedreht (390 ↔ 844 px): Bereichsleiste wechselt ohne ResizeObserver-Schleife, Pfeile passen zur Leiste, gewählter Bereich (auch „Kleiner Atlas“) bleibt ganz sichtbar');
   await grosseSchrift320(ctx);
@@ -1270,7 +1270,9 @@ async function axeOhneVerstoss(page, wo) {
 // Nur Chromium: Nur dort stellt Playwright Schutzränder nach (CDP `Emulation.setSafeAreaInsetsOverride`). Chromium setzt sie dabei
 // auch ohne `viewport-fit=cover`; das Meta selbst prüft tests/marke.test.mjs. Ob Safari die Ränder so meldet, zeigt nur ein echtes
 // Gerät (Vorschau am iPhone des Nutzers). Werte wie am iPhone 16 Pro (hochkant oben 62, unten 34; quer seitlich 62, unten 21) und
-// ein Android-Handy quer mit Kamera links (32 px), Gestenleiste (16 px) und fester Leiste unten (unter 768 px breit).
+// ein Android-Handy quer mit Kamera links (32 px), Gestenleiste (16 px) und fester Leiste unten (unter 768 px breit), dazu ein
+// kleineres (660 px): Nur dort sind Hilfe und „Für Eltern“ so breit, dass ihre Breitenregel greift (Code-Prüfung PR #155, K2).
+// Dialoge und Vorlese-Leiste stehen in der Mitte des sicheren Bereichs; der Pass nutzt dessen Höhe bis auf 12 px oben und unten.
 // Gemessen werden Text, Links, Knöpfe, Felder, Bilder und Zeichen im Fenster, beschnitten von Rollbereichen darüber: seitlich
 // immer; Inhalt im Fluss oben ganz oben auf der Seite und unten am Seitenende (dazwischen rollt er unter den Rand, das ist richtig);
 // feste Teile (Leiste, Dialoge, Vorlese-Leiste) oben und unten immer. Die feste Leiste reicht mit ihrer Fläche bis an den Rand.
@@ -1278,6 +1280,7 @@ const SCHUTZ_FAELLE = [
   {name: 'iPhone hochkant', view: {width: 402, height: 874, touch: true}, rand: {top: 62, right: 0, bottom: 34, left: 0}},
   {name: 'iPhone quer', view: {width: 874, height: 402, touch: true}, rand: {top: 0, right: 62, bottom: 21, left: 62}},
   {name: 'Android quer', view: {width: 740, height: 360, touch: true}, rand: {top: 0, right: 0, bottom: 16, left: 32}},
+  {name: 'Android klein quer', view: {width: 660, height: 360, touch: true}, rand: {top: 0, right: 0, bottom: 16, left: 32}},
 ];
 const SCHUTZ_DIALOGE = [
   ['Suche', page => page.getByRole('button', {name: 'Suchen', exact: true}), '.search-dialog'],
@@ -1310,8 +1313,24 @@ export async function schutzraender(ctx) {
         await klickNachRuhe(oeffner);
         const dialog = page.locator(auswahl);
         await dialog.waitFor();
+        // Die Suche wächst noch, bis die Kapiteltexte da sind (wie inSucheTippen in harness.mjs; Regel 8).
+        if (was === 'Suche') await dialog.getByText('Kapiteltexte werden noch ergänzt …', {exact: true}).waitFor({state: 'detached'});
         await page.evaluate(() => new Promise(fertig => requestAnimationFrame(() => requestAnimationFrame(fertig))));
-        schutzKasten(await dialog.boundingBox(), view, rand, `${name}: Dialog ${was}`);
+        const kasten = await dialog.boundingBox();
+        schutzKasten(kasten, view, rand, `${name}: Dialog ${was}`);
+        await flaecheBisRand(page, view, `${name}, Dialog ${was} offen`);
+        if (was === 'Pass') {
+          const soll = view.height - 24 - rand.top - rand.bottom;
+          assert.ok(kasten.height >= soll - 1, `schutzraender ${name}: Der Pass ist ${kasten.height} px hoch, der sichere Bereich lässt ${soll} px (Rand doppelt abgezogen?)`);
+          // Die Bestätigung „Pass neu beginnen“ liegt als zweiter Dialog über dem Pass; „Weiter sammeln“ bricht ab (Code-Prüfung PR #155, K6).
+          await dialog.getByRole('button', {name: 'Pass neu beginnen', exact: true}).click();
+          const bestaetigung = page.locator('.pass-confirmation');
+          await bestaetigung.waitFor();
+          await page.evaluate(() => new Promise(fertig => requestAnimationFrame(() => requestAnimationFrame(fertig))));
+          schutzKasten(await bestaetigung.boundingBox(), view, rand, `${name}: Bestätigung „Pass neu beginnen“`);
+          await bestaetigung.getByRole('button', {name: 'Weiter sammeln', exact: true}).click();
+          await bestaetigung.waitFor({state: 'detached'});
+        }
         if (was === 'Suche') {
           await page.keyboard.press('Escape');
           await dialog.waitFor({state: 'hidden'});
@@ -1365,7 +1384,10 @@ async function schutzSeite(page, view, rand, wo) {
     return Math.abs(scrollY - max) <= 1;
   }, null, WARTEN);
   const unten = await page.evaluate(inhaltsKaesten);
-  const leisteOben = await page.locator(LEISTE).evaluate(nav => (getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect() : null));
+  // Ohne gemessene Inhalte bliebe die Prüfung still grün (etwa wenn `checkVisibility` einmal alles ausblendet).
+  assert.ok(oben.some(k => k.was.includes('(span.kern-marke-wort)')) && unten.length > 0,
+    `schutzraender ${wo}: zu wenig gemessen (oben ${oben.length} Kästen ohne das Wort der Marke oder unten ${unten.length})`);
+  const leisteKasten = await flaecheBisRand(page, view, wo);
   const funde = [];
   const rechts = view.width - rand.right, boden = view.height - rand.bottom;
   for (const [lage, kaesten] of [['oben', oben], ['unten', unten]]) {
@@ -1373,12 +1395,8 @@ async function schutzSeite(page, view, rand, wo) {
       if (k.left < rand.left - 0.5 || k.right > rechts + 0.5) funde.push(`${lage}: ${k.was} seitlich ${k.left.toFixed(1)} bis ${k.right.toFixed(1)}`);
       if ((k.fest || lage === 'oben') && k.top < rand.top - 0.5) funde.push(`${lage}: ${k.was} oben bei ${k.top.toFixed(1)}`);
       if ((k.fest || lage === 'unten') && k.bottom > boden + 0.5) funde.push(`${lage}: ${k.was} unten bei ${k.bottom.toFixed(1)}`);
-      if (lage === 'unten' && leisteOben && !k.fest && k.bottom > leisteOben.top + 0.5) funde.push(`unten: ${k.was} unter der Leiste (${k.bottom.toFixed(1)} > ${leisteOben.top.toFixed(1)})`);
+      if (lage === 'unten' && leisteKasten && !k.fest && k.bottom > leisteKasten.top + 0.5) funde.push(`unten: ${k.was} unter der Leiste (${k.bottom.toFixed(1)} > ${leisteKasten.top.toFixed(1)})`);
     }
-  }
-  if (leisteOben) {
-    assert.ok(Math.abs(leisteOben.bottom - view.height) <= 0.5 && leisteOben.left <= 0.5 && Math.abs(leisteOben.right - view.width) <= 0.5,
-      `schutzraender ${wo}: Die Fläche der Leiste reicht nicht bis an den Rand (${JSON.stringify(leisteOben)})`);
   }
   assert.deepEqual(funde.slice(0, 8), [], `schutzraender ${wo}: ${funde.length} Inhalte liegen im Schutzrand ${JSON.stringify(rand)}`);
   const alle = [...oben, ...unten];
@@ -1387,8 +1405,29 @@ async function schutzSeite(page, view, rand, wo) {
     links: Math.round(Math.min(...alle.map(k => k.left)) - rand.left),
     rechts: Math.round(rechts - Math.max(...alle.map(k => k.right))),
     // Luft zwischen den Wörtern der Leiste und dem Schutzrand unten (dort liegt der Home-Balken).
-    ...(leisteOben ? {leisteWortUnten: Math.round(boden - Math.max(...unten.filter(k => k.fest && k.was.startsWith('Text')).map(k => k.bottom)))} : {}),
+    ...(leisteKasten ? {leisteWortUnten: Math.round(boden - Math.max(...unten.filter(k => k.fest && k.was.startsWith('Text')).map(k => k.bottom)))} : {}),
   };
+}
+
+// Flächen bis an den Rand, auch bei offenem Dialog (dann nimmt die Scroll-Sperre body die Abstände): Die Seite wird nicht breiter
+// als das Fenster, der Kopf reicht links und rechts bis an den Rand, die feste Leiste (unter 768 px) auch unten (Code-Prüfung
+// PR #155, K1 und K5). Gibt den Kasten der festen Leiste zurück, sonst null.
+async function flaecheBisRand(page, view, wo) {
+  const lage = await page.evaluate(leisteWahl => {
+    const kasten = el => { const r = el.getBoundingClientRect(); return {left: r.left, top: r.top, right: r.right, bottom: r.bottom}; };
+    const leiste = document.querySelector(leisteWahl);
+    const {scrollWidth, clientWidth} = document.documentElement;
+    return {scrollWidth, clientWidth, kopf: kasten(document.querySelector('.kern-kopf')), leiste: getComputedStyle(leiste).position === 'fixed' ? kasten(leiste) : null};
+  }, LEISTE);
+  assert.ok(lage.scrollWidth <= lage.clientWidth && lage.clientWidth === view.width,
+    `schutzraender ${wo}: Die Seite ist breiter als das Fenster (scrollWidth ${lage.scrollWidth}, clientWidth ${lage.clientWidth}, Fenster ${view.width})`);
+  assert.ok(lage.kopf.left <= 0.5 && lage.kopf.right >= view.width - 0.5,
+    `schutzraender ${wo}: Die Fläche des Kopfs reicht nicht bis an den Rand (${JSON.stringify(lage.kopf)})`);
+  if (lage.leiste) {
+    assert.ok(Math.abs(lage.leiste.bottom - view.height) <= 0.5 && lage.leiste.left <= 0.5 && Math.abs(lage.leiste.right - view.width) <= 0.5,
+      `schutzraender ${wo}: Die Fläche der Leiste reicht nicht bis an den Rand (${JSON.stringify(lage.leiste)})`);
+  }
+  return lage.leiste;
 }
 
 function schutzKasten(box, view, rand, wo) {
