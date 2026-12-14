@@ -2,7 +2,7 @@
 // Urheber und Quelle passen zur Commons-Datei, nie hochskaliert.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pruefeVorschlag, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, vereinfacht, pruefeLizenzLink} from '../scripts/foto-regeln.mjs';
+import {pruefeVorschlag, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, vereinfacht, pruefeLizenzLink, bildBearbeitung, commonsBearbeitungAus, ergaenzeNeuExport} from '../scripts/foto-regeln.mjs';
 
 const katalog = [
   {id: 'animal-orca', category: 'animals', image: 'orca'},
@@ -130,4 +130,62 @@ test('fokusGueltig und pruefeZuschnitt nehmen nur sinnvolle Angaben an', () => {
 test('vereinfacht macht Schreibweisen von Namen vergleichbar', () => {
   assert.equal(vereinfacht('Ji-Elle'), 'ji elle');
   assert.equal(vereinfacht('José Reynaldo da Fonseca'), 'jose reynaldo da fonseca');
+});
+
+test('bildBearbeitung nennt erst die Bearbeitung auf Commons, dann unsere, und commonsBearbeitungAus holt sie zurück', () => {
+  const ohne = bildBearbeitung(vorschlag(), [320, 640, 960]);
+  assert.equal(ohne, 'Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.');
+  const mit = bildBearbeitung(vorschlag({commons_bearbeitung: 'Auf Commons restauriert (Kratzer entfernt).'}), [320, 640]);
+  assert.equal(mit, 'Auf Commons restauriert (Kratzer entfernt). Von uns proportional auf 320 und 640 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.');
+  assert.equal(commonsBearbeitungAus(mit), 'Auf Commons restauriert (Kratzer entfernt).');
+  assert.equal(commonsBearbeitungAus(ohne), undefined);
+  assert.equal(commonsBearbeitungAus(undefined), undefined);
+  assert.throws(() => pruefeVorschlag(vorschlag({commons_bearbeitung: 'ohne Punkt'}), bestand), /commons_bearbeitung/);
+  assert.throws(() => pruefeVorschlag(vorschlag({commons_bearbeitung: ' '}), bestand), /commons_bearbeitung/);
+  assert.equal(pruefeVorschlag(vorschlag({commons_bearbeitung: 'Auf Commons gedreht.'}), bestand).id, 'animal-okapi');
+  // Steht „ Von uns “ schon im Commons-Satz, zählt die letzte Stelle (Code-Prüfung PR #157, S2).
+  const doppelt = bildBearbeitung(vorschlag({commons_bearbeitung: 'Auf Commons von uns weg gedreht. Von uns aus gesehen links ergänzt.'}), [320, 640]);
+  assert.equal(commonsBearbeitungAus(doppelt), 'Auf Commons von uns weg gedreht. Von uns aus gesehen links ergänzt.');
+  // Mit Zuschnitt beginnt unser Teil mit einem Nomen; es bleibt groß.
+  const zuschnitt = {links: 0, oben: 0, breite: 0.5, hoehe: 1, grund: 'Rand'};
+  assert.match(bildBearbeitung(vorschlag({commons_bearbeitung: 'Auf Commons gedreht.', zuschnitt}), [320, 640]), /^Auf Commons gedreht\. Von uns bearbeitet: Ausschnitt aus dem Original \(Rand\), dann proportional/);
+});
+
+test('ergaenzeNeuExport holt die Felder und den Commons-Teil der Bearbeitung aus dem Bestand', () => {
+  const unser = bildBearbeitung({}, [320, 640]);
+  const quelle = 'https://commons.wikimedia.org/wiki/File:Orca_breaching.jpg';
+  const alt = extra => ({orca: {id: 'orca', author: 'A. Fotograf', license: 'CC BY 4.0', license_url: 'https://creativecommons.org/licenses/by/4.0/',
+    source_page_url: quelle, alt_de: 'Ein Orca springt.', caption: 'Ein Orca.', fit: 'contain', variants: [{width: 320}, {width: 640}], ...extra}});
+  const neu = {karte: 'animal-orca', foto_id: 'orca', neu_export: true};
+  // mit Vorspann (wie first-flight-1903): Er kommt mit und steht wieder vor unserem Teil
+  const mitFotos = alt({transformations_de: `Auf Commons restauriert. Von uns ${unser[0].toLowerCase()}${unser.slice(1)}`});
+  const mit = ergaenzeNeuExport(neu, mitFotos);
+  assert.equal(mit.commons_bearbeitung, 'Auf Commons restauriert.');
+  assert.equal(mit.commons_datei, 'File:Orca_breaching.jpg');
+  assert.equal(mit.author, 'A. Fotograf');
+  assert.equal(mit.fit, 'contain');
+  assert.match(bildBearbeitung(mit, [320, 640, 960]), /^Auf Commons restauriert\. Von uns proportional auf 320, 640 und 960 Pixel/);
+  assert.equal(pruefeVorschlag(mit, {fotos: mitFotos, katalog}).id, 'animal-orca');
+  // ohne Vorspann: kein commons_bearbeitung, und der Vorschlag selbst gewinnt gegen den Bestand
+  const ohneFotos = alt({transformations_de: unser});
+  const ohne = ergaenzeNeuExport({...neu, caption: 'Neu.'}, ohneFotos);
+  assert.equal(ohne.commons_bearbeitung, undefined);
+  assert.equal(ohne.caption, 'Neu.');
+  assert.equal(pruefeVorschlag(ohne, {fotos: ohneFotos, katalog}).id, 'animal-orca');
+  // kein Neu-Export: unverändert
+  const neuesBild = vorschlag();
+  assert.equal(ergaenzeNeuExport(neuesBild, mitFotos), neuesBild);
+});
+
+test('ein Neu-Export verliert keinen Satz eines älteren Bearbeitungstexts still', () => {
+  const quelle = 'https://commons.wikimedia.org/wiki/File:Orca_breaching.jpg';
+  const fotosAlt = {orca: {id: 'orca', author: 'NPS', license: 'Public Domain', license_url: 'https://creativecommons.org/publicdomain/mark/1.0/',
+    source_page_url: quelle, alt_de: 'Ein Orca.', variants: [{width: 320}, {width: 640}],
+    transformations_de: 'Auf höchstens 800 Pixel verkleinert. Kein eigener Urheberrechtsanspruch am ursprünglichen US-Regierungswerk.'}};
+  const alt = {fotos: fotosAlt, katalog};
+  const neu = {karte: 'animal-orca', foto_id: 'orca', neu_export: true};
+  assert.throws(() => pruefeVorschlag(ergaenzeNeuExport(neu, fotosAlt), alt), /ältere Form/);
+  assert.throws(() => pruefeVorschlag(ergaenzeNeuExport({...neu, bearbeitung_alt_ok: 'kurz'}, fotosAlt), alt), /ältere Form/);
+  assert.equal(pruefeVorschlag(ergaenzeNeuExport({...neu, commons_bearbeitung: 'Kein eigener Urheberrechtsanspruch am ursprünglichen US-Regierungswerk.'}, fotosAlt), alt).id, 'animal-orca');
+  assert.equal(pruefeVorschlag(ergaenzeNeuExport({...neu, bearbeitung_alt_ok: 'Der alte Satz betraf nur die alte Größe.'}, fotosAlt), alt).id, 'animal-orca');
 });
