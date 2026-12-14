@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import {bereichOeffnen, inSucheTippen, ready} from './harness.mjs';
+import {LAENDER} from '../../app/memory-pairs.ts';
+import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
+import {bereichOeffnen, fokusLage, inSucheTippen, klickNachBild, ladeanfragen, passWarten, ready} from './harness.mjs';
 import {ausprobieren} from './karte-hilfen.mjs';
 
 // Kinder tippen Buchstabe für Buchstabe. Beim ersten Öffnen der Suche kommen die Kapiteltexte oft genau dann an
@@ -111,6 +113,58 @@ export async function geographyFacts(page, report) {
   }
   await page.getByRole('combobox',{name:'Was möchtest du sehen?',exact:true}).getByText('Städte & Hauptstädte',{exact:true}).waitFor();
   report.checks.push('Geography: sourced Canada land/freshwater area, Benin/Burundi capitals, four retained/new cities and readable language names');
+}
+
+// Länder-Memory mit fünf gefundenen Paaren, gespeichert vor dem ersten Laden; offen ist das sechste (Karten 11 und 12).
+export function memoryFastGeschafft(context) {
+  const pass = createSave();
+  const laender = LAENDER.slice(0, 6);
+  pass.progress.gameSessions.memory = {
+    cards: laender.flatMap(({land, hauptstadt}, i) => [{id: 2 * i, pair: i, label: land, type: 'Land'}, {id: 2 * i + 1, pair: i, label: hauptstadt, type: 'Hauptstadt'}]),
+    open: [],
+    matched: [0, 1, 2, 3, 4],
+  };
+  return context.addInitScript(({key, save}) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save));
+  }, {key: SAVE_KEY, save: pass});
+}
+
+// Nach dem letzten Paar rollt die Endkarte ins Bild und ihre Überschrift bekommt den Fokus; beim Neuladen des gewonnenen
+// Spiels nicht, dann öffnet der Spielraum oben (Memory-PR, 14.12.2026; Spieltest zu 3a, F9: am Handy lag „Abenteuer
+// geschafft!“ unter dem Feld und hinter der unteren Leiste). Gedacht für 390 × 664 px mit `memoryFastGeschafft`.
+export async function memorySieg(page, report) {
+  await ladeanfragen(page)();
+  await page.evaluate(() => { location.hash = 'games/classic/memory'; });
+  await ready(page);
+  const karten = page.locator('.memory-card');
+  await karten.nth(11).waitFor();
+  await klickNachBild(karten.nth(10), {tippen: true});
+  await klickNachBild(karten.nth(11), {tippen: true});
+  const titel = page.getByRole('heading', {name: 'Abenteuer geschafft!', exact: true});
+  await titel.waitFor();
+  // Fokus und Lage zusammen abwarten: Die Seite rollt im nächsten Bild. Sichtbar heißt über der unteren Leiste, die die
+  // Seite als scroll-padding-bottom angibt (wie zurRueckmeldung in app/kern/spiel-fokus.ts).
+  const lage = () => titel.evaluate(h => {
+    const r = h.getBoundingClientRect(), grenze = innerHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
+    return {fokus: document.activeElement === h, oben: Math.round(r.top), unten: Math.round(r.bottom), grenze: Math.round(grenze)};
+  });
+  await page.waitForFunction(() => {
+    const h = [...document.querySelectorAll('.game-win h3')].find(e => e.textContent === 'Abenteuer geschafft!');
+    if (!h || document.activeElement !== h) return false;
+    const r = h.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
+  }, undefined, {timeout: 5000}).catch(async fehler => {
+    throw new Error(`Memory-Sieg: Endkarte nach dem letzten Paar nicht im Bild oder ohne Fokus (${JSON.stringify(await lage())}, Fokus auf ${await fokusLage(page)})`, {cause: fehler});
+  });
+  await passWarten(page, save => save.progress.gameSessions.memory.matched.length === 6, undefined, {meldung: 'das sechste Paar'});
+  await page.reload();
+  await ready(page);
+  await titel.waitFor();
+  const nachLaden = await lage();
+  assert.equal(nachLaden.fokus, false, `Memory-Sieg: Beim Neuladen ging der Fokus auf die Endkarte (${JSON.stringify(nachLaden)})`);
+  const kopf = await page.locator('.game-room-header h1').evaluate(h => Math.round(h.getBoundingClientRect().top));
+  assert.ok(kopf >= 0 && kopf < 200, `Memory-Sieg: Nach dem Neuladen steht der Spielname nicht oben (bei ${kopf} px)`);
+  report.checks.push('Memory: Endkarte rollt nach dem letzten Paar ins Bild und bekommt den Fokus, beim Neuladen nicht');
 }
 
 export async function memoryRound(page, ready, report) {

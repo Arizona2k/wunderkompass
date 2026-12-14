@@ -233,8 +233,9 @@ export async function umbruchReisen(ctx) {
 // Anfangsrunde. Nicht gemessen: Rückmeldungen nach Antworten und Endkarten (außer im Memory).
 // Zweiter Teil: beide Memorys mit allen zwölf Namen aufgedeckt (Pass-Stände mit Paaren 1 bis 6 und 7 bis 12, denn
 // sanitizeMemorySession in app/game-state.ts verlangt 12 Karten und 6 Paare), an den Rändern jedes Rasters (2 Spalten bis
-// 429 px, 3 bis 699 px, 4 ab 700 px; app/globals.css) und bei den häufigsten Handybreiten. Dazu Text, der über den Rand
-// einer Karte ragt: Die Karte schneidet ab (overflow: hidden), ohne Prüfung bliebe das unsichtbar.
+// 429 px, mit großer Schrift bis 479 px, 3 bis 699 px, 4 ab 700 px; app/globals.css) und bei den häufigsten
+// Handybreiten. Dazu Text, der über den Rand einer Karte ragt: Die Karte schneidet ab (overflow: hidden), ohne Prüfung
+// bliebe das unsichtbar.
 const SPIEL_FAELLE = [
   {breite: 320, gross: true, grenze: Infinity},
   // Gemessen 0 getrennte Wörter in allen Engines (14.12.2026); die Spielräume zeigen am Anfang wenig Text.
@@ -242,7 +243,8 @@ const SPIEL_FAELLE = [
 ];
 const MEMORY_FAELLE = [
   {breite: 320, gross: true}, {breite: 360, gross: false}, {breite: 390, gross: true}, {breite: 429, gross: false},
-  {breite: 430, gross: false}, {breite: 561, gross: false}, {breite: 699, gross: false}, {breite: 700, gross: false},
+  {breite: 430, gross: false}, {breite: 479, gross: true}, {breite: 480, gross: true}, {breite: 561, gross: false},
+  {breite: 699, gross: false}, {breite: 700, gross: false}, {breite: 700, gross: true},
 ].flatMap(fall => [0, 6].map(ab => ({...fall, ab, grenze: 0, name: `Paare ${ab + 1} bis ${ab + 6}`})));
 const flagge = iso => String.fromCodePoint(...[...iso].map(c => 127397 + c.charCodeAt(0))); // wie flag() in app/earth-data.ts
 
