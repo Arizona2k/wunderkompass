@@ -33,7 +33,7 @@ Jede Karte zeigt ein echtes, freies Foto oder eine echte historische Abbildung, 
 ]
 ```
 
-Wahlweise: `label` („Spätere Darstellung“, „Historischer Druck“, „Rekonstruktion“), `caption`, `fit` („contain“), `autor_abweichung_ok` (Begründung, falls der Urheber bei Commons anders geschrieben ist), `mindestbreite_ok` (Begründung, falls das Original schmaler als 960 px ist; siehe offene Punkte).
+Wahlweise: `label` („Spätere Darstellung“, „Historischer Druck“, „Rekonstruktion“), `caption`, `fit` („contain“), `autor_abweichung_ok` (Begründung, falls der Urheber bei Commons anders geschrieben ist), `mindestbreite_ok` (Begründung, falls das Original schmaler als 960 px ist; siehe offene Punkte), `commons_bearbeitung` (seit 14.12.2026: ganzer Satz, was auf Commons schon am Bild gemacht wurde, z. B. „Auf Commons restauriert (Schmutz und Kratzer entfernt).“; er steht im Bildnachweis vor „Von uns proportional …“ und bleibt bei einem Neu-Export erhalten).
 
 Neue Fotos bekommen immer eine **neue** Foto-ID. Alte Foto-IDs bleiben in `app/world-photos.json` stehen, auch wenn keine Karte sie mehr zeigt (Regel „IDs nie wiederverwenden“; prüfen, ob ein Test ungenutzte Einträge verbietet).
 

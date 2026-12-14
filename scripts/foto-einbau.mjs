@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {pruefeVorschlag, vergleicheCommons, zielBreiten, LABEL_IM_BESTAND, ORDNER_JE_WELT} from './foto-regeln.mjs';
+import {pruefeVorschlag, vergleicheCommons, zielBreiten, bildBearbeitung, ergaenzeNeuExport, LABEL_IM_BESTAND, ORDNER_JE_WELT} from './foto-regeln.mjs';
 // Dieselbe Hilfe wie für die Tests: App-Dateien laden JSON ohne Import-Attribut. So kommt das Kennwort aus
 // derselben Regel wie auf der Karte (fotoKennwort in app/kern/karte/karten-daten.ts).
 import './test-runtime.mjs';
@@ -59,7 +59,7 @@ const kennwoerter = leseJson(KENNWORT_DATEI);
 const alleVorschlaege = JSON.parse(fs.readFileSync(eingabe, 'utf8'));
 // Ein Eintrag ohne foto_id (z. B. Tippfehler „fotoid“) wird gemeldet, nicht still übersprungen.
 const ohneId = alleVorschlaege.filter(v => !v.foto_id);
-const vorschlaege = alleVorschlaege.filter(v => v.foto_id).map(v => ergaenzeNeuExport(v));
+const vorschlaege = alleVorschlaege.filter(v => v.foto_id).map(v => ergaenzeNeuExport(v, fotos));
 const arbeitsordner = fs.mkdtempSync(path.join(os.tmpdir(), 'foto-einbau-'));
 fs.mkdirSync(CACHE, {recursive: true});
 if (vorschauOrdner) fs.mkdirSync(vorschauOrdner, {recursive: true});
@@ -157,16 +157,6 @@ if (abgelehnt.length) process.exitCode = 1;
 
 // ---------- Vorschläge ----------
 
-// Ein Neu-Export braucht nur foto_id, karte und neu_export: alles Übrige kommt aus dem vorhandenen Eintrag.
-function ergaenzeNeuExport(vorschlag) {
-  const alt = vorschlag.neu_export ? fotos[vorschlag.foto_id] : null;
-  if (!alt) return vorschlag;
-  const felder = ['author', 'license', 'license_url', 'source_page_url', 'alt_de', 'caption', 'fit', 'focus', 'label'];
-  const vomBestand = Object.fromEntries(felder.filter(f => alt[f] != null).map(f => [f, alt[f]]));
-  const seite = decodeURIComponent(new URL(alt.source_page_url).pathname.replace(/^\/wiki\//, ''));
-  return {commons_datei: seite, ...vomBestand, ...vorschlag};
-}
-
 function eintrag(vorschlag, bild) {
   const groesste = bild.varianten.at(-1);
   const label = vorschlag.label ? LABEL_IM_BESTAND[vorschlag.label] : undefined;
@@ -181,20 +171,13 @@ function eintrag(vorschlag, bild) {
     caption: vorschlag.caption,
     width: groesste.width,
     height: bild.hoehe,
-    transformations_de: bearbeitung(vorschlag, bild.breiten),
+    transformations_de: bildBearbeitung(vorschlag, bild.breiten),
     fit: vorschlag.fit,
     focus: vorschlag.focus,
     label,
     variants: bild.varianten,
   };
   return Object.fromEntries(Object.entries(ganz).filter(([, wert]) => wert != null));
-}
-
-function bearbeitung(vorschlag, breiten) {
-  const zahlen = breiten.length === 3 ? `${breiten[0]}, ${breiten[1]} und ${breiten[2]}` : `${breiten[0]} und ${breiten[1]}`;
-  const ausschnitt = vorschlag.zuschnitt ? `Ausschnitt aus dem Original (${vorschlag.zuschnitt.grund}), dann ` : '';
-  const rest = vorschlag.zuschnitt ? 'kein weiterer Beschnitt' : 'Bildinhalt nicht beschnitten';
-  return `${ausschnitt}${ausschnitt ? 'p' : 'P'}roportional auf ${zahlen} Pixel Breite verkleinert und als WebP gespeichert; ${rest}, keine KI-Bildänderung.`;
 }
 
 // ---------- Commons ----------

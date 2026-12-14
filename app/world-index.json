@@ -727,7 +727,37 @@
     "year": -3300000,
     "era": "Frühe Spuren",
     "sensitive": false,
-    "date": "vor etwa 3,3 Millionen Jahren"
+    "date": "vor etwa 3,3 Millionen Jahren",
+    "image": "olduvai-chopper-bm",
+    "homeQuestion": "Was verraten alte Werkzeuge?",
+    "homePhoto": {
+      "id": "olduvai-chopper-bm",
+      "src": "/world/history/olduvai-chopper-bm-960.webp",
+      "author": "BabelStone",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Olduvai_stone_chopping_tool_at_British_Museum.jpg",
+      "alt_de": "Ein grauer, rundlicher Stein auf einem Metallhalter im Museum. Ein Teil ist hell und rau. Der Rest ist dunkel und glatt.",
+      "caption": "Ein Steinwerkzeug aus Tansania, fast 2 Millionen Jahre alt. Die ältesten Werkzeuge aus Kenia sind noch viel älter.",
+      "width": 960,
+      "height": 539,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "variants": [
+        {
+          "src": "/world/history/olduvai-chopper-bm-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/olduvai-chopper-bm-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/olduvai-chopper-bm-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-fire",
@@ -792,7 +822,37 @@
     "year": -3200,
     "era": "Frühe Spuren",
     "sensitive": false,
-    "date": "etwa 3200–3000 v. Chr."
+    "date": "etwa 3200–3000 v. Chr.",
+    "image": "proto-cuneiform-tablet-oim",
+    "homeQuestion": "Wofür nutzten Menschen in Uruk frühe Schrift?",
+    "homePhoto": {
+      "id": "proto-cuneiform-tablet-oim",
+      "src": "/world/history/proto-cuneiform-tablet-oim-960.webp",
+      "author": "Original: Daderot, Derivative work: Zunkir",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Proto_cuneiform_tablet_OIM_A12259.jpg",
+      "alt_de": "Eine braune, rechteckige Tontafel liegt auf grünem Stoff. Tiefe Linien teilen sie in Felder. Darin stehen Striche, Kästchen und andere Zeichen.",
+      "caption": "Eine etwa 5000 Jahre alte Tontafel aus dem Irak. Sie ist nur etwa 6 Zentimeter lang, kleiner als deine Hand.",
+      "width": 960,
+      "height": 720,
+      "transformations_de": "Auf Commons aus einem größeren Foto zugeschnitten und um eine Vierteldrehung gedreht. Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "variants": [
+        {
+          "src": "/world/history/proto-cuneiform-tablet-oim-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/proto-cuneiform-tablet-oim-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/proto-cuneiform-tablet-oim-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-pyramids",
@@ -813,7 +873,37 @@
     "year": -2550,
     "era": "Frühe Spuren",
     "sensitive": false,
-    "date": "um 2550 v. Chr."
+    "date": "um 2550 v. Chr.",
+    "image": "great-pyramid-southeast",
+    "homeQuestion": "Wofür wurden die großen Pyramiden gebaut?",
+    "homePhoto": {
+      "id": "great-pyramid-southeast",
+      "src": "/world/history/great-pyramid-southeast-960.webp",
+      "author": "MusikAnimal",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:The_Great_Pyramid_of_Giza_from_southeast_corner.JPG",
+      "alt_de": "Eine riesige Pyramide aus hellbraunen Steinblöcken. Man schaut von einer Ecke aus nach oben. Die Blöcke sind rau und verschieden groß. Die Spitze ragt in den blauen Himmel.",
+      "caption": "Die Cheops-Pyramide, wie sie heute aussieht. Als sie neu war, bedeckten glatte, weiße Steine diese Blöcke.",
+      "width": 960,
+      "height": 640,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "50% 40%",
+      "variants": [
+        {
+          "src": "/world/history/great-pyramid-southeast-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/great-pyramid-southeast-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/great-pyramid-southeast-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-paper",
@@ -834,7 +924,38 @@
     "year": 105,
     "era": "Wissen & Städte",
     "sensitive": false,
-    "date": "105 n. Chr. (überlieferte Verbesserung; Papier ist älter)"
+    "date": "105 n. Chr. (überlieferte Verbesserung; Papier ist älter)",
+    "image": "papermaking-tiangong-kaiwu",
+    "homeQuestion": "Was passt zu Cai Lun?",
+    "homePhoto": {
+      "id": "papermaking-tiangong-kaiwu",
+      "src": "/world/history/papermaking-tiangong-kaiwu-960.webp",
+      "author": "Unbekannter Künstler (wohl aus einer Ausgabe des chinesischen Buchs Tiangong Kaiwu, erstmals 1637)",
+      "license": "Public Domain (PD-old / PD-Art)",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Five_Steps_of_Papermaking_-_Step_3_-_Casting_the_Paper_Pulp_-_As_described_by_Cai_Lun_in_105_CE.jpg",
+      "alt_de": "Eine alte chinesische Zeichnung in Schwarz-Weiß mit vier Schriftzeichen am Rand. Ein Mann hält ein eckiges Sieb in ein Becken voller Wasser. Links im Bild stehen zwei Holzeimer.",
+      "caption": "So schöpfte man in China mit einem Sieb Papierbrei aus dem Becken. Das Bild entstand viel später, über 1500 Jahre nach Cai Lun.",
+      "width": 960,
+      "height": 1306,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "label": "Darstellung",
+      "variants": [
+        {
+          "src": "/world/history/papermaking-tiangong-kaiwu-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/papermaking-tiangong-kaiwu-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/papermaking-tiangong-kaiwu-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-zero",
@@ -918,7 +1039,37 @@
     "year": 1450,
     "era": "Wissen & Städte",
     "sensitive": false,
-    "date": "um 1450 (europäisches Drucksystem)"
+    "date": "um 1450 (europäisches Drucksystem)",
+    "image": "gutenberg-bible-bnf",
+    "homeQuestion": "Wo gab es schon vor Gutenberg bewegliche Druckzeichen?",
+    "homePhoto": {
+      "id": "gutenberg-bible-bnf",
+      "src": "/world/history/gutenberg-bible-bnf-960.webp",
+      "author": "Zythème",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Bible_de_Gutenberg,_copie_de_la_BNF_Res_A71-(2).jpg",
+      "alt_de": "Ein dickes, aufgeschlagenes Buch liegt schräg auf einem Buchständer. Jede Seite hat zwei Spalten mit dichter schwarzer Schrift. Auf der rechten Seite sind zwei große Anfangsbuchstaben rot und blau verziert.",
+      "caption": "Diese Bibel wurde in Gutenbergs Werkstatt gedruckt. Die großen bunten Buchstaben malte man danach mit der Hand.",
+      "width": 960,
+      "height": 498,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "50% 50%",
+      "variants": [
+        {
+          "src": "/world/history/gutenberg-bible-bnf-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/gutenberg-bible-bnf-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/gutenberg-bible-bnf-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-voyages1492",
@@ -1023,7 +1174,37 @@
     "year": 1903,
     "era": "Maschinen & Entdeckungen",
     "sensitive": false,
-    "date": "17. Dezember 1903"
+    "date": "17. Dezember 1903",
+    "image": "first-flight-1903",
+    "homeQuestion": "Was war an den Flügen der Wright-Brüder 1903 wichtig?",
+    "homePhoto": {
+      "id": "first-flight-1903",
+      "src": "/world/history/first-flight-1903-960.webp",
+      "author": "John T. Daniels (Library of Congress)",
+      "license": "Public domain (PD-US-expired)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-US-expired",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:First_flight2.jpg",
+      "alt_de": "Altes Schwarz-Weiß-Foto: Ein helles Flugzeug schwebt knapp über dem Sand. Mitten auf dem unteren Flügel liegt der Pilot. Rechts im Bild sieht man einen Mann.",
+      "caption": "Am 17. Dezember 1903 flogen die Wright-Brüder viermal. Hier fliegt Orville. Rechts ist Wilbur: Er hat eben noch den Flügel gehalten.",
+      "width": 960,
+      "height": 623,
+      "transformations_de": "Auf Commons restauriert (Schmutz, Kratzer und Flecken entfernt, Ecke unten links ergänzt, gedreht und zugeschnitten). Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "85% 55%",
+      "variants": [
+        {
+          "src": "/world/history/first-flight-1903-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/first-flight-1903-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/first-flight-1903-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-ww1",
@@ -1148,7 +1329,37 @@
     "year": 1969,
     "era": "Unsere jüngere Welt",
     "sensitive": false,
-    "date": "20. Juli 1969 (Landung)"
+    "date": "20. Juli 1969 (Landung)",
+    "image": "aldrin-apollo-11",
+    "homeQuestion": "Wer gehörte zum Apollo-11-Team im Raumschiff?",
+    "homePhoto": {
+      "id": "aldrin-apollo-11",
+      "src": "/world/history/aldrin-apollo-11-960.webp",
+      "author": "Neil A. Armstrong (NASA)",
+      "license": "Public domain — NASA",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Aldrin_Apollo_11.jpg",
+      "alt_de": "Ein Astronaut in weißem Raumanzug steht auf grauem Mondboden. Sein Helm hat vor dem Gesicht eine goldene, spiegelnde Scheibe. Auch sein langer Schatten ist zu sehen.",
+      "caption": "Neil Armstrong fotografierte 1969 den anderen Astronauten auf dem Mond. Dort pustet kein Wind die Fußspuren im Staub weg.",
+      "width": 960,
+      "height": 960,
+      "transformations_de": "Für die Veröffentlichung hat die NASA das Foto unten und an den Seiten beschnitten und oben um einen schwarzen Streifen ergänzt (Apollo Lunar Surface Journal). Auch ohne den Streifen ist der Himmel auf dem Mond schwarz. Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "variants": [
+        {
+          "src": "/world/history/aldrin-apollo-11-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/aldrin-apollo-11-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/aldrin-apollo-11-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-web",
@@ -2784,7 +2995,37 @@
     "year": 1500,
     "era": "Frühe Neuzeit",
     "sensitive": false,
-    "date": "Besonders bedeutend im 15. und 16. Jahrhundert"
+    "date": "Besonders bedeutend im 15. und 16. Jahrhundert",
+    "image": "kitab-fi-al-falak",
+    "homeQuestion": "Warum ist Timbuktu für die Wissensgeschichte wichtig?",
+    "homePhoto": {
+      "id": "kitab-fi-al-falak",
+      "src": "/world/history/kitab-fi-al-falak-960.webp",
+      "author": "Marie-Lan Nguyen (Foto); Handschrift von Musa al-Kansûsi, Mamma-Haidara-Bibliothek",
+      "license": "Public domain (Handschrift); Foto: CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Kitâb_fî_al-Falak_Musa_al-Kansûsi_Mamma_Haidara_Library_2256_n01.jpg",
+      "alt_de": "Zwei alte, gelbbraune Seiten mit arabischer Schrift in Schwarz und Rot. Auf beiden sind große Kreise mit vielen Feldern gezeichnet. Die Ränder sind ausgefranst.",
+      "caption": "Ein altes Buch über den Sternenhimmel, mit der Hand geschrieben. Es gehört einer Bibliothek aus Timbuktu.",
+      "width": 960,
+      "height": 641,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "variants": [
+        {
+          "src": "/world/history/kitab-fi-al-falak-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/kitab-fi-al-falak-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/kitab-fi-al-falak-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-greece",

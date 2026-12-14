@@ -39,6 +39,9 @@ export function pruefeVorschlag(vorschlag, {fotos, katalog}) {
   if (vorschlag.label != null && !Object.hasOwn(LABEL_IM_BESTAND, vorschlag.label)) throw new Error(`unbekanntes label „${vorschlag.label}“`);
   if (vorschlag.focus != null && !fokusGueltig(vorschlag.focus)) throw new Error(`focus „${vorschlag.focus}“ ist keine Angabe wie „50% 20%“`);
   if (vorschlag.zuschnitt != null) pruefeZuschnitt(vorschlag.zuschnitt);
+  if (vorschlag.commons_bearbeitung != null && !/^\S.*\.$/s.test(String(vorschlag.commons_bearbeitung).trim())) {
+    throw new Error('commons_bearbeitung muss ein ganzer Satz mit Punkt am Ende sein');
+  }
   pruefeLizenzLink(vorschlag.license, vorschlag.license_url);
   const karte = katalog.find(k => k.id === vorschlag.karte);
   if (!karte) throw new Error('Karte nicht im Katalog');
@@ -49,10 +52,57 @@ export function pruefeVorschlag(vorschlag, {fotos, katalog}) {
     if (!alt) throw new Error('neu_export braucht ein vorhandenes Foto mit dieser foto_id');
     if (karte.image !== vorschlag.foto_id) throw new Error('neu_export: die Karte zeigt dieses Foto nicht');
     if (seitenName(alt.source_page_url) !== seitenName(vorschlag.source_page_url)) throw new Error('neu_export nur aus demselben Original');
+    if (!alterTextBleibt(alt, vorschlag)) {
+      throw new Error('neu_export: der alte Bearbeitungstext hat eine ältere Form und ginge verloren; was davon bleibt, als commons_bearbeitung angeben (oder bearbeitung_alt_ok mit Grund)');
+    }
   } else if (Object.hasOwn(fotos, vorschlag.foto_id)) {
     throw new Error('foto_id gibt es schon; Foto-IDs werden nie wiederverwendet');
   }
   return karte;
+}
+
+// Text für transformations_de: was auf Commons schon am Bild gemacht wurde (Feld commons_bearbeitung, z. B. ein
+// Zuschnitt oder eine Restaurierung), dann was wir gemacht haben. Ein Neu-Export holt den Commons-Teil aus dem
+// vorhandenen Eintrag (commonsBearbeitungAus), damit er beim Neubau nicht verloren geht.
+export function bildBearbeitung(vorschlag, breiten) {
+  const zahlen = breiten.length === 3 ? `${breiten[0]}, ${breiten[1]} und ${breiten[2]}` : `${breiten[0]} und ${breiten[1]}`;
+  const ausschnitt = vorschlag.zuschnitt ? `Ausschnitt aus dem Original (${vorschlag.zuschnitt.grund}), dann ` : '';
+  const rest = vorschlag.zuschnitt ? 'kein weiterer Beschnitt' : 'Bildinhalt nicht beschnitten';
+  const unser = `${ausschnitt}${ausschnitt ? 'p' : 'P'}roportional auf ${zahlen} Pixel Breite verkleinert und als WebP gespeichert; ${rest}, keine KI-Bildänderung.`;
+  const commons = vorschlag.commons_bearbeitung?.trim();
+  if (!commons) return unser;
+  return `${commons} Von uns ${ausschnitt ? `bearbeitet: ${unser}` : `${unser[0].toLowerCase()}${unser.slice(1)}`}`;
+}
+
+// Unser eigener Teil enthält nie „ Von uns “; darum zählt die letzte Stelle (der Commons-Satz darf es enthalten).
+export function commonsBearbeitungAus(transformations) {
+  const stelle = String(transformations ?? '').lastIndexOf(' Von uns ');
+  return stelle > 0 ? transformations.slice(0, stelle) : undefined;
+}
+
+// Ein Neu-Export braucht nur foto_id, karte und neu_export: alles Übrige kommt aus dem vorhandenen Eintrag,
+// auch der Commons-Teil der Bearbeitung.
+export function ergaenzeNeuExport(vorschlag, fotos) {
+  const alt = vorschlag.neu_export ? fotos[vorschlag.foto_id] : null;
+  if (!alt) return vorschlag;
+  const felder = ['author', 'license', 'license_url', 'source_page_url', 'alt_de', 'caption', 'fit', 'focus', 'label'];
+  const vomBestand = Object.fromEntries(felder.filter(f => alt[f] != null).map(f => [f, alt[f]]));
+  const commonsBearbeitung = commonsBearbeitungAus(alt.transformations_de);
+  if (commonsBearbeitung) vomBestand.commons_bearbeitung = commonsBearbeitung;
+  const seite = decodeURIComponent(new URL(alt.source_page_url).pathname.replace(/^\/wiki\//, ''));
+  return {commons_datei: seite, ...vomBestand, ...vorschlag};
+}
+
+// Ältere Einträge haben andere Bearbeitungstexte, manche mit einem eigenen Satz („Der bereits vorhandene
+// Commons-Ausschnitt bleibt erhalten.“). Ein Neu-Export darf ihn nicht still verlieren (Code-Prüfung PR #157, S1):
+// Er geht nur, wenn der alte Text unsere heutige Form hat oder der Vorschlag selbst sagt, was bleibt.
+function alterTextBleibt(alt, vorschlag) {
+  const alterText = String(alt.transformations_de ?? '');
+  if (!alterText || alterText.includes(' Von uns ')) return true;
+  if (vorschlag.commons_bearbeitung != null) return true;
+  if (typeof vorschlag.bearbeitung_alt_ok === 'string' && vorschlag.bearbeitung_alt_ok.trim().length > 10) return true;
+  const alteBreiten = (alt.variants ?? []).map(v => v.width);
+  return alteBreiten.length >= 2 && alterText === bildBearbeitung({zuschnitt: vorschlag.zuschnitt}, alteBreiten);
 }
 
 // Vergleicht den Vorschlag mit dem, was Commons heute sagt: Lizenz, Breite, Urheber. Gibt zurück, wie der Urheber
