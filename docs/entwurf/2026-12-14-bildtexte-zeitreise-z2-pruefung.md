@@ -311,16 +311,340 @@ Nichts muss nach unten wandern. Die Bildtexte sind kurz. Den Grund für den „N
 
 **Dateien:** Entwurf `/home/user/wunderkompass/docs/entwurf/2026-12-14-bildtexte-zeitreise-z2-entwurf.md`, Bildvorschauen in `/tmp/claude-0/s/245646116875/scratchpad/z2text/img/`.
 
+## Fakten
+
+Helfer: `fakten-pruefer`, 14.12.2026. Überschriften eine Ebene tiefer gesetzt, „Sources:“ als Überschrift, sonst wörtlich.
+
+**Gelesen habe ich:**
+- `docs/fehler-nicht-wiederholen.md` ganz, Zeilen 1 bis 127
+- meine Anleitung
+- den Entwurf `docs/entwurf/2026-12-14-bildtexte-zeitreise-z2-entwurf.md`
+- den Bildbericht `docs/entwurf/2026-12-14-zeitreise-z2-bilder.md`
+- aus `…-z1-pruefung.md` die Entscheidungen der Runden 1 bis 3
+- alle acht Karten in `app/world-catalog.json`, mit `kartenFragen` ausgegeben (Antworten und Hinweise)
+
+Die acht Vorschaubilder habe ich selbst angesehen, den Kompassring vergrößert. Die Prüfungsdatei der anderen Prüfer habe ich nicht gelesen. Im Repository habe ich nichts geändert. Meine Arbeitsdateien liegen in `/tmp/claude-0/s/245646116875/scratchpad/z2pruef-fakten/`.
+
+**Kurz:**
+- **Ein echter Fund: das Mauer-Foto.** Es stammt nach dem Original-Bildtext des US-Verteidigungsministeriums (DoD) wohl aus der Zeit *nach* dem 22.12.1989. „Drei Wochen nach der Öffnung“ ist damit nicht belegt.
+- **Webb:** „ein alter Stern“ geht. Neben dem hellen Stern im Bild lädt der Satz aber zu einer Fehlvorstellung ein.
+- **Alles andere stimmt,** zum Teil mit kleinen Einschränkungen.
+
+---
+
+### 1. history-ww2 (westerplatte-denkmal)
+
+**alt_de:** „Vorne stehen viele dunkle Säulen … Links oben ragt ein graues Steindenkmal …“
+- **Urteil:** stimmt (mit dem Bild verglichen).
+- **Beleg:** Commons „View across pillars towards Westerplatte monument from lower level“ (https://commons.wikimedia.org/wiki/File:06561_Westerplatte_pillars_monument.jpg).
+
+**caption, Satz 1 und 2:** „Hinten auf dem Hügel siehst du ein hohes Denkmal. Es steht auf der Westerplatte an der Küste Polens.“
+- **Urteil:** stimmt.
+- **Größe:** Im Kopf ist das Denkmal etwa 25 × 60 px groß (Vorschau 80 × 190 von 960 px, Kopf etwa 300 px breit). „Siehst du“ ist also eingelöst.
+- Die Westerplatte gehörte 1939 zur Freien Stadt Danzig, heute zu Polen. Der Satz sagt richtig „steht“, also heute.
+
+**caption, Satz 3:** „Dort erinnern Menschen jedes Jahr am 1. September an den Kriegsbeginn.“
+- **Urteil:** stimmt.
+- **Beleg:**
+  - IPN 2024: „The official commemorations marking the 85th anniversary of the outbreak of World War II began at 4.45 am at Westerplatte“ (https://eng.ipn.gov.pl/en/news/11454,…). Dazu IPN /news/11994 und /news/8753 aus anderen Jahren.
+  - Polskie Radio 2026, 87. Jahrestag: „In Gdańsk, the commemoration traditionally began at 4:45 a.m., when the German battleship Schleswig-Holstein opened fire … at Westerplatte“ (https://polskieradio.pl/395/7784/Artykul/3726093,poland-marks-87th-anniversary-of-start-of-world-war-ii).
+  - „Traditionally“ und die Meldungen mehrerer Jahrgänge (2019, 2024, 2025, 2026) tragen „jedes Jahr“.
+
+**Wortanklang:** keiner zu den Antworten. „Menschen“ steckt nur in der richtigen Antwort „…Menschenrechte“, nicht in einer Falle.
+
+### 2. history-un (un-flaggen-new-york)
+
+**alt_de:**
+- **Urteil:** stimmt. Auf den Masten sitzen goldene Kugeln, rechts ist ein heller Gebäuderand zu sehen.
+
+**caption:** „Diese Flaggen wehen vor dem Haus der UNO in New York. Heute gehören 193 Länder zur UNO.“
+- **Urteil:** stimmt.
+- **Zugang:** un.org ging mit curl und allgemeiner Browser-Kennung (HTTP 200).
+- **Beleg 193:** UN, „About Us“ (https://www.un.org/en/about-us): „Currently made up of 193 Member States“. Ebenso dort: „grown from the original 51 Member States in 1945 to the current 193 Member States“.
+- **Beleg für den Ort:** UN at a glance (https://www.un.org/en/node/44724): „The 195 flags that fly outside the UN Headquarters in New York … represent the 193 Member States as well as two Observer States“.
+- Die Commons-Kategorien nennen für das Foto nur Mitgliedstaaten (Indien bis Jamaika).
+
+**Offen 2 (New York gegen San Francisco):**
+- Fachlich ist beides richtig: In San Francisco war die Gründungskonferenz, in New York ist der Sitz.
+- Ohne „New York“ läge der Fehlschluss „Foto aus San Francisco“ nahe.
+- **Empfehlung:** New York lassen.
+
+### 3. history-berlin_wall_fall (berlin-mauer-brandenburger-tor-1989): Befund
+
+**caption:** „Das Brandenburger Tor im Dezember, drei Wochen nach der Öffnung. Genau hier gab es erst kurz vor Weihnachten einen Durchgang.“
+
+**„Dezember“**
+- **Urteil:** stimmt.
+
+**„drei Wochen nach der Öffnung“ (also Aufnahme am 1.12.)**
+- **Urteil:** nicht belegt, wahrscheinlich falsch.
+- **Beleg 1, Upload-Kommentar:** Im Rohtext der eigenen Commons-Datei steht der englische Original-Bildtext des DoD (erster Upload 2006 von Wikifreund, wiederholt im Upload-Log von `BrandenburgerTorDezember1989-sw.jpg`): „Das Brandenburger Tor am 1. Dezember 1989. **Crowds throng around the Brandenburg Gate following the structure's official opening on December 22nd** * Quelle: DoD photo, USA“. Der Original-Bildtext legt das Foto also *nach* den 22. Dezember.
+- **Beleg 2, Online-Katalog:** DPLA führt das Objekt unter genau diesem Titel (https://dp.la/item/675b03133f21a83ac143a3f2747c8c90). Ein Spiegel des Bestands im US-Nationalarchiv (getarchive) hat einen ähnlichen Titel: „A crowd gathers at the Berlin Wall near the Brandenburg Gate following the structure's official opening on December 22nd“, Fotograf Corkran. Beide Seiten sind per curl und WebFetch gesperrt (DPLA 202 ohne Inhalt, getarchive 403). Ich kenne die Titel nur aus der Websuche.
+- **Beleg 3, Schwesterbilder:** Corkrans übrige Bilder dieser Serie stammen vom 21. und 22.12.1989. Etwa „East German guards wait for the official opening of the Brandenburg Gate“, DF-ST-91-03528 vom 22.12.1989 (https://commons.wikimedia.org/wiki/File:Volkspolizei_at_the_official_opening_of_the_Brandenburg_Gate.jpg), und der Kran vom 21.12.
+- **Schluss:** „1989-12-01“ ist sehr wahrscheinlich nur ein Platzhalter für „Dezember 1989“; DoD-Datensätze setzen oft den Ersten des Monats.
+- **Die Commons-Beschreibung widerspricht dem Original:** „Das Tor ist von der Ostberliner Seite bereits frei zugänglich, die offizielle Öffnung … steht noch bevor“. Das ist eine Deutung des Hochladers, nicht der Text des DoD.
+
+**„Genau hier gab es erst kurz vor Weihnachten einen Durchgang.“**
+- **Urteil:** stimmt als Tatsache.
+- **Beleg:** Bundesregierung, „Brandenburger Tor endlich wieder offen“ (https://www.bundesregierung.de/breg-de/themen/deutsche-einheit/brandenburger-tor-endlich-wieder-offen-403832): „Schon am Abend des Mauerfalls, am 9. November 1989, hatten hier tausende Menschen getanzt, die Mauer jedoch steht an dieser Stelle unbeschadet weiter. Am 22. Dezember 1989 … öffnet Kohl gemeinsam mit Modrow den neuen Grenzübergang Brandenburger Tor.“
+- Als Satz ist er richtig, egal wann genau das Foto entstand.
+
+**Vorschlag caption** (kein Tag, keine Wochenzahl, keine Ziffer, keine Antwort):
+„Das Brandenburger Tor im Dezember. Genau hier gab es erst kurz vor Weihnachten einen Durchgang durch die Mauer.“
+
+**Folgen:**
+- Der Bildbericht nennt „Foto vom 01.12.1989“. Das Datum darf weder in den Nachweis noch in `transformations_de`.
+- Der Ersatzsatz aus dem Entwurf („gut drei Wochen“) ist damit ebenfalls hinfällig.
+
+**alt_de:**
+- **Urteil:** stimmt (mit dem Bild verglichen).
+- „Auch dort warten viele Menschen“ ist eine Deutung. Neutraler und sicher wäre „Auch dort stehen viele Menschen.“
+
+### 4. history-iss (iss-expedition-1-orangen)
+
+**Namen und Reihenfolge von links: Gidsenko, Shepherd, Krikaljow; Orangen; Zvezda**
+- **Urteil:** stimmt.
+- **Beleg, direkt in der Kartenquelle:** NASA, „Expedition 1 Kicks Off Science Aboard International Space Station“ (https://www.nasa.gov/missions/station/iss-research/expedition-1-kicks-off-science-aboard-international-space-station/), Bildtext: „Expedition 1 crew members eat fresh oranges in the Zvezda Service module. Pictured, from the left, are Russian cosmonaut Yuri Gidzenko, NASA astronaut William Shepherd, and Russian cosmonaut Sergei Krikalev.“
+- Damit gibt es einen Beleg bei der NASA selbst, nicht nur den Text auf Commons.
+- Am Bild selbst: Links trägt einer ein Namensschild mit kyrillischer Schrift, in der Mitte ist ein Mann im dunklen T-Shirt.
+- **Deutsche Schreibweise:** de.wikipedia-Infoboxen „Juri Gidsenko“, „Sergei Krikaljow“ (`action=raw`).
+
+**„Die ersten Bewohner der ISS“**
+- **Urteil:** stimmt.
+- **Beleg:** dieselbe NASA-Seite: „On November 2, 2000, … Gidzenko and … Krikalev and NASA astronaut Bill Shepherd commenced continuous operation“, „4-month mission“.
+
+**„etwa einen Monat nach ihrem Einzug“ (4.12.2000)**
+- **Urteil:** stimmt mit Einschränkung.
+- Das Datum steht nur im NASA-Text auf Commons („ISS01-328-015 (4 December 2000)“).
+- Die NASA-Seite oben zeigt das Bild ohne Datum. Die Bildsuche der NASA kennt die Nummer nicht. Der Gateway-Eintrag „ISS001-328-15“ (eol.jsc.nasa.gov) existiert, hat aber ein leeres Datumsfeld. Die Archivfassung der alten NASA-Seite war gesperrt (curl 403, WebFetch geht nicht für archive.org).
+- 32 Tage sind „etwa ein Monat“.
+- Wer ganz sicher gehen will, schreibt: „Die ersten Bewohner der ISS, einige Wochen nach ihrem Einzug.“
+
+**„Vor ihnen schweben drei Orangen.“**
+- **Urteil:** stimmt. Es sind genau drei zu sehen; die rechte ist halb geschält.
+
+### 5. history-webb (webb-suedlicher-ringnebel)
+
+**„Diese riesige Wolke aus Gas und Staub heißt Südlicher Ringnebel.“**
+- **Urteil:** stimmt.
+- **Beleg:** NASA (https://science.nasa.gov/universe/nebulae/nasas-webb-captures-dying-stars-final-performance-in-fine-detail): „planetary nebulae like this one – clouds of gas and dust expelled by dying stars“.
+- Nebenbei: Die Seite nennt jetzt ebenfalls 2500 Lichtjahre. Der Entwurf nennt keine Entfernung, das ist richtig so.
+
+**„über Tausende Jahre“**
+- **Urteil:** stimmt.
+- **Beleg:** NASA ebenda: „has been sending out rings of gas and dust for thousands of years in all directions“.
+
+**„Ein alter Stern hat sie … ins All geblasen.“**
+- **Urteil:** stimmt mit Einschränkung.
+- Die Quellen sagen „dying star“ und „late stages of a star's life“ (ESA weic2207, https://esawebb.org/news/weic2207/).
+- „Alt“ ist nicht falsch, aber unscharf: Den Begleitstern beschreibt NASA als „in an earlier stage of its stellar evolution“, obwohl er wohl ähnlich alt ist.
+
+**Welcher Stern hell ist (wichtiger als das Wort):**
+- ESA, Bildseite https://esawebb.org/images/weic2207b/: „The bright star at the centre of NGC 3132 … plays a supporting role … A second star, barely visible at lower left along one of the bright star's diffraction spikes, is the nebula's source.“
+- Das Kind sieht in der Mitte nur den hellen Stern und liest darunter „Ein alter Stern hat sie … geblasen“. Daraus wird leicht der falsche Schluss „der helle Stern war es“.
+- Der Alt-Text „Ganz innen strahlt ein heller Stern“ stimmt.
+- **Vorschlag caption Satz 2:** „Ein Stern am Ende seines Lebens hat sie über Tausende Jahre ins All geblasen. Es war nicht der helle Stern in der Mitte, sondern sein schwacher Nachbar.“
+- Wenn das zu lang ist, reicht Satz 1 allein. „Am Ende seines Lebens“ trägt die Quelle wörtlicher als „alt“.
+- Der Nachbar ist im Kopf nicht zu sehen. Darum kein „siehst du“.
+
+**alt_de „Ringsum funkeln viele kleine Lichtpunkte“**
+- **Urteil:** stimmt, und zwar gut gewählt.
+- NASA: „Most of the multi-colored points of light seen here are galaxies – not stars.“ Der Entwurf des Bildberichts („funkeln viele Sterne“) wäre falsch gewesen.
+
+**Label „Teleskopbild“**
+- **Urteil:** fachlich richtig.
+- Es passt zum `surprise` der Karte und zu NASAs „Two cameras aboard Webb captured …“ (Infrarot, NIRCam).
+
+**Offen 4, alter Hinweis `history-webb:mini`** („… Vergleiche seine Aufgabe mit der eines Fahrzeugs oder einer Telefonanlage.“, `app/challenge-hints.json`, Zeile 200)
+- **Urteil:** unpassend, aber nicht „veraltet“.
+- Laut `git log -S` hießen die Fallen seit der Entstehung (Commit 92b71781) immer „Eine Brücke bauen“ und „Alle Tiergeräusche hören“. Der Hinweis passte also nie zur Frage. Ersetzen ist richtig.
+
+**Neuer Hinweis** „Ein Teleskop ist ein sehr großes Fernrohr. Was kann man mit einem Fernrohr am Himmel anschauen?“
+- **Urteil:** stimmt mit Einschränkung.
+- „Teleskop = Fernrohr“ ist richtig. „Sehr groß“ gilt aber nicht für jedes Teleskop; es gibt kleine Fernrohre für Kinder.
+- **Vorschlag:** „Das Webb-Teleskop ist ein riesiges Fernrohr. Was kann man mit einem Fernrohr am Himmel anschauen?“
+- Selbst nachgesehen:
+  - Die richtige Antwort steht nicht wörtlich darin.
+  - Es ist kein Stamm aus „Brücke“, „bauen“, „Tiergeräusche“ oder „hören“ darin.
+  - Die Länge liegt zwischen 20 und 350 Zeichen.
+- Mit „riesiges“ statt „großes“ wiederholt der Satz nur drei Wörter aus `learning.starter` („ein großes Fernrohr im Weltall“).
+- `koederFunde` habe ich nicht laufen lassen (siehe „Nicht geprüft“).
+
+### 6. history-web (nextcube-erster-webserver)
+
+**„Auf diesem Computer war die erste Webseite der Welt gespeichert.“**
+- **Urteil:** stimmt.
+- **Beleg 1:** CERN, Kartenquelle (https://home.cern/science/computing/the-birth-of-the-web/short-history-web/): „info.cern.ch was the address of the world's first website and Web server, running on a NeXT computer at CERN“.
+- **Beleg 2:** CERN-Bildarchiv CERN-CO-0108006-1 (https://cds.cern.ch/images/CERN-CO-0108006-1): „The first web server: this NeXT machine was used by Tim Berners-Lee in 1990 to develop and run the first WWW server“.
+- **Dass es dieser Rechner ist,** tragen drei Dinge:
+  - der Zettel auf dem Foto, gleicher Wortlaut wie bei CERN
+  - das Museumsschild, zitiert auf Commons: „using this Next computer as the first Web server“
+  - die Commons-Beschreibung
+
+**„Der Zettel sagt auf Englisch: Nicht ausschalten!“ und alt_de „weißer Zettel mit roter Schrift“**
+- **Urteil:** stimmt.
+- **Beleg:** CERN ebenda: „the computer had a hand-written label in red ink: ‚This machine is a server. DO NOT POWER IT DOWN!!‘“.
+- „Nicht ausschalten!“ ist eine treue Kurzfassung.
+- **Größe:** Der Zettel ist im Kopf (contain) etwa 32 × 20 px groß, als Fleck gut zu sehen.
+
+**Kleiner Wortanklang:** „Webseite“ in der caption und „Papierseiten“ in einer Falle teilen den Stamm „Seite“. Er stützt die Falle aber nicht. Nur zur Kenntnis.
+
+**transformations_de_zusatz:** „Aufgenommen 2005 im Museum Microcosm am CERN. Auf Commons von anderen Nutzern nachbearbeitet: Flecken und Blitzlicht-Spiegelung entfernt, Kontrast, Klarheit und Farbe verstärkt.“
+- **Urteil:** Der Wortlaut stimmt, ein Beleg im Entwurf ist falsch zugeordnet.
+- **Beleg:** Versionsgeschichte der Datei (per WebFetch gelesen, die API gab 429):
+
+| Datum | Größe | Nutzer | Kommentar |
+|---|---|---|---|
+| 12.08.2006 | 1000 px | Wackymacs | Flecken, Blitzglanz |
+| 22.09.2008 | 2048 px | Coolcaesar | Neu-Upload des **Originals** (Rohtext: „new upload … of the original JPEG file … in response to continued vandalism“) |
+| 30.05.2010 | 2048 px | Aavindraa | „remove spottiness, remove large flash, improve contrast“ |
+| 10.11.2022 | 2048 px | ein weiterer Nutzer | „Increased clarity by 15%, color by 15%“ |
+
+- Die Bearbeitung von Wackymacs 2006 betraf die alte 1000-px-Fassung. Coolcaesars Neu-Upload von 2008 hat sie ersetzt; in der heutigen Datei steckt sie nicht.
+- Der Satz bleibt richtig, denn 2010 und 2022 decken alle genannten Punkte. Als Beleg aber 2010 und 2022 nennen, nicht 2006.
+- „Aufgenommen 2005 im Museum Microcosm“: Commons, Datum 2005-08-10, „displayed in 2005 at Microcosm“.
+
+### 7. history-zero (bakhshali-zahlzeichen-hoernle)
+
+**„Birkenrinde“**
+- **Urteil:** stimmt.
+- **Beleg:** Hoernle 1887, S. 7 (archive.org, Volltext `onbakshalimanusc00hoeruoft_djvu.txt`): „on leaves of birch-bark“. Bodleian (https://www.glam.ox.ac.uk/node/218481): „70 fragile leaves of birch bark“.
+
+**„Rechenbuch“**
+- **Urteil:** stimmt.
+- **Beleg:** Hoernle: „The subject of the work, however, is arithmetic. It contains a great variety of problems relating to daily life.“ Das trägt „Rechenbuch“ besser als jede Umschreibung.
+
+**„uralt“**
+- **Urteil:** stimmt.
+- Die Altersbestimmung ist umstritten. Bodleian nennt „3rd or 4th century“, weist aber selbst auf Teile aus „three different periods“ hin. Auch die jüngste Schätzung liegt über 1000 Jahre zurück. „Uralt“ ohne Zahl ist darum sicher.
+
+**„Die Null war darin ein dicker Punkt.“**
+- **Urteil:** stimmt.
+- **Beleg:** Hoernle S. 7 und 8: „The dot is also used … as one of the ten fundamental figures … or the zero“ und „the dot therefore signified ‚naught‘, or stood in the place of the zero“. Bodleian: „The zero symbol that we use today evolved from a dot … seen throughout the Bakhshali manuscript“.
+- Hoernle nennt auch eine zweite Bedeutung: Der Punkt stand ebenso für die gesuchte Zahl. Das weglassen ist eine zulässige Kürzung, sie erzeugt keine Fehlvorstellung.
+
+**Druck von Hoernle 1887**
+- **Urteil:** stimmt.
+- **Beleg:** archive.org-Metadaten: „On the Bakshali manuscript“, 1887, Wien, A. Hölder. Im Volltext steht „The usual form, in which the numeral figures …“. Commons nennt dieselbe Seite.
+
+**alt_de**
+- **Urteil:** stimmt (mit dem Bild verglichen).
+- Bei 1, 2 und 3 stehen zwei Formen mit „or“. Darunter stehen die Ziffern 1 bis 0, ganz rechts der Punkt.
+- **Größe:** Der Punkt ist im Handy-Streifen etwa 4 px groß, wie im Entwurf. Die caption verspricht richtig kein Hinschauen.
+
+### 8. history-compass (chinesischer-schiffskompass-1760)
+
+**„Ein Schiffskompass aus China, über 250 Jahre alt.“**
+- **Urteil:** stimmt.
+- **Beleg:** RMG NAV0241 (https://www.rmg.co.uk/collections/objects/rmgc-object-42453): „Type: Mariner's compass“, „Date made: circa 1760“, „A Chinese compass“.
+- Von 1760 bis 2026 sind es 266 Jahre. Das Polster genügt auch für „circa“.
+
+**„Das rote Zeichen am Rand steht für Süden.“**
+- **Urteil:** stimmt.
+- **Beleg:** RMG ebenda: „The character indicating the direction ‚South‘ is red“. Dazu: „Beginning with the character in the South position … Wu“.
+- Im Bild ist das rote Zeichen links 午 (Wu), genau das Südzeichen.
+- RMG schreibt auch, die Nadel „points south“. Das passt zum Satz.
+
+**alt_de „In der Mitte liegt eine kleine Nadel unter Glas“**
+- **Urteil:** stimmt.
+- RMG: „a bowl covered with glass containing a dry-pivot needle“ und „The north-south direction is indicated by a piece of metal over the glass“.
+- Der lange dünne Strich quer über dem Glas ist dieses Metallstück. Die kleine dunkle Nadel darunter ist die Nadel. Der Alt-Text trifft das richtig.
+
+**alt_de „dunklen Ring mit hellen Schriftzeichen“**
+- **Urteil:** stimmt mit dem Foto überein, aber nicht mit dem Museumstext.
+- Im vergrößerten Ausschnitt wirken die Zeichen golden auf dunklem Ring. RMG schreibt „all other characters are black“.
+- Klären kann ich das nicht; vielleicht Blattgold oder Spiegelung, oder der Museumstext ist ungenau.
+- **Vorschlag:** Den Streit umgehen mit „Ein runder Kasten aus Holz hat einen dunklen Ring mit Schriftzeichen.“ So steht nichts gegen die Quelle und nichts gegen das Bild.
+
+**Größe:** Das rote Zeichen ist im Kopf (contain, etwa 224 px breit) etwa 5 bis 6 px groß. Ein roter Fleck bleibt erkennbar, ist aber knapp; das entscheidet der `design-pruefer`. Der Ersatzsatz „knapp 9 Zentimeter breit“ ist belegt: RMG „Overall: 56 mm x 89 mm“.
+
+### „Was ist neu?“
+
+**„Acht weitere Karten der Zeitreise zeigen jetzt Bilder. Auf der Raumstation ISS schweben sogar drei Orangen durch die Luft.“**
+- **Urteil:** stimmt mit Einschränkung.
+- Die Gegenwart „schweben“ klingt, als wäre es heute so; das Bild ist von 2000.
+- **Vorschlag:** „Auf dem Bild von der Raumstation ISS schweben sogar drei Orangen.“
+- Satz 1 stimmt nur, wenn wirklich alle acht eingebaut werden. Fallen UNO oder Null aus, die Zahl anpassen.
+
+### Pflichtsätze, Wortanklänge
+
+- **Antworten im Bildtext:** keine Antwort steht ganz in einer caption; selbst gelesen gegen `kartenFragen`, keine Ziffern bei Mauer und Null.
+- **„Stimmt das?“:** Keine der acht Karten hat `claims`, also gibt es keinen Anklang.
+- **Wortanklänge:** Einziger Stamm-Anklang ist „Webseite“ und „Papierseiten“ (siehe 6), harmlos.
+- **Tierkarten:** keine, darum nichts zu `animal-inquiries.json`.
+- **Fachwörter,** die Kinder anders kennen könnten (an die `kinder-redaktion`):
+  - „Nebel“ (Webb): erklärt der Satz selbst.
+  - „Durchgang“ (Mauer): neu im Vorschlag durch „durch die Mauer“ verankert.
+  - „Rechenbuch“: Kinder kennen ein gedrucktes Schulbuch; das Label „Historischer Druck“ und „auf Birkenrinde“ fangen das ab.
+
+### Quellenlage
+
+- **Gut:** Für jede Aussage gibt es eine Fach- oder Behördenquelle: un.org, Bundesregierung, NASA (sogar die Kartenquelle der ISS zeigt das Foto), ESA/Webb, CERN samt Bildarchiv, Hoernle 1887 im Volltext, Bodleian, RMG, IPN und Polskie Radio.
+- **Schwach:** das Datum des Mauer-Fotos. Die Commons-Beschreibung widerspricht dem Original-Bildtext. Das Datum des ISS-Fotos hängt allein am NASA-Text auf Commons.
+- **Kartenquellen:** Die Quelle der UNO-Karte (un.org) trägt auch die neue Zahl. Die CERN-Kartenquelle trägt Bild und Zettel.
+
+### Nicht geprüft
+
+- **Original-Datensatz des Mauer-Fotos** beim US-Nationalarchiv und bei DPLA:
+  - DPLA liefert per curl und WebFetch nur leere Seiten.
+  - getarchive gibt auf beiden Wegen 403.
+  - Den Weg über die Katalogschnittstelle des Nationalarchivs hat die Freigabe abgelehnt; ich habe ihn nicht umgangen.
+  - Den DoD-Titel kenne ich aus dem Commons-Upload-Log und aus Suchtreffern, nicht aus dem Datensatz selbst. Ob unser Bild genau das DPLA-Objekt 675b0313… ist, ist darum nicht bestätigt.
+- **ISS-Datum** an einer NASA-Seite: Die Archivfassung von spaceflight.nasa.gov war auf beiden Wegen gesperrt.
+- **Farbe der Kompasszeichen am Original:** Die große Bildfassung gab 429. Ich habe nur die 960-px-Vorschau vergrößert.
+- **`koederFunde` und `bildtext-hinweise`** für den neuen Webb-Hinweis und die Bildtexte: Die Bilder stehen noch nicht in `world-photos.json`. Ich habe nur von Hand gegen die Antworten gelesen.
+- **Größen im Kartenkopf:** Ich habe sie nur aus den Vorschauen nachgerechnet, nicht am Gerät gemessen.
+
+### Ideen
+
+1. **„Stimmt das?“ zur Webb-Karte:** „Die meisten bunten Lichtpunkte auf diesem Bild sind Sterne.“ Das ist falsch; die Auflösung sagt, dass es Galaxien sind.
+   - **Nutzen:** Kinder lernen, wie riesig der Blick ist. Das räumt die typische Gleichung „Lichtpunkt gleich Stern“ ab.
+   - **Beleg:** NASA (Link oben): „Most of the multi-colored points of light seen here are galaxies – not stars.“
+   - **Achtung:** „Galaxien“ steckt in der richtigen Antwort der Hauptfrage. Erst mit Profi- oder Experte-Fragen sinnvoll (Paket „Experte ehrlich machen“).
+2. **Zahl zum Vergleichen auf der UNO-Karte:** „Vor dem Haus der UNO hängen 195 Flaggen: 193 Mitglieder und 2 Gäste.“ Das ginge als Profi-Frage oder als `more`-Satz.
+   - **Nutzen:** Kinder können am Foto weiterdenken (warum mehr Flaggen als Mitglieder).
+   - **Beleg:** UN at a glance (https://www.un.org/en/node/44724).
+
+### Für meine Anleitung
+
+1. **Fotos des US-Verteidigungsministeriums (DoD, „DF-ST-…“):** Ein Datum auf den Ersten des Monats ist oft nur ein Platzhalter für den Monat. Den englischen Original-Bildtext im Commons-Upload-Log („Original upload log“, erster Upload-Kommentar) lesen und gegen die Commons-Beschreibung halten; Schwesterbilder desselben Fotografen ansehen. DPLA und getarchive sperren curl und WebFetch. Anlass: Das Mauer-Foto, Z2, galt als „1. Dezember“, der DoD-Text sagt „following … December 22nd“.
+2. **Versionsgeschichte auf Commons als Kette lesen:** Ein späterer Neu-Upload des Originals (etwa „new upload … of the original JPEG“) löscht frühere Retuschen. Nur die Bearbeitungen nach dem letzten Original-Upload gehören in `commons_bearbeitung`. Gibt die API 429, liefert WebFetch auf die Dateiseite die Tabelle „File history“. Anlass: First Web Server, Z2; die Bearbeitung von 2006 steckt nicht in der heutigen Datei.
+
+### Sources
+
+- [UN About Us](https://www.un.org/en/about-us)
+- [UN at a glance](https://www.un.org/en/node/44724)
+- [Bundesregierung: Brandenburger Tor endlich wieder offen](https://www.bundesregierung.de/breg-de/themen/deutsche-einheit/brandenburger-tor-endlich-wieder-offen-403832)
+- [Commons: BrandenburgerTorDezember1989.jpg](https://commons.wikimedia.org/wiki/File:BrandenburgerTorDezember1989.jpg)
+- [Commons: Volkspolizei at the official opening of the Brandenburg Gate](https://commons.wikimedia.org/wiki/File:Volkspolizei_at_the_official_opening_of_the_Brandenburg_Gate.jpg)
+- [DPLA: Crowds throng around the Brandenburg Gate …](https://dp.la/item/675b03133f21a83ac143a3f2747c8c90)
+- [getarchive: A crowd gathers at the Berlin Wall …](https://nara.getarchive.net/media/a-crowd-gathers-at-the-berlin-wall-near-the-brandenburg-gate-following-the-0db4b8)
+- [NASA: Expedition 1 Kicks Off Science](https://www.nasa.gov/missions/station/iss-research/expedition-1-kicks-off-science-aboard-international-space-station/)
+- [NASA: Webb Captures Dying Star's Final Performance](https://science.nasa.gov/universe/nebulae/nasas-webb-captures-dying-stars-final-performance-in-fine-detail)
+- [ESA/Webb weic2207b](https://esawebb.org/images/weic2207b/)
+- [ESA/Webb weic2207](https://esawebb.org/news/weic2207/)
+- [CERN: A short history of the Web](https://home.cern/science/computing/the-birth-of-the-web/short-history-web/)
+- [CERN CDS: The first web server](https://cds.cern.ch/images/CERN-CO-0108006-1)
+- [Commons: First Web Server.jpg](https://commons.wikimedia.org/wiki/File:First_Web_Server.jpg)
+- [Hoernle 1887, archive.org](https://archive.org/details/onbakshalimanusc00hoeruoft)
+- [Bodleian/GLAM: Bakhshali manuscript](https://www.glam.ox.ac.uk/node/218481)
+- [RMG NAV0241](https://www.rmg.co.uk/collections/objects/rmgc-object-42453)
+- [IPN: Westerplatte 1 September 2024](https://eng.ipn.gov.pl/en/news/11454,Celebrations-at-the-Monument-to-the-Defenders-of-the-Coast-at-Westerplatte-1-Sep.html)
+- [Polskie Radio: 87th anniversary](https://polskieradio.pl/395/7784/Artykul/3726093,poland-marks-87th-anniversary-of-start-of-world-war-ii)
+
 ## Was daraus wurde (Claude, 14.12.2026)
 
-Gezählt über die ganze Datei: Stufen hat Ideen 1 und 2 und „Für meine Anleitung“ 1 und 2, Kinder hat Ideen 3 und 4 und „Für meine Anleitung“ 3 und 4. Die Befunde zu den Bildtexten entscheidet der Abschnitt „Entscheidung“ (folgt, wenn alle Berichte da sind).
+Gezählt über die ganze Datei: Stufen hat Ideen 1 und 2 und „Für meine Anleitung“ 1 und 2, Kinder hat Ideen 3 und 4 und „Für meine Anleitung“ 3 und 4, Fakten hat Ideen 5 und 6 und „Für meine Anleitung“ 5 und 6. Die Befunde zu den Bildtexten entscheidet der Abschnitt „Entscheidung“ (folgt, wenn alle Berichte da sind).
 
 | Vorschlag | Entscheidung |
 |---|---|
 | Ideen 1 und 3 (Hinweise, die vor alten Fallen warnen oder zu abstrakt sind; Test dafür) | übernommen in `BACKLOG.md` beim Sichten der Hinweis-Köder: „vor Fallen warnen, die es nicht mehr gibt“. Webb und Mauer behebt Z2 selbst |
 | Idee 2 (Experte zuerst bei ISS und Flug) | übernommen in `BACKLOG.md`, Paket „Experte ehrlich machen“: „deren Antwort im Titel steht“ |
-| Idee 4 (Zeile „Wo?“ der UNO-Karte) | offen: kommt in die Entscheidung Z2, vorher bestätigt der `fakten-pruefer` den Sitz in New York |
+| Idee 4 (Zeile „Wo?“ der UNO-Karte) | offen: kommt in die Entscheidung Z2; den Sitz in New York belegt die Fakten-Prüfung (un.org, „UN at a glance“) |
 | Für meine Anleitung 1 (Hinweise gegen heutige Antworten) | übernommen in `.claude/agents/stufen-pruefer.md`: „gegen die heutigen Antworten der Karte lesen“ |
 | Für meine Anleitung 2 (Einleitung über „Rate mal!“) | übernommen in `.claude/agents/stufen-pruefer.md`: „Kartentitel und auch die Einleitung“ |
 | Für meine Anleitung 3 (Abkürzungen gegen die Lesereihenfolge) | übernommen in `.claude/agents/kinder-redaktion.md`: „als Spiel oder Marke kennen“ |
 | Für meine Anleitung 4 (Zeitspannen in „Was ist neu?“) | übernommen in `.claude/agents/kinder-redaktion.md`: „gegen die Jahre aller gemeinten Karten lesen“ |
+| Ideen 5 und 6 (Webb: Lichtpunkte sind meist Galaxien; UNO: 195 Flaggen) | übernommen in `BACKLOG.md` als Kandidaten im Paket „Experte ehrlich machen“: „Lichtpunkten auf diesem Bild“, „195 Flaggen“ |
+| Für meine Anleitung 5 (DoD-Datum am Monatsersten) | übernommen in `.claude/agents/fakten-pruefer.md`: „oft nur ein Platzhalter für den Monat“; die Lehre steht auch in `.claude/agents/bild-recherche.md` |
+| Für meine Anleitung 6 (Versionsgeschichte als Kette) | übernommen in `.claude/agents/fakten-pruefer.md`: „Versionsgeschichte auf Commons als Kette lesen“; die Lehre steht auch in `.claude/agents/bild-recherche.md` |
