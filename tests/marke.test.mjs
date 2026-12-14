@@ -19,22 +19,36 @@ function pngMasse(pfad) {
   return `${daten.readUInt32BE(16)}x${daten.readUInt32BE(20)}`;
 }
 
-// Das Pixel oben links als #RRGGBB, bei durchsichtigem Grund „durchsichtig“ (Code-Prüfung 3a, K3). Das erste Pixel der ersten
-// Zeile steht bei jedem PNG-Filter roh in den Daten: Links und oben gibt es nichts, wovon es abgeleitet wäre.
-function pixelObenLinks(pfad) {
+// Alle Pixel eines PNG als #RRGGBB, durchsichtige als „durchsichtig“. Jede Zeile trägt einen der fünf Filter der
+// PNG-Norm; ohne sie stünde nur das erste Pixel roh in den Daten (Code-Prüfung 3a, K3). Erst damit sieht der Test die
+// Höhenlinien und den Text im Vorschaubild (Schlussprüfung zu PR #153, B4).
+function pngPixel(pfad) {
   const daten = readFileSync(new URL(`../${pfad}`, import.meta.url));
-  const [tiefe, art] = [daten[24], daten[25]];
-  assert.ok(tiefe === 8 && (art === 2 || art === 6), `${pfad}: erwartet 8 Bit RGB oder RGBA, nicht Tiefe ${tiefe}, Farbtyp ${art}`);
+  const [breite, hoehe, tiefe, art] = [daten.readUInt32BE(16), daten.readUInt32BE(20), daten[24], daten[25]];
+  assert.ok(tiefe === 8 && (art === 2 || art === 6) && daten[28] === 0, `${pfad}: erwartet 8 Bit RGB oder RGBA ohne Zeilensprung, nicht Tiefe ${tiefe}, Farbtyp ${art}`);
   const teile = [];
   for (let stelle = 8; stelle < daten.length;) {
     const laenge = daten.readUInt32BE(stelle);
     if (daten.subarray(stelle + 4, stelle + 8).toString('latin1') === 'IDAT') teile.push(daten.subarray(stelle + 8, stelle + 8 + laenge));
     stelle += 12 + laenge;
   }
-  const [r, g, b, a = 255] = inflateSync(Buffer.concat(teile)).subarray(1, art === 6 ? 5 : 4);
-  if (a === 0) return 'durchsichtig';
-  assert.equal(a, 255, `${pfad}: Pixel oben links halb durchsichtig (${a})`);
-  return '#' + [r, g, b].map(wert => wert.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const roh = inflateSync(Buffer.concat(teile)), schritt = art === 6 ? 4 : 3, zeile = breite * schritt, bild = Buffer.alloc(zeile * hoehe);
+  for (let y = 0; y < hoehe; y++) {
+    const filter = roh[y * (zeile + 1)];
+    assert.ok(filter <= 4, `${pfad}: unbekannter Zeilenfilter ${filter}`);
+    for (let x = 0; x < zeile; x++) {
+      const links = x >= schritt ? bild[y * zeile + x - schritt] : 0, oben = y ? bild[(y - 1) * zeile + x] : 0;
+      const obenLinks = x >= schritt && y ? bild[(y - 1) * zeile + x - schritt] : 0, p = links + oben - obenLinks;
+      const [pl, po, pol] = [Math.abs(p - links), Math.abs(p - oben), Math.abs(p - obenLinks)];
+      const paeth = pl <= po && pl <= pol ? links : po <= pol ? oben : obenLinks;
+      bild[y * zeile + x] = (roh[y * (zeile + 1) + 1 + x] + [0, links, oben, (links + oben) >> 1, paeth][filter]) & 255;
+    }
+  }
+  return Array.from({length: breite * hoehe}, (_, i) => {
+    const [r, g, b, a = 255] = bild.subarray(i * schritt, i * schritt + schritt);
+    if (a === 0) return 'durchsichtig';
+    return '#' + [r, g, b].map(wert => wert.toString(16).padStart(2, '0')).join('').toUpperCase() + (a === 255 ? '' : `/${a}`);
+  });
 }
 
 const farben = kernFarben();
@@ -84,5 +98,15 @@ test('Symbole und Vorschaubild: Grund in der Kern-Farbe oder durchsichtig, wie d
     ['public/learning-icon-maskable-512.png', farben.petrol.toUpperCase()],
     ['public/apple-touch-icon.png', farben.petrol.toUpperCase()],
     ['public/og.png', farben.grund.toUpperCase()],
-  ]) assert.equal(pixelObenLinks(pfad), soll, `${pfad}: Grund oben links. ${NEU}`);
+  ]) assert.equal(pngPixel(pfad)[0], soll, `${pfad}: Grund oben links. ${NEU}`);
+});
+
+test('Vorschaubild: Höhenlinien, Schrift und Nadel in den Kern-Farben', () => {
+  // Gemessen 14.12.2026: Linie 14 167, Text 43 155, leiser Text 3 187, Nadel 2 127 Pixel genau in ihrer Farbe. Ändert jemand
+  // eine dieser Farben und vergisst das Skript, fehlt die neue Farbe im Bild.
+  const anzahl = new Map();
+  for (const farbe of pngPixel('public/og.png')) anzahl.set(farbe, (anzahl.get(farbe) ?? 0) + 1);
+  for (const name of ['grund', 'linie', 'text', 'text-leise', 'orange']) {
+    assert.ok((anzahl.get(farben[name].toUpperCase()) ?? 0) >= 1000, `public/og.png: kaum Pixel in --kern-${name} (${farben[name]}). ${NEU}`);
+  }
 });

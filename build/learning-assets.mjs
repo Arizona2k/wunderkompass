@@ -1,9 +1,12 @@
 import {readdirSync,statSync,readFileSync} from 'node:fs';
 import {join,relative} from 'node:path';
 import {createHash} from 'node:crypto';
+// Nur fürs Teilen eines Links: Das Vorschaubild (1200 × 630 px, rund 140 KB) zeigt die App nie, offline braucht es niemand
+// (Schlussprüfung zu PR #153, B6; docs/entwurf/2026-12-14-huelle-3a-schlusspruefung.md).
+const NUR_ONLINE=new Set(['og.png']);
 export function finalLearningAssets(directory){
  const files=[];
- function walk(dir){for(const entry of readdirSync(dir,{withFileTypes:true})){const p=join(dir,entry.name);if(entry.isSymbolicLink())throw Error('Unexpected offline asset symlink');if(entry.isDirectory())walk(p);else if(/\.(js|css|woff2?|svg|png|jpe?g|webp|json|webmanifest|txt)$/.test(entry.name)&&entry.name!=='learning-worker.js'&&!relative(directory,p).startsWith('.vite/'))files.push('/'+relative(directory,p).split('\\').join('/'));}}
+ function walk(dir){for(const entry of readdirSync(dir,{withFileTypes:true})){const p=join(dir,entry.name);if(entry.isSymbolicLink())throw Error('Unexpected offline asset symlink');if(entry.isDirectory())walk(p);else if(/\.(js|css|woff2?|svg|png|jpe?g|webp|json|webmanifest|txt)$/.test(entry.name)&&entry.name!=='learning-worker.js'&&!relative(directory,p).startsWith('.vite/')&&!NUR_ONLINE.has(relative(directory,p)))files.push('/'+relative(directory,p).split('\\').join('/'));}}
  walk(directory);return files.sort();
 }
 export function offlineAssetMetrics(directory){

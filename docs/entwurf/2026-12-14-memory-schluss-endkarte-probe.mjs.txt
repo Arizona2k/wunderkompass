@@ -1,0 +1,172 @@
+// Kopie der Probe des schluss-pruefer zum Memory-PR (14.12.2026), gesichert aus dem Scratchpad, unverändert bis auf diese drei Zeilen.
+// Gewinnt 18 Spiele per Pass-Stand und misst Endkarte, Kasten, Lage und Umbruch; Grundlage für den Fall „Endkarte“ in umbruch-spiele (BACKLOG).
+// Aufruf damals: BASE=<Build-Adresse> ENGINE=chromium|firefox|webkit node --import ./scripts/test-runtime.mjs <Datei>; Pfade unten sind die des Containers.
+// Probe A: Endkarte in allen Spielen, Sieg im laufenden Spiel und Neuladen. Ausgabe als JSON-Zeilen.
+import {chromium, firefox, webkit} from 'playwright';
+import fs from 'node:fs';
+import {createSave, SAVE_KEY} from '/home/user/wunderkompass/app/progress-storage.ts';
+import {LAENDER} from '/home/user/wunderkompass/app/memory-pairs.ts';
+import {umbruchZahlen, ueberlauf} from "/home/user/wunderkompass/tests/browser/umbruch.mjs";
+import {textAusserhalb} from "/home/user/wunderkompass/tests/browser/text-geometry.mjs";
+import {ready} from '/home/user/wunderkompass/tests/browser/harness.mjs';
+
+const BASE = process.env.BASE ?? 'http://127.0.0.1:4174/';
+const AUS = process.env.AUS ?? '/tmp/claude-0/s/570581040465/scratchpad/schluss/endkarte.jsonl';
+const BILDER = process.env.BILDER ?? '/tmp/claude-0/s/570581040465/scratchpad/schluss/bilder';
+const engines = {chromium, firefox, webkit};
+const engineName = process.env.ENGINE ?? 'chromium';
+const breiten = (process.env.BREITEN ?? '390,1280').split(',').map(Number);
+const nur = process.env.NUR ? process.env.NUR.split(',') : null;
+const ruhig = process.env.RUHIG === '1';
+const flagge = iso => String.fromCodePoint(...[...iso].map(c => 127397 + c.charCodeAt(0)));
+
+const QUIZ = ['flags', 'capitals', 'silhouettes', 'animal-detective', 'climate-detective', 'photos', 'treasure'];
+const SORT = ['continent-sort', 'habitat-sort', 'weather-match'];
+const SPIELE = [
+  ...QUIZ.map(id => ({key: 'extra/' + id, art: 'quiz'})),
+  ...SORT.map(id => ({key: 'extra/' + id, art: 'sort'})),
+  {key: 'extra/continent-puzzle', art: 'puzzle'}, {key: 'extra/volcano-label', art: 'puzzle'},
+  {key: 'extra/worldtour', art: 'tour'}, {key: 'extra/ocean-find', art: 'ozean'}, {key: 'extra/neighbors', art: 'nachbarn'},
+  {key: 'extra/flag-memory', art: 'memory'}, {key: 'classic/memory', art: 'memory'}, {key: 'classic/order', art: 'order'},
+];
+
+function pass() {
+  const p = createSave(); p.progress.settings.largeText = process.env.GROSS === "1";
+  const l = LAENDER.slice(0, 6);
+  p.progress.gameSessions.memory = {cards: l.flatMap(({land, hauptstadt}, i) => [{id: 2 * i, pair: i, label: land, type: 'Land'}, {id: 2 * i + 1, pair: i, label: hauptstadt, type: 'Hauptstadt'}]), open: [], matched: [1, 2, 3, 4, 5]};
+  p.progress.gameSessions['flag-memory'] = {cards: l.flatMap(({iso, land}, i) => [{id: 2 * i, pair: i, text: flagge(iso), kind: 'Flagge'}, {id: 2 * i + 1, pair: i, text: land, kind: 'Land'}]), open: [], found: [1, 2, 3, 4, 5]};
+  return p;
+}
+
+const da = async (loc) => (await loc.count()) > 0;
+async function spielen(page, art) {
+  const win = page.locator('.game-win');
+  if (art === 'memory') { await page.locator('.memory-card').nth(0).click(); await page.locator('.memory-card').nth(1).click(); return; }
+  if (art === 'quiz' || art === 'tour') {
+    const weiter = page.locator(art === 'quiz' ? '.game-feedback .primary-button' : '.lab-feedback .primary-button');
+    for (let n = 0; n < 60 && !(await da(win)); n++) {
+      const antworten = page.locator('.quiz-answers .quiz-answer');
+      const zahl = await antworten.count();
+      for (let i = 0; i < zahl; i++) {
+        await antworten.nth(i).click();
+        await page.waitForTimeout(60);
+        if (await da(weiter)) { await weiter.click(); await page.waitForTimeout(80); break; }
+      }
+    }
+    return;
+  }
+  if (art === 'sort' || art === 'puzzle') {
+    for (let n = 0; n < 40 && !(await da(win)); n++) {
+      const karten = page.locator('.sorting-deck .sort-card');
+      const vorher = await karten.count();
+      if (!vorher) break;
+      const ziele = page.locator('.sort-target:not([disabled])');
+      const z = await ziele.count();
+      for (let i = 0; i < z; i++) {
+        await karten.first().click();
+        await ziele.nth(i).click();
+        await page.waitForTimeout(40);
+        if (await karten.count() < vorher) break;
+      }
+    }
+    return;
+  }
+  if (art === 'ozean') {
+    for (let n = 0; n < 8 && !(await da(win)); n++) {
+      const punkte = page.locator('.model-chip-row button');
+      for (let i = 0; i < 5; i++) {
+        if (await punkte.nth(i).isDisabled()) break;
+        await punkte.nth(i).click();
+        await page.waitForTimeout(50);
+      }
+      const naechster = page.getByRole('button', {name: 'Nächster Ozean'});
+      if (await da(naechster)) await naechster.click();
+      await page.waitForTimeout(60);
+    }
+    return;
+  }
+  if (art === 'nachbarn') {
+    const knoepfe = page.locator('.habitat-options button');
+    const z = await knoepfe.count();
+    for (let i = 0; i < z && !(await da(win)); i++) { if (!(await knoepfe.nth(i).isDisabled())) await knoepfe.nth(i).click(); await page.waitForTimeout(30); }
+    return;
+  }
+  if (art === 'order') {
+    const perms = []; const p = (a, r) => { if (!r.length) perms.push(a); r.forEach((x, i) => p([...a, x], r.filter((_, j) => j !== i))); }; p([], [0, 1, 2, 3]);
+    const namen = await page.locator('.order-pool button').allTextContents();
+    for (const perm of perms) {
+      for (const i of perm) await page.locator('.order-pool button', {hasText: namen[i]}).first().click();
+      await page.getByRole('button', {name: 'Reihenfolge prüfen'}).click();
+      await page.waitForTimeout(80);
+      if (await da(win)) return;
+      for (let k = 0; k < 4; k++) await page.locator('.order-slots li.filled button').first().click();
+    }
+  }
+}
+
+const messen = page => page.evaluate(() => {
+  const k = document.querySelector('.game-win'), h = k?.querySelector('h3');
+  if (!k) return {fehlt: true};
+  const r = k.getBoundingClientRect(), hr = h.getBoundingClientRect(), s = getComputedStyle(k);
+  const leiste = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
+  const a = document.activeElement;
+  const aussen = k.closest('.game-feedback');
+  const ar = aussen?.getBoundingClientRect();
+  const kopf = document.querySelector('.game-room-header h1')?.getBoundingClientRect();
+  // gibt es um die Karte herum genau einen sichtbaren Kasten?
+  const kaesten = [];
+  for (let e = k; e && !e.classList.contains('game-room'); e = e.parentElement) {
+    const st = getComputedStyle(e);
+    if ((st.backgroundColor !== 'rgba(0, 0, 0, 0)' && st.backgroundColor !== 'transparent') || parseFloat(st.borderTopWidth) > 0) kaesten.push(`${e.tagName.toLowerCase()}.${[...e.classList].join('.')}[${st.backgroundColor}|${st.borderTopWidth}]`);
+  }
+  return {
+    scrollY: Math.round(scrollY), vh: innerHeight, leiste: Math.round(leiste),
+    kasten: [Math.round(r.top), Math.round(r.bottom), Math.round(r.width)], titel: [Math.round(hr.top), Math.round(hr.bottom)],
+    aussen: ar ? [Math.round(ar.top), Math.round(ar.bottom), Math.round(ar.width)] : null,
+    imBild: r.top >= 0 && r.bottom <= innerHeight - leiste, titelImBild: hr.top >= 0 && hr.bottom <= innerHeight - leiste,
+    fokus: a === h ? 'Titel' : a === document.body ? 'body' : `${a.tagName.toLowerCase()}.${[...a.classList].join('.')}:${(a.textContent || '').slice(0, 30)}`,
+    stil: {bg: s.backgroundColor, rand: s.borderTopWidth, pad: s.padding, mt: s.marginTop, radius: s.borderTopLeftRadius, h3: getComputedStyle(h).fontSize, p: getComputedStyle(k.querySelector('p')).fontSize},
+    kaesten, kopf: kopf ? Math.round(kopf.top) : null,
+    brett: Math.round(document.querySelector('.game-board').getBoundingClientRect().width),
+  };
+});
+async function ruhe(page) {
+  let alt = -1, gleich = 0;
+  for (let i = 0; i < 60 && gleich < 6; i++) { const y = await page.evaluate(() => scrollY); gleich = y === alt ? gleich + 1 : 0; alt = y; await page.waitForTimeout(50); }
+}
+
+const browser = await engines[engineName].launch();
+for (const breite of breiten) {
+  for (const spiel of SPIELE) {
+    if (nur && !nur.includes(spiel.key)) continue;
+    const mobil = breite < 700; const hoch = Number(process.env.HOCH ?? 664);
+    const context = await browser.newContext({viewport: {width: breite, height: mobil ? hoch : 800}, ...(ruhig ? {reducedMotion: 'reduce'} : {}), ...(mobil ? {hasTouch: true} : {}), ...(mobil && engineName === 'chromium' ? {isMobile: true} : {})});
+    const zeile = {engine: engineName, breite, spiel: spiel.key, ruhig};
+    try {
+      await context.addInitScript(({key, save}) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save)); }, {key: SAVE_KEY, save: pass()});
+      const page = await context.newPage();
+      const fehler = []; page.on('pageerror', e => fehler.push(String(e))); page.on('console', m => { if (m.type() === 'error') fehler.push(m.text()); });
+      await page.goto(BASE + '#games/' + spiel.key);
+      await ready(page);
+      await page.locator('.game-room-header h1').waitFor();
+      await page.waitForTimeout(300);
+      await spielen(page, spiel.art);
+      await page.locator('.game-win h3').waitFor({timeout: 5000});
+      await ruhe(page);
+      zeile.sieg = await messen(page);
+      const z = await umbruchZahlen(page, ".game-room"); zeile.umbruch = {funde: z.funde, getrennt: z.getrennt, ueberlauf: await ueberlauf(page), ausserhalb: await page.locator(".game-win, .game-feedback").evaluateAll(textAusserhalb)};
+      await page.screenshot({path: `${BILDER}/${engineName}-${breite}-${spiel.key.replace('/', '_')}-sieg.png`});
+      await page.waitForTimeout(400);
+      await page.reload();
+      await ready(page);
+      await page.locator('.game-win h3').waitFor({timeout: 8000});
+      await ruhe(page);
+      zeile.neuladen = await messen(page);
+      await page.screenshot({path: `${BILDER}/${engineName}-${breite}-${spiel.key.replace('/', '_')}-neuladen.png`, fullPage: true});
+      zeile.fehler = fehler;
+    } catch (e) { zeile.abbruch = String(e).slice(0, 400); }
+    fs.appendFileSync(AUS, JSON.stringify(zeile) + '\n');
+    await context.close();
+  }
+}
+await browser.close();

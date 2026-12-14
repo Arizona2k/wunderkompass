@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import {bereichOeffnen, inSucheTippen, ready} from './harness.mjs';
+import {LAENDER} from '../../app/memory-pairs.ts';
+import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
+import {bereichOeffnen, fokusLage, inSucheTippen, klickNachBild, ladeanfragen, passWarten, ready, tasteAuf} from './harness.mjs';
 import {ausprobieren} from './karte-hilfen.mjs';
 
 // Kinder tippen Buchstabe für Buchstabe. Beim ersten Öffnen der Suche kommen die Kapiteltexte oft genau dann an
@@ -113,6 +115,60 @@ export async function geographyFacts(page, report) {
   report.checks.push('Geography: sourced Canada land/freshwater area, Benin/Burundi capitals, four retained/new cities and readable language names');
 }
 
+// Länder-Memory mit fünf gefundenen Paaren, gespeichert vor dem ersten Laden. Offen ist das erste Paar (Karten 1 und 2,
+// ganz oben): Ohne Rollen läge die Endkarte danach unter dem Feld. Mit dem letzten Paar unten lag sie in der Gegenprobe
+// gegen den alten Stand schon im Bild, weil Playwright vor dem Tippen zur Karte rollt.
+export function memoryFastGeschafft(context) {
+  const pass = createSave();
+  const laender = LAENDER.slice(0, 6);
+  pass.progress.gameSessions.memory = {
+    cards: laender.flatMap(({land, hauptstadt}, i) => [{id: 2 * i, pair: i, label: land, type: 'Land'}, {id: 2 * i + 1, pair: i, label: hauptstadt, type: 'Hauptstadt'}]),
+    open: [],
+    matched: [1, 2, 3, 4, 5],
+  };
+  return context.addInitScript(({key, save}) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save));
+  }, {key: SAVE_KEY, save: pass});
+}
+
+// Nach dem letzten Paar rollt die Endkarte ins Bild und ihre Überschrift bekommt den Fokus; beim Neuladen des gewonnenen
+// Spiels nicht, dann öffnet der Spielraum oben (Memory-PR, 14.12.2026; Spieltest zu 3a, F9: am Handy lag „Abenteuer
+// geschafft!“ unter dem Feld und hinter der unteren Leiste). Gedacht für 390 × 664 px mit `memoryFastGeschafft`.
+export async function memorySieg(page, report) {
+  await ladeanfragen(page)();
+  await page.evaluate(() => { location.hash = 'games/classic/memory'; });
+  await ready(page);
+  const karten = page.locator('.memory-card');
+  await karten.nth(11).waitFor();
+  await klickNachBild(karten.nth(0), {tippen: true});
+  await klickNachBild(karten.nth(1), {tippen: true});
+  const titel = page.getByRole('heading', {name: 'Abenteuer geschafft!', exact: true});
+  await titel.waitFor();
+  // Fokus und Lage zusammen abwarten: Die Seite rollt im nächsten Bild. Sichtbar heißt über der unteren Leiste, die die
+  // Seite als scroll-padding-bottom angibt (wie zurRueckmeldung in app/kern/spiel-fokus.ts).
+  const lage = () => titel.evaluate(h => {
+    const r = h.getBoundingClientRect(), grenze = innerHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
+    return {fokus: document.activeElement === h, oben: Math.round(r.top), unten: Math.round(r.bottom), grenze: Math.round(grenze)};
+  });
+  await page.waitForFunction(() => {
+    const h = [...document.querySelectorAll('.game-win h3')].find(e => e.textContent === 'Abenteuer geschafft!');
+    if (!h || document.activeElement !== h) return false;
+    const r = h.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
+  }, undefined, {timeout: 5000}).catch(async fehler => {
+    throw new Error(`Memory-Sieg: Endkarte nach dem letzten Paar nicht im Bild oder ohne Fokus (${JSON.stringify(await lage())}, Fokus auf ${await fokusLage(page)})`, {cause: fehler});
+  });
+  await passWarten(page, save => save.progress.gameSessions.memory.matched.length === 6, undefined, {meldung: 'das sechste Paar'});
+  await page.reload();
+  await ready(page);
+  await titel.waitFor();
+  const nachLaden = await lage();
+  assert.equal(nachLaden.fokus, false, `Memory-Sieg: Beim Neuladen ging der Fokus auf die Endkarte (${JSON.stringify(nachLaden)})`);
+  const kopf = await page.locator('.game-room-header h1').evaluate(h => Math.round(h.getBoundingClientRect().top));
+  assert.ok(kopf >= 0 && kopf < 200, `Memory-Sieg: Nach dem Neuladen steht der Spielname nicht oben (bei ${kopf} px)`);
+  report.checks.push('Memory: Endkarte rollt nach dem letzten Paar ins Bild und bekommt den Fokus, beim Neuladen nicht');
+}
+
 export async function memoryRound(page, ready, report) {
   await bereichOeffnen(page,'games');
   await page.locator('.game-tile').filter({
@@ -130,16 +186,44 @@ export async function memoryRound(page, ready, report) {
   assert.equal(await cards.nth(0).getAttribute('aria-label'), first);
   // Learn the shuffled board through actual clicks, retaining only observed labels.
   const observed = new Map([[0, first.replace(/, Paar gefunden$/, '')]]);
+  // Nach dem ersten Fehlpaar geht es einmal ohne den Knopf weiter: Das Tippen auf die nächste verdeckte Karte deckt
+  // die zwei zu und die neue auf (Memory-PR, 14.12.2026). Beim nächsten Fehlpaar deckt die Tastatur zu: Der Fokus bleibt
+  // auf der zuletzt aufgedeckten Karte, statt auf die Seite zu fallen (Code-Prüfung K2,
+  // docs/entwurf/2026-12-14-memory-code-pruefung.md).
+  let weiterGetippt = null, tastaturGeprueft = false;
   for (let i = 1; i < 12; i++) {
     if (await cards.nth(i).isDisabled()) continue;
     await cards.nth(i).click();
     observed.set(i, (await cards.nth(i).getAttribute('aria-label')).replace(/, Paar gefunden$/, ''));
+    if (weiterGetippt === i) {
+      const offen = await page.locator('.memory-card.flipped:not(.matched)').evaluateAll(karten =>
+        karten.map(karte => [...karte.parentElement.children].indexOf(karte)));
+      assert.deepEqual(offen, [i], 'Nach einem Fehlpaar deckt das Tippen auf eine neue Karte die zwei zu und nur sie auf');
+      report.checks.push('Memory: tapping a new card after a wrong pair covers the pair');
+    }
     const cover = page.getByRole('button', { name: 'Karten wieder zudecken', exact: true });
     if (await cover.count()) {
-      await cover.click();
+      if (weiterGetippt === null && i < 11 && !(await cards.nth(i + 1).isDisabled())) {
+        weiterGetippt = i + 1;
+        continue;
+      }
+      if (tastaturGeprueft) await cover.click();
+      else {
+        await tasteAuf(cover);
+        await page.waitForFunction(index => {
+          const aktiv = document.activeElement;
+          return aktiv?.classList.contains('memory-card') && [...aktiv.parentElement.children].indexOf(aktiv) === index;
+        }, i, {timeout: 5000}).catch(async fehler => {
+          throw new Error(`Memory: Nach „Karten wieder zudecken“ per Taste liegt der Fokus nicht auf Karte ${i + 1}, sondern auf ${await fokusLage(page)}`, {cause: fehler});
+        });
+        tastaturGeprueft = true;
+        report.checks.push('Memory: covering by keyboard keeps the focus on the last opened card');
+      }
       report.checks.push('Memory wrong pair rejected');
     }
   }
+  assert.ok(weiterGetippt, 'Die Runde hatte ein Fehlpaar, nach dem eine neue Karte angetippt wurde');
+  assert.ok(tastaturGeprueft, 'Die Runde hatte ein zweites Fehlpaar, das per Taste zugedeckt wurde');
   const capitals = new Map([
     ['Deutschland', 'Berlin'], ['Frankreich', 'Paris'], ['Italien', 'Rom'],
     ['Spanien', 'Madrid'], ['Japan', 'Tokio'], ['Australien', 'Canberra'],
