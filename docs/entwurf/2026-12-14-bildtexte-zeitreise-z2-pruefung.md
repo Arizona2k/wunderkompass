@@ -816,13 +816,13 @@ Von Claude zusammengefasst: Messwerte (`messung.jsonl`), Skripte der Nachstellun
 
 ## Was daraus wurde (Claude, 14.12.2026)
 
-Gezählt über die ganze Datei: Stufen hat Ideen 1 und 2 und „Für meine Anleitung“ 1 und 2, Kinder hat Ideen 3 und 4 und „Für meine Anleitung“ 3 und 4, Fakten hat Ideen 5 und 6 und „Für meine Anleitung“ 5 und 6, Design hat Ideen 7 und 8 und „Für meine Anleitung“ 7 und 8. Die Befunde zu den Bildtexten entscheidet der Abschnitt „Entscheidung“ (folgt; alle vier Berichte sind da).
+Gezählt über die ganze Datei: Stufen hat Ideen 1 und 2 und „Für meine Anleitung“ 1 und 2, Kinder hat Ideen 3 und 4 und „Für meine Anleitung“ 3 und 4, Fakten hat Ideen 5 und 6 und „Für meine Anleitung“ 5 und 6, Design hat Ideen 7 und 8 und „Für meine Anleitung“ 7 und 8. Die Befunde zu den Bildtexten entscheidet der Abschnitt „Entscheidung“ weiter unten; die Vorschläge der Nachprüfung Runde 2 stehen in einem eigenen Abschnitt „Was daraus wurde“ ganz am Ende.
 
 | Vorschlag | Entscheidung |
 |---|---|
 | Ideen 1 und 3 (Hinweise, die vor alten Fallen warnen oder zu abstrakt sind; Test dafür) | übernommen in `BACKLOG.md` beim Sichten der Hinweis-Köder: „vor Fallen warnen, die es nicht mehr gibt“. Webb und Mauer behebt Z2 selbst |
 | Idee 2 (Experte zuerst bei ISS und Flug) | übernommen in `BACKLOG.md`, Paket „Experte ehrlich machen“: „deren Antwort im Titel steht“ |
-| Idee 4 (Zeile „Wo?“ der UNO-Karte) | offen: kommt in die Entscheidung Z2; den Sitz in New York belegt die Fakten-Prüfung (un.org, „UN at a glance“) |
+| Idee 4 (Zeile „Wo?“ der UNO-Karte) | entschieden im Abschnitt „Entscheidung“ (Endfassung nach Runde 2); Einbau mit dem PR Z2 (BACKLOG, Paket Z2) |
 | Für meine Anleitung 1 (Hinweise gegen heutige Antworten) | übernommen in `.claude/agents/stufen-pruefer.md`: „gegen die heutigen Antworten der Karte lesen“ |
 | Für meine Anleitung 2 (Einleitung über „Rate mal!“) | übernommen in `.claude/agents/stufen-pruefer.md`: „Kartentitel und auch die Einleitung“ |
 | Für meine Anleitung 3 (Abkürzungen gegen die Lesereihenfolge) | übernommen in `.claude/agents/kinder-redaktion.md`: „als Spiel oder Marke kennen“ |
@@ -830,7 +830,470 @@ Gezählt über die ganze Datei: Stufen hat Ideen 1 und 2 und „Für meine Anlei
 | Ideen 5 und 6 (Webb: Lichtpunkte sind meist Galaxien; UNO: 195 Flaggen) | übernommen in `BACKLOG.md` als Kandidaten im Paket „Experte ehrlich machen“: „Lichtpunkten auf diesem Bild“, „195 Flaggen“ |
 | Für meine Anleitung 5 (DoD-Datum am Monatsersten) | übernommen in `.claude/agents/fakten-pruefer.md`: „oft nur ein Platzhalter für den Monat“; die Lehre steht auch in `.claude/agents/bild-recherche.md` |
 | Für meine Anleitung 6 (Versionsgeschichte als Kette) | übernommen in `.claude/agents/fakten-pruefer.md`: „Versionsgeschichte auf Commons als Kette lesen“; die Lehre steht auch in `.claude/agents/bild-recherche.md` |
-| Idee 7 (Null-Streifen zweizeilig zuschneiden) | offen: kommt in die Entscheidung Z2, mit dem neuen Bildkopf; vorher klären, ob `scripts/foto-einbau.mjs` einen eigenen Zuschnitt dieser Form erlaubt |
+| Idee 7 (Null-Streifen zweizeilig zuschneiden) | entschieden im Abschnitt „Entscheidung“ (Zeile „Null caption“: zuerst der zweizeilige Zuschnitt, sonst der Ersatztext); Einbau mit dem PR Z2 und dem neuen Bildkopf; vorher klären, ob `scripts/foto-einbau.mjs` einen eigenen Zuschnitt dieser Form erlaubt |
 | Idee 8 (Nachstellung als Grundstock für den Test „Feld `motiv`“) | übernommen in `BACKLOG.md` bei Idee 1 der Design-Prüfung Z1: „Anschnitt der Quadriga“ |
 | Für meine Anleitung 7 („Dazu passt“: `contain` wird wie `cover` beschnitten; es zählt der erste Eintrag aus `connectionsFor`) | übernommen in `.claude/agents/design-pruefer.md`: „der erste Eintrag aus“; die Höhen des Kastens dort aus dem CSS nachgesehen (`app/globals.css`, Zeilen 120 und 121, schlägt die 120-px-Regel aus `app/kern/karte/karte.css`) |
 | Für meine Anleitung 8 (Vorprüfung ohne Browser: Rahmen, nachrechnen, Originalgröße) | übernommen in `.claude/agents/design-pruefer.md`: „in Originalgröße“ |
+
+## Nachprüfung Runde 2 (14.12.2026)
+
+Nur die geänderten Texte, je an den Helfer, dessen Fach sie berühren. Die Berichte stehen hier wörtlich.
+
+### Kinder (Runde 2)
+
+Helfer: `kinder-redaktion`, 14.12.2026. Ich habe nichts geändert. Gelesen habe ich `docs/fehler-nicht-wiederholen.md` ganz (Zeilen 1 bis 127), meine Anleitung, den Entwurf und die ganze Prüfungsdatei (Stufen, Kinder, Fakten, Was daraus wurde). Die Entscheidung habe ich unter `/tmp/claude-0/s/245646116875/scratchpad/z2-entscheidung.md` gelesen. Dazu die sieben Karten in `app/world-catalog.json`, ihre `:mini`-Einträge und `app/kern/neuigkeiten.ts`. Die Bilder von Mauer, ISS, Webb und Kompass habe ich mir selbst angesehen.
+
+#### 1. Gesamteindruck: gut
+
+Die Runde ist fast fertig. Ein Punkt ist echt: Bei der Mauer liest ein Kind „erst“ ohne Bezug als „zuerst“, und dann hält es das Tor für den ersten Durchgang. Der Mauer-Hinweis benutzt dasselbe Wort auf derselben Karte in der anderen Bedeutung („Erst wurde die Mauer gebaut“). Dazu kommen drei kleine Dinge:
+- „schwacher Nachbar“ (Webb) heißt für Kinder „nicht stark“.
+- „am nächsten an heute“ ist für 6-Jährige zu abstrakt.
+- Mein eigener ISS-Alt-Text aus Runde 1 ist ein Komma-Doppelsatz.
+
+#### 2. Befunde je Punkt
+
+**1. Mauer caption: Gegenvorschlag.**
+- **Problem:** „Genau hier gab es erst kurz vor Weihnachten einen Durchgang“. Ohne Bezug liest ein Kind „erst“ wie in „erst Zähne putzen, dann ins Bett“. Daraus wird: „Der erste Durchgang war genau hier.“ Das ist falsch, denn die ersten Übergänge gingen am 9. November auf.
+- Das Bild hilft nicht, denn die Mauer vor dem Tor ist dort zu (am Bild nachgesehen).
+- Das Bezugswort braucht keine Wochenzahl: „schon“ gegen „erst“ reicht.
+- **Vorschlag:** „Das Brandenburger Tor im Dezember. An anderen Stellen war die Mauer schon offen. Hier gab es erst kurz vor Weihnachten einen Durchgang.“
+  - 5 / 9 / 9 Wörter, etwa 136 Zeichen.
+  - Keine Ziffer, keine Antwort.
+  - Mit „Am 9. November 1989 öffneten sich die Grenzübergänge“ (Absatz) gibt es keine gemeinsame Folge von 4 Wörtern.
+  - „Die Mauer war offen“ nimmt das Bild des Titels auf („wird geöffnet“).
+- ⚠ Der `fakten-pruefer` soll „An anderen Stellen war die Mauer schon offen“ bestätigen. Belegt sein sollte es durch den eigenen Absatz der Karte und die Seite der Bundesregierung („die Mauer jedoch steht an dieser Stelle unbeschadet weiter“).
+
+**2. Webb caption: Satz 3 teilen.**
+- **Problem:** „Es ist nicht der helle Stern in der Mitte, sondern sein schwacher Nachbar.“ hat 13 Wörter und die Form „nicht …, sondern“. Dazu kommt „schwach“: Kinder kennen es als „nicht stark, kraftlos“. Neben „am Ende seines Lebens“ wird daraus leicht „ein kranker, schwacher Stern“, aber gemeint ist „leuchtet wenig“.
+- **Vorschlag für Satz 3:** „Das ist aber nicht der helle Stern in der Mitte. Es ist sein Nachbar, der nur schwach leuchtet.“
+  - 10 / 8 Wörter.
+  - Kein „siehst du“, denn der Nachbar ist im Kopf nicht zu sehen.
+  - Ohne „in der Mitte“ hielte ein Kind eher den großen Stern mit den langen Strahlen rechts unten für „den hellen Stern“. Die Wörter bleiben darum stehen.
+- Satz 1 (10 Wörter) und Satz 2 (9 Wörter) passen. „Am Ende seines Lebens“ ist sanft und ehrlich, „bläst“ in der Gegenwart ist leichter als vorher.
+
+**3. Webb-Hinweis: passt.**
+- 6 / 10 Wörter.
+- „nachts“ schließt Vögel aus.
+- „Fernrohr“ kennen Kinder (Pirat, Fernglas).
+- Doppeltes: „Das Webb-Teleskop ist ein …“ wiederholt fast den Anfang von „Ganz einfach“ („… ein großes Fernrohr im Weltall“). Bei einem Hinweis, den man selbst antippt, ist das in Ordnung.
+
+**4. Mauer-Hinweis: Gegenvorschlag.**
+- **„am nächsten an heute“:** Ein 6-jähriges Kind versteht das meist nicht.
+  - Es müsste wissen, dass heute 2026 ist, und Abstände zwischen vierstelligen Zahlen schätzen.
+  - „nah“ für Zeit ist ein Raumbild, das erst ab etwa 8 sicher sitzt.
+- **„Erst wurde die Mauer gebaut“:** Hier heißt „erst“ „zuerst“, in der Bildunterschrift „nicht vor“. Auf einer Karte sollte das Wort nur eine Bedeutung haben.
+- **Vorschlag:** „Zuerst wurde die Mauer gebaut. 28 Jahre später gingen die Durchgänge auf. Was später war, hat hier die größere Jahreszahl.“
+  - 5 / 7 / 8 Wörter, 122 Zeichen.
+  - Keine Jahreszahl, kein „1961“, kein „1903“, kein Wort einer Antwort.
+  - Der Denkschritt bleibt: „später“ heißt „größere Zahl“, dann vergleichen. Größere Kinder dürfen weiter rechnen (1961 + 28).
+  - „hier“ steht mit Absicht: In der Zeitreise gibt es Jahre vor Christus, und dort stimmt die Regel nicht.
+
+**5. Web-Hinweis: kleiner Gegenvorschlag.**
+- **Problem:** Bei „Beim Internet und beim Web war es auch so“ muss ein 6-jähriges Kind selbst herausfinden, was die Straße ist und was der Bus. Außerdem kann man „auch so“ als „gleich“ lesen. Das liegt in der Bedeutung nahe an der Falle „genau dasselbe“ (Regel aus Z1).
+- **Vorschlag:** „Erst gab es die Straßen, dann fuhren Busse darauf. Das Internet ist wie die Straßen, das Web wie die Busse. Was war zuerst da?“
+  - 9 / 11 / 4 Wörter, 126 Zeichen.
+  - Kein „genauso“.
+  - Keine neuen Wörter gegenüber der Fassung der Stufen-Prüfung, nur „wie“ kommt dazu.
+  - „Erst … dann“ in einem Satz ist eindeutig.
+  - `koederFunde` bitte laufen lassen. „Internet“ steht auch in der Falle „Das Internet braucht Papierseiten“, aber ebenso in der richtigen Antwort und schon in der Fassung der Stufen-Prüfung.
+
+**6. Null-Ersatz: passt, mit einer kleinen Glättung.**
+- **Problem:** „uralten“ und „vor langer Zeit“ sind zwei unscharfe Zeitangaben nebeneinander. Ein Kind sieht nicht, dass der Druck viel jünger ist als das Buch.
+- **Vorschlag für Satz 2:** „Viel später hat ein Forscher die Zeichen abgedruckt.“
+  - 8 Wörter, keine Ziffer.
+  - Zusammen mit der Nachweiszeile „Historischer Druck: Augustus Hoernle“ wird klar: Hoernle ist der Forscher, nicht der Schreiber.
+- Nachteil des Ersatzes: Die Bildunterschrift sagt dann nichts mehr über die Null. Trägt der zweizeilige Zuschnitt den Punkt, ist der alte Satz für die Karte besser.
+
+**7. Kompass: passt.**
+- caption 8 / 7 Wörter.
+- „nur knapp 9 Zentimeter“ ist ein schöner Aha-Moment, denn im Kopf wirkt die Dose groß.
+- Freiwillig, Prüfliste 9 (Vergleich): „…, so breit wie eine Hand.“ Der Vergleich gilt für eine Erwachsenenhand und braucht dann die Fakten-Prüfung. Ohne ihn geht es auch.
+- alt_de Satz 1 (11 Wörter) passt. „Dose aus Holz“ passt zum Bild und zu „Holzdeckel“ im Alt-Text.
+
+**8. „Was ist neu?“: kleiner Gegenvorschlag.**
+- **Problem:** „Auf dem Bild von der Raumstation“ hat zwei Lesarten für „von“ (Regel aus Z1). Ein Kind erwartet ein Bild der Station von außen und sucht dort nach Orangen.
+- **Vorschlag für Satz 2:** „Auf dem Foto aus der Raumstation ISS schweben sogar drei Orangen.“
+  - 11 Wörter, gleich lang wie vorher (153 Zeichen gesamt).
+  - Die Gegenwart „schweben“ gehört dann klar zum Foto (Fakten-Einwand).
+- Satz 1 passt (12 Wörter).
+  - „vom Steinwerkzeug bis zum Weltraumteleskop“ hält gegen die Jahre: Die früheste Zeitreise-Karte hat −3.300.000, Webb ist mit 2022 die jüngste der gemeinten Karten.
+  - „16“ bitte nach dem Einbau zählen.
+- Oben steht dann nichts doppelt. „Bilder“ (Zeitreise) und „Fotos“ (Vier neue Fotos) stehen zwar nebeneinander, meinen aber Verschiedenes und sind so ehrlich.
+- Die Orangen neben der „halb orangen“ Nadel (`kompass-marke`) sind Frucht und Farbe, das stört nicht.
+
+**9. ISS alt_de und UNO „Wo?“**
+- **ISS:** „Zwei tragen blaue Anzüge, einer ein dunkles T-Shirt.“ ist ein Komma-Doppelsatz, und der Vorschlag kam von mir (Runde 1).
+  - Neu: „Zwei tragen blaue Anzüge. Einer trägt ein dunkles T-Shirt.“ (4 / 6 Wörter)
+  - „Über ihren Händen hängen Orangen frei in der Luft.“ passt, am Bild nachgesehen.
+- **UNO:** Inhalt passt.
+  - Kleinigkeit: Am Satzanfang sieht „Ihr Haus“ aus wie die Anrede („Ihr Haus“ = Ihres) oder wie „ihr“ zu Kindern. In einer Faktenzeile, deren erster Satz kein Subjekt hat, fehlt der Bezug.
+  - Vorschlag: „Gegründet in San Francisco, USA. Heute steht ihr Haus in New York.“ (5 / 7 Wörter, gleich lang)
+
+#### 3. Vorschlag für `more` („Mehr erfahren“)
+
+Nichts muss wandern.
+
+#### 4. Unsicher
+
+- `koederFunde` und `bildtext-hinweise` konnte ich nicht laufen lassen, weil ich keine Shell habe. Ich habe nur von Hand gegen die Antworten gelesen.
+- Ob 6-Jährige „größere Jahreszahl“ sicher vergleichen, wissen nur echte Kinder. Meist liest hier ein Elternteil mit.
+- Bei der Null hält ein Kind das „uralte Rechenbuch“ leicht für die Schrift von Brahmagupta, denn die Einleitung sagt gleich danach „Brahmagupta schrieb … auf“. Das galt schon für den alten Satz und gehört eher zum `fakten-pruefer`, falls es stört.
+- Fakten: „An anderen Stellen war die Mauer schon offen“, „der nur schwach leuchtet“ (NASA: „the dimmer star“) und der Handvergleich beim Kompass, falls er genommen wird.
+
+#### Ideen
+
+1. **Faktenzeilen, die mit „Ihre“ anfangen, ohne Anrede-Lesart schreiben.**
+   - **Anlass:** Unter „Wie alt?“ stehen beim Blauwal (`animal-blue-whale`, Zeile 1380) „Ihre Lebensspanne wird auf etwa 80–90 Jahre geschätzt.“ und bei der Suppenschildkröte (`animal-green-sea-turtle`, Zeile 1929) „Ihre Lebensspanne ist nicht genau bekannt. …“.
+   - Auf „Wie alt?“ antwortet „Ihre Lebensspanne“ wie eine Anrede an das Kind. „Lebensspanne“ ist dazu ein schweres Wort, und „Kurzfassung vorlesen“ liest die Zeile ohne Bezug vor.
+   - **Vorschlag:** „Blauwale werden wohl 80 bis 90 Jahre alt.“
+   - **Nutzen:** Kein Kind glaubt, „du wirst 80 bis 90“. Das Fachwort fällt weg.
+
+#### Für meine Anleitung
+
+1. **„erst“ in die Liste der Wörter mit zwei Lesarten aufnehmen:** „zuerst“ oder „nicht vor“. Ohne Bezugswort („schon“, „nach …“) liest ein Kind „erst“ als „zuerst“. Auf derselben Karte sollen Bildtext und Hinweis es nicht in verschiedenen Bedeutungen nutzen (Mauer, Z2).
+2. **Großgeschriebenes „Ihr/Ihre“ am Satzanfang gegen die Anrede lesen,** besonders in Faktenzeilen unter einer Frage wie „Wie alt?“ oder „Wo?“. Die Zeile steht allein, „Kurzfassung vorlesen“ liest sie ohne Bezug vor (UNO, Z2).
+
+### Stufen (Runde 2, Nachprüfung)
+
+Helfer: `stufen-pruefer`, 14.12.2026. Ich habe keine Datei im Repository geändert. Meine Arbeitsdateien liegen unter `/tmp/claude-0/s/245646116875/scratchpad/z2nach-stufen/`.
+
+**Gelesen:** `docs/fehler-nicht-wiederholen.md` ganz (Zeilen 1 bis 127), meine Anleitung, den Entwurf, meinen Bericht aus Runde 1, die Entscheidung und die sechs betroffenen Karten mit `kartenFragen`. Dazu ihre `:mini`-Hinweise und in `app/kern/karte/wissenskarte.tsx` die Reihenfolge: Die Faktenzeilen (Zeile 291) stehen unter „Rate mal!“.
+
+**Wie gemessen:**
+- `funk-roh.mjs` ist der Block mit `bildtextFunde` und `koederFunde`, kopiert aus `tests/bildtext-hinweise.test.mjs`. Ein `diff` zeigt: Er ist wörtlich gleich dem Test.
+- Geladen habe ich ihn mit `node --import ./scripts/test-runtime.mjs` und dem echten `kartenFragen`.
+- Die Bildtexte habe ich mit einem Probebild an die Karten gehängt (`image: 'probe'`, Bildunterschrift und Urheber aus dem Entwurf).
+- Den echten Test habe ich nicht laufen lassen, weil noch nichts eingebaut ist. Wie er nach dem Einbau ausgeht, ist also gerechnet und nicht gemessen.
+
+#### 1. Webb-Hinweis: passt
+- Er hat 104 Zeichen. `koederFunde` findet nichts, und er nennt weder die richtige noch eine falsche Antwort wörtlich.
+- „anschauen“ und „nachts am Himmel“ widersprechen „Alle Tiergeräusche hören“. Der Weg über Vögel ist damit zu.
+- Ein Denkschritt bleibt: Himmel bei Nacht führt zu Sternen. Für Entdecker passt das.
+- Gegen die ganze Karte gelesen: Titel, Einleitung und die neue Bildunterschrift („Stern“) zeigen alle zur richtigen Antwort. Keiner dieser Texte stützt eine Falle.
+
+#### 2. Mauer-Hinweis: passt für Entdecker, als Grenzfall
+- 111 Zeichen, `koederFunde` leer. Die Antworten sind nur Ziffern, `woerter` übergeht sie.
+- Ja, im Ergebnis heißt der Hinweis „nimm die größte Jahreszahl“. Für „zu verräterisch“ halte ich ihn trotzdem nicht, aus drei Gründen:
+  - Die Antwort „1989“ steht ohnehin wörtlich in „Ganz einfach“ auf derselben Karte. Der Hinweis verrät also nicht mehr als die Karte selbst.
+  - Ein Schritt bleibt für 5- bis 7-Jährige: Größere Jahreszahl heißt später, also näher an heute. Dazu kommt der Vergleich von drei vierstelligen Zahlen. Das ist die Zeitstrahl-Idee, also echtes Lernen und kein Ablesen.
+  - Es entsteht kein Ratemuster über die ganze Seite. Gemessen: Unter allen `kartenFragen` aller Karten ist dies die einzige Frage mit reinen Jahreszahlen als Antworten (1 Frage). Die einzige ähnliche Frage, Giza `rate-3` auf Experte, fragt „vor etwa … Jahren“, und dort ist die mittlere Zahl richtig.
+- Schwäche: Für Entdecker ist „28 Jahre“ nur Zierde. Rechnen (1961 + 28) können erst Größere.
+- Eine Fassung mit mehr Denken habe ich gesucht und verworfen:
+  - „1961 wurde die Mauer gebaut …“ nennt eine falsche Antwort wörtlich. Kinder, die Zahlen abgleichen, tippen dann genau diese an. Das verletzt den Pflichtsatz „passt nicht zu einer falschen Antwort“.
+  - „Zwei Zahlen liegen 28 Jahre auseinander …“ ist für Entdecker zu schwer.
+- Mein Vorschlag: Der Hinweis bleibt, wie er ist.
+
+#### 3. Web-Hinweis: passt
+- 112 Zeichen. `koederFunde` ist leer, auf der Karte und über alle Karten.
+- Gerechnet über den ganzen Katalog mit allen drei neuen Hinweisen:
+  - 100 Funde, kein neuer.
+  - Genau ein Eintrag fällt weg: `history-web: dasselbe ~ dasselbe` (Zeile 31 der Bestandsliste).
+  - `BESTAND_HOECHSTENS` muss dann auf 99, so wie es die Entscheidung vorsieht.
+- Er passt zur heutigen Frage („Was stimmt über Web und Internet?“):
+  - Straße und Bus widersprechen „genau dasselbe“.
+  - „Busse fahren darauf“ führt zu „nutzt“, „zuerst da“ führt zu „ältere“.
+  - Zu „Papierseiten“ führt nichts.
+- Kleines Restrisiko in Kinderlogik:
+  - Wer nur „Internet“ als Antwort auf „Was war zuerst da?“ mitnimmt, findet das Wort auch am Anfang der Falle „Das Internet braucht Papierseiten“.
+  - Wahlweise, mit Abbilden statt Stichwort: „Erst gab es die Straßen, dann fuhren Busse darauf. Beim Internet und beim Web war es auch so. Was ist hier die Straße, was der Bus?“ (131 Zeichen, `koederFunde` leer).
+  - Das ist kein Muss; Claudes Fassung ist für Entdecker leichter.
+
+#### 4. UNO, Bildunterschrift und Zeile „Wo?“: passt
+- `bildtextFunde` (Bildunterschrift und „Damzow“) ist leer.
+- Auch die Zeile „Wo?“ habe ich gegen alle drei Antworten auf gleiche Wortstämme verglichen: kein Treffer.
+- Die Zeile steht unter „Rate mal!“ und betrifft die Frage „Warum …?“ nicht.
+- Kinderlogik:
+  - Flaggen und „193 Länder“ stützen „Zusammenarbeit“ ein wenig. Das ist ein Denkschritt, wie schon in Runde 1.
+  - „fast alle der Welt“ teilt mit der Falle „Um alle Sprachen abzuschaffen“ nur das Wort „alle“ (4 Buchstaben, der Test sieht es nicht). Inhaltlich führt das nicht dorthin.
+  - Keine Falle bekommt Rückhalt.
+- In der Nähe (alter Stand): Der UNO-Hinweis („Staaten“, „Zweck“, „beraten“) ist für Entdecker so abstrakt wie der alte Web-Hinweis.
+  - Vorschlag: „In der UNO sitzen Länder aus der ganzen Welt an einem Tisch und reden miteinander. Wozu ist das gut?“
+  - 100 Zeichen, `koederFunde` leer. Er nennt die Antwort nicht, und er passt zur neuen Bildunterschrift (das Haus als Ort).
+  - Bewusst ohne „Streit“: Für 6-Jährige liegt das nahe an „Kriege“.
+
+#### 5. Webb-, ISS- und Kompass-Bildunterschrift: passt
+- `bildtextFunde` ist bei allen dreien leer, mit der Urheberzeile aus dem Entwurf.
+- **Webb:** „Stern“ teilt den Wortstamm mit der richtigen Antwort. Auf Entdecker ist das in Ordnung, keine Falle wird gestützt.
+- **ISS:** „Raumstation“ und „schweben“ schließen „Ein Land auf der Erde“ aus. „Bewohner“ klingt höchstens schwach nach „Einwohner eines Landes“. Kein Befund.
+- **Kompass:** Kein Wortstamm einer Antwort, und nichts führt zu „Regen“ oder „Briefe drucken“. Ohne das alte „Süden“ ist die Frage einen Hauch schwerer, Titel und Einleitung tragen sie weiter.
+- Alter Stand, unverändert: Diese drei Karten spielen auf Profi und Experte nur die Entdecker-Hauptfrage. Bei der ISS steht die Antwort fast im Titel, siehe Runde 1, Befund 4.
+- Die Antwortlängen sind unverändert (richtige Antwort einzige längste bei UNO, Webb, ISS und Kompass), denn keine Antwort wurde geändert.
+
+#### Nebenbei bemerkt (keine Änderung nötig, nur gelesen)
+- Web-Bildunterschrift: „Webseite“ und „weißer Zettel“ zusammen können für 6-Jährige nach der Falle „Papierseiten“ klingen.
+- Falls Kinder-Redaktion und Fakten-Prüfung zustimmen, wäre „Aufkleber“ statt „Zettel“ weniger papierhaft. Am Gerät klebt ein beschriftetes Schild; das muss der `fakten-pruefer` bestätigen.
+- Ob Kinder das wirklich so verbinden, klärt nur eine Rückmeldung von echten Kindern.
+- Zwei eigene Probefassungen habe ich verworfen, weil sie nach Sinn zu einer Falle locken. `koederFunde` findet so etwas nicht:
+  - Kompass mit „Wolken“: Wolken führen zu „Regen erzeugen“.
+  - ISS mit „Ländern“: führt zu „Ein Land auf der Erde“.
+
+#### Ideen
+1. **Zahlen-Köder prüfen.**
+   - Lücke: `koederFunde` übergeht Ziffern. Ein Hinweis wie „1961 wurde die Mauer gebaut“ ginge still durch.
+   - Gemessen: Heute nennen 3 Hinweise eine Zahl aus einer falschen Antwort, verteilt auf 2 Fragen, beide Experte:
+     - `history-apollo11:rate-4` nennt 4 und 1, das sind Rechenwerte aus der Frage.
+     - `building-giza-pyramids:rate-3` sagt „Rechne: 4.500 Jahre minus 3.800 Jahre.“ Damit nennt er die Falle „Vor etwa 3.800 Jahren“ und löst die Rechnung fast vor.
+   - Vorschlag: eine Prüfung „Zahl einer falschen Antwort im Hinweis, die nicht in der Frage steht“. Treffer kommen mit Grund in `AUSNAHMEN`.
+   - Nutzen: Bei Zahlenfragen tippen Kinder Zahlen an, die sie im Hinweis gesehen haben.
+2. **Experten-Frage zur Mauer-Karte (S5 „rechnen“), mit dem Stoff aus dem Hinweis:**
+   - Frage: „Die Durchgänge gingen 1989 auf. Da stand die Mauer schon 28 Jahre. Wann wurde sie gebaut?“
+   - Richtig: 1961. Fallen: 1969 (nur 20 abgezogen), 1951 (zehn zu viel abgezogen), 2017 (dazugezählt statt abgezogen).
+   - Nutzen:
+     - Profi- und Experten-Kinder rechnen statt abzulesen.
+     - 1961 ist dort einmal die richtige Antwort; auf Entdecker ist es eine Falle.
+     - Die Lösung steht in keinem Satz dieser Karte (nur auf der verlinkten Karte zum Mauerbau).
+   - Vorher müssen „28 Jahre“ und die Fallen vom `fakten-pruefer` bestätigt werden.
+
+#### Für meine Anleitung
+1. **Prüffunktionen aus Testdateien messen:**
+   - `bildtextFunde` und `koederFunde` sind aus `tests/bildtext-hinweise.test.mjs` exportiert. Ein Import würde dort die Tests starten, und `kartenFragen` hat Importe (der Weg „TS ohne Importe“ in der Anleitung passt nicht).
+   - Weg, der hier ging:
+     - den Block mit `sed -n '/^const FUELLWOERTER/,/^test(/p'` ins Scratchpad kopieren
+     - mit `diff` belegen, dass er gleich ist
+     - als `data:`-Modul mit `import {kartenFragen} from 'file:///…/karten-daten.ts'` laden
+     - aus dem Projektordner mit `node --import ./scripts/test-runtime.mjs` starten
+2. **Eigene Gegenvorschläge nach Sinn lesen:**
+   - Satz für Prüfliste Punkt 6: Jeden eigenen Vorschlag für einen Hinweis Wort für Wort gegen jede Falle auch nach Sinn lesen. Das gilt auch für Wörter unter 5 Buchstaben, die `koederFunde` nie sieht.
+   - Beispiele aus dieser Runde: „Wolken“ und „Regen erzeugen“, „Ländern“ und „Ein Land auf der Erde“, „Streit“ und „Kriege“.
+
+### Fakten, Nachprüfung Runde 2: Bildtexte Zeitreise Z2
+
+Helfer: `fakten-pruefer`, 14.12.2026.
+
+**Gelesen habe ich:**
+- `docs/fehler-nicht-wiederholen.md` ganz (Zeilen 1 bis 127)
+- meine Anleitung
+- die Entscheidung `/tmp/claude-0/s/245646116875/scratchpad/z2-entscheidung.md`
+- meinen Bericht aus Runde 1 (ab Zeile 314)
+- die Karten `history-un`, `history-webb`, `history-berlin_wall_fall` und `history-web` in `app/world-catalog.json`
+- ihre `:mini`-Hinweise in `app/challenge-hints.json`, Zeilen 168 bis 201
+
+Den Entwurf habe ich nur an den Stellen zu Webb gelesen. Im Repository habe ich nichts geändert. Meine Arbeitsdateien liegen in `/tmp/claude-0/s/245646116875/scratchpad/z2nach-fakten/`.
+
+**Kurz:**
+- **Ein Fund:** In „Was ist neu?“ steht „16 Karten“. Richtig sind **17**.
+- **Webb:** „bläst“ in der Gegenwart wird von den Quellen nicht eindeutig getragen. Ich empfehle das Perfekt.
+- **UNO, Zeile „Wo?“:** „Ihr Haus“ ist eine kleine Einschränkung.
+- **Alles andere stimmt.**
+
+---
+
+#### 1. UNO caption: „… Heute gehören 193 Länder dazu, fast alle der Welt.“
+- **Urteil:** stimmt.
+- **Beleg „fast alle“:** bpb, Zahlen und Fakten (https://www.bpb.de/nachschlagen/zahlen-und-fakten/globalisierung/52796/un): „Seit dem Jahr 2011 gehören den UN 193 Staaten und damit fast alle Staaten der Welt an (Stand: November 2025).“
+- **Beleg 193:** UN Visitors Services, eine Kartenquelle (https://www.un.org/en/visit/about-us): „With currently 193 Member States and two Permanent Observers … the United Nations is the only truly global Organization“.
+- **Zählung der UN:** 193 Mitgliedstaaten, dazu zwei Beobachterstaaten. bpb-FAQ (https://www.bpb.de/kurz-knapp/hintergrund-aktuell/571997/faq-vereinte-nationen/): „Palästina und Vatikanstaat haben einen Beobachterstatus.“
+  - Eine eigene Gesamtzahl aller Staaten der Welt führt die UN nicht.
+  - Dazu kommen einige Gebiete, die nur von einem Teil der Staaten anerkannt sind, etwa Kosovo und Taiwan.
+  - Damit ist „fast alle“ ehrlich. „Alle“ wäre falsch.
+- **Wortanklang, nur zur Kenntnis:** „alle“ steht auch in der Falle „Um alle Sprachen abzuschaffen“. Das ist ein Funktionswort und lockt nicht zur Falle.
+
+#### 2. UNO, Zeile „Wo?“: „Gegründet in San Francisco, USA. Ihr Haus steht heute in New York.“
+- **Urteil:** stimmt mit Einschränkung.
+- **„Gegründet in San Francisco“ ist eine zulässige Kürzung.**
+  - bpb-FAQ (Link oben): „Sie ist das Ergebnis der Konferenz von San Francisco, die vom 25. April bis zum 26. Juni 1945 stattfand. Offiziell vollzogen war die Gründung dann mit Inkrafttreten der Charta am 24. Oktober 1945.“
+  - UN, History of the UN, eine Kartenquelle (https://www.un.org/en/about-us/history-of-the-un): „Representatives of 50 countries gathered at the United Nations Conference on International Organization in San Francisco“.
+  - Die Kürzung erzeugt keine Fehlvorstellung und passt zum Ort auf dem Globus.
+- **„Ihr Haus steht heute in New York“:**
+  - Der Hauptsitz ist belegt. bpb-FAQ: „Das Hauptquartier der Vereinten Nationen ist in New York City, USA. Daneben haben die Vereinten Nationen auch Sitze in Genf, Nairobi und Wien.“
+  - „Heute“ stimmt ebenfalls. UN Visitors Services: „At its first session in 1946, the General Assembly decided to accept an offer by the United States to locate the … Headquarters in the country“, und weiter „ever since the buildings opened in 1952“.
+  - **Einschränkung:** „Ihr Haus“ klingt nach dem einzigen Haus der UNO.
+- **Vorschlag:** „Gegründet in San Francisco, USA. Ihr wichtigstes Haus steht heute in New York.“ Oder, falls die Kinder-Redaktion das Wort mag: „Ihr Hauptsitz ist heute in New York.“ Wird das als zu fein verworfen, entsteht auch keine schwere Fehlvorstellung.
+
+#### 3. Webb caption, Satz 2 und 3
+Wortlaut: „Ein Stern am Ende seines Lebens bläst sie ins All. Es ist nicht der helle Stern in der Mitte, sondern sein schwacher Nachbar.“
+
+**„bläst“ (Gegenwart)**
+- **Urteil:** stimmt mit Einschränkung.
+- **Die Quellen widersprechen sich in der Zeitform.**
+  - Für Gegenwart: ESA weic2207 (https://esawebb.org/news/weic2207/) schreibt „has been sending out rings of gas and dust … for thousands of years“ und „even as the star continues to expel material“.
+  - Dagegen: ESA weic2207a (https://esawebb.org/images/weic2207a/) schreibt „Over thousands of years and before it became a white dwarf, the star periodically ejected mass“. Es nennt ihn „the remnant of a star like our Sun after it shed its outer layers and stopped burning fuel“ und schreibt „Those outer layers now form the ejected shells seen in this view.“
+- Das Perfekt trägt jede der Quellen.
+- **Vorschlag Satz 2:** „Ein Stern am Ende seines Lebens hat sie ins All geblasen.“ Satz 3 kann in der Gegenwart bleiben („Es ist nicht …“), denn welcher Stern es war, gilt heute noch.
+
+**„Nachbar“, „schwach“, „helle Stern in der Mitte“**
+- **Urteil:** stimmt.
+- **Beleg:** ESA, Bildseite des Kartenbilds, also der NIRCam-Aufnahme (https://esawebb.org/images/weic2207b/):
+  - „The bright star at the centre of NGC 3132 … plays a supporting role“
+  - „A second star, barely visible at lower left along one of the bright star's diffraction spikes, is the nebula's source.“
+  - „The pair of stars are locked in a tight orbit“
+- Fachlich genau wäre „Begleiter“. „Nachbar“ ist eine kindgerechte Kürzung ohne Fehlvorstellung.
+- „Schwach“ gilt für dieses Bild. Im MIRI-Bild erscheint er hell, das Kartenbild ist aber NIRCam.
+
+#### 4. Webb-Hinweis
+Wortlaut: „Das Webb-Teleskop ist ein riesiges Fernrohr. Was kann man mit einem Fernrohr nachts am Himmel anschauen?“
+- **Urteil:** stimmt.
+- **„Riesig“:** NASA (https://science.nasa.gov/mission/webb/): „the largest, most powerful and most complex telescope ever launched into space“.
+- **„Fernrohr“:** DWDS führt Teleskop und Fernrohr zusammen, mit „Spiegelfernrohr“ als Unterbegriff (https://www.dwds.de/wb/Teleskop, https://www.dwds.de/wb/Fernrohr). Dass Webb Licht sieht, das wir nicht sehen, erklärt die Karte selbst (`learning.starter`, `surprise`).
+- **„Nachts“:** Das bezieht sich auf ein Fernrohr allgemein. Es behauptet nicht, dass Webb nur nachts arbeitet; keine Fehlvorstellung.
+- **Pflichtsätze, von Hand nachgesehen:**
+  - Er hat 104 Zeichen.
+  - Er nennt die richtige Antwort nicht wörtlich.
+  - Er teilt keinen Stamm mit „Brücke“, „bauen“, „Tiergeräusche“ oder „hören“.
+
+#### 5. Mauer-Hinweis
+Wortlaut: „Erst wurde die Mauer gebaut. 28 Jahre später gingen die Durchgänge auf. Welche Zahl liegt am nächsten an heute?“
+- **Urteil:** stimmt.
+- **Beleg:** Stiftung Berliner Mauer, Kartenquelle (https://www.stiftung-berliner-mauer.de/de/themen/die-berliner-mauer):
+  - „Am 13. August 1961 begann die SED die Grenzen rings um West-Berlin zunächst mit Stacheldraht und wenige Tage später mit Mauern endgültig abzuriegeln.“
+  - „… fiel die Berliner Mauer am 9. November 1989 unter dem Ansturm der Menschenmassen.“
+- **Nachgerechnet:** 13.08.1961 bis 09.11.1989 sind 28,24 Jahre. „28 Jahre später“ stimmt.
+- **Weitere Punkte:**
+  - Von den Antworten 1989, 1961 und 1903 liegt 1989 am nächsten an heute.
+  - „Durchgänge“ passt zu `learning.starter`.
+  - Kein Widerspruch zur caption („erst kurz vor Weihnachten“ gilt nur für das Brandenburger Tor).
+  - Der Hinweis hat 111 Zeichen.
+
+#### 6. Web-Hinweis
+Wortlaut: „Erst gab es die Straßen, dann fuhren Busse darauf. Beim Internet und beim Web war es auch so. Was war zuerst da?“
+- **Urteil:** stimmt. Der Vergleich ist fachlich richtig: Das Internet ist älter, und das Web läuft darüber.
+- **Beleg:**
+  - CERN, Kartenquelle (https://home.cern/internet-prehistory-cern/): „by 1989 CERN's internet facility was ready to become the medium within which Tim Berners-Lee could create the World Wide Web“.
+  - CERN, Kartenquelle (https://home.cern/science/computing/the-birth-of-the-web/short-history-web/): „the WWW accounted for 1% of internet traffic … (the rest was remote access, e-mail and file transfer)“.
+- **Warum das Bild trägt:**
+  - Wie Busse fährt das Web als eines von mehreren Dingen über das Netz. Das passt zum `more`-Satz der Karte („E-Mail ist ein anderer Internetdienst“).
+  - Straßen und Busse sind sichtbar verschieden. Das stützt auch den `surprise` („nicht dasselbe“) gegen die Falle „Beides ist genau dasselbe“.
+- **Länge:** 112 Zeichen.
+- **Zur Kenntnis:** „Internet“ steht auch in der Falle „Das Internet braucht Papierseiten“. Das Wort steht aber schon in der Frage, ist also kein neuer Stamm und lockt nicht.
+
+#### 7. „Was ist neu?“: „Schon 16 Karten der Zeitreise haben Bilder, vom Steinwerkzeug bis zum Weltraumteleskop. …“
+
+**„16“**
+- **Urteil:** falsch. Es werden **17**.
+- **Gezählt** in `app/world-catalog.json` (Feld `image` bei `category: "history"`, 34 Karten) und `public/world/history/`:
+  - Heute haben **9** Geschichtskarten ein Bild.
+  - Die 8 aus Z1: stone_tools, writing, pyramids, paper, printing, flight, apollo11, timbuktu.
+  - Dazu **history-fire** (`neolithic-fire-kit`), schon seit spätestens 01.12.2026 (`git log -S`, Commit 3084cec4), also vor Z1.
+  - Z1 hat nur 8 gezählt; so steht es in `app/kern/neuigkeiten.ts`: „Acht Karten der Zeitreise haben jetzt Bilder“.
+- Die acht Z2-Karten (ww2, un, berlin_wall_fall, iss, webb, web, zero, compass) haben heute alle `image: null`. Also 9 + 8 = 17, wenn alle acht eingebaut werden. Das ist genau die Hälfte der 34 Zeitreise-Karten.
+
+**„vom Steinwerkzeug bis zum Weltraumteleskop“**
+- **Urteil:** stimmt mit Einschränkung.
+- Das Steinwerkzeug ist belegt: Das Bild `olduvai-chopper-bm` (Z1) gehört zu `history-stone_tools`, Jahr −3 300 000, die älteste Karte mit Bild.
+- Webb ist mit 2022 die jüngste Karte mit Bild; `history-september11` (2001) hat keins.
+- **Einschränkung:** Das Webb-Bild zeigt nicht das Teleskop, sondern ein Bild *vom* Teleskop, den Nebel. Ein Kind sucht womöglich ein Foto des Teleskops. Als Spanne der Themen ist der Satz aber richtig.
+
+**Satz 2 (Orangen):** stimmt (siehe meinen Bericht aus Runde 1, NASA Expedition 1).
+
+**Vorschlag:** „Schon 17 Karten der Zeitreise haben Bilder, vom Steinwerkzeug bis zum Bild aus dem Weltraumteleskop. Auf dem Bild von der Raumstation ISS schweben sogar drei Orangen.“ Wenn der Text kurz bleiben soll, reicht „Schon 17 Karten …“ mit dem alten Rest. Fällt eine Z2-Karte beim Einbau weg (etwa Null oder Kompass), wird die Zahl kleiner.
+
+#### 8. ISS und Mauer
+- **ISS caption** „Die ersten Bewohner der Raumstation ISS, einige Wochen nach ihrem Einzug. Vor ihnen schweben drei Orangen.“
+  - **Urteil:** stimmt. „Einige Wochen“ ist mein Vorschlag aus Runde 1. Vom Einzug am 02.11.2000 bis zum Foto am 04.12.2000 sind es 32 Tage; das Datum steht nur auf Commons.
+  - „Raumstation“ kam von der Kinder-Redaktion und ist fachlich richtig.
+- **Mauer caption** „Das Brandenburger Tor im Dezember. Genau hier gab es erst kurz vor Weihnachten einen Durchgang durch die Mauer.“
+  - **Urteil:** stimmt. Der Wortlaut ist mein Vorschlag aus Runde 1.
+  - Beleg: Bundesregierung, „Am 22. Dezember 1989 … öffnet Kohl gemeinsam mit Modrow den neuen Grenzübergang Brandenburger Tor“ (https://www.bundesregierung.de/breg-de/themen/deutsche-einheit/brandenburger-tor-endlich-wieder-offen-403832).
+
+#### Pflichtsätze (nur Geändertes)
+- **Quellen:** Jede geprüfte Aussage hat oben eine Quelle.
+- **Hinweise:** Alle drei haben 104 bis 112 Zeichen, nennen die richtige Antwort nicht wörtlich und locken zu keiner Falle (von Hand gelesen, Tests nicht gelaufen).
+- **Verbindungssätze:** keine geändert.
+- **Tierkarten:** keine, also nichts zu `animal-inquiries.json`.
+- **IDs:** Keine geändert. `zeitreise-bilder` bleibt.
+- **Fachwörter für die `kinder-redaktion`:**
+  - „Fernrohr“ für ein Gerät, durch das man nicht hindurchschaut. Die Karte erklärt das selbst.
+  - „Hauptsitz“, falls dieser Vorschlag genommen wird.
+
+#### Quellenlage
+- **Gut:** Die Kartenquellen tragen die geänderten Aussagen selbst: un.org (Visitors Services, History), Stiftung Berliner Mauer und beide CERN-Seiten. Für „fast alle“ und die weiteren Sitze kommt die bpb dazu. Bei Webb tragen ESA und NASA die Aussagen.
+- **Schwach:** Die Zeitform beim Webb-Stern. ESA weic2207 und weic2207a widersprechen sich, darum das Perfekt.
+
+#### Nicht geprüft
+- **Liste der UN-Beobachter auf un.org:** Die Seite lädt sie per JavaScript; curl sah nur den Rahmen. Die zwei Beobachterstaaten stützen sich auf den Satz „two Permanent Observers“ (un.org) und die bpb-FAQ.
+- **Tests `challenge`, `bildtext-hinweise` und `koederFunde`:** nicht laufen lassen, nur von Hand gegen die Antworten gelesen. Ich ändere nichts, und die Texte stehen noch nicht in den Dateien.
+- **Zählung „17“:** gilt für den heutigen Stand von `test-live` im Hauptordner (Commit fef6c3ab). Nicht geprüft ist, ob ein anderer offener Zweig weitere Geschichtsbilder bringt.
+
+#### Ideen
+1. **In „Was ist neu?“ den Zuwachs nennen statt die Gesamtzahl,** oder die Gesamtzahl beim Einbau per Skript aus `world-catalog.json` zählen (`category === "history" && image`).
+   - **Nutzen:** Eine falsche Zahl in „Was ist neu?“ lesen Kinder und Eltern als Tatsache. Ein Zuwachs („acht weitere“) bleibt wahr, egal wie viele Bilder es vorher gab.
+   - **Anlass:** In Z2 wurden Paketgrößen zusammengezählt (8 + 8), das ältere Feuer-Bild fehlte.
+2. **UNO-Karte, Satz für Große (`more` oder Profi):** „Die UNO hat noch weitere große Häuser, zum Beispiel in Genf und in Wien.“
+   - **Nutzen:** Er erklärt, warum „ihr wichtigstes Haus“ in New York steht. Kinder aus dem deutschsprachigen Raum finden damit einen Ort in ihrer Nähe.
+   - **Beleg:** bpb-FAQ (Link oben): „Sitze in Genf, Nairobi und Wien“.
+
+#### Für meine Anleitung
+1. **Zahlen in „Was ist neu?“ und PR-Texten zu „Karten mit Bild“** gegen die Daten zählen (Feld `image` in `app/world-catalog.json`, Bildordner unter `public/world/`), nicht gegen die Paketgrößen der Entwürfe. Ältere Bilder außerhalb der Pakete zählen mit. Anlass: Feuer-Karte, Z2, „16“ statt 17.
+2. **Zeitform bei Himmelsobjekten:** Die Pressemeldung und alle Bildseiten derselben Behörde lesen (ESA weic2207 gegen weic2207a). Widersprechen sie sich bei „tut es noch“ und „tat es früher“, im Kindertext das Perfekt nehmen. Anlass: „bläst“ beim Webb-Stern, Z2.
+
+## Entscheidung (Claude, 14.12.2026)
+
+Grundlage sind die vier Berichte oben (Stufen, Kinder, Fakten, Design). Es gilt: Richtig geht vor einfach. Was Kinder- und Fakten-Prüfung beide anders wollten, ist zusammengeführt. Eingebaut wird im PR „Z2“; vorher prüft nur der Helfer nach, dessen Fach eine Änderung berührt (Abschnitt „Nachprüfung“).
+
+| Text | Fakten | Kinder | Stufen | Design | Entscheidung und Grund |
+|---|---|---|---|---|---|
+| ww2 caption | stimmt, „jedes Jahr“ belegt (IPN, Polskie Radio) | „Hinten“ doppeldeutig, „Westerplatte“ als Ortsname einführen, „Küste von Polen“ | bleibt | Denkmal 32 × 77 px, gut zu finden; Fokus 30 % 30 % bleibt | **Fassung der Kinder-Redaktion:** „Oben auf dem Hügel siehst du ein hohes Denkmal aus Stein. Der Ort heißt Westerplatte und liegt an der Küste von Polen. Dort erinnern Menschen jedes Jahr am 1. September an den Kriegsbeginn.“ Inhalt gleich, nur eindeutiger. |
+| ww2 alt_de | stimmt | passt | – | – | bleibt |
+| un caption | 193 belegt (un.org), New York belegt | „UNO“ kennen Kinder als Kartenspiel; Vergleich zur Zahl | bleibt | Fokus 50 % 50 % bleibt | **Fassung der Kinder-Redaktion:** „Diese Flaggen wehen in New York vor dem Haus der Vereinten Nationen. Heute gehören 193 Länder dazu, fast alle der Welt.“ „Fast alle der Welt“ geht zur Nachprüfung an die Fakten. |
+| un alt_de | stimmt | passt | – | Gebäuderand fehlt am Handy, Alt-Text darf das ganze Bild beschreiben | bleibt |
+| un Zeile „Wo?“ (Idee 4 der Kinder) | Sitz in New York belegt (UN at a glance) | „Gründungskonferenz … internationale Organisation“ ist Fachsprache | – | – | **Übernommen:** „Gegründet in San Francisco, USA. Ihr Haus steht heute in New York.“ So passen Foto und Zeile zusammen. Der Ort auf dem Globus bleibt San Francisco. |
+| Mauer caption | **Fund:** Das Foto ist laut Original-Bildtext des DoD wohl nach dem 22.12.1989 entstanden, „drei Wochen nach der Öffnung“ ist nicht belegt | „Öffnung“ und „erst kurz vor Weihnachten“ widersprechen sich für Kinder | bleibt | Quadriga in der Kachel um 3 px angeschnitten | **Fassung der Fakten-Prüfung:** „Das Brandenburger Tor im Dezember. Genau hier gab es erst kurz vor Weihnachten einen Durchgang durch die Mauer.“ Ohne Wochenzahl ist der Widerspruch weg. **Fokus 50 % 40 %.** Kein Datum 01.12. in Nachweis und `transformations_de`. |
+| Mauer alt_de | „warten“ ist Deutung | passt | – | – | „Auch dort stehen viele Menschen.“ statt „warten“ |
+| Mauer-Hinweis (`:mini`, alter Stand) | – | Vorschlag „Lies ‚Kurz erklärt‘ …“ | veraltet (warnt vor 1990, das keine Antwort ist); Vorschlag mit „28 Jahre“ | – | **Fassung der Stufen-Prüfung**, mit „Durchgänge“ wie in „Ganz einfach“: „Erst wurde die Mauer gebaut. 28 Jahre später gingen die Durchgänge auf. Welche Zahl liegt am nächsten an heute?“ Der Hinweis der Kinder-Redaktion schickt zu dem Satz, in dem die Antwort steht; dieser lässt einen Denkschritt. „28 Jahre“ (13.08.1961 bis 09.11.1989) und die Frage „am nächsten an heute“ gehen zur Nachprüfung (Fakten, Kinder). |
+| ISS caption | stimmt; Datum 04.12.2000 nur aus dem NASA-Text auf Commons | „ISS“ ohne „Raumstation“ lockt zu „Ein Land auf der Erde“ | bleibt; Antwort steht fast im Titel (alter Stand) | Orangen 18 bis 20 px | **Beides:** „Die ersten Bewohner der Raumstation ISS, einige Wochen nach ihrem Einzug. Vor ihnen schweben drei Orangen.“ „Einige Wochen“ trägt jede Quelle; „etwa einen Monat“ hinge allein am Datum auf Commons. **Fokus 50 % 30 %.** |
+| ISS alt_de | Namen und Reihenfolge belegt (NASA) | „Overalls“ englisch; Orangen hängen eher über den Händen | – | – | „Zwei tragen blaue Anzüge, einer ein dunkles T-Shirt.“ und „Über ihren Händen hängen Orangen frei in der Luft.“ (am Bild nachgesehen) |
+| Webb caption | „alter Stern“ unscharf; Kinder halten sonst den hellen Stern für den Bläser | „über Tausende Jahre“ doppeldeutig | bleibt | Fokus 50 % 50 % bleibt | **Zusammengeführt:** „Diese riesige Wolke aus Gas und Staub heißt Südlicher Ringnebel. Ein Stern am Ende seines Lebens bläst sie ins All. Es ist nicht der helle Stern in der Mitte, sondern sein schwacher Nachbar.“ Die Zeitangabe fällt weg, damit kein Satz zu lang wird. Geht zur Nachprüfung an Kinder und Fakten. |
+| Webb alt_de | stimmt („Lichtpunkte“, nicht „Sterne“) | passt | – | – | bleibt |
+| Webb Label „Teleskopbild“ | fachlich richtig | passt | – | Schild auf dunklem Himmel, 13,9 : 1 | **übernommen** (Einbau in `LABEL_IM_BESTAND`, `KENNWOERTER`, `foto-kennwoerter.json`) |
+| Webb-Hinweis (`:mini`, passte nie) | „sehr groß“ gilt nicht für jedes Teleskop | Entwurf kindgerecht | „nachts“ ergänzen (sonst Vögel) | – | **Zusammengeführt:** „Das Webb-Teleskop ist ein riesiges Fernrohr. Was kann man mit einem Fernrohr nachts am Himmel anschauen?“ (104 Zeichen). `koederFunde` läuft beim Einbau. |
+| Web caption | stimmt (CERN) | „Der Zettel“ nicht eingeführt | bleibt | Zettel 38 × 23 px, gut zu finden; `contain` bleibt | **Fassung der Kinder-Redaktion:** „Auf diesem Computer war die erste Webseite der Welt gespeichert. Der weiße Zettel warnt auf Englisch: Nicht ausschalten!“ |
+| Web `transformations_de_zusatz` | Wortlaut stimmt; die Bearbeitung von 2006 steckt nicht in der heutigen Datei | – | – | – | Wortlaut bleibt; als Beleg im Einbau-Vorschlag die Bearbeitungen vom 30.05.2010 und 10.11.2022 nennen |
+| Web-Hinweis (`:mini`, alter Stand) | – | abstrakt („Verkehrsnetz“, „Dienst“) | einziger Köder-Treffer; Vorschlag mit Straßen und Bussen | – | **Fassung der Stufen-Prüfung:** „Erst gab es die Straßen, dann fuhren Busse darauf. Beim Internet und beim Web war es auch so. Was war zuerst da?“ Danach Zeile 31 aus `tests/fixtures/hinweis-koeder-bestand.json` streichen, `BESTAND_HOECHSTENS` auf 99. Geht zur Nachprüfung an die Kinder-Redaktion. |
+| Null caption | alles belegt (Hoernle, Bodleian) | passt; Ersatz löst auch die Hoernle-Lesart | bleibt | Punkt am Handy 4,4 px, Ersatz nehmen; Idee: Streifen zweizeilig zuschneiden | **Zuerst den zweizeiligen Zuschnitt versuchen** (Idee 1 des Design-Berichts; gemeinfrei, Bearbeitung in `transformations_de`). Trägt der neue Kopf den Punkt dann gut sichtbar (Screenshot 320 und 390 px), bleibt der Satz „Die Null war darin ein dicker Punkt.“ Sonst der Ersatz: „So schrieb man Zahlen in einem uralten Rechenbuch auf Birkenrinde. Ein Forscher hat die Zeichen vor langer Zeit abgedruckt.“ |
+| Null Darstellung | – | – | – | `focus: "100% 50%"` für die Kachel | übernommen, wenn das Einbau-Skript `focus` mit `contain` erlaubt; beim zweizeiligen Bild neu rechnen |
+| Kompass caption | alles belegt (RMG); Ersatz „knapp 9 Zentimeter“ belegt (89 mm) | „steht für“ abstrakt | bleibt | rotes Zeichen am Handy nicht zu erkennen (Striche unter 1 px) | **Ersatz:** „Ein Schiffskompass aus China, über 250 Jahre alt. Er ist nur knapp 9 Zentimeter breit.“ Dass Rot hier Süden bedeutet, kommt als Kandidat in „Experte ehrlich machen“ (Stufen-Bericht, Abschnitt 4). |
+| Kompass alt_de | „helle Schriftzeichen“ widerspricht dem Museumstext | „Dose“ statt „Kasten“ | – | – | **Zusammengeführt:** „Eine runde Dose aus Holz hat einen dunklen Ring mit Schriftzeichen.“ Rest bleibt. |
+| Kompass Darstellung | – | – | – | `contain`; mit neuem Kopf `cover` 38 % 60 % möglich | entscheidet sich mit dem neuen Bildkopf am Screenshot |
+| „Was ist neu?“ | Gegenwart „schweben“ klingt nach heute | ein gemeinsamer Eintrag statt zwei; „bis zur ISS“ ist als Zeitspanne falsch | – | Orangen am Handy einlösbar | **Ein Eintrag:** `zeitreise-bilder` bleibt (ID, Titel), neuer Text: „Schon 16 Karten der Zeitreise haben Bilder, vom Steinwerkzeug bis zum Weltraumteleskop. Auf dem Bild von der Raumstation ISS schweben sogar drei Orangen.“ (153 Zeichen, 12 und 11 Wörter). „16“ nur, wenn alle acht eingebaut werden. Datum auf den Tag des Einbaus. |
+| ww2 ohne Hinweis | – | – | alle 6 `sensitive`-Karten ohne Hinweis, einheitlich | – | bleibt so |
+
+### Nachprüfung (nur Geändertes)
+
+- **`fakten-pruefer`:** UNO „fast alle der Welt“ und Zeile „Wo?“; Webb caption (Satz 2 und 3) und Webb-Hinweis; Mauer-Hinweis („28 Jahre“); Web-Hinweis (Bild mit Straßen und Bussen); „Was ist neu?“ („16 Karten“, „vom Steinwerkzeug bis zum Weltraumteleskop“).
+- **`kinder-redaktion`:** Mauer caption (Fassung der Fakten); Webb caption; Webb-, Mauer- und Web-Hinweis; Null- und Kompass-Ersatz; „Was ist neu?“.
+- **`stufen-pruefer`:** Webb- und Mauer-Hinweis in der zusammengeführten Fassung; UNO caption („Vereinte Nationen“) gegen die Fallen.
+
+Höchstens zwei Runden; danach entscheidet Claude und trägt den offenen Punkt hier ein.
+
+### Entscheidung nach Runde 2 (Claude, 14.12.2026)
+
+Grundlage sind die drei Berichte der Nachprüfung (Abschnitt „Nachprüfung Runde 2“). Damit sind beide Runden durch. Was danach noch offen ist, steht unten unter „Offen“.
+
+| Text | Fakten | Kinder | Stufen | Endfassung und Grund |
+|---|---|---|---|---|
+| UNO caption | stimmt („fast alle“, bpb; 193, un.org) | passt | passt | bleibt: „Diese Flaggen wehen in New York vor dem Haus der Vereinten Nationen. Heute gehören 193 Länder dazu, fast alle der Welt.“ |
+| UNO Zeile „Wo?“ | „Ihr Haus“ klingt nach dem einzigen; „wichtigstes Haus“ | „Ihr“ am Satzanfang meiden: „Heute steht ihr Haus …“ | passt | **Beides:** „Gegründet in San Francisco, USA. Heute steht ihr wichtigstes Haus in New York.“ |
+| Mauer caption | stimmt (Bundesregierung, 22.12.1989) | „erst“ wird als „zuerst“ gelesen; Satz „An anderen Stellen war die Mauer schon offen.“ | – | **Fassung der Kinder-Redaktion:** „Das Brandenburger Tor im Dezember. An anderen Stellen war die Mauer schon offen. Hier gab es erst kurz vor Weihnachten einen Durchgang.“ Der neue Satz steht inhaltlich schon in „Ganz einfach“ derselben Karte (Durchgänge am 9. November 1989, Kartenquelle Stiftung Berliner Mauer); der Gegensatz macht „erst“ eindeutig. |
+| Mauer-Hinweis | stimmt (28,24 Jahre) | „am nächsten an heute“ zu abstrakt; „Zuerst“ statt „Erst“ | passt als Grenzfall; Denkschritt „größer heißt später“ | **Fassung der Kinder-Redaktion:** „Zuerst wurde die Mauer gebaut. 28 Jahre später gingen die Durchgänge auf. Was später war, hat hier die größere Jahreszahl.“ Sie bringt die Zeitstrahl-Regel ausdrücklich bei; das Kind vergleicht danach selbst drei vierstellige Zahlen. Die Antwort steht ohnehin in „Ganz einfach“. Das Rechnen (1989 − 28) kommt als Experten-Frage in „Experte ehrlich machen“ (Stufen, Idee 2). |
+| Webb caption | „bläst“ nicht eindeutig belegt, Perfekt; „schwach“ gilt für dieses Bild | Satz 3 teilen, „schwach“ heißt sonst „kraftlos“ | passt | **Zusammengeführt:** „Diese riesige Wolke aus Gas und Staub heißt Südlicher Ringnebel. Ein Stern am Ende seines Lebens hat sie ins All geblasen. Das ist aber nicht der helle Stern in der Mitte. Es ist sein Nachbar, der hier nur schwach leuchtet.“ „hier“ bindet „schwach“ an dieses Bild (NIRCam). |
+| Webb-Hinweis | stimmt | passt | passt | bleibt: „Das Webb-Teleskop ist ein riesiges Fernrohr. Was kann man mit einem Fernrohr nachts am Himmel anschauen?“ |
+| Web-Hinweis | stimmt | Kind muss Straße und Bus selbst zuordnen; „auch so“ klingt nach „gleich“ (Falle) | passt; Restrisiko „Internet“ allein; Fassung mit Zuordnung wahlweise | **Fassung der Kinder-Redaktion:** „Erst gab es die Straßen, dann fuhren Busse darauf. Das Internet ist wie die Straßen, das Web wie die Busse. Was war zuerst da?“ Sie schließt beide Restrisiken (Stufen und Kinder) und bringt das richtige Bild bei; die Antwort „Das Web nutzt das ältere Internet“ steht nicht wörtlich darin. `koederFunde` läuft beim Einbau. |
+| Web caption und alt_de (Stufen, nebenbei) | CERN: „hand-written label in red ink“ | – | „Zettel“ neben „Webseite“ klingt nach der Falle „Papierseiten“ | **„Schild“ statt „Zettel“:** „Auf diesem Computer war die erste Webseite der Welt gespeichert. Das weiße Schild warnt auf Englisch: Nicht ausschalten!“; alt_de „… klebt ein weißes Schild mit roter Schrift.“ „label“ heißt Schild; „Aufkleber“ ist nicht belegt. |
+| ISS caption | stimmt | passt | passt | bleibt |
+| ISS alt_de | – | Komma-Doppelsatz teilen | – | „Zwei tragen blaue Anzüge. Einer trägt ein dunkles T-Shirt.“ |
+| Null-Ersatz | – | Satz 2: „Viel später hat ein Forscher die Zeichen abgedruckt.“ | – | übernommen (nur wenn der zweizeilige Zuschnitt den Punkt nicht trägt) |
+| Kompass-Ersatz | – | passt | passt | bleibt |
+| „Was ist neu?“ | **Fund:** 17 statt 16 (Feuer-Bild seit 01.12.2026) | „Foto aus der Raumstation“ | – | „Schon 17 Karten der Zeitreise haben Bilder, vom Steinwerkzeug bis zum Weltraumteleskop. Auf dem Foto aus der Raumstation ISS schweben sogar drei Orangen.“ **Die Zahl zählt der Einbau aus `app/world-catalog.json`** (`category === "history" && image`), nicht aus Paketgrößen; fällt Null oder Kompass weg, wird sie kleiner. |
+
+### Offen
+
+- **Webb caption ist mit 223 Zeichen die längste Bildunterschrift** (bisher 174, Ibn Sina). Beim Einbau mit dem neuen Bildkopf am Screenshot in 320 px prüfen. Ist sie dort zu lang, fällt in Satz 1 „riesige“ weg und Satz 3 wird „Das ist nicht der helle Stern in der Mitte.“
+- **Neue Texte nach Runde 2** gehen in die Textrunde Z3/Z4 (Kinder und Fakten), nicht in Z2 (BACKLOG, Paket Z2):
+  - der UNO-Hinweis der Stufen-Prüfung („In der UNO sitzen Länder aus der ganzen Welt an einem Tisch …“);
+  - der Satz für Große zu Genf und Wien (Fakten, Idee 2).
+
+## Was daraus wurde, Runde 2 (Claude, 15.12.2026)
+
+Gezählt über die ganze Datei, nach den Nummern 1 bis 8 oben: Kinder Runde 2 hat Idee 9 und „Für meine Anleitung“ 9 und 10, Stufen Runde 2 hat Ideen 10 und 11 und „Für meine Anleitung“ 11 und 12, Fakten Runde 2 hat Ideen 12 und 13 und „Für meine Anleitung“ 13 und 14.
+
+| Vorschlag | Entscheidung |
+|---|---|
+| Idee 9 (Faktenzeilen über die Lebensspanne bei Blauwal und Suppenschildkröte) | übernommen in `BACKLOG.md` beim Paket Z2: „Blauwale werden wohl 80 bis 90 Jahre alt.“ |
+| Für meine Anleitung 9 und 10 (zwei Lesarten von „erst“; Anrede am Satzanfang) | übernommen in `.claude/agents/kinder-redaktion.md`: „nicht vor“, „klingt nach Anrede“ |
+| Idee 10 (Zahlen-Köder im Hinweis) | übernommen in `BACKLOG.md` beim Paket Z2: „Zahlen-Köder-Prüfung“ |
+| Idee 11 (Experten-Frage zur Mauer, rechnen) | übernommen in `BACKLOG.md`, Paket „Experte ehrlich machen“: „Wann wurde sie gebaut?“ |
+| Für meine Anleitung 11 (Prüffunktionen aus Testdateien messen) | übernommen in `.claude/agents/stufen-pruefer.md`: „ein Import der Testdatei startete ihre Tests“ |
+| Für meine Anleitung 12 (eigene Hinweis-Vorschläge nach Sinn gegen jede Falle) | übernommen in `.claude/agents/stufen-pruefer.md`: „auch nach Sinn“ |
+| Idee 12 (Zahlen in „Was ist neu?“ aus den Daten zählen) | übernommen in `.claude/skills/textrunde/SKILL.md`, Schritt 7: „zählt der Einbau aus den Daten“ |
+| Idee 13 (Satz für Große: weitere Häuser der UNO) | übernommen in `BACKLOG.md` für die Textrunde Z3/Z4: „Genf und Wien“ |
+| Für meine Anleitung 13 und 14 (Bilder-Zahlen gegen die Daten; Zeitform bei Himmelsobjekten) | übernommen in `.claude/agents/fakten-pruefer.md`: „nicht aus den Paketgrößen“, „im Kindertext das Perfekt“ |
