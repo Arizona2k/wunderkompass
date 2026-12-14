@@ -489,11 +489,51 @@ Schreibung, Buchdruck, Pyramiden, Timbuktu, Papier und Flug haben nur die Entdec
 
 ## Entscheidung
 
-Folgt nach den drei Berichten.
+Claude, 14.12.2026. Richtig geht vor einfach; wo sich Fakten und Kindersprache widersprechen, wird der richtige Inhalt einfacher gesagt. Wichtig für alle Zeilen ist der Befund des `stufen-pruefer`: Auf der Wissenskarte steht die Bildunterschrift sichtbar direkt über „Rate mal!“, der Alt-Text ist dort nur für Screenreader.
+
+| Text-ID | Fund Fakten | Fund Kinder | Fund Stufen | Entscheidung mit Grund |
+|---|---|---|---|---|
+| `history-apollo11` alt | stimmt; „Scheibe“ der `kinder-redaktion` überlassen | „trägt vor dem Gesicht eine Scheibe“ klingt nach einer gehaltenen Scheibe | – | **Kinder:** „Sein Helm hat vor dem Gesicht eine goldene, spiegelnde Scheibe.“ Bindet die Scheibe an den Helm. |
+| `history-apollo11` caption | stimmt (ALSJ), nur das Jahr nennen | passt | Befund 1: nennt zwei Antworten von `rate-1` (Profi) direkt über der Frage | **Stufen:** „Neil Armstrong machte dieses Foto 1969 auf dem Mond. Er spiegelt sich klein im Helm des anderen Astronauten.“ Das Staunen bleibt, `rate-1` bleibt so schwer wie heute (Armstrong stand schon in der Urheberzeile). Die Ersatzfrage `rate-5` ist damit nicht nötig. |
+| `history-apollo11` transformations_de | unvollständig; ALSJ ist der bessere Beleg (unten und an den Seiten beschnitten, oben schwarz ergänzt) | ein Kind kann den schwarzen Himmel für unecht halten | – | **Beide:** „Für die Veröffentlichung hat die NASA das Foto unten und an den Seiten beschnitten und oben um einen schwarzen Streifen ergänzt (Apollo Lunar Surface Journal). Der Himmel auf dem Mond ist auch ohne ihn schwarz.“ und das übliche Ende („Von uns proportional …“). Kein „schmal“: die Breite des Streifens ist nicht belegt. Satz 2 geht zur Nachprüfung an den `fakten-pruefer`. |
+| `history-writing` alt | stimmt | Wunsch: „Eine braune, rechteckige Tontafel …“ | – | **Kinder** übernommen, liest sich flüssiger. |
+| `history-writing` caption | „über 5000“ nur nach CDLI; die Met datiert jünger, darum „etwa 5000“ | „Tell“ führt in die Irre, zweiter Ort neben Uruk | zwei Orte übereinander | **Alle:** „Eine etwa 5000 Jahre alte Tontafel aus dem Irak. Sie ist nur etwa 6 Zentimeter lang, kleiner als deine Hand.“ |
+| `history-writing` transformations_de | fehlt: auf Commons aus einem größeren Foto zugeschnitten | – | – | **Fakten:** „Auf Commons aus einem größeren Foto zugeschnitten.“ vor das übliche Ende. Das Museum wird nirgends genannt, ISAC ist also nichts zu ändern. |
+| `history-printing` alt | stimmt | „Bibel“ steht doppelt; sichtbar ist ein Buch | – | **Kinder:** „Ein dickes, aufgeschlagenes Buch liegt schräg auf einem Buchständer.“, Rest bleibt. |
+| `history-printing` caption | stimmt (BnF, „vers 1454-1455“) | zweites „um“-Jahr neben „um 1450“ | – | **Kinder:** „Diese Bibel wurde in Gutenbergs Werkstatt gedruckt. Die großen bunten Buchstaben malte man danach mit der Hand.“ Ein Jahr je Karte (Lehre aus den Restbildern). |
+| `history-pyramids` alt | stimmt | Satz 1 holpert beim Vorlesen | – | **Kinder:** „Eine riesige Pyramide aus hellbraunen Steinblöcken. Man schaut von einer Ecke aus nach oben.“, Rest bleibt. |
+| `history-pyramids` caption | stimmt (Smarthistory, British Museum) | passt | Befund 4: nicht zusammen mit der Behauptung aus Idee 1 des Entwurfs | **Bleibt.** Die Behauptung kommt nicht (siehe Idee 1 des Entwurfs): Die verlinkte Karte `building-giza-pyramids` hat sie schon als `stimmt-1` („… sah früher genauso aus wie heute“). |
+| `history-stone_tools` alt | stimmt | passt | kein Befund | **Bleibt.** |
+| `history-stone_tools` caption | Satz 2 falsch verkürzt (Nyayanga ist nur etwa 1 Million Jahre älter) | zwei Millionen-Zahlen in zwei Sätzen | Satz 2 lenkt Hinweis 2 von `ordnen-1` in eine Sackgasse | **Fakten und Kinder zusammen:** „Ein Steinwerkzeug aus Tansania, fast 2 Millionen Jahre alt. Die ältesten Werkzeuge aus Kenia sind noch viel älter.“ Satz 2 bleibt, sonst hält das Kind das Foto für den ältesten Fund. |
+| `history-stone_tools:ordnen-1` Hinweis 2 (alt) | – | – | Befund 3: „Eine Stelle auf der Karte …“ führt jetzt zuerst zur Bildunterschrift | **Stufen:** „Bei „Stimmt das?“ vergleicht ein Satz zwei dieser Teile direkt. Such ihn.“ Nennt die Lösung nicht. |
+| `history-timbuktu` alt | stimmt | kurze Fassung | – | **Kinder:** „Auf beiden sind große Kreise mit vielen Feldern gezeichnet.“ als Satz 2. |
+| `history-timbuktu` caption | „1731“ und „Gao“ nur auf Commons; der LOC-Eintrag ist eine andere Handschrift | „stammt aus Mali“ steht schon auf der Karte; 1731 vertretbar | kein Befund | **Fakten, Ausweichfassung:** „Ein altes Buch über den Sternenhimmel, mit der Hand abgeschrieben. Es gehört einer Bibliothek aus Timbuktu.“ Eine Jahreszahl mit nur einer Quelle kommt nicht auf die Karte, und die Karte hat schon „Um 1500“. |
+| `history-timbuktu:mini` (alt) | – | – | Befund 5: nennt „Handelswege“ zur Antwort „… Lernens und Handels“ | **Stufen, ohne „Gelehrte“:** „Stell dir eine Stadt vor, in die viele Reisende kommen. Was bringen sie mit? Und was tun die Menschen dort mit den vielen Büchern?“ Nachprüfung durch `kinder-redaktion` und `stufen-pruefer`. |
+| `history-paper` alt | stimmt (vier Zeichen, nicht fünf) | kurze Fassung von Satz 2; „Links“ hat zwei Lesarten | – | **Kinder:** „Ein Mann hält einen Rahmen mit Gitter in ein Becken voller Wasser.“ und „Links im Bild stehen zwei Holzeimer.“ |
+| `history-paper` caption | stimmt; „Brei“ klingt nach dickem Brei | „Sieb aus Brei“ hat zwei Lesarten; Zahl wie ein Jahr | kein Befund | **Kinder:** „So schöpfte man in China mit einem Sieb Papierbrei aus dem Becken. Das Bild entstand viel später, über 1500 Jahre nach Cai Lun.“ „Papierbrei“ ist das deutsche Wort für den Faserbrei im Wasser. |
+| `history-paper` Nachweis | „1600“ falsch, „Ming-Zeit“ nicht belegt | – | – | **Fakten:** `author` „Unbekannt (Bild wohl aus einer Ausgabe des Tiangong Kaiwu, erstmals 1637)“ mit `autor_abweichung_ok` (Grund: Commons-Angaben Ming und 1600 widersprechen dem Buchjahr 1637). Die noch nirgends eingebaute Foto-ID heißt beim Einbau `papermaking-tiangong-kaiwu` statt `papermaking-woodcut-ming`, damit keine unbelegte Zeitangabe in einer festen ID steht. |
+| `history-flight` alt | stimmt | „ein Mensch“ wirkt fremd; Satz 1 zu lang | – | **Kinder:** „Altes Schwarz-Weiß-Foto: Ein helles Flugzeug schwebt knapp über dem Sand. Mitten auf dem unteren Flügel liegt der Pilot. Rechts im Bild steht ein Mann und schaut zu.“ |
+| `history-flight` caption | „im Dezember“ ungenau (vier Flüge an einem Tag); „von einer Rettungsstation“ falsch verkürzt; Wilbur ist belegt | Daniels steht schon in der Nachweiszeile; Vorschlag B mit Orville und Wilbur | Befund 2: „erste“ steht direkt über der Falle „ersten Ballonfahrten“ und klingt nach „erster Flug überhaupt“ | **Alle zusammen, ohne „erste“:** „Am 17. Dezember 1903 flogen die Wright-Brüder viermal. Hier fliegt Orville, und Wilbur schaut rechts zu.“ Dasselbe Datum wie „Wann?“, kein Daniels, keine Station; die Geschichte der zwei Brüder bleibt. |
+| `history-flight` transformations_de | Restaurierung auf Commons wahrscheinlich, Wortlaut nicht gesehen (Commons 429) | – | – | **Vor dem Einbau** bestätigt die `bild-recherche` den Hinweis; stimmt er, kommt „Auf Commons restauriert (Schmutz und Kratzer entfernt).“ vor das übliche Ende. Claude bekam am 14.12.2026 ebenfalls 429. |
+| `history-flight:mini` (alt) | – | – | Befund 5: nennt „Motor“ und „Steuerung“ fast wörtlich | **Neu, eigene Fassung:** „Die Brüder übten vorher mit Gleitflugzeugen. Die hatten nichts, was sie nach vorn schob. Was war 1903 neu?“ Der Vorschlag des `stufen-pruefer` („ließen sich schwer lenken“) widerspricht `learning.starter` („So lernten sie, ein Flugzeug zu lenken“). Nachprüfung durch alle drei. |
+| „Was ist neu?“ | stimmt | „Foto vom Mond“ hat zwei Lesarten | – | **Kinder:** Satz 2 „Dort spiegelt sich sogar der Fotograf im Helm.“ |
+
+**Nicht übernommen, mit Grund:**
+- Stufen-Befund 1, Ersatzfrage `history-apollo11:rate-5`: nicht nötig mit der neuen Bildunterschrift.
+- Stufen-Befund 7, Apollo-Hauptfrage „Nur Armstrong“: Die Bildunterschrift räumt das auf; ein neuer Antworttext kostet Verträglichkeitsarbeit (`retained-answer-wording`) ohne Gewinn.
+- Fakten, Ort beim Flug: kein Ort in der Bildunterschrift, „Wo?“ nennt ihn schon.
+- Stufen-Befund 6 (`why` bei Buchdruck und Papier erklärt nichts) und die Lücken (sechs Karten nur mit der Entdecker-Hauptfrage): ins BACKLOG zum Paket „Experte ehrlich machen“, siehe „Was daraus wurde“.
+
+**Nachprüfung (Runde 2):** Geändert sind alle Bildunterschriften außer der Pyramide, dazu die genannten Alt-Texte, drei Hinweise und „Was ist neu?“. Sie gehen an den Prüfer, dessen Fach berührt ist: Apollo (Unterschrift und Bearbeitung), Schrift, Steinwerkzeug, Timbuktu, Papier (mit Urheber) und Flug an den `fakten-pruefer`; alle geänderten Texte an die `kinder-redaktion`; Apollo-Unterschrift gegen `rate-1`, Flug-Unterschrift gegen die Hauptfrage und die drei Hinweise an den `stufen-pruefer`. Den Restaurierungshinweis beim Flug bestätigt die `bild-recherche`. Ergebnis folgt hier.
 
 ## Was daraus wurde
 
-Offen bis zur Entscheidung (Zeitreise-PR nach PR #156). Gezählt über die drei Berichte: Ideen 1 und 2 aus „Fakten“, 3 und 4 aus „Kinder“, 5 und 6 aus „Stufen“; ebenso „Für meine Anleitung“ 1 bis 6.
+Gezählt über die drei Berichte: Ideen 1 und 2 aus „Fakten“, 3 und 4 aus „Kinder“, 5 und 6 aus „Stufen“; ebenso „Für meine Anleitung“ 1 bis 6. Was „im Zeitreise-PR“ heißt, kommt mit dem Einbau der Bilder nach PR #156.
 
-- Ideen 1 bis 6: offen.
-- „Für meine Anleitung“ 1 bis 6: offen.
+- Idee 1 (Vermerk im Pariser Exemplar): übernommen in `BACKLOG.md`: „Vermerk von 1456“ (Kandidat für eine Profi-Frage beim Buchdruck).
+- Idee 2 (Zeitangabe der Schrift-Karte): im Zeitreise-PR; CDLI P005481 kommt als zweite Quelle auf die Karte, sie datiert die Tafel wie die Karte auf 3200 bis 3000 v. Chr.
+- Idee 3 (eine Regel für Zeitangaben in Bildtexten): im Zeitreise-PR als Satz in die Anleitung des `karten-autor`.
+- Idee 4 („Stimmt das?“ zum Spiegelbild): nicht übernommen; die neue Bildunterschrift sagt es direkt über der Frage.
+- Idee 5 (Prüfung „Bildtext gegen Antworten“): im Zeitreise-PR als Unit-Test.
+- Idee 6 (längste Antwort bei Geschichtskarten): übernommen in `BACKLOG.md`: „23 von 34“ (Paket „Experte ehrlich machen“).
+- „Für meine Anleitung“ 1 und 2 (`fakten-pruefer`), 3 und 4 (`kinder-redaktion`), 5 und 6 (`stufen-pruefer`): im Zeitreise-PR in die jeweilige Anleitung.

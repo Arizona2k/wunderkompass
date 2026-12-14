@@ -265,5 +265,6 @@ Die Bildtexte haben keine Fragen, darum gibt es keinen Anteil „einzige längst
 
 ## Was daraus wurde (Claude, 14.12.2026)
 
-- Ideen 1 und 2: offen bis zur Entscheidung nach der Prüfung.
-- „Für meine Anleitung“ 1 und 2: offen bis zur Entscheidung nach der Prüfung.
+- Idee 1 (Behauptung zur Pyramide): nicht übernommen; die verlinkte Karte `building-giza-pyramids` hat dieselbe Behauptung schon als `stimmt-1` (Entscheidung in der [Prüfung](2026-12-14-bildtexte-zeitreise-z1-pruefung.md)).
+- Idee 2 (Größenvergleich): bei der Tafel umgesetzt („kleiner als deine Hand“); beim Steinwerkzeug fehlen belegte Maße, die Bibel braucht keinen Vergleich. Nicht weiter.
+- „Für meine Anleitung“ 1 und 2: im Zeitreise-PR in die Anleitung des `karten-autor`, zusammen mit den Punkten des `fakten-pruefer`.
