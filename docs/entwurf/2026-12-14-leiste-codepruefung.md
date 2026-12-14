@@ -94,7 +94,7 @@ Vorschlag: nach jeder Seite und jedem Dialog `scrollWidth <= clientWidth && clie
 ## Was daraus wurde (Claude, 14.12.2026)
 
 - K1 und K5: übernommen in `tests/browser/kern-huelle.mjs`: „async function flaecheBisRand“, „zu wenig gemessen“. Kopf und Leiste bis an den Rand, Seite nicht breiter als das Fenster, auch bei offenem Dialog; dazu eine Mindestzahl gemessener Inhalte mit dem Wort der Marke.
-- K2: übernommen in `tests/browser/kern-huelle.mjs`: „Android klein quer“. Mutationsprobe: Ohne die Breitenregel in `guide-dialog.css` wird dieser Fall rot (Hilfe 1 px im Rand).
+- K2: übernommen in `tests/browser/kern-huelle.mjs`: „Android klein quer“. Mutationsprobe: Ohne die Breitenregel in `guide-dialog.css` wird dieser Fall rot (Hilfe 1 px im Rand). Nur zum Teil erledigt (Schlussprüfung, V1): Seit der Mitte-Prüfung wird auch die Mitte der Vorlese-Leiste gemessen. Sechs Regeln ändern in den vier Fällen nichts und stehen als „ungemessen“ im Kommentar über `SCHUTZ_FAELLE` und im BACKLOG (Punkt 14); die Regeln in `globals.css` aus K3 sind zurückgenommen.
 - K3: behoben. Die drei wirkungslosen Änderungen in `app/globals.css` sind zurückgenommen; wirksam bleiben die Regeln in `pass-atlas.css` und `guide-dialog.css`.
 - K4: übernommen in `tests/browser/kern-huelle.mjs`: „Kapiteltexte werden noch ergänzt“.
 - K6: übernommen in `tests/browser/kern-huelle.mjs`: „leisteKasten“, „Bestätigung „Pass neu beginnen““. Die Aussage im CHANGELOG ist damit gemessen.

@@ -46,7 +46,7 @@ export async function kernHuelle(ctx) {
     await buchLeisteZiehen(ctx);
     ctx.report.checks.push('Buch am Rechner mit sichtbaren Scrollbalken (Chromium): Fenster von 900 auf 300 px und zurück gezogen, Bereichsleiste wechselt ohne ResizeObserver-Schleife');
     const schutz = await schutzraender(ctx);
-    ctx.report.checks.push(`Schutzränder (Chromium, nachgestellt: ${SCHUTZ_FAELLE.map(f => f.name).join(', ')}): Startseite und Eisbär-Karte oben und unten, Suche, Pass mit Bestätigung „Pass neu beginnen“, Hilfe, „Für Eltern“, Sprunglink und Vorlese-Leiste liegen im sicheren Bereich, `
+    ctx.report.checks.push(`Schutzränder (Chromium, nachgestellt: ${SCHUTZ_FAELLE.map(f => f.name).join(', ')}): Startseite und Eisbär-Karte oben und unten, Suche, Pass mit Bestätigung „Pass neu beginnen“, Hilfe, „Für Eltern“, Sprunglink und Vorlese-Leiste liegen im sicheren Bereich, Dialoge und Vorlese-Leiste in dessen Mitte, `
       + `der Pass nutzt dessen Höhe, Kopf und Leiste am Handy reichen mit ihrer Fläche bis an den Rand und die Seite wird nicht breiter, auch bei offenem Dialog, die Vorlese-Leiste liegt über der Leiste. Abstand zum Schutzrand in px: ${JSON.stringify(schutz)}`);
   }
   ctx.report.checks.push('Buch am Handy gedreht (390 ↔ 844 px): Bereichsleiste wechselt ohne ResizeObserver-Schleife, Pfeile passen zur Leiste, gewählter Bereich (auch „Kleiner Atlas“) bleibt ganz sichtbar');
@@ -1273,6 +1273,9 @@ async function axeOhneVerstoss(page, wo) {
 // ein Android-Handy quer mit Kamera links (32 px), Gestenleiste (16 px) und fester Leiste unten (unter 768 px breit), dazu ein
 // kleineres (660 px): Nur dort sind Hilfe und „Für Eltern“ so breit, dass ihre Breitenregel greift (Code-Prüfung PR #155, K2).
 // Dialoge und Vorlese-Leiste stehen in der Mitte des sicheren Bereichs; der Pass nutzt dessen Höhe bis auf 12 px oben und unten.
+// Ungemessen, weil sie in diesen vier Fällen nichts ändern (Mutation je Regel, Schlussprüfung PR #155, V1; BACKLOG Punkt 14):
+// `padding-bottom` von `.earth-app` ab 768 px, `min-height` des Kopfs, Breite und Höhe der Suche, `max-width` der Vorlese-Leiste
+// und `max-height` der Bestätigung „Pass neu beginnen“.
 // Gemessen werden Text, Links, Knöpfe, Felder, Bilder und Zeichen im Fenster, beschnitten von Rollbereichen darüber: seitlich
 // immer; Inhalt im Fluss oben ganz oben auf der Seite und unten am Seitenende (dazwischen rollt er unter den Rand, das ist richtig);
 // feste Teile (Leiste, Dialoge, Vorlese-Leiste) oben und unten immer. Die feste Leiste reicht mit ihrer Fläche bis an den Rand.
@@ -1318,6 +1321,7 @@ export async function schutzraender(ctx) {
         await page.evaluate(() => new Promise(fertig => requestAnimationFrame(() => requestAnimationFrame(fertig))));
         const kasten = await dialog.boundingBox();
         schutzKasten(kasten, view, rand, `${name}: Dialog ${was}`);
+        schutzMitte(kasten, view, rand, `${name}: Dialog ${was}`);
         await flaecheBisRand(page, view, `${name}, Dialog ${was} offen`);
         if (was === 'Pass') {
           const soll = view.height - 24 - rand.top - rand.bottom;
@@ -1327,7 +1331,9 @@ export async function schutzraender(ctx) {
           const bestaetigung = page.locator('.pass-confirmation');
           await bestaetigung.waitFor();
           await page.evaluate(() => new Promise(fertig => requestAnimationFrame(() => requestAnimationFrame(fertig))));
-          schutzKasten(await bestaetigung.boundingBox(), view, rand, `${name}: Bestätigung „Pass neu beginnen“`);
+          const bestaetigungKasten = await bestaetigung.boundingBox();
+          schutzKasten(bestaetigungKasten, view, rand, `${name}: Bestätigung „Pass neu beginnen“`);
+          schutzMitte(bestaetigungKasten, view, rand, `${name}: Bestätigung „Pass neu beginnen“`);
           await bestaetigung.getByRole('button', {name: 'Weiter sammeln', exact: true}).click();
           await bestaetigung.waitFor({state: 'detached'});
         }
@@ -1349,6 +1355,7 @@ export async function schutzraender(ctx) {
       const leisteOben = await page.locator(LEISTE).evaluate(nav => (getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : Infinity));
       const vorlesen = await spieler.boundingBox();
       schutzKasten(vorlesen, view, rand, `${name}: Vorlese-Leiste`);
+      schutzMitte(vorlesen, view, rand, `${name}: Vorlese-Leiste`, {senkrecht: false});
       assert.ok(vorlesen.y + vorlesen.height <= leisteOben + 0.5, `schutzraender ${name}: Vorlese-Leiste (unten ${vorlesen.y + vorlesen.height}) liegt auf der Leiste (oben ${leisteOben})`);
       gemessen[name] = {start, karte};
     });
@@ -1436,6 +1443,15 @@ function schutzKasten(box, view, rand, wo) {
   assert.ok(lage.links >= rand.left - 0.5 && lage.rechts <= view.width - rand.right + 0.5
     && lage.oben >= rand.top - 0.5 && lage.unten <= view.height - rand.bottom + 0.5,
   `schutzraender ${wo} liegt im Schutzrand ${JSON.stringify(rand)}: ${JSON.stringify(lage)}`);
+}
+
+// In der Mitte des sicheren Bereichs, nicht nur darin: Ohne die Mitte-Regel in app/kern/kern.css rückt etwa die Vorlese-Leiste
+// bei ungleichen Rändern um deren halben Unterschied zur Seite und bleibt trotzdem im sicheren Bereich (Schlussprüfung PR #155, V1).
+function schutzMitte(box, view, rand, wo, {senkrecht = true} = {}) {
+  const ab = [box.x + box.width / 2 - (rand.left + view.width - rand.right) / 2];
+  if (senkrecht) ab.push(box.y + box.height / 2 - (rand.top + view.height - rand.bottom) / 2);
+  assert.ok(ab.every(d => Math.abs(d) <= 1),
+    `schutzraender ${wo} steht nicht in der Mitte des sicheren Bereichs ${JSON.stringify(rand)}: Abweichung ${ab.map(d => d.toFixed(1)).join(' / ')} px`);
 }
 
 // Läuft in der Seite (als Text übergeben, darum nur Seitenglobale): Kästen aller sichtbaren Inhalte im Fenster, beschnitten von

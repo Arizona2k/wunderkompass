@@ -1,6 +1,6 @@
 # Fehlerliste: Kürzung für die Lehren aus „Leiste frei vom Home-Balken“ (14.12.2026)
 
-PR #155 bringt drei Lehren in `docs/fehler-nicht-wiederholen.md`. Die Liste stand vorher bei 39 286 von höchstens 40 000 Bytes. Damit Platz ist, sind in drei alten Zeilen Einzelheiten aus dem Anlass gekürzt. Kein Gegenmittel und kein Test fällt weg. Gestrichen ist nur der folgende Wortlaut:
+PR #155 bringt fünf Lehren in `docs/fehler-nicht-wiederholen.md`: zwei neue Zeilen und drei Ergänzungen bestehender Zeilen (zwei davon im Nachtrag unten). Die Liste stand vorher bei 39 286 von höchstens 40 000 Bytes. Damit Platz ist, sind in vier alten Zeilen Einzelheiten aus dem Anlass gekürzt: drei in der Tabelle, die vierte („Teil oder Foto ohne Platz“) im Nachtrag. (Richtiggestellt nach der Schlussprüfung, V2; zuerst stand hier „drei Lehren“ und „drei alten Zeilen“.) Kein Gegenmittel und kein Test fällt weg. Gestrichen ist nur der folgende Wortlaut:
 
 | Zeile | Gestrichen |
 |---|---|
