@@ -702,7 +702,7 @@ function grosseSchriftPass() {
 // Kopf und Leiste nach dem Umbau 3a (Bauplan Hülle, Punkte 1 bis 3), gemessen an den Inhalten (Rose, Wort, Links, Knöpfe), nicht
 // an den Zellen des Rasters: Die Zelle der Marke ist breiter als ihr Inhalt.
 // - Marke, Leiste und Knöpfe stoßen nicht aneinander, wo sie in einer Reihe stehen, und bleiben im Fenster. Engste Fälle der
-//   Messung vom 14.12.2026 in Chromium und Firefox (WebKit setzt die Marke schmaler): 320 px (Marke gegen Knöpfe, 12,8 px frei)
+//   Messung vom 14.12.2026 (die Marke ist mit fester optischer Größe in allen drei Engines gleich breit): 320 px (Marke gegen Knöpfe, 12,8 px frei)
 //   und 1200 px, wo alles in einer Reihe steht (29 px, mit „Größerer Schrift“ 32 px).
 // - Rose und Wort bleiben im Link der Marke (Fokusrahmen).
 // - Das Wort der Marke hat die optische Größe seiner Schriftgröße, so breit wie mit „opsz“ gleich der Schriftgröße: WebKit unter
