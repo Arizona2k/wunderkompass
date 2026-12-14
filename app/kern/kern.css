@@ -306,8 +306,10 @@
 
 .kern-kopf {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: "marke . knoepfe";
+  /* Zwei Spalten, eine Lücke: Mit einer leeren Mittelspalte zählte das Raster zwei Lücken, und bei 320 px ragte das Wort
+     der Marke 3 px aus ihrem Link (Fokusrahmen). */
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "marke knoepfe";
   align-items: center;
   gap: 8px;
   min-height: var(--kern-leiste-hoehe);
@@ -342,6 +344,7 @@
 
 .kern-knoepfe {
   grid-area: knoepfe;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -473,11 +476,9 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
 }
 @media (min-width: 768px) and (max-width: 1199.98px) {
   .kern-kopf {
-    grid-template-columns: auto 1fr;
     grid-template-areas: "marke knoepfe" "leiste leiste";
     padding-bottom: 12px;
   }
-  .kern-knoepfe { justify-self: end; }
 }
 /* Das Wort „Entdeckerpass“ ab 900 px (Stilprobe C), dann ist der Pass-Knopf eine Pille. */
 @media (min-width: 900px) {
@@ -486,7 +487,7 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
 }
 /* Rechner: eine Reihe, Leiste in der Mitte. */
 @media (min-width: 1200px) {
-  .kern-kopf { grid-template-areas: "marke leiste knoepfe"; }
+  .kern-kopf { grid-template-columns: auto 1fr auto; grid-template-areas: "marke leiste knoepfe"; }
   .kern-leiste ul { justify-content: center; gap: 4px; }
   .kern-leiste li { flex: 0 1 auto; }
   .large-reading .kern-leiste a { font-size: 17px; padding-inline: 10px; }

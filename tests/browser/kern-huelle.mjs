@@ -700,8 +700,10 @@ function grosseSchriftPass() {
 
 // Kopf und Leiste nach dem Umbau 3a (Bauplan Hülle, Punkte 1 bis 3), gemessen an den Inhalten (Rose, Wort, Links, Knöpfe), nicht
 // an den Zellen des Rasters: Die Zelle der Marke ist breiter als ihr Inhalt.
-// - Marke, Leiste und Knöpfe stoßen nicht aneinander, wo sie in einer Reihe stehen, und bleiben im Fenster. Engste Fälle: 320 px
-//   (Marke gegen Knöpfe, 12,8 px frei am 14.12.2026) und 1200 px mit „Größerer Schrift“ (eine Reihe, Leiste gegen Knöpfe, 48 bis 62 px).
+// - Marke, Leiste und Knöpfe stoßen nicht aneinander, wo sie in einer Reihe stehen, und bleiben im Fenster. Engste Fälle der
+//   Messung vom 14.12.2026 in Chromium und Firefox (WebKit setzt die Marke schmaler): 320 px (Marke gegen Knöpfe, 12,8 px frei)
+//   und 1200 px, wo alles in einer Reihe steht (29 px, mit „Größerer Schrift“ 32 px).
+// - Rose und Wort bleiben im Link der Marke (Fokusrahmen).
 // - Suche und Pass sind runde Knöpfe ab 48 px; das Wort „Entdeckerpass“ steht erst ab 900 px daneben (899 und 900 px eigens).
 // - Leiste am Handy („leisteLuft“): Zwischen zwei Wörtern bleiben mindestens 4 px, damit Leseanfänger sie getrennt sehen. Gemessen
 //   mit „Start“, „Welten“ und „Spielen“ aktiv: Bekäme der aktive Eintrag wieder fette Schrift, würde er breiter. Engste Fälle der
@@ -781,6 +783,7 @@ async function kopfPlatz(page, width, name) {
         Knöpfe: flaeche(knoepfe),
       },
       rose: rose?.getBoundingClientRect().width ?? 0,
+      link: (({left, right}) => ({left, right}))(kopf.querySelector('.kern-marke').getBoundingClientRect()),
       knoepfe: knoepfe.map(knopf => {
         const r = knopf.getBoundingClientRect();
         return {name: knopf.getAttribute('aria-label'), breite: r.width, hoehe: r.height, rund: parseFloat(getComputedStyle(knopf).borderTopLeftRadius) >= r.height / 2};
@@ -790,6 +793,10 @@ async function kopfPlatz(page, width, name) {
   });
   const wo = `kopfPlatz ${name}`;
   assert.ok(kopf.rose >= 32, `${wo}: Kompass-Rose fehlt oder ist kleiner als 32 px (${kopf.rose})`);
+  // Rose und Wort liegen ganz im Link der Marke, sonst schneidet der Fokusrahmen das Wort (320 px vor dem Zwei-Spalten-Raster).
+  const {Marke} = kopf.teile;
+  assert.ok(Marke.links >= kopf.link.left - 0.5 && Marke.rechts <= kopf.link.right + 0.5,
+    `${wo}: Marke ragt aus ihrem Link (${Marke.links.toFixed(1)} bis ${Marke.rechts.toFixed(1)}, Link ${kopf.link.left.toFixed(1)} bis ${kopf.link.right.toFixed(1)})`);
   let kleinsteLuft = Infinity;
   const teile = Object.entries(kopf.teile);
   for (const [i, [a, boxA]] of teile.entries()) {
