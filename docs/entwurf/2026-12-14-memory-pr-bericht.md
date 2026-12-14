@@ -48,3 +48,14 @@ Behoben in diesem PR:
 - „Was ist neu?“ zeigt für den Memory-Eintrag ein Spiel-Symbol statt des Kompasses.
 
 Später (BACKLOG, „Aus den Prüfungen zum Memory-PR“): nächste Handlung unter der Endkarte, ein Wort für den Knopf zum Neumischen, Hinweis oben und Fehlpaar-Hinweis, Stempelzeile, größere Namen ab 1024 px, `sanitizeMemorySession`, mehr Paare, Rollen in einem Zug.
+
+## Schlussprüfung
+
+[Bericht](2026-12-14-memory-schlusspruefung.md) des `schluss-pruefer`: bereit mit kleinen Punkten, nichts blockierend, kein Fehler im Code. Berichtigt wurden vier ungenaue Sätze in PR-Text und CHANGELOG:
+
+- „Die Schrift ist größer“ galt nur mit „Größere Schrift“. Bei normaler Schrift sind die Namen so groß wie vorher, im Flaggen-Memory unter 700 px 1 px kleiner (ein Baustein für beide; bleibt so).
+- Die Suite `umbruch-spiele` misst den Anfangszustand aller 29 Spielräume und beide Memorys mit allen zwölf Ländern, nicht „alle Spielräume“ in jedem Zustand.
+- Die Zahl der Design-Befunde war falsch (8 statt 7, dazu 11 aus der Rasterwahl).
+- Die Breiten, in denen „Deutschland“ vorher brach, waren kein durchgehender Bereich (bis 396 px und um 561 bis 610 px).
+
+Bewusst so gelassen: Nach „Karten wieder zudecken“ rollt die Seite am Handy zur zuletzt aufgedeckten Karte zurück (rund 410 px bei 390 × 664 px), weil das Feld damit wieder im Bild ist. Test und Blick am echten Handy, ein seltener Zufallsfehler in `memoryRound`, die Luft unter der Endkarte, Fragen zum Bildschirmleser und eine Memory-Ansicht im Stilvergleich stehen im BACKLOG.

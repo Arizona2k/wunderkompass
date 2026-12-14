@@ -3,18 +3,30 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 14.12.2026 – Leiste frei vom Home-Balken
+
+Auf Handys mit runden Ecken stehen die Wörter der Leiste jetzt über dem Home-Balken (PR #155, BACKLOG Phase 1, Punkt 14; Bild des Nutzers vom 14.12.2026).
+
+- **Seite bis an alle Ränder:** `viewport-fit=cover`. Kopf und Leiste reichen als Fläche bis an den Rand, ihr Inhalt hält die Schutzränder ein. Quer rückt der Inhalt links und rechts von Ecken und Insel weg. Suche, Pass, Hilfe, „Für Eltern“ und die Pass-Bestätigung bleiben im sicheren Bereich.
+- **Vorlese-Leiste:** Am Handy lag sie auf der Leiste, weil ihre Regel in `kern.css` gegen `globals.css` verlor (alter Fehler); jetzt liegt sie darüber.
+- **Test:** `schutzraender` in `kern-huelle` stellt die Ränder in Chromium über CDP nach (iPhone hochkant und quer, Android quer) und misst Startseite, Sprunglink, vier Dialoge, Eisbär-Karte und Vorlese-Leiste; gegen den alten Stand rot. Firefox und WebKit können keine Ränder nachstellen. `tests/marke.test.mjs` prüft das Viewport-Meta.
+- **Fehlerliste:** drei Lehren, dafür drei alte Zeilen gekürzt ([Bericht](docs/entwurf/2026-12-14-fehlerliste-kuerzung-leiste.md)).
+- **Was ist neu?:** „Unten ist wieder Platz“.
+- **Messwerte von PR #154** (Nachführung): *späte Funde:* keine (rot war nur der angekündigte Zwischenstand `65071abd` mit dem neuen Test; Test-Seite gebaut); *Dauer:* rund 2⅓ Stunden (14.12.2026, 12:27 bis 14:48 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* beim Bau 4 (Vorlese-Leiste auf der Leiste, alt; Dialog-Sperre nahm die Ränder von `body`; Messung gegen `innerWidth`; zugeklapptes „Mehr“ galt als sichtbar); Helfer folgen; *späte Funde* und *Dauer* (ab 14:54 Uhr) trägt der nächste PR nach.
+
 ## 14.12.2026 – Memory: Namen ganz lesbar, flache Karten am Handy
 
 Im Länder- und im Flaggen-Memory wird kein Name wie „Deutschland“ mehr mitten im Wort getrennt (PR #154, [Bericht](docs/entwurf/2026-12-14-memory-pr-bericht.md)).
 
-- **Ein Baustein:** Beide Memorys nutzen `app/kern/memory-spiel.tsx` und eine Länderliste; 2 bis 4 Spalten, am Handy flache Karten, größere Schrift. Gespeicherte Spielstände behalten ihre Form. Der Haken eines Paars sitzt auf der Kartenecke statt über dem Text.
+- **Ein Baustein:** Beide Memorys nutzen `app/kern/memory-spiel.tsx` und eine Länderliste; 2 bis 4 Spalten, am Handy flache Karten; mit „Größere Schrift“ wachsen die Namen jetzt mit. Gespeicherte Spielstände behalten ihre Form. Der Haken eines Paars sitzt auf der Kartenecke statt über dem Text.
 - **Spielen:** Der Hinweis richtet sich nach dem, was offen ist; nach einem Fehlpaar tippt man gleich weiter, nach „Karten wieder zudecken“ bleibt der Fokus auf der Karte.
 - **Endkarte:** „Abenteuer geschafft!“ ist ein Baustein, in allen Spielen im selben weißen Kasten, und rollt nach dem letzten Paar ins Bild.
-- **Tests:** neue Suite `umbruch-spiele` (Wortbrüche in allen Spielräumen, je Paar genau ein Haken, keiner über Text); `portable-flows` prüft Weitertippen, Zudecken per Taste und das Rollen zur Endkarte; `tests/marke.test.mjs` prüft das Vorschaubild. `og.png` ist nicht mehr in der Offline-Liste.
+- **Tests:** neue Suite `umbruch-spiele` (Wortbrüche zu Beginn aller 29 Spielräume und in beiden Memorys mit allen zwölf Ländern, je Paar genau ein Haken, keiner über Text); `portable-flows` prüft Weitertippen, Zudecken per Taste und das Rollen zur Endkarte; `tests/marke.test.mjs` prüft das Vorschaubild. `og.png` ist nicht mehr in der Offline-Liste.
 - **Safari am iPhone** (Bild des Nutzers): Kopf und Überschriften so breit wie in Chromium; den Schutzrand der Leiste bringt der nächste kleine PR (BACKLOG).
-- **Helfer:** `design-pruefer` (Rasterwahl und Prüfung), `kinder-redaktion`, `code-pruefer`, `spieltester`, `schluss-pruefer`, Berichte im Bericht verlinkt; „Vorausdenken“ lief heute schon zu PR #153.
-- **Messwerte von PR #153** (Nachführung): *späte Funde:* 1 – Vollprüfung firefox (`offline-tiere`) auf 34456a5e rot, Firefox-Fehler „too much recursion“, nicht aus dem PR ([Technik-Prüfung](docs/entwurf/2026-12-14-pr153-spaeter-fund-technik.md)); nach dem Merge keine (Test-Seite gebaut); *Dauer:* rund 2¾ Stunden (14.12.2026, 09:08 bis 11:50 Uhr).
-- **Messwerte:** *Funde vor dem Merge:* beim Bau 3 (Haken über Text bei 320, 430 und 480 px; ein Fehlalarm des neuen Tests; der Siegschritt rollte nicht wirklich); `kinder-redaktion` 7; `design-pruefer` 7 (D1 Endkarte ohne Kasten, D2 Fokus nach dem Zudecken); `code-pruefer` 5 (K1 Messhilfe blieb still grün, K2 wie D2); `spieltester` 6, nichts blockierend; `schluss-pruefer` SCHLUSS. *Späte Funde* und *Dauer:* folgen (ab 12:27 Uhr), trägt der nächste Arbeits-PR nach.
+- **Helfer:** `design-pruefer` (Rasterwahl und Prüfung), `kinder-redaktion`, `code-pruefer`, `spieltester`, `schluss-pruefer` (Berichte im Bericht); „Vorausdenken“ lief heute schon zu PR #153.
+- **Messwerte von PR #153** (Nachführung): *späte Funde:* 1 – Vollprüfung firefox (`offline-tiere`) auf 34456a5e rot, ein Firefox-Fehler, nicht aus dem PR ([Technik-Prüfung](docs/entwurf/2026-12-14-pr153-spaeter-fund-technik.md)); nach dem Merge keine (Test-Seite gebaut); *Dauer:* rund 2¾ Stunden (14.12.2026, 09:08 bis 11:50 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* beim Bau 3 (Haken über Text bei 320, 430 und 480 px; ein Fehlalarm des neuen Tests; der Siegschritt rollte nicht wirklich); `kinder-redaktion` 7; `design-pruefer` 8 (D1 Endkarte ohne Kasten, D2 Fokus nach dem Zudecken, D8 nur Hinweis), dazu 11 aus der Rasterwahl; `code-pruefer` 5 (K1 Messhilfe blieb still grün, K2 wie D2); `spieltester` 6, nichts blockierend; `schluss-pruefer` 8, alle nur von ihm (V1 bis V4 ungenaue Sätze, behoben; S1 bis S4 ins BACKLOG). *Späte Funde* und *Dauer* (ab 12:27 Uhr) trägt der nächste PR nach.
 
 ## 14.12.2026 – Neuer Kopf: Kompass-Zeichen, runde Knöpfe, ruhige Leiste (Umbau-Schritt 3a)
 

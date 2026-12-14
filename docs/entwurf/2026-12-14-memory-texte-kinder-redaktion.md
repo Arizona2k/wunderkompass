@@ -37,7 +37,7 @@ Helfer `kinder-redaktion` (opus / high). Auftrag: alle neuen und geänderten Tex
 ## Was daraus wurde (Claude, 14.12.2026)
 
 - Befund 1, 2, 4, 5 und 6: wörtlich übernommen. Der Knopf „Karten wieder zudecken“ ist jetzt ein Nebenknopf (`secondary-button`), Antippen ist der Hauptweg; der `design-pruefer` sieht es sich an.
-- Befund 7: Vorschlag A übernommen, mit Titel „Memory: Namen ganz lesbar“ und Symbol `kompass`. Der fehlende Test kam dazu: `memoryRound` in `tests/browser/portable-flows.mjs` tippt nach dem ersten Fehlpaar die nächste verdeckte Karte an und prüft, dass nur sie offen ist.
+- Befund 7: Vorschlag A übernommen, mit Titel „Memory: Namen ganz lesbar“ und Symbol `spiel` (Spielsteuerung; zuerst `kompass`, nach der Design-Prüfung geändert). Der fehlende Test kam dazu: `memoryRound` in `tests/browser/portable-flows.mjs` tippt nach dem ersten Fehlpaar die nächste verdeckte Karte an und prüft, dass nur sie offen ist.
 - Daneben gefunden: übernommen.
 - Unsicher 1: Das Bild bei 320 px mit großer Schrift (Chromium) zeigt den Satz in einer Zeile neben „3 von 6 Paaren“. Unsicher 2 geht an die Code- und Design-Prüfung dieses PR. Unsicher 3: Playwright zählt `aria-disabled="true"` als gesperrt; `memoryRound` und `memorySieg` laufen damit grün.
 - Idee 1: übernommen in `app/kern/memory-spiel.tsx`: „Der Hinweis richtet sich nach dem, was gerade offen ist“. Im Kern nutzt sonst kein Spiel diese Bauart (Suche nach `hinweise` in `app/kern/`).

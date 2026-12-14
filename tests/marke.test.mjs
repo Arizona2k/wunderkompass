@@ -90,6 +90,17 @@ test('index.html: Kopffarbe wie im Manifest, Symbol für iPhone und iPad, Vorsch
   assert.equal(pngMasse(`public/${vorschau[1]}`), '1200x630');
 });
 
+test('index.html: Seite bis an alle Ränder, damit die Schutzränder wirken (Leiste frei vom Home-Balken)', () => {
+  // Ohne `viewport-fit=cover` meldet Safari `env(safe-area-inset-*)` als 0: Die Wörter der Leiste lagen am iPhone unter dem
+  // Home-Balken (Bild des Nutzers, 14.12.2026). Chromium setzt nachgestellte Ränder auch ohne das Meta; darum prüft es dieser
+  // Test, die Abstände prüft `schutzraender` in tests/browser/kern-huelle.mjs.
+  const viewport = lesen('index.html').match(/<meta name="viewport" content="([^"]+)"\/>/);
+  assert.ok(viewport, 'viewport fehlt in index.html');
+  const teile = viewport[1].split(',').map(teil => teil.trim().replace(/\s*=\s*/, '='));
+  assert.ok(teile.includes('viewport-fit=cover'), `viewport ohne viewport-fit=cover: ${viewport[1]}`);
+  assert.ok(teile.includes('width=device-width'), `viewport ohne width=device-width: ${viewport[1]}`);
+});
+
 test('Symbole und Vorschaubild: Grund in der Kern-Farbe oder durchsichtig, wie das Skript sie malt', () => {
   // iOS füllt Durchsichtiges schwarz, Android schneidet das maskierbare Symbol rund: beide brauchen Petrol bis an den Rand.
   for (const [pfad, soll] of [
