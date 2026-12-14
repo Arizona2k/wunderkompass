@@ -1,11 +1,11 @@
 "use client";
 import {useLayoutEffect} from 'react';
-import {BookOpen, ChevronDown, Compass, Globe2, Search, Star, type LucideIcon} from 'lucide-react';
+import {BookOpen, ChevronDown, Compass, Gamepad2, Globe2, Search, Star, type LucideIcon} from 'lucide-react';
 import {restoreRouteView} from '../hash-route';
 import KompassRose from './kompass-rose-bild';
 import {aufteilen, datumLesbar, type Neuigkeit, type NeuigkeitSymbol} from './neuigkeiten';
 
-const SYMBOLE: Record<Exclude<NeuigkeitSymbol, 'rose'>, LucideIcon> = {kompass: Compass, globus: Globe2, stern: Star, buch: BookOpen, lupe: Search};
+const SYMBOLE: Record<Exclude<NeuigkeitSymbol, 'rose'>, LucideIcon> = {kompass: Compass, globus: Globe2, stern: Star, buch: BookOpen, lupe: Search, spiel: Gamepad2};
 
 // „Was ist neu?“ für Kinder: oben das Neueste, darunter eingeklappt „Früher“ mit der alten Chronik.
 export default function NeuigkeitenAnsicht() {

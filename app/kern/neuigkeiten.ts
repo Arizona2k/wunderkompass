@@ -3,7 +3,7 @@
 // (Nutzerentscheid 21.11.2026). Einen neuen Eintrag immer oben anfügen.
 
 // 'rose' ist die Marke selbst (app/kern/kompass-rose-bild.tsx), nur für Einträge über die Marke.
-export type NeuigkeitSymbol = 'kompass' | 'globus' | 'stern' | 'buch' | 'lupe' | 'rose';
+export type NeuigkeitSymbol = 'kompass' | 'globus' | 'stern' | 'buch' | 'lupe' | 'spiel' | 'rose';
 export type Neuigkeit = {id: string; datum: string /* JJJJ-MM-TT */; symbol: NeuigkeitSymbol; titel: string; text: string};
 
 // Tag des Neustarts. Was davor kam, steht unter „Früher“.
@@ -12,7 +12,7 @@ export const NEUSTART = '2026-11-21';
 const OBEN_HOECHSTENS = 6;
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
-  {id: 'memory-namen', datum: '2026-12-14', symbol: 'kompass', titel: 'Memory: Namen ganz lesbar', text: 'In beiden Memorys werden lange Namen wie Deutschland nicht mehr zerteilt. Nach einem falschen Paar tippst du gleich die nächste Karte an.'},
+  {id: 'memory-namen', datum: '2026-12-14', symbol: 'spiel', titel: 'Memory: Namen ganz lesbar', text: 'In beiden Memorys werden lange Namen wie Deutschland nicht mehr zerteilt. Nach einem falschen Paar tippst du gleich die nächste Karte an.'},
   {id: 'kompass-marke', datum: '2026-12-14', symbol: 'rose', titel: 'Unser neues Zeichen: ein Kompass', text: 'Oben links steht jetzt ein Kompass. Seine Nadel ist halb orange und halb dunkelblau.'},
   {id: 'nichts-springt', datum: '2026-12-08', symbol: 'stern', titel: 'Alles bleibt an seinem Platz', text: 'Auf der Startseite und den Wissenskarten rutscht nichts mehr weg, wenn die Bilder kommen. So triffst du gleich den richtigen Knopf.'},
   {id: 'zurueck-im-spiel', datum: '2026-12-02', symbol: 'kompass', titel: 'Zurück aus dem Spiel', text: 'Gehst du zurück, landest du dort, wo du vorher warst. Lädst du die Seite neu, bleibst du im Spiel.'},

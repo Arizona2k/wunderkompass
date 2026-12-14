@@ -43,6 +43,11 @@ Mit kleinen Änderungen bereit. Nichts blockiert. Pass-Kompatibilität, Zustands
 
 ## Was daraus wurde (Claude, 14.12.2026)
 
-- K1 bis K5: offen
-- Idee 1 und 2: offen
-- Für meine Anleitung 1 und 2: offen
+- K1: behoben in diesem PR. `hakenUeberText` verlangt je gefundener Karte genau einen Haken (`tests/browser/umbruch.mjs`); Eintrag in der Fehlerliste.
+- K2: behoben in diesem PR (`zudecken` in `app/kern/memory-spiel.tsx`, Testschritt mit `tasteAuf` in `memoryRound`); Eintrag in der Fehlerliste.
+- K3: behoben in diesem PR (Kommentar in `tests/browser/umbruch.mjs`).
+- K4: BACKLOG, Phase 1, Schritt 3, „Aus den Prüfungen zum Memory-PR“.
+- K5: behoben in diesem PR, die zweite Angabe bleibt nach dem Sieg leer.
+- Idee 1: übernommen in `tests/browser/portable-flows.mjs`: „Beim nächsten Fehlpaar deckt die Tastatur zu“.
+- Idee 2: BACKLOG, an derselben Stelle wie K4.
+- Für meine Anleitung 1 und 2: übernommen in `.claude/agents/code-pruefer.md`: „Springt eine Messhilfe über Elemente ohne eine bestimmte Klasse hinweg“, „Verschwindet ein Knopf nach seinem eigenen Klick“.

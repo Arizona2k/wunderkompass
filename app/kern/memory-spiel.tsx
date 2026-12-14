@@ -1,6 +1,6 @@
 'use client';
 
-import type {ReactNode} from 'react';
+import {useRef, type ReactNode} from 'react';
 import {Check, Compass} from 'lucide-react';
 import {Progress} from '@/components/ui/progress';
 import {useSavedGame} from '../saved-games';
@@ -16,6 +16,9 @@ import {SpielGeschafft} from './spiel-geschafft';
 // docs/entwurf/2026-12-14-memory-raster-design.md, Befund 2). Der Knopf bleibt als zweiter Weg.
 // Gesperrte Karten tragen aria-disabled statt disabled: So bleibt der Fokus nach dem Tippen auf der Karte, und offene
 // Karten werden nicht blass (button:disabled in app/globals.css; Befund 1).
+// Nach „Karten wieder zudecken“ verschwindet der Knopf; der Fokus geht darum auf die zuletzt aufgedeckte Karte, sonst
+// fiele er auf die Seite, und das nächste Tab führte aus dem Spiel (Code-Prüfung K2, Design-Prüfung D2, 14.12.2026).
+// Nach dem Sieg bleibt die zweite Angabe der Statuszeile leer, statt „Lass dir Zeit“ (Code-Prüfung K5, Spieltest S4).
 export type MemoryKarte = {id: number; pair: number; art: string; name: string; inhalt?: ReactNode; ansage?: string};
 
 export function MemorySpiel({karten, paareSchluessel, sieg, onWin}: {
@@ -26,6 +29,7 @@ export function MemorySpiel({karten, paareSchluessel, sieg, onWin}: {
 }) {
   const [offen, setOffen] = useSavedGame<number[]>('open', []);
   const [paare, setPaare] = useSavedGame<number[]>(paareSchluessel, []);
+  const raster = useRef<HTMLDivElement>(null);
   const fehlpaar = offen.length === 2, geschafft = paare.length === 6;
   // Der Hinweis richtet sich nach dem, was gerade offen ist, nicht nur nach der Zahl der Paare: So lobt er nicht nach
   // einem Fehlpaar (Kinder-Redaktion, docs/entwurf/2026-12-14-memory-texte-kinder-redaktion.md, Befund 3).
@@ -40,10 +44,15 @@ export function MemorySpiel({karten, paareSchluessel, sieg, onWin}: {
     setOffen([]);
     if (naechste.length === 6) onWin();
   }
+  function zudecken() {
+    const zuletzt = karten.findIndex(k => k.id === offen[1]);
+    setOffen([]);
+    raster.current?.querySelectorAll<HTMLButtonElement>('.memory-card')[zuletzt]?.focus();
+  }
   return <>
-    <div className="game-status"><span>{paare.length} von 6 Paaren</span><span>{fehlpaar ? 'Kein Paar. Tippe weiter!' : 'Lass dir Zeit'}</span></div>
+    <div className="game-status"><span>{paare.length} von 6 Paaren</span><span>{geschafft ? '' : fehlpaar ? 'Kein Paar. Tippe weiter!' : 'Lass dir Zeit'}</span></div>
     <Progress value={paare.length / 6 * 100} aria-label="Gefundene Memory-Paare" className="journey-progress"/>
-    <div className="memory-grid">{karten.map((karte, i) => {
+    <div ref={raster} className="memory-grid">{karten.map((karte, i) => {
       const gefunden = paare.includes(karte.pair), sichtbar = gefunden || offen.includes(karte.id);
       return <button key={karte.id} className={`memory-card ${sichtbar ? 'flipped' : ''} ${gefunden ? 'matched' : ''}`} onClick={() => tippen(karte)}
         aria-disabled={geschafft || sichtbar || undefined}
@@ -58,7 +67,7 @@ export function MemorySpiel({karten, paareSchluessel, sieg, onWin}: {
     <div className="game-feedback" aria-live="polite">{geschafft ? <SpielGeschafft text={sieg}/> : fehlpaar ? <>
       <strong>Diese zwei passen nicht zusammen.</strong>
       <p>Merk dir beide Karten. Dann tippe eine zugedeckte Karte an.</p>
-      <button className="secondary-button" onClick={() => setOffen([])}>Karten wieder zudecken</button>
+      <button className="secondary-button" onClick={zudecken}>Karten wieder zudecken</button>
     </> : <p>{hinweis}</p>}</div>
   </>;
 }

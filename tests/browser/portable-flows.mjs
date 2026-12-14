@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {LAENDER} from '../../app/memory-pairs.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
-import {bereichOeffnen, fokusLage, inSucheTippen, klickNachBild, ladeanfragen, passWarten, ready} from './harness.mjs';
+import {bereichOeffnen, fokusLage, inSucheTippen, klickNachBild, ladeanfragen, passWarten, ready, tasteAuf} from './harness.mjs';
 import {ausprobieren} from './karte-hilfen.mjs';
 
 // Kinder tippen Buchstabe für Buchstabe. Beim ersten Öffnen der Suche kommen die Kapiteltexte oft genau dann an
@@ -187,8 +187,10 @@ export async function memoryRound(page, ready, report) {
   // Learn the shuffled board through actual clicks, retaining only observed labels.
   const observed = new Map([[0, first.replace(/, Paar gefunden$/, '')]]);
   // Nach dem ersten Fehlpaar geht es einmal ohne den Knopf weiter: Das Tippen auf die nächste verdeckte Karte deckt
-  // die zwei zu und die neue auf (Memory-PR, 14.12.2026).
-  let weiterGetippt = null;
+  // die zwei zu und die neue auf (Memory-PR, 14.12.2026). Beim nächsten Fehlpaar deckt die Tastatur zu: Der Fokus bleibt
+  // auf der zuletzt aufgedeckten Karte, statt auf die Seite zu fallen (Code-Prüfung K2,
+  // docs/entwurf/2026-12-14-memory-code-pruefung.md).
+  let weiterGetippt = null, tastaturGeprueft = false;
   for (let i = 1; i < 12; i++) {
     if (await cards.nth(i).isDisabled()) continue;
     await cards.nth(i).click();
@@ -205,11 +207,23 @@ export async function memoryRound(page, ready, report) {
         weiterGetippt = i + 1;
         continue;
       }
-      await cover.click();
+      if (tastaturGeprueft) await cover.click();
+      else {
+        await tasteAuf(cover);
+        await page.waitForFunction(index => {
+          const aktiv = document.activeElement;
+          return aktiv?.classList.contains('memory-card') && [...aktiv.parentElement.children].indexOf(aktiv) === index;
+        }, i, {timeout: 5000}).catch(async fehler => {
+          throw new Error(`Memory: Nach „Karten wieder zudecken“ per Taste liegt der Fokus nicht auf Karte ${i + 1}, sondern auf ${await fokusLage(page)}`, {cause: fehler});
+        });
+        tastaturGeprueft = true;
+        report.checks.push('Memory: covering by keyboard keeps the focus on the last opened card');
+      }
       report.checks.push('Memory wrong pair rejected');
     }
   }
   assert.ok(weiterGetippt, 'Die Runde hatte ein Fehlpaar, nach dem eine neue Karte angetippt wurde');
+  assert.ok(tastaturGeprueft, 'Die Runde hatte ein zweites Fehlpaar, das per Taste zugedeckt wurde');
   const capitals = new Map([
     ['Deutschland', 'Berlin'], ['Frankreich', 'Paris'], ['Italien', 'Rom'],
     ['Spanien', 'Madrid'], ['Japan', 'Tokio'], ['Australien', 'Canberra'],

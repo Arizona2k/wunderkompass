@@ -48,6 +48,7 @@ Ton und Vorlesen, echte Geräte, Firefox, Bildschirmleser, das Länder-Memory au
 
 ## Was daraus wurde (Claude, 14.12.2026)
 
-- S1 bis S6: offen
-- Idee 1 und 2: offen
-- Für meine Anleitung 1 und 2: offen
+- S4: behoben in diesem PR. Nach dem Sieg bleibt die zweite Angabe der Statuszeile leer (`app/kern/memory-spiel.tsx`), gleich gemeldet als K5 der Code-Prüfung.
+- S1, S2, S3, S5 und S6: BACKLOG, Phase 1, Schritt 3, „Aus den Prüfungen zum Memory-PR“. S1 nicht in diesem PR: Oben und unten stünde derselbe Hinweis; das gehört mit D6 der Design-Prüfung und der `kinder-redaktion` in einen Schritt.
+- Idee 1 und 2: BACKLOG, an derselben Stelle.
+- Für meine Anleitung 1 und 2: übernommen in `.claude/agents/spieltester.md`: „Memorys mischen bei jedem Laden neu“, „In mobilem WebKit geht“.

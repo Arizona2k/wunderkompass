@@ -12,6 +12,8 @@ import {zurRueckmeldung} from './spiel-fokus';
 // GameShell über `SpielLaeuft`, dass der Raum schon steht. Effekte laufen von innen nach außen, beim ersten Zeigen
 // sieht die Karte darum noch `false`; ebenso nach einem Wechsel des Spiels, weil GameShell den Wert dann erst
 // zurücksetzt (Aufräumen vor allen neuen Effekten). Ohne GameShell (kein Spielraum) rollt nichts.
+// Den weißen Kasten gibt `.game-win` selbst (app/globals.css); steht die Karte im Kasten `.game-feedback` (Memory,
+// „Bring’s in die Reihenfolge“), fällt ihr eigener weg. Vorher stand sie dort im Kasten, sonst ohne (Design-Prüfung D1).
 export const SpielLaeuft = createContext<RefObject<boolean> | null>(null);
 
 export function useSpielLaeuftMelden(schluessel: string) {

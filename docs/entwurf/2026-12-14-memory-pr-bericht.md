@@ -30,3 +30,21 @@ Suite `umbruch-spiele` gegen den Build von `origin/test-live` (`81b7ab9`, `QA_DI
 ## Texte nach der Kinder-Redaktion
 
 [Bericht](2026-12-14-memory-texte-kinder-redaktion.md): Hinweis nach dem, was offen ist (kein Lob mehr nach einem Fehlpaar), „Lass dir Zeit“, „Kein Paar. Tippe weiter!“, „Diese zwei passen nicht zusammen.“, „Karten wieder zudecken“ als Nebenknopf, Flaggen-Memory „Flaggen und Länder“, Siegtexte gleich gebaut, „Dein Stempel ist im Entdeckerpass.“ (stimmt auch beim zweiten Sieg), Flaggen-Beschreibungen ohne doppelten Doppelpunkt. Neu geprüft: `memoryRound` (`portable-flows`) tippt nach dem ersten Fehlpaar eine neue Karte an und prüft, dass nur sie offen ist.
+
+## Prüfungen der Helfer und was daraus wurde
+
+Auf dem Stand 7d442f61 (Prüfkette grün), drei Helfer gleichzeitig gegen eine Kopie des Builds:
+
+- [Design-Prüfung](2026-12-14-memory-design-pruefung.md): D1 (Endkarte im Kontinente-Puzzle ohne Kasten, in Memory und Reihenfolge mit) und D2 (Fokus nach „Karten wieder zudecken“ auf BODY) vor dem Merge, D3 bis D8 später.
+- [Spieltest](2026-12-14-memory-spieltest.md) in drei Rollen: nichts blockierend, S1 bis S6 später.
+- [Code-Prüfung](2026-12-14-memory-code-pruefung.md): K1 (`hakenUeberText` blieb bei umbenannter Klasse still grün) und K2 (wie D2, in allen drei Engines gemessen) vor dem Merge, K3 bis K5 später; Unit-Tests 791 von 791, Pass-Formen in drei Engines unverändert.
+
+Behoben in diesem PR:
+
+- D1: Den weißen Kasten gibt `.game-win` selbst, in `.game-feedback` fällt er weg. Aufnahmen bei 320 px groß, 390 und 1280 px (Chromium) von Kontinente-Puzzle, Memory und Reihenfolge: überall derselbe Kasten (Rand 14 px rund, Innenabstand 21 × 16 px), Fokus auf der Überschrift, Karte im Bild.
+- D2/K2: `zudecken` setzt den Fokus auf die zuletzt aufgedeckte Karte. `memoryRound` deckt das zweite Fehlpaar per Taste zu (`tasteAuf`) und prüft, wo der Fokus liegt.
+- K1: Je gefundener Karte genau ein Haken, sonst ein Fund „Gefundene Karte ohne genau einen Haken“.
+- K3: Kommentar berichtigt. K5/S4: Nach dem Sieg bleibt die zweite Angabe der Statuszeile leer.
+- „Was ist neu?“ zeigt für den Memory-Eintrag ein Spiel-Symbol statt des Kompasses.
+
+Später (BACKLOG, „Aus den Prüfungen zum Memory-PR“): nächste Handlung unter der Endkarte, ein Wort für den Knopf zum Neumischen, Hinweis oben und Fehlpaar-Hinweis, Stempelzeile, größere Namen ab 1024 px, `sanitizeMemorySession`, mehr Paare, Rollen in einem Zug.

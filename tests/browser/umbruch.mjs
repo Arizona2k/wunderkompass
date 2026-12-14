@@ -234,8 +234,8 @@ export async function umbruchReisen(ctx) {
 // Zweiter Teil: beide Memorys mit allen zwölf Namen aufgedeckt (Pass-Stände mit Paaren 1 bis 6 und 7 bis 12, denn
 // sanitizeMemorySession in app/game-state.ts verlangt 12 Karten und 6 Paare), an den Rändern jedes Rasters (2 Spalten bis
 // 429 px, mit großer Schrift bis 479 px, 3 bis 699 px, 4 ab 700 px; app/globals.css) und bei den häufigsten
-// Handybreiten. Dazu Text, der über den Rand einer Karte ragt: Die Karte schneidet ab (overflow: hidden), ohne Prüfung
-// bliebe das unsichtbar.
+// Handybreiten. Dazu Text, der über den Rand einer Karte ragt: Er läge über der Nachbarkarte, und der Wortbruch-Test
+// sieht ihn nicht.
 const SPIEL_FAELLE = [
   {breite: 320, gross: true, grenze: Infinity},
   // Gemessen 0 getrennte Wörter in allen Engines (14.12.2026); die Spielräume zeigen am Anfang wenig Text.
@@ -259,10 +259,14 @@ function memoryRunden(ab) {
 
 // Der Haken einer gefundenen Karte sitzt oben in der Ecke. Wird es eng, legt er sich über die Zeile „Land“ oder
 // „Hauptstadt“ (320 px mit großer Schrift, im Memory-PR auf den Bildern gesehen). Gemessen an den Zeilen des Texts:
-// Sein Kasten kann breiter sein als die Schrift. Läuft in der Seite, darum ohne Hilfen von außen.
+// Sein Kasten kann breiter sein als die Schrift. Jede gefundene Karte hat genau einen Haken: Fehlt er (Klasse umbenannt,
+// Haken wieder im Textfluss), bliebe die Prüfung sonst still grün (Code-Prüfung K1,
+// docs/entwurf/2026-12-14-memory-code-pruefung.md). Läuft in der Seite, darum ohne Hilfen von außen.
 function hakenUeberText(karten) {
   const funde = [];
   for (const karte of karten) {
+    const anzahl = karte.querySelectorAll('.memory-haken').length;
+    if (karte.classList.contains('matched') && anzahl !== 1) funde.push({text: karte.getAttribute('aria-label'), haken: anzahl});
     const haken = karte.querySelector('.memory-haken')?.getBoundingClientRect();
     if (!haken) continue;
     for (const text of karte.querySelectorAll('.memory-card-back small, .memory-card-back strong')) {
@@ -322,7 +326,7 @@ export async function umbruchSpiele(ctx) {
       },
       zusatz: async page => [
         ...(await page.locator('.memory-card').evaluateAll(textAusserhalb)).map(fund => `Text ragt aus der Karte: ${JSON.stringify(fund)}`),
-        ...(await page.locator('.memory-card').evaluateAll(hakenUeberText)).map(fund => `Haken liegt über dem Text: ${JSON.stringify(fund)}`),
+        ...(await page.locator('.memory-card').evaluateAll(hakenUeberText)).map(fund => `${'haken' in fund ? 'Gefundene Karte ohne genau einen Haken' : 'Haken liegt über dem Text'}: ${JSON.stringify(fund)}`),
       ],
     })),
     auswahl: '.memory-grid',

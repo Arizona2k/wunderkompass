@@ -50,8 +50,8 @@ Echte Geräte und Bildschirmleser, Android-Textskalierung, Handy quer, die Endka
 
 ## Was daraus wurde (Claude, 14.12.2026)
 
-- D1: offen
-- D2: offen
-- D3 bis D8: offen
-- Idee 1 und 2: offen
-- Für meine Anleitung 1 und 2: offen
+- D1: behoben in diesem PR. Den weißen Kasten gibt `.game-win` selbst (`app/globals.css`), in `.game-feedback` fällt er weg; Bilder vom Kontinente-Puzzle, vom Memory und von „Bring’s in die Reihenfolge“ bei 320 (groß), 390 und 1280 px zeigen denselben Kasten. Die Zeilenhöhe der Überschrift in der Reihenfolge kommt ins BACKLOG.
+- D2: behoben in diesem PR (`zudecken` in `app/kern/memory-spiel.tsx`), dazu ein Testschritt mit `tasteAuf` in `memoryRound`; gleich gemeldet als K2 der Code-Prüfung.
+- D3 bis D8: BACKLOG, Phase 1, Schritt 3, „Aus den Prüfungen zum Memory-PR“.
+- Idee 1 und 2: BACKLOG, an derselben Stelle.
+- Für meine Anleitung 1 und 2: übernommen in `.claude/agents/design-pruefer.md`: „Erst messen, dann ganzseitig aufnehmen“, „auch bei mehreren Läufen mit `&` im selben Aufruf“.
