@@ -3,6 +3,18 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 14.12.2026 – Leiste frei vom Home-Balken
+
+Auf Handys mit runden Ecken stehen die Wörter der Leiste jetzt über dem Home-Balken (PR #155, BACKLOG Phase 1, Punkt 14; Bild des Nutzers vom 14.12.2026).
+
+- **Seite bis an alle Ränder:** `viewport-fit=cover`. Kopf und Leiste reichen als Fläche bis an den Rand, ihr Inhalt hält die Schutzränder ein, quer auch seitlich. Suche, Pass, Hilfe, „Für Eltern“ und die Pass-Bestätigung bleiben im sicheren Bereich; mittige Dialoge und die Vorlese-Leiste rücken in seine Mitte und ziehen jeden Rand nur einmal ab.
+- **Vorlese-Leiste:** Am Handy lag sie auf der Leiste, weil ihre Regel in `kern.css` gegen `globals.css` verlor (alter Fehler); jetzt liegt sie darüber.
+- **Test:** `schutzraender` in `kern-huelle` stellt die Ränder in Chromium über CDP nach (iPhone hochkant und quer, Android quer in 740 und 660 px) und misst Startseite, Sprunglink, vier Dialoge mit der Pass-Bestätigung, Eisbär-Karte und Vorlese-Leiste (Dialoge und Vorlese-Leiste auch mittig), dazu Kopf und Leiste bis an den Rand (auch bei offenem Dialog) und die Höhe des Passes; gegen den alten Stand rot, vier Mutationsproben rot. Sechs Regeln ändern in den vier Fällen nichts und heißen im Test „ungemessen“. `tests/marke.test.mjs` prüft das Viewport-Meta.
+- **Fehlerliste:** fünf Lehren (zwei neue Zeilen, drei Ergänzungen), dafür vier alte Zeilen gekürzt ([Bericht](docs/entwurf/2026-12-14-fehlerliste-kuerzung-leiste.md)).
+- **Was ist neu?:** „Die Leiste unten passt aufs Handy“.
+- **Messwerte von PR #154** (Nachführung): *späte Funde:* keine (rot war nur der angekündigte Zwischenstand `65071abd` mit dem neuen Test; Test-Seite gebaut); *Dauer:* rund 2⅓ Stunden (14.12.2026, 12:27 bis 14:48 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* beim Bau 4 (Vorlese-Leiste auf der Leiste, alt; Dialog-Sperre nahm die Ränder von `body`; Messung gegen `innerWidth`; zugeklapptes „Mehr“ galt als sichtbar); Code-Prüfung 6 (K1 bis K6: Kopf, Seitenbreite und Mindestzahl ohne Test, Breitenregel ungemessen, drei wirkungslose Regeln in `globals.css`, Suche zu früh gemessen, Pass-Bestätigung ungemessen); Design-Prüfung 1 (Rand doppelt abgezogen: Pass in Safari hochkant 34 px zu niedrig), 3 weitere ins BACKLOG; nur der `schluss-pruefer` 4 (V1 sieben Regeln ohne Test, V2 Zählung der Fehlerliste, V3 dieser Eintrag, V4 Mitte-Regel ohne Design-Blick), 1 weiterer ins BACKLOG; *späte Funde* und *Dauer* (ab 14:54 Uhr) trägt der nächste PR nach.
+
 ## 14.12.2026 – Memory: Namen ganz lesbar, flache Karten am Handy
 
 Im Länder- und im Flaggen-Memory wird kein Name wie „Deutschland“ mehr mitten im Wort getrennt (PR #154, [Bericht](docs/entwurf/2026-12-14-memory-pr-bericht.md)).

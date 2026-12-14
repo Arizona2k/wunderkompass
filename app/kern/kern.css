@@ -152,6 +152,11 @@
   --kern-rund-gross: 22px;
   --kern-tipp: 48px;
   --kern-leiste-hoehe: 64px;
+  /* Schutzränder (Notch, runde Ecken, Home-Balken): Die Seite reicht bis an alle Ränder (`viewport-fit=cover` in index.html),
+     Inhalte bleiben im sicheren Bereich. Breite und Höhe, die die Ränder zusammen wegnehmen; mittige Dialoge und die
+     Vorlese-Leiste rücken dazu in die Mitte des sicheren Bereichs (bei „Mitte des sicheren Bereichs“ unten). Ohne Schutzrand 0. */
+  --kern-schutz-breite: calc(env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
+  --kern-schutz-hoehe: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
   --kern-schatten: 0 2px 10px rgb(21 49 74 / 8%);
   /* Schrift der Bausteine. „Größere Schrift“ im Pass hebt sie um rund 20 % (unten bei .large-reading). */
   --kern-schrift-klein: 16px;
@@ -304,6 +309,26 @@
    (Tempo-Prüfung: Verrutschen beim Laden). */
 .learning-main { min-block-size: 100vh; }
 
+/* Schutzränder: Seitlich und unten rückt alles im Fluss in den sicheren Bereich (unter 768 px hält die feste Leiste unten frei,
+   siehe dort). Der Kopf reicht mit seiner Fläche trotzdem bis an die Ränder; seine Inhalte rücken um den Schutzrand ein.
+   Auf der Wurzel der App, nicht auf body: Ein offener Dialog setzt die Abstände von body auf 0 (Scroll-Sperre der Dialoge),
+   dann ragte der Kopf über den Rand, und die Seite wurde am Handy breiter (kern-huelle, „schutzraender“, Pass quer). */
+.earth-app {
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+}
+
+/* Mitte des sicheren Bereichs: Mittige Dialoge und die Vorlese-Leiste ziehen von ihrer Größe beide Ränder ab
+   (--kern-schutz-breite, --kern-schutz-hoehe) und rücken um den halben Unterschied der Ränder. Mit dem doppelten größeren
+   Rand war der Pass hochkant in Safari (oben 0, unten 34) 68 statt 34 px niedriger (Design-Prüfung PR #155;
+   kern-huelle, „schutzraender“, misst die Höhe des Passes). */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  margin-top: calc((env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2);
+  margin-left: calc((env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 2);
+}
+.earth-app .speech-player { margin-left: calc((env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 2); }
+
 .kern-kopf {
   display: grid;
   /* Zwei Spalten, eine Lücke: Mit einer leeren Mittelspalte zählte das Raster zwei Lücken, und bei 320 px ragte das Wort
@@ -312,8 +337,10 @@
   grid-template-areas: "marke knoepfe";
   align-items: center;
   gap: 8px;
-  min-height: var(--kern-leiste-hoehe);
-  padding: 0 12px;
+  min-height: calc(var(--kern-leiste-hoehe) + env(safe-area-inset-top));
+  margin-right: calc(-1 * env(safe-area-inset-right));
+  margin-left: calc(-1 * env(safe-area-inset-left));
+  padding: env(safe-area-inset-top) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
   background: var(--kern-flaeche);
   border-bottom: 1px solid var(--kern-linie);
 }
@@ -426,7 +453,7 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
     bottom: 0;
     left: 0;
     z-index: 30;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background: var(--kern-flaeche);
     border-top: 1px solid var(--kern-linie);
   }
@@ -449,8 +476,11 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
   .kern-leiste a[aria-current="page"] { background: none; }
   .kern-leiste a[aria-current="page"] svg { background: var(--kern-petrol-zart); color: var(--kern-petrol-dunkel); }
   body { padding-bottom: calc(var(--kern-leiste-hoehe) + env(safe-area-inset-bottom)); }
+  .earth-app { padding-bottom: 0; }
   html { scroll-padding-bottom: calc(var(--kern-leiste-hoehe) + env(safe-area-inset-bottom)); }
-  .speech-player { bottom: calc(var(--kern-leiste-hoehe) + env(safe-area-inset-bottom) + 12px); }
+  /* Mit `.earth-app` davor: Gleich stark verlor die Regel gegen `.speech-player` in globals.css (steht im Build dahinter), und
+     die Vorlese-Leiste lag beim Vorlesen auf den Wörtern der Leiste (kern-huelle, „schutzraender“, 14.12.2026). */
+  .earth-app .speech-player { bottom: calc(var(--kern-leiste-hoehe) + env(safe-area-inset-bottom) + 12px); }
 }
 /* Schrift der Leiste nach Messung (Bauplan 3a, Punkt 3): 14 px unter 360 px, 15 px ab 360 px, 16 px ab 390 px. „Größere
    Schrift“ eine Stufe mehr nur dort, wo zwischen zwei Wörtern noch 4 px frei bleiben (kern-huelle, „leisteLuft“). */
@@ -468,7 +498,10 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
 
 /* Tablet: Marke und Knöpfe oben, Leiste darunter. */
 @media (min-width: 768px) {
-  .kern-kopf { padding: 8px 24px; column-gap: 16px; }
+  .kern-kopf {
+    padding: calc(8px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) 8px calc(24px + env(safe-area-inset-left));
+    column-gap: 16px;
+  }
   .kern-marke { font-size: 21px; font-variation-settings: "opsz" 21; gap: 10px; }
   .kern-rose { width: 40px; height: 40px; }
   .kern-leiste ul { display: flex; gap: 8px; }
@@ -533,8 +566,8 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
    ab 768 px 228 px), aber nicht die Lupe daneben. */
 .skip-link {
   position: fixed;
-  top: 8px;
-  left: 12px;
+  top: calc(8px + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
   z-index: 100;
   display: inline-flex;
   align-items: center;
@@ -556,7 +589,7 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
   .skip-link { min-width: 180px; }
 }
 @media (min-width: 768px) {
-  .skip-link { left: 24px; min-width: 228px; }
+  .skip-link { left: calc(24px + env(safe-area-inset-left)); min-width: 228px; }
 }
 
 /* Offline: zwei ruhige Zeilen auf Papier statt farbiger Kästen (Bauplan 3a, Punkt 4). „Du bist gerade offline“ steht über

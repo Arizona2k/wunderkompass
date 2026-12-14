@@ -1,5 +1,5 @@
 /* The pass uses the same science/adventure tokens as the discovery world. */
-.passport-dialog.passport-atlas {width:calc(100% - 24px);max-width:900px!important;max-height:calc(100dvh - 24px)!important;padding:0!important;gap:0!important;display:flex;flex-direction:column;overflow:hidden;background:var(--wk-paper)!important;border-radius:var(--wk-radius)!important;color:var(--wk-ink)}
+.passport-dialog.passport-atlas {width:calc(100% - 24px - var(--kern-schutz-breite));max-width:900px!important;max-height:calc(100dvh - 24px - var(--kern-schutz-hoehe))!important;padding:0!important;gap:0!important;display:flex;flex-direction:column;overflow:hidden;background:var(--wk-paper)!important;border-radius:var(--wk-radius)!important;color:var(--wk-ink)}
 .pass-header {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;background:var(--wk-night);color:#fffdf8;flex-shrink:0}
 .passport-atlas .pass-header .eyebrow {font-size:11px!important;letter-spacing:.08em;line-height:1.6;margin:0 0 5px}
 .passport-atlas .pass-header [data-slot=dialog-title] {font-size:26px;line-height:1.2;font-weight:var(--kern-kopf-gewicht)}
@@ -79,7 +79,7 @@
 .passport-atlas.large-reading .pass-header .eyebrow {font-size:12px!important}
 .passport-atlas.large-reading .pass-header [data-slot=dialog-title] {font-size:28px}
 .passport-atlas.large-reading :is(.pass-wayfinder button,.passport-stats span,.progress-overview span,.settings-grid label,.pass-more-progress>summary,.pass-badge-collection>summary,.pass-setting-group>legend) {font-size:18px}
-.pass-confirmation {max-height:calc(100dvh - 32px);overflow:auto;color:var(--wk-ink);background:var(--wk-paper);overflow-wrap:break-word}
+.pass-confirmation {max-height:calc(100dvh - 32px - var(--kern-schutz-hoehe));overflow:auto;color:var(--wk-ink);background:var(--wk-paper);overflow-wrap:break-word}
 .pass-confirmation [data-slot=alert-dialog-title] {font-size:22px;line-height:1.3}
 .pass-confirmation [data-slot=alert-dialog-description] {font-size:16px;line-height:1.65}
 .pass-confirmation [data-slot=alert-dialog-action] {background:var(--wk-teal);color:#fff}
