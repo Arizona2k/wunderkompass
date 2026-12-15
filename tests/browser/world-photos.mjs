@@ -22,6 +22,8 @@ function gezeigteFotoIds(){
 
 // Corresponding real Back boundary: a previously requested category/page focus
 // frame is released only after browser history has returned to its source.
+// Seitenwechsel: Zurück fokussiert den gedrückten Knopf „Nächste Seite“ an der Lesestelle, nicht mehr den Titel weiter oben
+// (der Knopf merkt sich als Öffner, app/world-view.tsx; Vollprüfung PR #160). Die Seite bleibt, wo das Kind gedrückt hat.
 export async function pendingPhotoBackFocusFlow(browser,base,ready,monitor,report,shots,{widths=[320,1440],context:providedContext=null,native=false}={}){
  const cases=report.photoPendingBackFocus??=[];
  const engine=browser.browserType().name(),scope=path.resolve(shots??'.qa-output')===path.resolve('.qa-output')?'early':'complete',prefix=(engine==='chromium'?'photo-pending-back-chromium':'journey-engine-'+engine+'-'+scope+'-photo-pending-back');
@@ -35,10 +37,11 @@ export async function pendingPhotoBackFocusFlow(browser,base,ready,monitor,repor
    if(kind==='category'){await page.locator('[data-route-focus="world-category-animals"] img').click();await page.locator('.world-topic-tile').first().waitFor();}else{await page.getByRole('button',{name:'Nächste Seite',exact:true}).click();await page.getByText('46 passende Entdeckerkarten · Seite 2 von 4',{exact:true}).waitFor();}
    const pendingBeforeBack=await page.evaluate(()=>window.__photoBackFrames.pending());assert.ok(pendingBeforeBack>0,'real navigation frames are held');
    await page.goBack();await page.waitForFunction(path=>location.hash==='#'+path,original);await page.locator(kind==='category'?'.world-choice':'.world-topic-tile').first().waitFor();await page.evaluate(()=>window.__photoBackFrames.release());await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-   const expected=kind==='category'?page.locator('[data-route-focus="world-category-animals"]'):page.locator('#world-category-title'),focused=await expected.evaluate(e=>e===document.activeElement),actual=await page.evaluate(()=>({hash:location.hash,active:{id:document.activeElement?.id,key:document.activeElement?.dataset.routeFocus},history:history.state}));cases.push({width,kind,native,pendingBeforeBack,focused,actual});
+   const expected=page.locator(kind==='category'?'[data-route-focus="world-category-animals"]':'[data-route-focus="world-page-next"]'),focused=await expected.evaluate(e=>e===document.activeElement),actual=await page.evaluate(()=>({hash:location.hash,active:{id:document.activeElement?.id,key:document.activeElement?.dataset.routeFocus},history:history.state}));cases.push({width,kind,native,pendingBeforeBack,focused,actual});
    if(shots&&native)await captureNativeViewport(page,path.join(shots,prefix+'-'+kind+'-native200-'+width+'.png'));
    if(shots&&!focused)await page.screenshot({path:path.join(shots,prefix+'-'+kind+'-failure-'+width+'.png'),animations:'disabled'});
    assert.equal(focused,true,'deferred '+kind+' focus must not overwrite actual Back restoration');
+   if(kind==='pagination'){const lage=await page.evaluate(()=>({gemerkt:history.state?.wunderLage?.oben,jetzt:document.querySelector('[data-route-focus="world-page-next"]')?.getBoundingClientRect().top}));assert.ok(typeof lage.gemerkt==='number'&&Math.abs(lage.jetzt-lage.gemerkt)<8,'Back keeps the pressed page button where it stood: '+JSON.stringify(lage));}
    if(kind==='pagination'){await page.getByRole('button',{name:'Nächste Seite',exact:true}).click();await page.getByText('46 passende Entdeckerkarten · Seite 2 von 4',{exact:true}).waitFor();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.equal(await page.locator('#world-results').evaluate(e=>e===document.activeElement),true,'untouched pagination keeps its actual results focus');}
   }catch(error){if(shots)await fs.writeFile(path.join(shots,prefix+'-failure.json'),JSON.stringify({engine,scope,cases,status:'failed',failure:error.stack},null,2)+'\n');throw error;}finally{if(providedContext)await page.close();else await context.close();}
  }

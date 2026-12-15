@@ -23,8 +23,9 @@ export function stehtImBild(r: Rechteck, rand = 8, bereich: Bereich = sichtbarer
 // Ist ein Element höher als der sichtbare Bereich? (scheduleRouteRestore wartet dann einen Takt länger.)
 export const hoeherAlsBereich = (r: Rechteck, bereich: Bereich = sichtbarerBereich()) => r.height > bereich.unten - bereich.oben;
 
-// Ein Knopf in der festen Leiste rollt nie mit; er steht immer im Bild, auch wenn er unter dem Bereich liegt.
-function inFestemBehaelter(el: HTMLElement): boolean {
+// Ein Knopf in der festen Leiste rollt nie mit; er steht immer im Bild, auch wenn er unter dem Bereich liegt. Seine Lage im
+// Fenster sagt darum nichts über die Lesestelle (restoreRouteView gleicht sie nicht aus, Schlussprüfung PR #160, V1).
+export function inFestemBehaelter(el: HTMLElement): boolean {
   for (let e: HTMLElement | null = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return true;
   return false;
 }

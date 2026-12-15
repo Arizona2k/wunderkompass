@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useSyncExternalStore} from 'react';
 import {bookLookup,bookLookupFocus} from './book-location';
-import {fokusInsBild,hoeherAlsBereich,stehtImBild} from './kern/sichtbar';
+import {fokusInsBild,hoeherAlsBereich,inFestemBehaelter,stehtImBild} from './kern/sichtbar';
 const EVENT='wunder-route';
 const read=()=>window.location.hash.slice(1)||'home';
 // Pin a legacy resume alias to its actual chapter without adding a history entry.
@@ -54,9 +54,10 @@ export function restoreRouteView(path:string,focus=true){
   // Sichtbar heißt über der Leiste unten am Handy (app/kern/sichtbar.ts). Eine Kachel, die höher ist als der Bereich
   // (kurzes oder gezoomtes Fenster), bleibt an der gemerkten Lesestelle, solange sie ihn schneidet; Mittig-Rollen verschöbe
   // sie wieder. Ganz sichtbare Kacheln dürfen bis an den Rand stehen (Rand 0), Werkzeugknöpfe behalten 8 px Abstand.
-  // Steht der Knopf nicht mehr dort, wo er beim Weggehen stand (Inhalt darüber ist gewachsen), rollt die Seite nach.
+  // Steht der Knopf nicht mehr dort, wo er beim Weggehen stand (Inhalt darüber ist gewachsen), rollt die Seite nach. Ein Knopf
+  // in der festen Leiste rollt nicht mit; ändert sich die Fensterhöhe, verschöbe der Ausgleich die Seite (Schlussprüfung, V1).
   const lage=state?.wunderLage;
-  if(typeof state?.wunderScroll==='number'&&lage?.merker===focusKey&&typeof lage.oben==='number'){const abstand=opener.getBoundingClientRect().top-lage.oben;if(Math.abs(abstand)>=1)window.scrollBy({top:abstand,behavior:'instant'});}
+  if(typeof state?.wunderScroll==='number'&&lage?.merker===focusKey&&typeof lage.oben==='number'&&!inFestemBehaelter(opener)){const abstand=opener.getBoundingClientRect().top-lage.oben;if(Math.abs(abstand)>=1)window.scrollBy({top:abstand,behavior:'instant'});}
   fokusInsBild(opener,{rand:opener.dataset.routeFocus?.startsWith('world-topic-')?0:8});return;
  }
  if(path.startsWith('labs/'))document.getElementById('lab-heading')?.focus({preventScroll:true});

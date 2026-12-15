@@ -133,14 +133,16 @@ test('on a learning route the line „Station …“ comes to the top above the 
 
 // W1 (Code-Prüfung PR #160): Nach Zurück erschien über der Karte „Weiter entdecken“, der Knopf stand 163 px tiefer als beim
 // Weggehen, obwohl scrollY gleich war. Mit der gemerkten Lage (`wunderLage`) rollt die Seite um den Unterschied nach.
-function zurueckMitLage(state,oben){
+// `fest`: Der Knopf steht in der festen Leiste (z. B. „Reisen“ unten am Handy); er wird nie ausgeglichen (Schlussprüfung, V1).
+function zurueckMitLage(state,oben,{fest=false}={}){
  const calls={scroll:[],by:[],reveal:[]};
- const opener={dataset:{routeFocus:'world-article-link-a'},parentElement:null,getClientRects:()=>[{}],getBoundingClientRect:()=>({top:oben,bottom:oben+56,height:56}),focus:()=>{},scrollIntoView:options=>calls.reveal.push(options)};
+ const leistenKasten={parentElement:null};
+ const opener={dataset:{routeFocus:'world-article-link-a'},parentElement:fest?leistenKasten:null,getClientRects:()=>[{}],getBoundingClientRect:()=>({top:oben,bottom:oben+56,height:56}),focus:()=>{},scrollIntoView:options=>calls.reveal.push(options)};
  mitUmgebung({
   window:{scrollTo:options=>calls.scroll.push(options),scrollBy:options=>calls.by.push(options)},
   document:{querySelectorAll:selector=>selector==='[data-route-focus]'?[opener]:[]},
   history:{state},innerHeight:664,
- },{leiste:64},()=>restoreRouteView('world/topic/animal-a'));
+ },{leiste:64,fest:new Set(fest?[leistenKasten]:[])},()=>restoreRouteView('world/topic/animal-a'));
  return calls;
 }
 test('W1: an opener that moved since leaving is scrolled back to where it stood',()=>{
@@ -149,4 +151,9 @@ test('W1: an opener that moved since leaving is scrolled back to where it stood'
  assert.deepEqual(zurueckMitLage({wunderScroll:3559,wunderFocus:'world-article-link-a',wunderLage:lage},274.4).by,[],'less than a pixel: nothing moves');
  assert.deepEqual(zurueckMitLage({wunderScroll:3559,wunderFocus:'world-article-link-a',wunderLage:{merker:'other',oben:274}},437).by,[],'the saved place belongs to another control');
  assert.deepEqual(zurueckMitLage({wunderFocus:'world-article-link-a',wunderLage:lage},437).by,[],'no saved reading position: nothing to correct');
+});
+test('V1: an opener in the fixed bar is never corrected, even when the window height changed',()=>{
+ const lage={merker:'world-article-link-a',oben:780};
+ assert.deepEqual(zurueckMitLage({wunderScroll:1500,wunderFocus:'world-article-link-a',wunderLage:lage},861,{fest:true}).by,[],'fixed bar: the page stays at the saved reading position');
+ assert.deepEqual(zurueckMitLage({wunderScroll:1500,wunderFocus:'world-article-link-a',wunderLage:lage},861).by,[{top:81,behavior:'instant'}],'same place in the page content: corrected');
 });

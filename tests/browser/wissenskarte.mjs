@@ -759,6 +759,10 @@ async function zurueckNachWissenslink(page, {touch}) {
   // Mittig hingerollt, damit der Link sicher über der Leiste steht: Sonst holte der Rückweg ihn mit Recht hervor.
   await link.evaluate(e => e.scrollIntoView({block: 'center', behavior: 'instant'}));
   const vorher = (await lageVon(link)).oben;
+  // Testvoraussetzung: Der Fall ist der Kasten „Weiter entdecken“, der erst nach Zurück über der Karte erscheint. Ohne ihn
+  // stünde der Link auch ohne Ausgleich an seiner Stelle, und der Schritt wäre grün, ohne seinen Fall zu prüfen (Schlussprüfung, V2).
+  const kasten = page.locator('.continue-card');
+  assert.equal(await kasten.count(), 0, 'Testvoraussetzung: vor dem Tippen steht „Weiter entdecken“ noch nicht über der Karte');
   await ladeanfragen(page)();
   await tippe(link, touch);
   await page.waitForFunction(() => location.hash === '#journeys/climate', null, WARTEN);
@@ -768,7 +772,8 @@ async function zurueckNachWissenslink(page, {touch}) {
   await fokusZurueck(link, 'nach Zurück hat der Wissenslink „Klima erkunden“ den Fokus');
   // Gemessen wird die Lage des Links im Fenster, nicht scrollY: Über der Karte erscheint nach Zurück „Weiter entdecken“, und
   // bei gleichem scrollY stand der Link 163 px tiefer (Code-Prüfung PR #160, W1; gegen den Stand b1d9f307 ist der Schritt rot).
-  const lage = {vorher, ...await lageVon(link), frei: Math.round(await freiBis(page))};
+  const lage = {vorher, ...await lageVon(link), frei: Math.round(await freiBis(page)), kasten: await kasten.count()};
+  assert.ok(lage.kasten > 0, `Testvoraussetzung: nach Zurück steht „Weiter entdecken“ über der Karte (${JSON.stringify(lage)})`);
   assert.ok(Math.abs(lage.oben - vorher) <= 8, `nach Zurück steht der Link wieder an seiner Stelle im Fenster (${JSON.stringify(lage)})`);
   assert.ok(lage.oben >= 0 && lage.unten <= lage.frei, `der Link steht über der Leiste (${JSON.stringify(lage)})`);
 }
