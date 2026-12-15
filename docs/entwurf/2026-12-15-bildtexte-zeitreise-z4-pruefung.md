@@ -184,6 +184,256 @@ Für die Bildtexte nichts, Bildtexte haben kein `more`. Lebensdaten von Desaguli
 1. Im Abschnitt „Wo die Texte liegen“ ergänzen: „Hat eine Karte `questionFeedback.hint`, steht derselbe Hinweis meist auch in `<id>:mini` in `app/challenge-hints.json`. Die Wissenskarte zeigt den ersten, ‚Kreuz und quer‘ (`app/knowledge-challenge.ts`, nur Karten ohne `sensitive`) den zweiten. Ein geänderter Hinweis gilt erst, wenn beide gleich sind.“
 2. Bei den Bildtexten ergänzen: „Orte in einer `caption` wie in den Ortszeilen der Karten mit ‚im heutigen …‘ nennen. Die Regel zu ‚Ihr‘ oder ‚Ihre‘ am Satzanfang gilt auch für Bildunterschriften (Maya, Dampf; Z4).“
 
+## Fakten
+
+Helfer: `fakten-pruefer`, 15.12.2026; sein Bericht steht wörtlich darunter (nur die Überschrift der Quellenliste heißt hier „Quellenliste des Helfers“).
+
+Geprüft habe ich alle zehn Karten mit Alt-Text und Bildunterschrift, dazu die Punkte mit ⚠ und die Liste „Offen“. Ein Container-Neustart kam dazwischen; danach habe ich nur noch die beiden Schwesterbilder zu Mohenjo-Daro angesehen. Dateien im Repository habe ich nicht geändert.
+
+Kurz vorweg:
+- **Steam:** Die Tafel stammt aus Band 2 von 1744, nicht von 1734. Die Bildunterschrift „rund 280 Jahre“ stimmt trotzdem.
+- **Maya:** Der Alt-Text sagt „nah beieinander“; das ist falsch.
+- Bei vier Karten ist der Wortlaut ungenau. Alles andere ist belegt.
+
+
+### Teil A
+
+#### medieval_cities (Lübeck)
+
+- **Aussage:** „Schon im Mittelalter war dieser Platz der Markt der Stadt.“ (Bildunterschrift)
+  - **Urteil:** stimmt
+  - **Beleg:** Stephan Albrecht, „Die Laube – ein Bautyp als Zeichen der Obrigkeit“, https://doi.org/10.12685/3avpsv05 (emono.unibas.ch), zu Lübeck: „Hier hatte der Rat in den 1240er Jahren begonnen, für seine Zwecke in der Mitte des Marktes ein monumentales Gebäude … zu errichten“. Die Commons-Beschreibung des Bildes lautet „Market day at the market square beside the town hall“.
+- **Aussage:** „Dahinter steht das alte Rathaus.“
+  - **Urteil:** ungenau
+  - **Beleg:** Dieselbe Studie belegt den Bau aus dem 13. Jahrhundert am Markt. Im Deutschen heißt „das Alte Rathaus“ oft „das frühere, nicht mehr genutzte Rathaus“; ein Kind oder Elternteil kann das so lesen.
+  - **Vorschlag:** „Dahinter steht das Rathaus aus dem Mittelalter.“
+- **Aussage:** Alt-Text: dunkles Backsteinhaus mit grünen Spitztürmchen und runden Löchern; weißes Haus links.
+  - **Urteil:** stimmt
+  - **Beleg:** Im Bild ist das zu sehen. Die runden Öffnungen sind die „mit großen Kupfersternen gefüllte[n] Windlöcher“ (Albrecht, ebd.). Das weiße Haus links gehört wohl zum Rathaus (Laube); der Alt-Text sagt darüber nichts Falsches.
+
+#### voyages1492 (Santa Maria)
+
+- **Aussage:** „Sie war das größte der drei Schiffe von Kolumbus.“
+  - **Urteil:** stimmt
+  - **Beleg:**
+    - Royal Museums Greenwich, https://www.rmg.co.uk/collections/objects/rmgc-object-153072: „was the largest of three ships used by Christophen Columbus in his first expedition“.
+    - Florida Museum (W. F. Keegan), https://www.floridamuseum.ufl.edu/caribarch/columbus.htm: „Columbus was aboard La Gallega, the largest of the three vessels“ und „Santa María was a "nao," slightly larger and more round-bellied than the two caravels“.
+- **Aussage:** „Wie sie genau aussah, wissen wir nicht.“
+  - **Urteil:** unbelegt (außer bei Wikipedia), aber plausibel
+  - **Beleg:** Einen Wortlaut aus einer Fachquelle habe ich nicht gefunden. Indirekt spricht dafür:
+    - Das Wrack ist nie gefunden worden.
+    - Nachbauten weichen voneinander ab (RMG zeigt eine Rekonstruktion von 1892).
+  - **Vorschlag:** So lassen, aber eine Fachquelle nachtragen. Alternativ etwas vorsichtiger: „Wie sie genau aussah, weiß heute niemand sicher.“
+- **Aussage:** „Das ist ein Nachbau“ und der Alt-Text
+  - **Urteil:** stimmt
+  - **Beleg:** Geograph belegt den Besuch des Nachbaus in Sovereign Harbour, Eastbourne, vom 18. bis 29.06.2026. Das Bild passt zum Alt-Text: dunkles Holz, Masten, eingerollte Segel, rot-gelbe Fahne rechts, moderne Häuser.
+
+#### steam (Desaguliers-Tafel)
+
+- **Aussage:** „Dieses Bild ist rund 280 Jahre alt. Es stammt aus einem Buch …“
+  - **Urteil:** stimmt, aber das Jahr dahinter ist 1744, nicht 1734
+  - **Beleg:**
+    - archive.org, Objekt `0028ACOU` (die Scanquelle auf Commons), Metadaten „volume: 2“.
+    - Titelblatt (Seite n0): „Vol. II. Adorn'd with Forty-six Copper-Plates. LONDON: Printed for W. Innys … M. Senex … T. Longman … M.DCC.XLIV“.
+    - Druckerlaubnis: „Nov. 17. 1743 At a Meeting of the ROYAL SOCIETY, Imprimatur, M. FOLKES“.
+    - archive.org `courseofexperime00john_0`: „The first edition of volume 1, published in 1734 … second edition of volume 1 together with the first edition of volume 2“, Jahr 1744.
+    - Science Museum Group, Demainbray-Modell (co2000): „described by J. T. Desaguliers … in 1744“.
+    - 2026 − 1744 = 282, also „rund 280“.
+  - **Fehler an anderer Stelle:** Der Commons-Titel („1734“) und der Satz „Bildtexte sagen 1734“ in `docs/entwurf/2026-12-14-zeitreise-z3-z4-ersatz.md` sind falsch. Auch die `foto_id` `desaguliers-newcomen-maschine-1734` trägt das falsche Jahr. Sie ist noch nicht ins Repo gebaut; die neue ID sollte darum ohne Jahr sein oder 1744 tragen. Der Bildnachweis sollte 1744 nennen.
+- **Aussage:** „Ihr großer Holzbalken bewegte sich wie eine Wippe.“
+  - **Urteil:** stimmt
+  - **Beleg:**
+    - Kartenquelle SMG Haydock, https://collection.sciencemuseumgroup.org.uk/objects/co8404624/haydock-colliery-steam-engine: „It got its name from the large wooden beam, which rocked up and down in a see-saw motion.“
+    - Desaguliers, Bd. 2: Der Balken ist „moveable upon the Center“; ein Ende sinkt und hebt „the contrary End“.
+- **Aussage:** Alt-Text „Eine alte Zeichnung in Schwarz und Weiß …“
+  - **Urteil:** stimmt, ein Wort ist ungenau
+  - **Beleg:**
+    - Im Bild zu sehen sind: Schornstein mit Rauch links, Feuer unter dem runden Kessel, hohes rundes Gefäß (Zylinder) darüber, schräger Balken, Ketten am rechten Ende und ein kleiner sitzender Mann unten in der Mitte.
+    - Es ist ein Kupferstich („Copper-Plates“); das Bildetikett sagt „Historischer Druck“.
+  - **Vorschlag:** „Ein altes Bild in Schwarz und Weiß.“ So widerspricht der Alt-Text dem Etikett nicht.
+
+#### railway (Locomotion)
+
+- **Aussage:** Nachbau der Lok von der Eröffnung; „Die echte Lok gibt es noch. Sie ist aber zu empfindlich zum Fahren.“
+  - **Urteil:** stimmt
+  - **Beleg:**
+    - Kartenquelle NRM-Blog (Andrew McLean, 23.01.2020), https://blog.railwaymuseum.org.uk/shildon-the-cradle-of-the-railways-and-locomotion-no-1/: „As the original Locomotion was too fragile to operate, a working replica was commissioned.“ und „made a momentous journey on 27 September 1825“.
+    - Commons: „1975 replica … owned by the National Railway Museum“.
+- **Aussage:** Alt-Text (Person mit hohem Hut, dunkle Wagen und gelber Wagen, Dampf, Herbstwald)
+  - **Urteil:** stimmt
+  - **Beleg:** Im Bild zu sehen.
+
+#### electric_light (Edison-Lampen)
+
+- **Aussage:** „Die linke kann man schon einschrauben, so wie Lampen heute.“
+  - **Urteil:** stimmt
+  - **Beleg:**
+    - SPARK Museum, https://www.sparkmuseum.org/edisons-screwed-up-idea/: „First Screw-base incandescent lamp, 1880. SPARK Museum collection“ und „The simplicity and effectiveness of the Edison's screw base led to its widespread adoption, and becoming an industry standard in the United States, and around the world.“
+    - Schild im Bild: „Kerosene Can Lid Base First Screw-in Base 1880“.
+    - Das rechte Schild: „New Year's Eve Demonstration lamp 1879 Cardboard Filament“.
+    - Die Jahre 1879 und 1880 widersprechen dem Kartenjahr 1879 nicht.
+- **Aussage:** „aus Edisons Werkstatt“
+  - **Urteil:** ungenau, als Vereinfachung aber vertretbar
+  - **Beleg:** SPARK schreibt „Edison, and his devoted team of assistants … Edison's famous Menlo Park laboratory“.
+  - **Vorschlag:** „aus Edisons Labor“. „Labor“ ist genauer und passt zu „Menlo Park“ auf der Karte.
+  - **Antwortbezug:** Weder „Werkstatt“ noch „Labor“ bestätigt die falsche Antwort „Eine einzige Person erfand alles allein“. Noch neutraler wäre „aus Edisons Labor, wo ein ganzes Team arbeitete“. Das ist aber kein Muss, denn die richtige Antwort sollte die Bildunterschrift nicht vorsagen.
+- **Aussage:** Alt-Text
+  - **Urteil:** stimmt
+  - **Beleg:** Im Bild zu sehen: links ein Sockel mit Rillen und Metallgewinde, rechts ein schwarzer Sockel mit Haken, darüber ein elektrischer Stift mit Rad.
+  - Kleinigkeit: Die Schilder „liegen“ eher, als dass sie „stehen“.
+
+### Teil B
+
+#### maya (Tikal)
+
+- **Aussage:** „rund 1300 Jahre alt“
+  - **Urteil:** stimmt
+  - **Beleg:** Penn Museum, Expedition, William R. Coe, „Tikal: Ten Years of Study of a Maya Ruin“ (1965), https://www.penn.museum/sites/expedition/tikal-2/: „Temple I … was built about the year A.D. 700, while Temple II, across the Great Plaza from it, was constructed perhaps no more than a year or so earlier.“
+  - **Kartenjahr:** Die Karte hat 250. Das ist der Beginn der Klassik, nicht das Baujahr der Tempel; ein Widerspruch entsteht nicht.
+- **Aussage:** „Ihre Spitzen ragen weit über den Wald hinaus.“
+  - **Urteil:** ungenau („weit“ ist nicht belegt)
+  - **Beleg:** Coe, ebd.: „The great limestone temples protrude above the jungle, a familiar view from Temple IV.“
+  - **Vorschlag:** „Ihre Spitzen ragen über den Wald hinaus.“
+- **Aussage:** Alt-Text „Zwei hohe Tempel … stehen nah beieinander.“
+  - **Urteil:** falsch
+  - **Beleg:**
+    - Coe, ebd.: Tempel II steht „across the Great Plaza“ von Tempel I.
+    - Die Commons-Beschreibung sagt „Temple I (back, left) and II (front, right), seen from Temple IV“. Die Tempel überdecken sich nur in der Sicht von Tempel IV.
+  - **Vorschlag:** „Zwei hohe Tempel aus hellem Stein. Von hier aus sieht man einen hinter dem anderen.“
+
+#### greece (Hephaistos-Tempel)
+
+- **Aussage:** „fast 2500 Jahre alt“; „Er steht auf einem Hügel über der Agora.“
+  - **Urteil:** stimmt
+  - **Beleg:**
+    - Villanova University, Falvey Library, https://grecoroman.library.villanova.edu/ancient-greece/cities/athens/temple-hephaistos/: „located on top of Agoraios Kolonos hill, to the west of the Agora of Athens. It was built between 460 and 420 BC“.
+    - Das ergibt 2446 bis 2486 Jahre, also „fast 2500“. Es passt zum Kartenjahr −450.
+    - Commons: „as seen from the Ancient Agora“.
+- **Aussage:** „So hieß der große Platz der Stadt.“
+  - **Urteil:** stimmt als Vereinfachung
+  - **Beleg:** Einen eigenen Wortlaut für „großer Platz“ habe ich nicht gesucht (siehe „Nicht geprüft“). Dass die Agora der zentrale Platz Athens war, ist Lehrbuchwissen.
+- **Aussage:** Alt-Text
+  - **Urteil:** stimmt
+  - **Beleg:** Im Bild zu sehen.
+
+#### rome (Pont du Gard)
+
+- **Aussage:** „rund 2000 Jahre alt“; „in Frankreich, weit weg von Rom“
+  - **Urteil:** stimmt
+  - **Beleg:** Offizielle Seite, https://www.pontdugard.fr/en/discover: „This monumental aqueduct, built in the 1st century AD, holds the record for the highest Roman aqueduct bridge in the world at 49 metres high.“ Die FAQ der Seite sagt „water flowed 2000 years ago“.
+  - Die Datierung der UNESCO konnte ich nicht lesen (403).
+- **Aussage:** „Der Pont du Gard ist ein Aquädukt der Römer.“
+  - **Urteil:** ungenau
+  - **Beleg:**
+    - pontdugard.fr, ebd.: „The aqueduct, of which the Pont du Gard is the most spectacular part, once covered 50 kilometres to carry water from Uzès to Nîmes“.
+    - Die Karte selbst sagt im Feld `more`: „Nicht jeder Abschnitt ist eine hohe Brücke; vieles verläuft nahe am Boden oder durch Tunnel.“
+    - Die Bildunterschrift setzt Brücke und Aquädukt gleich. Damit festigt sie die Fehlvorstellung, die die Karte abbauen will.
+  - **Vorschlag:** „Der Pont du Gard ist ein Teil einer Wasserleitung der Römer.“ oder „… die berühmte Brücke eines Aquädukts der Römer.“
+  - **Antwortbezug:** Das verrät die richtige Antwort „Wasser zu Siedlungen leiten“ nicht wörtlich. Das Wort „Wasserleitung“ steht aber im Text der Karte; bei Bedenken „Teil eines Aquädukts“ nehmen.
+- **Aussage:** Alt-Text (drei Reihen Bögen, Spiegelung, Kiesstreifen, grauer Himmel)
+  - **Urteil:** stimmt
+  - **Beleg:** Im Bild zu sehen; Commons sagt „downstream view“.
+
+#### khipu (Cleveland 1940.469)
+
+- **Aussage:** „Ein Khipu aus der Inka-Zeit, heute in einem Museum.“
+  - **Urteil:** stimmt
+  - **Beleg:** Cleveland Museum of Art, offene Schnittstelle https://openaccess-api.clevelandart.org/api/artworks/1940.469: „Inka Khipu (Fiber Recording Device), c. 1400–1532. Peru, Inca Period … Cords, knotted and twisted; cotton and wool“.
+  - **Hinweis:** Die Karte nennt bei „Wann“ 1425–1532, das Museum c. 1400–1532. Die Bildunterschrift nennt kein Jahr, darum gibt es keinen Widerspruch.
+- **Aussage:** „An einer gebogenen Hauptschnur hängen viele Schnüre. Sie haben Knoten und verschiedene Farben.“
+  - **Urteil:** stimmt mit Einschränkung
+  - **Beleg:**
+    - Im Bild sind Knoten als Verdickungen zu sehen, dazu dunkelbraune, hellbraune und weiße Fäden.
+    - Das Museum nennt „knotted“ und „cotton and wool“.
+    - Die Hauptschnur ist nur für die Ausstellung im Bogen gelegt. Ein Khipu hat keine „gebogene“ Hauptschnur als Merkmal.
+  - **Vorschlag:** „An einer Hauptschnur, hier im Bogen gelegt, hängen viele Schnüre.“ oder „gebogenen“ einfach streichen.
+- **Bildnachweis (nur Hinweis):** Die Quellenzeile im Entwurf nennt 85 × 108 cm (wie Commons). Das Museum gibt heute an: „overall: 113 x 137.2 cm“.
+- **Aussage:** Alt-Text
+  - **Urteil:** stimmt
+  - **Beleg:** Im Bild zu sehen: Fächer, drei Farbtöne, Schlingen oben.
+
+#### mohenjo-daro
+
+- **Zeigt das Bild wirklich Mohenjo-Daro?**
+  - **Urteil:** ja; die GPS-Angabe ist ein festgefrorener, alter Standort
+  - **Beleg:**
+    - Über die Commons-API habe ich die Uploads desselben Nutzers (Qurats) vom 16.11.2013 verglichen. „Stupa Moenjodaro.jpg“ (12:20), „The great bath full view - Mohenjo-daro.jpg“ (12:34), das Bazar-Bild (13:42) und „Moenjodaro Street.jpg“ (13:43) haben alle genau dieselben Koordinaten: 25.40628833, 68.34074972 (bei Hyderabad/Jamshoro).
+    - Die Schwesterbilder habe ich angesehen. Sie zeigen eindeutig das Große Bad und die buddhistische Stupa von Mohenjo-Daro; auf dem Schild im Stupa-Bild steht „No Entry At Stupa“.
+    - Die Commons-Kategorie ist „Mohenjo-daro“.
+  - **Vorschlag:** Den Bildnachweis so lassen und die Koordinaten nicht als Ort verwenden.
+- **Aussage:** „Menschen wohnten hier vor über 4000 Jahren.“
+  - **Urteil:** stimmt
+  - **Beleg:** Die Karte nennt das 3. Jahrtausend v. Chr. und das Jahr −2500. Das ergibt mehr als 4000 Jahre; es gibt keinen Widerspruch zum Kartenjahr.
+  - Die UNESCO-Seite selbst konnte ich nicht lesen (403).
+- **Aussage:** Alt-Text „Die Mauern sind aus hellbraunen Ziegeln.“
+  - **Urteil:** stimmt
+  - **Beleg:** Im Bild sind Ziegel deutlich zu sehen. „Ziegel“ umfasst nach Duden gebrannte und ungebrannte Steine. Damit bleibt der Satz neutral zum Vorbehalt im `sourceNote` der Karte. Nicht „gebrannt“ hinzufügen.
+- **Aussage:** Alt-Text „Rechts liegen einige Ziegel in flachen Stapeln.“
+  - **Urteil:** ungenau
+  - **Beleg:** Im Bild sind das niedrige, gemauerte Reste, keine losen Stapel.
+  - **Vorschlag:** „Rechts stehen niedrige Reste aus Ziegeln.“
+- **Aussage:** „Die Mauern hier sind lang und gerade.“
+  - **Urteil:** stimmt
+  - **Beleg:** Im Bild zu sehen.
+  - **Antwortbezug:** Die Bildunterschrift verrät weder „Straßen und ein System von Abläufen“ noch „Dass es hier einen Weg für Wasser gab“.
+- **SD-41:** Laut Entwurf steht das für „Buddhist Stupa, Mohenjo-daro“. Das stützt sich nur auf Wikipedia; geprüft habe ich es nicht.
+
+### Gegenprüfung mit den Antworten
+
+Ich habe alle zehn Bildunterschriften von Hand gegen die richtigen und falschen Antworten und gegen die Tipps aus `app/challenge-hints.json` gelesen. Keine Bildunterschrift sagt eine richtige Antwort wörtlich, und keine passt zu einer falschen. Ein Skript lief dafür nicht.
+
+
+**Quellenlage:** Für Bildtexte gut. Fast alle Aussagen tragen Museen, Fachbibliotheken oder die Betreiber der Stätten im Wortlaut: SMG, NRM, SPARK, Penn Museum, Villanova, pontdugard.fr, Cleveland, RMG und Florida Museum. Desaguliers habe ich am Originalscan selbst geprüft. Schwach sind zwei Stellen:
+- „Wie sie genau aussah, wissen wir nicht“: nur Wikipedia und indirekte Hinweise.
+- Die Commons-Angaben bei Desaguliers (Jahr und „vol. 1 Plate 19“) und beim Khipu (Maße) sind veraltet oder falsch. Der Bildnachweis sollte den Quellen folgen.
+
+**Nicht geprüft:**
+- UNESCO-Seiten (Tikal, Athen, Pont du Gard, Mohenjo-Daro): Sie gaben auf curl und WebFetch 403. Den Weg über Wayback hat die Sicherheitsregel abgelehnt; ich habe ihn nicht umgangen.
+- Die Lübecker Bauforschung von Renn (Heidelberg Propylaeum, Bot-Sperre).
+- Agora als „großer Platz“: kein eigener Wortlaut gesucht.
+- Ob das Lübecker Rathaus heute noch als Rathaus dient.
+- Die Bedeutung von SD-41.
+- Ein Wortlaut für „Aussehen der Santa Maria unbekannt“ außerhalb von Wikipedia.
+- Britannica (gesperrt) und agora.ascsa.net (Bot-Sperre).
+
+### Ideen
+
+1. **Jahr der Tafel richtigstellen, bevor es sich festsetzt.**
+   - `foto_id` ohne Jahr oder mit 1744 anlegen.
+   - Im Bildnachweis „Bd. 2, 1744“ nennen.
+   - Den Satz „Bildtexte sagen 1734“ in `docs/entwurf/2026-12-14-zeitreise-z3-z4-ersatz.md` berichtigen.
+   - Nutzen: Kein Kind und kein Elternteil findet später „1734“ im Nachweis neben „rund 280 Jahre“ (das wären 292).
+   - Beleg: Titelblatt von archive.org `0028ACOU`, „M.DCC.XLIV“.
+2. **Die vorgeschlagene Verbindung `history-rome` ↔ `building-pont-du-gard` ist fachlich echt.** pontdugard.fr nennt die Brücke „the most spectacular part“ der 50 km langen Leitung nach Nîmes. Der Satz sollte aber „Teil eines Aquädukts“ sagen, nicht „ist ein Aquädukt“. Sonst widerspricht er dem Feld `more` der Rom-Karte, und Kinder lernen „Aquädukt = hohe Brücke“.
+
+### Für meine Anleitung
+
+1. **Ersatzwege, wenn UNESCO gesperrt ist:** whc.unesco.org ist auf curl und WebFetch gesperrt, Wayback blockt die Sicherheitsregel. Ersatz sind die Betreiber der Stätten (pontdugard.fr/en/discover), Penn Expedition (penn.museum/sites/expedition/…) und die Villanova Falvey Library. Wegen einer Bot-Sperre (Anubis) nicht erreichbar sind Heidelberg Propylaeum und agora.ascsa.net.
+2. **Zwei Prüfwege für Bilder:**
+   - GPS bei Commons-Fotos: Über die API (`list=usercontribs`, dann `prop=coordinates`) die Bilder desselben Fotografen vom selben Tag vergleichen. Haben Bilder bekannter Bauwerke dieselben Koordinaten, ist der GPS-Wert ein alter Standort und sagt nichts über den Ort.
+   - Jahr einer Buchtafel: Titelblätter in mehrbändigen Werken über `archive.org/download/<id>/page/n<k>_w700.jpg` lesen (römische Jahreszahl, Band). Das Commons-Jahr gilt oft für Band 1, nicht für die Tafel.
+
+### Quellenliste des Helfers
+
+- https://doi.org/10.12685/3avpsv05
+- https://www.rmg.co.uk/collections/objects/rmgc-object-153072
+- https://www.floridamuseum.ufl.edu/caribarch/columbus.htm
+- https://archive.org/details/0028ACOU
+- https://archive.org/details/courseofexperime00john_0
+- https://collection.sciencemuseumgroup.org.uk/objects/co8404624/haydock-colliery-steam-engine
+- https://collection.sciencemuseumgroup.org.uk/objects/co2000
+- https://blog.railwaymuseum.org.uk/shildon-the-cradle-of-the-railways-and-locomotion-no-1/
+- https://www.sparkmuseum.org/edisons-screwed-up-idea/
+- https://www.penn.museum/sites/expedition/tikal-2/
+- https://grecoroman.library.villanova.edu/ancient-greece/cities/athens/temple-hephaistos/
+- https://www.pontdugard.fr/en/discover
+- https://openaccess-api.clevelandart.org/api/artworks/1940.469
+- Commons-API (usercontribs und coordinates, Nutzer Qurats, 16.11.2013)
+
+Arbeitsdateien (nicht im Repo):
+- /tmp/claude-0/s/245646116875/scratchpad/fakten-z4/karten.txt
+- /tmp/claude-0/s/245646116875/scratchpad/fakten-z4/img/
+
 ## Was daraus wurde (Claude, 15.12.2026)
 
 Weitere Berichte kommen über diesen Abschnitt; die Zählung läuft über die ganze Datei.
@@ -192,3 +442,5 @@ Weitere Berichte kommen über diesen Abschnitt; die Zählung läuft über die ga
 - „Für meine Anleitung“ 1 und 2 (Stufen): offen
 - Ideen 3 und 4 (Kinder): offen
 - „Für meine Anleitung“ 3 und 4 (Kinder): offen
+- Ideen 5 und 6 (Fakten): offen
+- „Für meine Anleitung“ 5 und 6 (Fakten): offen
