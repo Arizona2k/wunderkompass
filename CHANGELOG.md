@@ -5,16 +5,16 @@ Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG
 
 ## 15.12.2026 – Kartenkopf am Handy: Name oben, Foto bleibt im Bild
 
-Am Handy steht auf jeder Wissenskarte der Name jetzt über dem Bild. Beim Öffnen, Zurückgehen und Neuladen verschwinden Name und Foto nicht hinter der unteren Leiste; nach „Zurück“ steht die Lesestelle wieder an ihrem Platz (PR #160, [Entwurf](docs/entwurf/2026-12-15-titel-handy-entwurf.md), BACKLOG „Aus den Prüfungen von PR #159“, (d) und (j)).
+Am Handy steht auf jeder Wissenskarte der Name jetzt über dem Bild. Beim Öffnen, Zurückgehen und Neuladen verschwinden Name und Foto nicht hinter der unteren Leiste; nach „Zurück“ steht die Lesestelle wieder an ihrem Platz (PR #160, [Entwurf](docs/entwurf/2026-12-15-titel-handy-entwurf.md)).
 
-- **Eine Rechnung für „sichtbar“:** Ob etwas über der Leiste steht, rechnet nur noch `app/kern/sichtbar.ts`; alle Rückwege nutzen sie. `tests/sichtbar-sperre.test.mjs` hält neue Stellen an, die nur gegen die Fensterhöhe messen.
-- **Neue Kartentests** bei 390×664 mit Touch, 1024×700 und quer 926×428: Ankunft auf Fotokarte und Route (Zeile „Station 1 von 7“ oben), Zurück nach Wissenslink und „Dazu passt“ (Lage im Fenster, nicht `scrollY`), „Für Eltern“ nach dem Schließen; jeder gegen einen Stand mit dem Fehler rot belegt. Die Motivkachel ist am Handy höchstens 140 px hoch.
-- **UNO und GPS:** Die UNO-Karte zeigt die Briefmarke von 1945 (gemeinfrei); die GPS-Karte beginnt einfacher, mit Quelle GPS.gov; sechs Mitmach-Karten nennen ihre Quelle beim Namen ([Prüfbericht](docs/entwurf/2026-12-15-uno-gps-pruefung.md)). `scripts/foto-regeln.mjs` hält Bildtexte an, die englische Aufschriften wörtlich zitieren.
-- **Fehlerliste abgebaut:** 15 445 statt 39 935 Bytes. Was ein Test, Haken oder fester Ort schützt, steht wörtlich im [Archiv](docs/archiv/fehler-geschuetzt.md); `tests/unterlagen.test.mjs` prüft jeden Verweis auf einen Titel der Liste. Der Rundgang verlangt jede Hauptansicht und zeigt jetzt auch Erdinneres und Tag und Nacht.
-- **Fuß:** Der Offline-Kasten steht auf allen Breiten mittig.
-- **Was ist neu?:** „Der Name der Karte steht oben“.
+- **Eine Rechnung für „sichtbar“:** Ob etwas über der Leiste steht, rechnet nur `app/kern/sichtbar.ts`; `tests/sichtbar-sperre.test.mjs` hält Stellen an, die nur gegen die Fensterhöhe messen.
+- **Neue Kartentests** bei 390×664 (Touch), 1024×700 und 926×428: Ankunft auf Fotokarte und Route, Zurück nach Wissenslink und „Dazu passt“, „Für Eltern“; jeder rot gegen einen Stand mit dem Fehler. Motivkachel am Handy: höchstens 140 px.
+- **Zurück an die Lesestelle:** Der gedrückte Öffner steht nach „Zurück“ wieder da, auch „Nächste Seite“; Knöpfe der festen Leiste verschieben nichts. Das prüft die neue Suite `rueckwege` im CI-Satz.
+- **UNO und GPS:** Die UNO-Karte zeigt die Briefmarke von 1945 (gemeinfrei); die GPS-Karte beginnt einfacher, mit Quelle GPS.gov; sechs Mitmach-Karten nennen ihre Quelle beim Namen ([Prüfbericht](docs/entwurf/2026-12-15-uno-gps-pruefung.md)). `scripts/foto-regeln.mjs` hält wörtlich zitierte englische Aufschriften an.
+- **Fehlerliste abgebaut:** 17 296 statt 39 935 Bytes; Geschütztes steht im [Archiv](docs/archiv/fehler-geschuetzt.md), `tests/unterlagen.test.mjs` prüft Verweise auf ihre Titel. Der Rundgang zeigt jetzt auch Erdinneres und Tag und Nacht.
+- **Fuß:** Der Offline-Kasten steht auf allen Breiten mittig. **Was ist neu?:** „Der Name der Karte steht oben“.
 - **Messwerte von PR #159:** *späte Funde:* keine weiteren; *Dauer:* rund 5¼ h.
-- **Messwerte:** *Funde vor dem Merge:* Textrunde UNO/GPS Fakten 5, Kinder 7, Runde 2 Kinder 1; beim Bau 2 (Gegenprobe); `code-pruefer` 5, `design-pruefer` 5, Spieltest 1 (Route); `schluss-pruefer` folgt; *späte Funde:* 1 – CI auf 64f45c51 und 3c7b741b rot (`wissenskarte`: `motivkachel320` las den Motivtitel, den der Commit aus dem Kopf nahm; die Suite lief vor dem Commit nicht), behoben in b1d9f307; *Dauer:* folgt.
+- **Messwerte:** *Funde vor dem Merge:* Textrunde Fakten 5, Kinder 7+1; beim Bau 2; `code-pruefer` 5, `design-pruefer` 5, Spieltest 1; `schluss-pruefer` 3, nur er (feste Leiste, Testfall, Sätze); *späte Funde:* 4 – CI rot in `wissenskarte` (alter Motivtitel), behoben in b1d9f307; Vollprüfung auf 021fc8c2 rot: `journeys` (alte Rollhöhe), `animals` (Fokus auf dem Titel; [Bericht](docs/entwurf/2026-12-15-spaeter-fund-rueckweg.md)), behoben in 3bb02b5e; Firefox-Schnellprüfung auf 3bb02b5e: „Pass neu beginnen“ verpuffte, solange der Pass nachlud; jetzt `passNeuBeginnen` und `passBereit` mit Sperrklinke ([Bericht](docs/entwurf/2026-12-15-spaeter-fund-pass-neu.md)); *Dauer:* folgt.
 
 ## 15.12.2026 – Zeitreise Z2: sieben Bilder, Bildkopf passt sich an
 

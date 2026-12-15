@@ -65,7 +65,11 @@ async function returned(page,hash,opener,departure){
    const r=opener?.getBoundingClientRect();
    return {actualHash:location.hash,actualScroll:scrollY,viewport:{width:innerWidth,height:innerHeight},bodyHeight:document.body.scrollHeight,maximumScroll:document.documentElement.scrollHeight-innerHeight,history:history.state,active:document.activeElement?.outerHTML,opener:r?{top:r.top,bottom:r.bottom,height:r.height,focused:opener===document.activeElement}:null,fontsStatus:document.fonts.status,disclosures:[...document.querySelectorAll('details[data-history-disclosure]')].map(el=>({id:el.dataset.historyDisclosure,open:el.open,height:el.getBoundingClientRect().height})),pendingImages:[...document.images].filter(img=>!img.complete).map(img=>({src:img.getAttribute('src'),width:img.width,height:img.height}))};
   },await opener.elementHandle()).catch(observationError=>({observationFailure:String(observationError)}))};
-  throw error;
+  // Die Messwerte stehen auch in der Meldung selbst: Der Runner zeigt nur sie, und ohne erwartete und gemessene Lage war
+  // der späte Fund aus PR #160 (Rollhöhe statt Lage des Öffners) erst über Proben im Scratchpad zu verstehen.
+  const lage=error.originalReturnPosition,meldung=new Error('Rückweg nicht an der Lesestelle: '+JSON.stringify({hash,erwartetOben:top,gemessenOben:lage.opener?.top??null,scrollBeimWeggehen:scroll,scrollJetzt:lage.actualScroll??null,aktiv:String(lage.active??lage.observationFailure??'').slice(0,160)})+' · '+String(error.message).split('\n')[0],{cause:error});
+  meldung.originalReturnPosition=lage;
+  throw meldung;
  }
  const actual=await opener.evaluate(element=>({top:element.getBoundingClientRect().top,scroll:scrollY,history:history.state,active:document.activeElement?.outerHTML,bodyHeight:document.body.scrollHeight}));assert(Math.abs(actual.top-top)<8,'original reading position is restored: '+JSON.stringify({expectedTop:top,departureScroll:scroll,...actual}));
  assert(await opener.evaluate(element=>document.activeElement===element),'scroll completion preserves exact returned opener focus');

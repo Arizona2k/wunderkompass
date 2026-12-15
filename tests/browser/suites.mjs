@@ -31,6 +31,7 @@ import {solarFlow} from './solar-comparison.mjs';
 import {kernHuelle} from './kern-huelle.mjs';
 import {globusBedienungFehlt} from './globus-bedienung.mjs';
 import {wissenskarte} from './wissenskarte.mjs';
+import {rueckwege} from './rueckwege.mjs';
 import {reiseKapitel} from './reise-kapitel.mjs';
 import {passSpielstaende, stufeImPass} from './pass-spielstaende.mjs';
 import {kontrast} from './kontrast.mjs';
@@ -80,6 +81,9 @@ export const SUITES = [
   {name: 'kern-huelle', set: 'ci', run: kernHuelle},
   {name: 'globus-bedienung', set: 'ci', run: globusBedienungFehlt},
   {name: 'wissenskarte', set: 'ci', run: wissenskarte},
+  // Rückwege an die Lesestelle (Karte aus der Tierwelt, „Nächste Seite“), in allen Engines (seit PR #160; vorher nur in
+  // Voll-Suiten, zwei späte Funde der Vollprüfung).
+  {name: 'rueckwege', set: 'ci', run: rueckwege},
   // Lernreisen: einfach zuerst (starter, fact, observe offen; langer Text unter „Für Große“).
   {name: 'reise-kapitel', set: 'ci', run: reiseKapitel},
   {name: 'people-learning', set: 'ci', run: ({browser, base, ready, report, shots}) => peopleLegacyRound(browser, base, ready, report, shots)},

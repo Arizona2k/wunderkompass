@@ -263,9 +263,9 @@ test('Klick auf die Bereichsleiste: die Regel erkennt die üblichen Schreibweise
 const PASS_ZU = /(['"`])Entdeckerpass schließen\1/g;
 const BEDIENT = /\.(?:click|tap)\(|\b(?:activate|tasteAuf|klickNachRuhe|klickNachBild)\(/;
 
-export function passKnopfStellen(text) {
+export function passKnopfStellen(text, knopf = PASS_ZU) {
   const gefunden = [];
-  for (const treffer of text.matchAll(PASS_ZU)) {
+  for (const treffer of text.matchAll(knopf)) {
     const anfang = Math.max(text.lastIndexOf(';', treffer.index), text.lastIndexOf('\n', treffer.index)) + 1;
     const ende = text.indexOf(';', treffer.index);
     const satz = text.slice(anfang, ende < 0 ? undefined : ende + 1);
@@ -310,4 +310,35 @@ test('Pass schließen per Knopf: die Regel erkennt die üblichen Schreibweisen',
     "await page.getByRole('button',{name:'Entdeckerpass öffnen',exact:true}).click();",
     "const zu=pass.getByRole('button',{name:'Entdeckerpass schließen'});await zu.focus();\nfunction b(){const zu=page.getByRole('button');await zu.click();}",
   ]) assert.equal(passKnopfStellen(text).length, 0, text);
+});
+
+// Sperrklinke für „Pass neu beginnen“ (später Fund PR #160, Engine-Schnellprüfung Firefox, Lauf 49617591425): Über dem Knopf laden
+// Teile des Passes nach und schieben ihn nach dem Öffnen um rund 1700 px nach unten. Ein Klick in dieser Zeit verpufft, und die
+// Bestätigung kommt nie. Darum geht der Klick über `passNeuBeginnen` (tests/browser/harness.mjs), das nach Ruhe klickt und auf die
+// Bestätigung wartet. Erkannt wird wie beim Schließen des Passes (`passKnopfStellen`), mit denselben Grenzen; der Name in deutschen
+// Anführungszeichen („Pass neu beginnen“, in Kommentaren und Berichtstexten) zählt nicht.
+const PASS_NEU = /(['"`])Pass neu beginnen\1/g;
+
+test('Pass neu beginnen: nur über passNeuBeginnen', () => {
+  const meldungen = [];
+  for (const {datei, text} of browserDateien({ohne: ['harness.mjs']})) {
+    for (const stelle of passKnopfStellen(text, PASS_NEU)) meldungen.push(`${datei}: ${stelle.slice(0, 120)} klickt selbst auf „Pass neu beginnen“, bitte passNeuBeginnen (tests/browser/harness.mjs)`);
+  }
+  assert.deepEqual(meldungen, []);
+});
+
+test('Pass neu beginnen: die Regel erkennt die üblichen Schreibweisen', () => {
+  for (const text of [
+    "await page.getByRole('button', {name: 'Pass neu beginnen', exact: true}).click();",
+    "await pass.getByRole('button',{name:'Pass neu beginnen',exact:true}).click();const confirmation=page.getByRole('alertdialog');",
+    "await dialog.getByRole('button', {name: 'Pass neu beginnen', exact: true}).tap();",
+    "await klickNachRuhe(page.getByRole('button',{name:\"Pass neu beginnen\"}));",
+    "const neu=pass.getByRole('button',{name:`Pass neu beginnen`});\n  await activate(neu);",
+  ]) assert.equal(passKnopfStellen(text, PASS_NEU).length, 1, text);
+  for (const text of [
+    'await passNeuBeginnen(page);',
+    "const confirmation=await passNeuBeginnen(page);await confirmation.getByRole('button',{name:'Weiter sammeln',exact:true}).click();",
+    "await a.waitForFunction(()=>document.activeElement?.getAttribute('data-slot')==='alert-dialog-trigger'&&document.activeElement.textContent?.trim()==='Pass neu beginnen'&&!!document.activeElement.closest('.passport-dialog'));",
+    "report.checks.push('Pass mit Bestätigung „Pass neu beginnen“');",
+  ]) assert.equal(passKnopfStellen(text, PASS_NEU).length, 0, text);
 });

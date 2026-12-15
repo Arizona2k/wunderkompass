@@ -28,7 +28,10 @@ const ANSICHTEN = ['reise-kapitel', 'solar-labels', 'globus-bedienung', 'spiel-f
 // auf allen Karten und Reisekapiteln (seit 01.12.2026; vorher fand das nur die Vollprüfung, spät), in allen
 // Spielräumen und Memory-Namen (seit dem Memory-PR, 14.12.2026).
 const UMBRUCH = ['umbruch', 'umbruch-karten', 'umbruch-reisen', 'umbruch-spiele'];
-const CI = [...PASS_OFFLINE, ...ANSICHTEN, 'performance', 'kontrast', ...UMBRUCH];
+// Rückwege an die Lesestelle (Karte aus der Tierwelt, „Nächste Seite“) in allen Engines, seit PR #160: Den gemeinsamen
+// Rückweg prüften vorher nur Voll-Suiten, und zwei Änderungen daran fielen erst in der Vollprüfung auf.
+const RUECKWEGE = ['rueckwege'];
+const CI = [...PASS_OFFLINE, ...ANSICHTEN, 'performance', 'kontrast', ...UMBRUCH, ...RUECKWEGE];
 // Die große Prüfung: alles, was die alten Läufe portable-smoke und journey-engines erreichten.
 const FULL = [
   'components', 'offline-resilience', 'research', 'journeys', 'home', 'home-visits',

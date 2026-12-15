@@ -5,7 +5,7 @@ import {NACHLADEN_HOECHSTENS_MS} from '../../app/hash-route.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
 import {STUFE_SCHLUESSEL} from '../../app/kern/stufe.ts';
 import {worldGameBank} from '../../app/world-game-bank.ts';
-import {bedienbar, bereichOeffnen, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passSchliessen, passUmschreiben, passWarten, tasteAuf} from './harness.mjs';
+import {bedienbar, bereichOeffnen, fokusNachAntwort, fokusZurueck, inSucheTippen, klickNachBild, ladeanfragen, passBereit, passNeuBeginnen, passSchliessen, passUmschreiben, passWarten, tasteAuf} from './harness.mjs';
 
 // Spielrunden wählen ihre Aufgaben mit dem gemeinsamen Helfer (Teil B, Aufgabe 7, app/kern/auswahl.ts):
 // falsch und fällig zuerst, schon gesehene, nicht fällige zuletzt; „Neue Runde“ oben merkt sich die vorige Runde.
@@ -613,8 +613,8 @@ async function passNeuBeiOffenemSpiel({browser, base, ready, monitor, report}) {
   const kachel = page.locator(`[data-game-key="${ESSEN}"]`);
   const passNeu = async () => {
     await page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}).click();
-    await page.getByRole('button', {name: 'Pass neu beginnen', exact: true}).click();
-    await page.getByRole('button', {name: 'Pass zurücksetzen', exact: true}).click();
+    const bestaetigung = await passNeuBeginnen(page);
+    await bestaetigung.getByRole('button', {name: 'Pass zurücksetzen', exact: true}).click();
     await page.getByRole('alertdialog').waitFor({state: 'hidden'});
     await page.waitForFunction(() => location.hash === '#games');
     // Danach wird die Kachel geklickt: erst warten, bis der Pass seinen Knopf zurück ins Bild gerollt hat (Nachprüfung 2, T1).
@@ -700,10 +700,13 @@ async function spielAusDialog({browser, base, ready, monitor, report}, {width, h
   monitor(page);
   const waehle = async knopf => { if (touch) await knopf.tap(); else await tasteAuf(knopf); };
   const pass = page.locator('.passport-dialog');
+  // Beim ersten Öffnen laden Lernstand und Fortschritt nach und schieben „Fünf Missionen“ nach unten; ein Tippen in dieser Zeit
+  // verpufft (Technik-Prüfung zum späten Fund in PR #160, B2). Darum erst nach `passBereit` wählen.
   const passAuf = async () => {
     await waehle(page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}));
     await pass.waitFor();
     await pass.evaluate(e => Promise.all(e.getAnimations().map(a => a.finished.catch(() => {}))));
+    await passBereit(page);
   };
   const nachStart = async () => {
     await waehle(page.getByRole('link', {name: 'WunderKompass – Startseite', exact: true}));

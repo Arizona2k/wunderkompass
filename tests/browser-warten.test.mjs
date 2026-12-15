@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {browserDateien} from './browser-dateien.mjs';
-import {ladeanfragen, ready, readyRuhig, RUHEZEIT} from './browser/harness.mjs';
+import {ladeanfragen, passBereit, ready, readyRuhig, RUHEZEIT} from './browser/harness.mjs';
 import {beobachteAnfragen, installiere} from '../scripts/seitenwechsel.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -417,4 +417,12 @@ test('ready: nennt nur eine Zeitüberschreitung „nach 26 s“ und reicht jeden
   await assert.rejects(ready(seiteMitFehler(zeit)), fehler => fehler.message.includes('nach 26 s') && fehler.cause === zeit);
   const zu = new Error('page.waitForFunction: Target page, context or browser has been closed');
   await assert.rejects(ready(seiteMitFehler(zu)), fehler => fehler === zu);
+});
+
+// Dasselbe für `passBereit` (Technik-Prüfung zum späten Fund „Pass neu beginnen“, B1): nur eine Zeitüberschreitung heißt „nach 15 s“.
+test('passBereit: nennt nur eine Zeitüberschreitung „nach 15 s“ und reicht jeden anderen Fehler unverändert weiter', async () => {
+  const zeit = Object.assign(new Error('page.waitForFunction: Timeout 15000ms exceeded.'), {name: 'TimeoutError'});
+  await assert.rejects(passBereit(seiteMitFehler(zeit)), fehler => fehler.message.includes('nach 15 s') && fehler.cause === zeit);
+  const zu = new Error('page.waitForFunction: Target page, context or browser has been closed');
+  await assert.rejects(passBereit(seiteMitFehler(zu)), fehler => fehler === zu);
 });
