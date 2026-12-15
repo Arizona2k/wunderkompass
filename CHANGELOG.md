@@ -3,6 +3,19 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 15.12.2026 – Kartenkopf am Handy: Name oben, Foto bleibt im Bild
+
+Auf jeder Wissenskarte steht der Name jetzt über dem Bild. Am Handy rollt die Karte beim Öffnen, beim Zurückgehen und nach dem Neuladen so, dass Name und Foto nicht hinter der unteren Leiste verschwinden (PR #160, [Entwurf](docs/entwurf/2026-12-15-titel-handy-entwurf.md), BACKLOG „Aus den Prüfungen von PR #159“, (d) und (j)).
+
+- **Eine Rechnung für „sichtbar“:** Ob etwas über der Leiste steht, rechnet nur noch `app/kern/sichtbar.ts`; alle Rückwege nutzen sie. `tests/sichtbar-sperre.test.mjs` hält neue Stellen an, die nur gegen die Fensterhöhe messen.
+- **Neue Kartentests** bei 390×664 mit Touch: Ankunft auf einer Fotokarte und über eine Route, Zurück nach einem Wissenslink, „Für Eltern“ nach dem Schließen; alle vier gegen den alten Stand rot belegt. Die Motivkachel im Kopf ist am Handy höchstens 140 px hoch.
+- **UNO und GPS:** Die UNO-Karte zeigt die Briefmarke von 1945 (gemeinfrei); die GPS-Karte beginnt einfacher, mit Quelle GPS.gov; sechs Mitmach-Karten nennen ihre Quelle beim Namen ([Prüfbericht](docs/entwurf/2026-12-15-uno-gps-pruefung.md)). `scripts/foto-regeln.mjs` hält Bildtexte an, die englische Aufschriften wörtlich zitieren.
+- **Fehlerliste abgebaut:** 15 445 statt 39 935 Bytes. Was ein Test, Haken oder fester Ort schützt, steht wörtlich im [Archiv](docs/archiv/fehler-geschuetzt.md); `tests/unterlagen.test.mjs` prüft jeden Verweis auf einen Titel der Liste. Der Rundgang verlangt jede Hauptansicht und zeigt jetzt auch Erdinneres und Tag und Nacht.
+- **Fuß:** Der Offline-Kasten steht auf allen Breiten mittig.
+- **Was ist neu?:** „Der Name der Karte steht oben“.
+- **Messwerte von PR #159:** *späte Funde:* keine weiteren; *Dauer:* rund 5¼ h.
+- **Messwerte:** *Funde vor dem Merge:* Textrunde UNO/GPS Fakten 5, Kinder 7, Runde 2 Kinder 1; beim Bau 2 in der Gegenprobe (Knopf hinter offenem Dialog nicht gefunden, Wissenslink nur über den Merker gesucht); Helfer folgen; *späte Funde:* folgt; *Dauer:* folgt.
+
 ## 15.12.2026 – Zeitreise Z2: sieben Bilder, Bildkopf passt sich an
 
 Sieben weitere Karten der Zeitreise haben Bilder: Gedenkort Westerplatte, Brandenburger Tor im Dezember 1989, Orangen in der ISS, ein Webb-Teleskopbild, der erste Webserver, die Zahlzeichen aus dem Bakhshali-Rechenbuch und ein chinesischer Schiffskompass. Das UNO-Foto kam wieder heraus (zwei Nationalflaggen im Mittelpunkt); ein neutrales folgt (PR #159, BACKLOG Punkt 26, [Bilder Z2](docs/entwurf/2026-12-14-zeitreise-z2-bilder.md), [Bildtexte](docs/entwurf/2026-12-14-bildtexte-zeitreise-z2-pruefung.md)).

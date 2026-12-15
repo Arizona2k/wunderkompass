@@ -603,26 +603,25 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
   font-size: 16px;
 }
 .offline-note svg { flex: 0 0 auto; margin-top: 2px; color: var(--kern-petrol); }
+/* Der ganze Fuß steht auf jeder Breite in der Mitte: oben der Text über die volle Breite, darunter die Knöpfe nebeneinander.
+   Am Rechner standen vorher Links, Offline-Zeile und Satz in drei Ausrichtungen untereinander
+   (Entwurf 2026-12-15-titel-handy-entwurf, Entscheidung 7). */
 .offline-learning {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 12px 16px;
   width: min(100%, 760px);
   color: var(--kern-text-leise);
-  text-align: left;
+  text-align: center;
 }
-.offline-learning > div { flex: 1 1 300px; }
+.offline-learning > div { flex: 1 1 100%; }
 .offline-learning strong { color: var(--kern-text); }
 .offline-learning p { margin-top: 4px; font-size: 16px; line-height: 1.5; }
-/* Am Handy steht der Fuß in der Mitte, die Offline-Zeile auch. */
-@media (max-width: 767.98px) {
-  .offline-learning { justify-content: center; text-align: center; }
-  .offline-ready { justify-content: center; }
-  .offline-progress progress { margin-inline: auto; }
-}
+.offline-progress progress { margin-inline: auto; }
 .offline-message { flex-basis: 100%; }
-.offline-ready { display: flex; align-items: center; gap: 6px; color: var(--kern-richtig); font-weight: 700; }
+.offline-ready { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--kern-richtig); font-weight: 700; }
 .offline-progress { flex-basis: 100%; min-width: 0; }
 .offline-progress p { margin-block: 0.5rem; line-height: 1.5; }
 .offline-progress progress {
