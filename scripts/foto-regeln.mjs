@@ -23,6 +23,7 @@ export const LABEL_IM_BESTAND = {
   'Historischer Druck': 'Historischer Druck',
   'Gemälde': 'Gemälde',
   'Rekonstruktion': 'Rekonstruktion',
+  'Teleskopbild': 'Teleskopbild',
 };
 
 const PFLICHTFELDER = ['karte', 'foto_id', 'commons_datei', 'author', 'license', 'license_url', 'source_page_url', 'alt_de'];
