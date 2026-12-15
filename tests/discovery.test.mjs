@@ -6,7 +6,7 @@ import {KNOWLEDGE_CONNECTIONS,connectionsFor} from '../app/knowledge-connections
 import {dailyDiscovery,differentDiscovery,discoveryVisit,localDiscoveryDay,DISCOVERY_IDLE_MS} from '../app/discovery-visit.mjs';
 import {WORLD_ROUTES as routes} from '../app/world-index.ts';
 import {execFileSync} from 'node:child_process';
-import {homeMediaCheck} from '../scripts/home-media.mjs';
+import {homeMediaCheck, startseitenErsatzIds} from '../scripts/home-media.mjs';
 const read=p=>JSON.parse(fs.readFileSync(new URL(p,import.meta.url),'utf8'));
 const topics=read('../app/world-catalog.json');
 
@@ -29,19 +29,33 @@ test('Home photo questions grow from the canonical article and existing rights m
  const index=read('../app/world-index.json'),photos=read('../app/world-photos.json'),core=read('../app/world-photo-core.json');let eligible=0;
  for(const entry of index){const topic=topics.find(t=>t.id===entry.id);assert(topic,entry.id);
   if(entry.image&&photos[entry.image]&&!entry.sensitive&&!topic.history?.sensitive){eligible++;assert.equal(entry.image,topic.image);assert.equal(entry.homeQuestion,topic.question.prompt);assert.deepEqual(entry.homePhoto??core[entry.image],photos[entry.image],'every eligible Home motif has complete immediate canonical rights metadata');if(core[entry.image])assert.equal(entry.homePhoto,undefined,'reuse the six existing immediate credits without duplicating them');for(const field of['author','license','license_url','source_page_url','alt_de'])assert(photos[entry.image][field],entry.image+' '+field);}
-  else{assert.equal(entry.homeQuestion,undefined);assert.equal(entry.homePhoto,undefined);}
+  else{assert.equal(entry.homeQuestion,undefined,'keine Startfrage ohne Foto oder für heikle Karten');
+   if(entry.image&&photos[entry.image])assert.deepEqual(entry.homePhoto??core[entry.image],photos[entry.image],'auch heikle Karten bringen ihr Foto sofort mit');
+   else assert.equal(entry.homePhoto,undefined);}
  }
  assert(eligible>1,'several actual published motifs permit variety');
 });
 
 // Kacheln und Wissenskarte zeigen ihr Foto ohne die späte Liste aller Nachweise (PR #148): Jede Karte mit Foto bringt
-// ihre Fotodaten selbst mit, als homePhoto oder aus world-photo-core.json. Der Export setzt homePhoto nur für Karten, die
-// nicht heikel sind; bekäme eine heikle Karte ein Foto, lüde sie still wieder spät (Bericht des technik-pruefers, Befund 6).
+// ihre Fotodaten selbst mit, als homePhoto oder aus world-photo-core.json. Bis PR #159 setzte der Export homePhoto nur für
+// Karten, die nicht heikel sind; die Westerplatte (history-ww2) hätte ihr Foto still wieder spät geladen (Bericht des
+// technik-pruefers, Befund 6). Seitdem bekommt jede Karte mit Foto homePhoto, die Startfrage nur nicht heikle.
 test('jede Karte mit Foto hat ihre Fotodaten sofort (homePhoto oder world-photo-core.json)',()=>{
  const index=read('../app/world-index.json'),photos=read('../app/world-photos.json'),core=read('../app/world-photo-core.json');
  const mitFoto=topics.filter(t=>t.image&&photos[t.image]);assert(mitFoto.length>1);
  const ohne=mitFoto.filter(t=>!core[t.image]&&!index.find(e=>e.id===t.id)?.homePhoto).map(t=>t.id);
  assert.deepEqual(ohne,[],'Karten mit Foto ohne Sofortdaten (homePhoto oder world-photo-core.json)');
+});
+
+// Das Foto einer heiklen Karte steht schon vor der Zustimmung in der Weltkachel und in der Tagesentdeckung. Darum braucht
+// jedes einen bewussten Eintrag mit Grund, warum es ohne Erklärung zumutbar ist (Code-Prüfung PR #159, Idee 1).
+const HEIKLE_KARTEN_MIT_FOTO={
+ 'history-ww2':'Gedenkort: ein Denkmal aus Stein, ohne Menschen, ohne Kampf',
+};
+test('jedes Foto einer heiklen Karte steht mit Grund in HEIKLE_KARTEN_MIT_FOTO, und umgekehrt',()=>{
+ const mitFoto=topics.filter(t=>t.history?.sensitive&&t.image).map(t=>t.id).sort();
+ assert.deepEqual(mitFoto,Object.keys(HEIKLE_KARTEN_MIT_FOTO).sort(),'neues Foto auf einer heiklen Karte: mit Grund in HEIKLE_KARTEN_MIT_FOTO eintragen');
+ for(const [id,grund] of Object.entries(HEIKLE_KARTEN_MIT_FOTO))assert.ok(grund.length>=20,id+': Grund fehlt');
 });
 
 test('Home connection selection grows from canonical edges sharing a published route',()=>{
@@ -59,6 +73,14 @@ test('jede Wissensspur der Startseite zeigt auf beiden Seiten ein Bild',()=>{
  assert.equal(bild(karte('science-circuit')),false,'Stromkreis hat auf der Startseite noch kein Bild');
  const leer=read('../app/discovery-connections.json').filter(c=>!bild(karte(c.fromId))||!bild(karte(c.toId))).map(c=>c.id);
  assert.deepEqual(leer,[]);
+});
+
+// DiscoveryTopicMedia zeigt ein eigenes Foto vor jedem Ersatz. Bekommt eine Karte aus diesen Listen ein Foto, ist ihr
+// Ersatz tot, und die Browser-Tests der Startseite erwarten ihn noch (PR #159: ISS-Zeichnung, erst in der Vollprüfung gefunden).
+test('Ersatzbilder der Startseite nur für Karten ohne eigenes Foto',()=>{
+ const ersatz=startseitenErsatzIds();
+ assert.ok(ersatz.length>=10,'die Listen werden wirklich gelesen');
+ assert.deepEqual(ersatz.filter(id=>topics.find(t=>t.id===id)?.image),[],'diese Karten haben ein eigenes Foto: Ersatz streichen');
 });
 
 const pools={heroes:['bee','elephant','bridge'],trails:['moon-sea','bee-flower','reef'],random:()=>0};

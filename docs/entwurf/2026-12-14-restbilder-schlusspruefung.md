@@ -128,6 +128,6 @@ Aufgeräumt: Meine zwei Server (Ports 4291 und 4292) sind über ihre PID beendet
 - H4: CHANGELOG-Eintrag jetzt 2483 Bytes.
 - H5: im BACKLOG beim Durchgang für alte Bildunterschriften (Nebenbefunde, c).
 - H6: nichts zu tun. Ein Commit, der nur Übertrags-Pfade berührt, kostet den Beleg nicht (`scripts/beleg.mjs`).
-- Idee 1: übernommen in `.claude/skills/pruefen/SKILL.md` und `tests/discovery.test.mjs`: „home home-visits animals“, „Keine Browser-Suite baut die Startbild-Auswahl selbst“.
+- Idee 1: übernommen in `.claude/skills/pruefen/SKILL.md` und `tests/discovery.test.mjs`: „`home-visits`, `animals`“ (seit 15.12.2026 in der Pflicht zur Vollprüfung vor dem Merge), „Keine Browser-Suite baut die Startbild-Auswahl selbst“.
 - Idee 2: nichts zu tun.
 - „Für meine Anleitung“ 1 und 2: übernommen in `.claude/agents/schluss-pruefer.md`: „Eingeengte Liste der App“, „installiereSeitenwechsel(browser)“, „alleStartfragen“.

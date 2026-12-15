@@ -3142,7 +3142,8 @@
     },
     "learning": {
       "starter": "Null heißt: nichts. Die Null hilft auch beim Zahlenschreiben: Ohne sie sähe 10 aus wie 1."
-    }
+    },
+    "image": "bakhshali-zahlzeichen-hoernle"
   },
   {
     "id": "history-compass",
@@ -3207,7 +3208,8 @@
     },
     "learning": {
       "starter": "Auf dem Meer gibt es keine Wegweiser. Und bei Wolken sieht man keine Sterne. Dann half den Seeleuten die Nadel im Kompass."
-    }
+    },
+    "image": "chinesischer-schiffskompass-1760"
   },
   {
     "id": "history-medieval_cities",
@@ -3916,7 +3918,8 @@
     },
     "learning": {
       "starter": "Sechs Jahre lang war Krieg in vielen Teilen der Welt. Mehr als 50 Millionen Menschen starben, viele verloren ihr Zuhause. 1945 war der Krieg endlich vorbei."
-    }
+    },
+    "image": "westerplatte-denkmal"
   },
   {
     "id": "history-un",
@@ -3930,7 +3933,7 @@
     "facts": [
       {
         "label": "Wo?",
-        "text": "Gründungskonferenz in San Francisco, USA; internationale Organisation"
+        "text": "Gegründet in San Francisco, USA. Heute steht ihr wichtigstes Haus in New York."
       }
     ],
     "more": [
@@ -4306,7 +4309,8 @@
     },
     "learning": {
       "starter": "Im Web hängen viele Seiten zusammen. Tippst du auf ein markiertes Wort, kommst du zur nächsten Seite."
-    }
+    },
+    "image": "nextcube-erster-webserver"
   },
   {
     "id": "history-berlin_wall_fall",
@@ -4372,7 +4376,8 @@
     },
     "learning": {
       "starter": "Am 9. November 1989 öffneten sich die Durchgänge in der Berliner Mauer. Viele Menschen konnten endlich auf die andere Seite. Sie feierten zusammen."
-    }
+    },
+    "image": "berlin-mauer-brandenburger-tor-1989"
   },
   {
     "id": "history-reunification",
@@ -4499,7 +4504,8 @@
     },
     "learning": {
       "starter": "Die Raumstation kreist hoch über uns um die Erde. Dort wohnen und forschen Menschen aus verschiedenen Ländern zusammen."
-    }
+    },
+    "image": "iss-expedition-1-orangen"
   },
   {
     "id": "history-september11",
@@ -4643,7 +4649,8 @@
     },
     "learning": {
       "starter": "Das Webb-Teleskop ist ein großes Fernrohr im Weltall. Es sieht eine Art Licht, die unsere Augen nicht sehen. Daraus entstehen Bilder von sehr fernen Sternen."
-    }
+    },
+    "image": "webb-suedlicher-ringnebel"
   },
   {
     "id": "person-marie_curie",

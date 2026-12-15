@@ -70,6 +70,22 @@ type InhaltProps = {topic: WorldTopic; actions: WorldActions; onTopic: (id: stri
 function Karteninhalt({topic: t, actions: a, onTopic, embedded}: InhaltProps) {
   const Titel = embedded ? 'h2' : 'h1';
   const [zugestimmt, setZugestimmt] = useSavedGame('sensitiveAccepted', false);
+  // Der Knopf „Die Erklärung anschauen“ nimmt sich mit seinem Klick selbst weg. Ohne neues Ziel läge der Fokus danach auf
+  // BODY (Design-Prüfung PR #159, Befund 9). Darum kommt er auf den Titel der Karte. Gerollt wird nur, wenn der Titel dann
+  // nicht im Fenster steht, wie in restoreRouteView (app/hash-route.ts): Im Querformat (844×390) lag er sonst darunter.
+  // Die feste Leiste unten am Handy zählt ab (scroll-padding-bottom in kern.css, wie in app/kern/spiel-fokus.ts): Bei
+  // 390×760 stand der Titel sonst im Fenster, aber hinter der Leiste, und die Seite rollte nicht (Design-Nachprüfung 2).
+  const nachZustimmung = useRef(false);
+  useEffect(() => {
+    if (!zugestimmt || !nachZustimmung.current) return;
+    nachZustimmung.current = false;
+    const titel = document.getElementById('world-topic-title');
+    if (!titel) return;
+    titel.focus({preventScroll: true});
+    const leiste = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
+    const r = titel.getBoundingClientRect();
+    if (r.top < 8 || r.bottom > innerHeight - leiste - 8) titel.scrollIntoView({block: 'center', behavior: 'instant'});
+  }, [zugestimmt]);
   if (t.history?.sensitive && !zugestimmt) {
     return (
       <article className="sensitive-intro">
@@ -78,7 +94,7 @@ function Karteninhalt({topic: t, actions: a, onTopic, embedded}: InhaltProps) {
         <p>Dieses Thema handelt von einem traurigen Ereignis. Du entscheidest, ob du es ansehen möchtest.</p>
         <p>Du kannst es zusammen mit einem Erwachsenen anschauen. Hier gibt es ruhige Erklärungen und keine erschreckenden Bilder.</p>
         <div className="model-buttons">
-          <button type="button" className="primary-button" onClick={() => setZugestimmt(true)}>Die Erklärung anschauen</button>
+          <button type="button" className="primary-button" onClick={() => { nachZustimmung.current = true; setZugestimmt(true); }}>Die Erklärung anschauen</button>
           <button type="button" className="secondary-button" onClick={() => onTopic('history-un')}>Lieber über Zusammenarbeit lernen</button>
         </div>
       </article>

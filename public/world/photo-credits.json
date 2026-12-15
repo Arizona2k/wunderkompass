@@ -292,6 +292,7 @@
       "height": 1280,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 45%",
       "variants": [
         {
           "src": "/world/buildings/eiffel-tower-320.webp",
@@ -405,7 +406,8 @@
       "height": 1200,
       "transformations_de": "Proportional verkleinert und als WebP komprimiert; Bildinhalt nicht beschnitten.",
       "src": "/world/mae-jemison.webp",
-      "fit": "contain"
+      "fit": "contain",
+      "focus": "50% 30%"
     },
     {
       "id": "grace-hopper",
@@ -450,6 +452,7 @@
       "height": 1280,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 36%",
       "label": "Foto",
       "variants": [
         {
@@ -479,6 +482,7 @@
       "height": 1278,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 30%",
       "label": "Foto",
       "variants": [
         {
@@ -624,6 +628,7 @@
       "height": 800,
       "transformations_de": "Proportional auf höchstens 800 Pixel an der längsten Seite verkleinert und als WebP komprimiert. Kein Bildbeschnitt, keine Kolorierung und keine Veränderung von Gesichtern; kleinere Vorlagen nicht hochskaliert.",
       "fit": "contain",
+      "focus": "50% 30%",
       "caption": "Charles Darwin auf einem Foto von Herbert Rose Barraud, 1881.",
       "label": "Foto"
     },
@@ -670,6 +675,7 @@
       "height": 985,
       "transformations_de": "Proportional auf 320, 640 und 735 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 35%",
       "label": "Darstellung",
       "variants": [
         {
@@ -829,6 +835,7 @@
       "height": 1275,
       "transformations_de": "Proportional in drei Größen verkleinert und als WebP gespeichert; Motiv und Bildgrenzen erhalten. Kein zusätzlicher Beschnitt.",
       "fit": "contain",
+      "focus": "50% 38%",
       "label": "Foto",
       "variants": [
         {
@@ -858,6 +865,7 @@
       "height": 1431,
       "transformations_de": "Proportional in drei Größen verkleinert und als WebP gespeichert; Motiv und Bildgrenzen erhalten. Kein zusätzlicher Beschnitt.",
       "fit": "contain",
+      "focus": "50% 50%",
       "label": "Foto",
       "variants": [
         {
@@ -1003,6 +1011,7 @@
       "height": 645,
       "transformations_de": "Proportional in drei Größen verkleinert und als WebP gespeichert; Motiv und Bildgrenzen erhalten. Kein zusätzlicher Beschnitt.",
       "fit": "contain",
+      "focus": "50% 65%",
       "label": "Historischer Druck",
       "variants": [
         {
@@ -1801,6 +1810,7 @@
       "height": 770,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 0%",
       "label": "Darstellung",
       "variants": [
         {
@@ -1830,6 +1840,7 @@
       "height": 734,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 30%",
       "label": "Foto",
       "variants": [
         {
@@ -1888,6 +1899,7 @@
       "height": 1345,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 35%",
       "label": "Foto",
       "variants": [
         {
@@ -2026,6 +2038,7 @@
       "height": 1241,
       "transformations_de": "Auf Commons von mehreren Nutzern in Helligkeit, Farbe und Schärfe nachbearbeitet (Hintergrund weichgezeichnet). Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 58%",
       "label": "Foto",
       "variants": [
         {
@@ -2140,6 +2153,7 @@
       "height": 960,
       "transformations_de": "Für die Veröffentlichung hat die NASA das Foto unten und an den Seiten beschnitten und oben um einen schwarzen Streifen ergänzt (Apollo Lunar Surface Journal). Auch ohne den Streifen ist der Himmel auf dem Mond schwarz. Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 8%",
       "variants": [
         {
           "src": "/world/history/aldrin-apollo-11-320.webp",
@@ -2303,7 +2317,7 @@
       "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
       "source_page_url": "https://commons.wikimedia.org/wiki/File:Five_Steps_of_Papermaking_-_Step_3_-_Casting_the_Paper_Pulp_-_As_described_by_Cai_Lun_in_105_CE.jpg",
       "alt_de": "Eine alte chinesische Zeichnung in Schwarz-Weiß mit vier Schriftzeichen am Rand. Ein Mann hält ein eckiges Sieb in ein Becken voller Wasser. Links im Bild stehen zwei Holzeimer.",
-      "caption": "So schöpfte man in China mit einem Sieb Papierbrei aus dem Becken. Das Bild entstand viel später, über 1500 Jahre nach Cai Lun.",
+      "caption": "So schöpfte man in China mit einem Sieb Papierbrei aus dem Becken. Das Bild entstand viel später, rund 1500 Jahre nach Cai Lun.",
       "width": 960,
       "height": 1306,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
@@ -2348,6 +2362,210 @@
         },
         {
           "src": "/world/history/first-flight-1903-960.webp",
+          "width": 960
+        }
+      ]
+    },
+    {
+      "id": "westerplatte-denkmal",
+      "src": "/world/history/westerplatte-denkmal-960.webp",
+      "author": "Virtual-Pano",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:06561_Westerplatte_pillars_monument.jpg",
+      "alt_de": "Vorne stehen viele dunkle Säulen in verschiedenen Höhen. Dahinter wachsen Bäume und Büsche. Links oben ragt ein graues Steindenkmal in den Himmel. Darüber ziehen Wolken.",
+      "caption": "Oben auf dem Hügel siehst du ein hohes Denkmal aus Stein. Der Ort heißt Westerplatte und liegt an der Küste von Polen. Dort erinnern Menschen jedes Jahr am 1. September an den Kriegsbeginn.",
+      "width": 960,
+      "height": 640,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "30% 30%",
+      "variants": [
+        {
+          "src": "/world/history/westerplatte-denkmal-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/westerplatte-denkmal-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/westerplatte-denkmal-960.webp",
+          "width": 960
+        }
+      ]
+    },
+    {
+      "id": "berlin-mauer-brandenburger-tor-1989",
+      "src": "/world/history/berlin-mauer-brandenburger-tor-1989-960.webp",
+      "author": "SSGT F. Lee Corkran",
+      "license": "Public domain (PD-USGov)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:BrandenburgerTorDezember1989.jpg",
+      "alt_de": "Eine bunt bemalte Mauer zieht sich im Bogen durchs Bild. Davor drängen sich viele Leute. Dahinter steht ein großes Tor mit Säulen. Auch dort stehen viele Menschen. Der Himmel ist blau.",
+      "caption": "Das Brandenburger Tor im Dezember. An anderen Stellen war die Mauer schon offen. Hier gab es erst kurz vor Weihnachten einen Durchgang.",
+      "width": 960,
+      "height": 646,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "50% 40%",
+      "variants": [
+        {
+          "src": "/world/history/berlin-mauer-brandenburger-tor-1989-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/berlin-mauer-brandenburger-tor-1989-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/berlin-mauer-brandenburger-tor-1989-960.webp",
+          "width": 960
+        }
+      ]
+    },
+    {
+      "id": "iss-expedition-1-orangen",
+      "src": "/world/history/iss-expedition-1-orangen-960.webp",
+      "author": "NASA",
+      "license": "Public domain — NASA",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:ISS_Expedition_1_crew_portrait.jpg",
+      "alt_de": "Drei Männer lächeln in die Kamera. Zwei tragen blaue Anzüge. Einer trägt ein dunkles T-Shirt. Über ihren Händen hängen Orangen frei in der Luft. Dahinter sieht man Kabel und Geräte. Von links: Juri Gidsenko, William Shepherd und Sergei Krikaljow.",
+      "caption": "Die ersten Bewohner der Raumstation ISS, einige Wochen nach ihrem Einzug. Vor ihnen schweben drei Orangen.",
+      "width": 960,
+      "height": 640,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "50% 30%",
+      "variants": [
+        {
+          "src": "/world/history/iss-expedition-1-orangen-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/iss-expedition-1-orangen-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/iss-expedition-1-orangen-960.webp",
+          "width": 960
+        }
+      ]
+    },
+    {
+      "id": "webb-suedlicher-ringnebel",
+      "src": "/world/history/webb-suedlicher-ringnebel-960.webp",
+      "author": "NASA, ESA, CSA, STScI, and the Webb ERO Production Team",
+      "license": "Public domain — NASA",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Southern_Ring_Nebula_by_Webb_Telescope_(2022).jpg",
+      "alt_de": "Ein leuchtender Ring sieht aus wie ein Auge. Innen ist er hellblau und außen orange und rot. Ganz innen strahlt ein heller Stern. Ringsum funkeln viele kleine Lichtpunkte.",
+      "caption": "Ein Stern am Ende seines Lebens hat diese Wolke aus Gas und Staub ins All geblasen. Das war nicht der helle Stern in der Mitte, sondern sein Nachbar. Im Bild ist er kaum zu sehen.",
+      "width": 960,
+      "height": 894,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "50% 50%",
+      "label": "Teleskopbild",
+      "variants": [
+        {
+          "src": "/world/history/webb-suedlicher-ringnebel-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/webb-suedlicher-ringnebel-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/webb-suedlicher-ringnebel-960.webp",
+          "width": 960
+        }
+      ]
+    },
+    {
+      "id": "nextcube-erster-webserver",
+      "src": "/world/history/nextcube-erster-webserver-960.webp",
+      "author": "User:Coolcaesar at en.wikipedia",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:First_Web_Server.jpg",
+      "alt_de": "Ein alter Bildschirm steht neben einem schwarzen Kasten. Auf dem Kasten klebt ein weißes Schild mit roter Schrift. Davor liegen eine Tastatur und ein Blatt mit Kreisen und Pfeilen. Rechts liegt ein aufgeschlagenes Buch.",
+      "caption": "Auf diesem Computer war die erste Webseite der Welt gespeichert. Das weiße Schild warnt auf Englisch: Nicht ausschalten!",
+      "width": 960,
+      "height": 720,
+      "transformations_de": "Aufgenommen 2005 im Museum Microcosm am CERN. Auf Commons von anderen Nutzern nachbearbeitet: Flecken und Blitzlicht-Spiegelung entfernt, Kontrast, Klarheit und Farbe verstärkt. Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "variants": [
+        {
+          "src": "/world/history/nextcube-erster-webserver-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/nextcube-erster-webserver-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/nextcube-erster-webserver-960.webp",
+          "width": 960
+        }
+      ]
+    },
+    {
+      "id": "bakhshali-zahlzeichen-hoernle",
+      "src": "/world/history/bakhshali-zahlzeichen-hoernle-960.webp",
+      "author": "Augustus Hoernle (1841-1918)",
+      "license": "Public domain (PD-US, PD-old-70)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-old-70",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Bakhshali_numerals_2.jpg",
+      "alt_de": "Auf einer alten Buchseite stehen geschwungene Zeichen in zwei Reihen. Bei manchen gibt es zwei Formen. Dazwischen steht das englische Wort für „oder“. Unter den Zeichen steht immer unsere heutige Ziffer. Das letzte Zeichen der unteren Reihe ist nur ein schwarzer Punkt.",
+      "caption": "So schrieb man Zahlen in einem uralten Rechenbuch auf Birkenrinde. Die Null war darin ein dicker Punkt.",
+      "width": 960,
+      "height": 567,
+      "transformations_de": "In zwei Zeilen gesetzt (damit die Zeichen auf schmalen Bildschirmen groß genug bleiben): Der rechte Teil steht unter dem linken, der freie Platz daneben hat die Papierfarbe des Bildes, dann proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "bauplan": {
+        "zeilen": {
+          "schnitt": 0.49,
+          "grund": "damit die Zeichen auf schmalen Bildschirmen groß genug bleiben"
+        }
+      },
+      "label": "Historischer Druck",
+      "variants": [
+        {
+          "src": "/world/history/bakhshali-zahlzeichen-hoernle-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/bakhshali-zahlzeichen-hoernle-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/bakhshali-zahlzeichen-hoernle-960.webp",
+          "width": 960
+        }
+      ]
+    },
+    {
+      "id": "chinesischer-schiffskompass-1760",
+      "src": "/world/history/chinesischer-schiffskompass-1760-960.webp",
+      "author": "Victoria C",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Chinese_Mariner's_Compass_c._1760,_National_Maritime_Museum.jpg",
+      "alt_de": "Eine runde Dose aus Holz hat einen dunklen Ring mit Schriftzeichen. Eines davon ist rot. In der Mitte liegt eine kleine Nadel unter Glas. Rechts daneben liegt der Holzdeckel.",
+      "caption": "Ein Schiffskompass aus China, über 250 Jahre alt. Er ist nur knapp 9 Zentimeter breit.",
+      "width": 960,
+      "height": 638,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "variants": [
+        {
+          "src": "/world/history/chinesischer-schiffskompass-1760-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/chinesischer-schiffskompass-1760-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/chinesischer-schiffskompass-1760-960.webp",
           "width": 960
         }
       ]

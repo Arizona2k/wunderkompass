@@ -44,7 +44,7 @@ export const fehler = [
   { kennung: 'a5-suite-in-prosa', name: 'Unbekannte Suite in Backticks nach „Suiten“', datei: 'STATUS.md',
     alt: 'CI-Suiten `umbruch`, `umbruch-karten`', neu: 'CI-Suiten `umbruch`, `umbruch-karte`', erwartet: [SUITE] },
   { kennung: 'a5-pfad-fehlt', name: 'Pfad unter einem Ordner des Repositorys gibt es nicht', datei: 'CLAUDE.md',
-    alt: '`scripts/beleg.mjs`', neu: '`scripts/belege.mjs`', erwartet: [PFAD] },
+    alt: '`scripts/beleg.mjs`', neu: '`scripts/belege.mjs`', anzahl: 2, erwartet: [PFAD] },
   { kennung: 'a5-kurzbefehl-fehlt', name: 'Kurzbefehl ohne Ordner in .claude/skills/', datei: 'CLAUDE.md',
     alt: '`/weiter` (Wiedereinstieg)', neu: '`/weitermachen` (Wiedereinstieg)', erwartet: [PFAD] },
   { kennung: 'a5-dateiname-fehlt', name: 'Dateiname ohne Ordner, den es in Git nicht gibt', datei: 'CLAUDE.md',

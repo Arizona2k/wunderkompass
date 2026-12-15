@@ -111,7 +111,9 @@ export async function inspectCatalogPhoto(page,id){
  assert.ok(topic||nature,'known actual article or Nature Book target '+id);
  const route=topic?'world/topic/'+topic.id:'book/nature/'+encodeURIComponent(id),selector=topic?'.wissenskarte .world-photo':'.atlas-country.nature-target .nature-real-photo .world-photo';
  await page.evaluate(hash=>location.hash=hash,route);
- await page.waitForFunction(({selector,src,alt})=>{const image=document.querySelector(selector+' img');return image?.getAttribute('src')===src&&image?.alt===alt;},{selector,src:photo.src,alt:photo.alt_de});
+ // Heikle Karten zeigen ihr Foto erst nach „Die Erklärung anschauen“ (seit PR #159 hat history-ww2 eines).
+ if(topic?.history?.sensitive){await page.getByRole('heading',{name:topic.title,level:1,exact:true}).waitFor();const zustimmen=page.getByRole('button',{name:'Die Erklärung anschauen',exact:true});if(await zustimmen.count())await zustimmen.click();}
+ await page.waitForFunction(({selector,src,alt})=>{const image=document.querySelector(selector+' img');return image?.getAttribute('src')===src&&image?.alt===alt;},{selector,src:photo.src,alt:photo.alt_de}).catch(error=>{throw new Error('Foto '+id+' erscheint nicht auf '+route+': '+error.message);});
  const figure=page.locator(selector).first();await figure.locator('img').scrollIntoViewIfNeeded();await figure.locator('img').evaluate(image=>image.decode());
  if(!topic){const disclosure=figure.locator('figcaption details');if(!await disclosure.evaluate(e=>e.open))await disclosure.locator('summary').click();assert(await disclosure.evaluate(e=>e.open));}
  assert.ok((await figure.innerText()).includes(photo.author),id+' author');
