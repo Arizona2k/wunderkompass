@@ -11,7 +11,7 @@ Dieser Branch (`claude/bildvorrat-originale`) wird nie gemergt. Er hält die Ori
 
 ## Was im Herkunftszeichen steht
 
-Geprüft an allen Dateien (zuletzt R20 und R21 am 15.12.2026): Zertifikate des Anbieters und seiner Prüfstellen, Zeitstempel und die Auftragsnummer (dazu ein Textblock `hf-job-id`). Die Kennung `019bc403-5cd7-7669-afe6-fdb17177d428`, die in jedem Bild gleich ist, steht im Signaturzertifikat, das die Prüfstelle Trufo dem Anbieter ausgestellt hat; sie gehört zum Anbieter, nicht zu einem Konto. Kein Name, keine E-Mail.
+Geprüft an allen Dateien (zuletzt R22 und W30 am 15.12.2026): Zertifikate des Anbieters und seiner Prüfstellen, Zeitstempel und die Auftragsnummer (dazu ein Textblock `hf-job-id`). Die Kennung `019bc403-5cd7-7669-afe6-fdb17177d428`, die in jedem Bild gleich ist, steht im Signaturzertifikat, das die Prüfstelle Trufo dem Anbieter ausgestellt hat; sie gehört zum Anbieter, nicht zu einem Konto. Kein Name, keine E-Mail.
 
 ## Die Originale
 
@@ -24,13 +24,13 @@ Geprüft an allen Dateien (zuletzt R20 und R21 am 15.12.2026): Zertifikate des A
 | `originale/M10-stempel-schildkroete.png` | M10 | Stempel-Schildkröte, freigestellt (Alpha) | gpt_image_2_6 | `ec245802-6965-4fd2-a8ce-3fd8f0ff7689` | 1024 × 1024 | 1807785 | `a11b3d61ec305552dc9f7845142328e262063cd354b52f41d4a916d924c2d174` |
 | `originale/R20-forscherlabor.png` | R20 | Forscherlabor: Forschertisch mit Lupe, Glaskolben und Fundgläsern | gpt_image_2_6 | `a1dc1f44-4c32-4040-8ce0-6faa0c77f6f2` | 1344 × 752 | 1596526 | `c2ccb3e395eeebcf9f2d1d208d9c49e72fe95b3505869ed5973a9fa957a5e7b9` |
 | `originale/R21-lernreisen.png` | R21 | Lernreisen: Weg mit Stationen bis zum Leuchtturm | gpt_image_2_6 | `05f2b227-a0e8-4388-89ba-b7f93e3ca9ec` | 1344 × 752 | 1402366 | `b954a999b64e97920ece2c78b0e2cc3b3892ac71b3ee72a13d219a20667d712e` |
+| `originale/R22-wissensbuch.png` | R22 | Wissensbuch: aufgeschlagenes leeres Buch mit Farnblatt, Lupe, Federn und Schneckenhaus | gpt_image_2_6 | `acfeecfc-0a70-4126-85e6-5486ec3e3c12` | 1344 × 752 | 1846828 | `9c7368cbc92e4d43e635d02f140bd5b2e4433331fb438d53fb7dd7e9229358ec` |
+| `originale/W30-zeitreise.png` | W30 | Zeitreise: Weg von links nach rechts an Faustkeil, Pyramide, Schriftrolle, Druckerpresse und Rakete vorbei (zweite Fassung; die erste aus Nano Banana, `73f90c19-52cd-449e-80ca-f14c019ec973`, passte nicht zum Stil und kommt nicht hierher) | gpt_image_2_6 | `34d6fff0-c24b-4ba4-b959-dffec393a471` | 1344 × 752 | 1581160 | `79e37a335fa9e7936bedaafed4e17f7e12c87e5b9123ae6d79e5c2f033e27c94` |
 
 Die Auftragstexte stehen in `docs/entwurf/2026-12-15-bildvorrat-ideen.md` (auf `test-live`), der Ablauf der Testphase in `docs/entwurf/2026-12-15-higgsfield-design-bilder.md`.
 
 ## Noch offen
 
-| Nr. | Motiv | Modell | Auftragsnummer | Zustand |
-|---|---|---|---|---|
-| W30 | Zeitreise | gpt_image_2_6 | folgt | Die erste Fassung (Nano Banana, `73f90c19-52cd-449e-80ca-f14c019ec973`) passt nicht zum Stil und kommt nicht hierher; sie wird neu erzeugt. |
+Zurzeit nichts. Was als Nächstes entsteht (W31 bis W34, M2 bis M12), steht in den Auftragstexten.
 
 Weitere Bilder kommen als eigene Commits auf diesen Branch, sobald sie fertig und angesehen sind. Bis 17.12.2026, 23:54 Uhr deutscher Zeit lassen sie sich über die Auftragsnummern beim Anbieter auch erneut holen.
