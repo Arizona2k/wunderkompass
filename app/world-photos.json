@@ -1009,6 +1009,7 @@
     "height": 645,
     "transformations_de": "Proportional in drei Größen verkleinert und als WebP gespeichert; Motiv und Bildgrenzen erhalten. Kein zusätzlicher Beschnitt.",
     "fit": "contain",
+    "focus": "50% 65%",
     "label": "Historischer Druck",
     "variants": [
       {
@@ -1807,6 +1808,7 @@
     "height": 770,
     "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
     "fit": "contain",
+    "focus": "50% 0%",
     "label": "Darstellung",
     "variants": [
       {

@@ -6,7 +6,7 @@ import {KNOWLEDGE_CONNECTIONS,connectionsFor} from '../app/knowledge-connections
 import {dailyDiscovery,differentDiscovery,discoveryVisit,localDiscoveryDay,DISCOVERY_IDLE_MS} from '../app/discovery-visit.mjs';
 import {WORLD_ROUTES as routes} from '../app/world-index.ts';
 import {execFileSync} from 'node:child_process';
-import {homeMediaCheck} from '../scripts/home-media.mjs';
+import {homeMediaCheck, startseitenErsatzIds} from '../scripts/home-media.mjs';
 const read=p=>JSON.parse(fs.readFileSync(new URL(p,import.meta.url),'utf8'));
 const topics=read('../app/world-catalog.json');
 
@@ -73,6 +73,14 @@ test('jede Wissensspur der Startseite zeigt auf beiden Seiten ein Bild',()=>{
  assert.equal(bild(karte('science-circuit')),false,'Stromkreis hat auf der Startseite noch kein Bild');
  const leer=read('../app/discovery-connections.json').filter(c=>!bild(karte(c.fromId))||!bild(karte(c.toId))).map(c=>c.id);
  assert.deepEqual(leer,[]);
+});
+
+// DiscoveryTopicMedia zeigt ein eigenes Foto vor jedem Ersatz. Bekommt eine Karte aus diesen Listen ein Foto, ist ihr
+// Ersatz tot, und die Browser-Tests der Startseite erwarten ihn noch (PR #159: ISS-Zeichnung, erst in der Vollprüfung gefunden).
+test('Ersatzbilder der Startseite nur für Karten ohne eigenes Foto',()=>{
+ const ersatz=startseitenErsatzIds();
+ assert.ok(ersatz.length>=10,'die Listen werden wirklich gelesen');
+ assert.deepEqual(ersatz.filter(id=>topics.find(t=>t.id===id)?.image),[],'diese Karten haben ein eigenes Foto: Ersatz streichen');
 });
 
 const pools={heroes:['bee','elephant','bridge'],trails:['moon-sea','bee-flower','reef'],random:()=>0};

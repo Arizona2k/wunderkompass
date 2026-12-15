@@ -9,6 +9,7 @@ import {angezeigteFrage, antwortKnopf, antworteRichtig, ersteFrageAufStufe, fals
 import catalog from '../../app/world-catalog.json' with {type: 'json'};
 import {karteStufen} from './karte-stufen.mjs';
 import {fotoLadeweg} from './foto-ladeweg.mjs';
+import {inspectCatalogPhoto} from './world-photos.mjs';
 import photos from '../../app/world-photos.json' with {type: 'json'};
 import verbindungen from '../../app/world-connections.json' with {type: 'json'};
 import routen from '../../exports/content/world-routes.json' with {type: 'json'};
@@ -37,6 +38,9 @@ const HANDY = {width: 390, height: 844, touch: true};
 const BREIT = {width: 1440, height: 900};
 const SCHMAL = {width: 320, height: 700, touch: true};
 const QUER = {width: 844, height: 390, touch: true};
+// Hochformat mit Adressleiste: Der Titel stand nach der Zustimmung im Fenster, aber hinter der festen Leiste unten
+// (Design-Nachprüfung 2, PR #159; betroffen bei 390 px etwa 747 bis 802 px Höhe).
+const KURZ_HOCH = {width: 390, height: 760, touch: true};
 const ROUTE = routen[0];
 // Route mit einer Pilot-Karte als erster Station (Elefant, mit Zusatzfragen).
 const SAFARI = routen.find(r => r.id === 'safari');
@@ -86,7 +90,16 @@ export async function wissenskarte(ctx) {
   // Fenster; ohne eigenes Rollen stand der Titel darunter. Ohne Foto (Holocaust) steht er ohnehin im Bild.
   assert.ok(photos[HEIKEL_FOTO.image], `${HEIKEL_FOTO.id} hat ein Foto, sonst prüft der Fall im Querformat nichts`);
   await mitKarte(ctx, QUER, HEIKEL_FOTO.id, heikleKarteFragtVorher);
-  ctx.report.checks.push(`Heikle Karte mit Foto (${HEIKEL_FOTO.id}) im Querformat (844×390, Touch): nach der Zustimmung Fokus auf dem Kartentitel, der Titel steht im Fenster`);
+  await mitKarte(ctx, KURZ_HOCH, HEIKEL_FOTO.id, heikleKarteFragtVorher);
+  ctx.report.checks.push(`Heikle Karte mit Foto (${HEIKEL_FOTO.id}) quer (844×390) und hochkant mit Adressleiste (390×760, Touch): nach der Zustimmung Fokus auf dem Kartentitel, der Titel steht im Fenster über der Leiste`);
+  // Die Fotohilfe der Vollprüfung (Suite animals) kommt auch auf heiklen Karten zum Foto, das erst nach „Die Erklärung
+  // anschauen“ erscheint. Sie hing dort in der Vollprüfung von PR #159 (späte Funde); hier läuft sie in jedem PR.
+  const heikleFotos = catalog.filter(t => t.history?.sensitive && t.image);
+  assert.ok(heikleFotos.length >= 1, 'es gibt heikle Karten mit Foto, sonst prüft der Fall nichts');
+  await mitKarte(ctx, {width: 1280, height: 800}, ELEFANT.id, async page => {
+    for (const t of heikleFotos) await inspectCatalogPhoto(page, t.image);
+  });
+  ctx.report.checks.push(`Fotohilfe der Vollprüfung auf heiklen Karten mit Foto (${heikleFotos.map(t => t.id).join(', ')}): Zustimmung, Foto und Bildnachweis`);
   // Teilschritt 3: Stufen auf der Karte (Wahl, Fragen je Stufe, Vorschläge).
   await karteStufen(ctx);
   await zusatzfrageImPass(ctx);
@@ -220,11 +233,13 @@ async function heikleKarteFragtVorher(page, {neuLaden, touch}) {
   // Der Knopf verschwindet mit seinem Klick; der Fokus kommt auf den Titel, nicht auf BODY (Design-Prüfung PR #159, Befund 9).
   await fokusZurueck(page.locator('#world-topic-title'), 'nach der Zustimmung liegt der Fokus auf dem Kartentitel');
   // Und der Titel steht im Fenster: Im Querformat lag er ohne eigenes Rollen darunter (Code-Nachprüfung PR #159, Frage 1).
+  // Am Handy liegt die Leiste fest unten über der Seite; der Titel muss über ihr stehen (Design-Nachprüfung 2, PR #159).
   const lage = await page.locator('#world-topic-title').evaluate(e => {
-    const r = e.getBoundingClientRect();
-    return {oben: Math.round(r.top), unten: Math.round(r.bottom), fenster: innerHeight};
+    const r = e.getBoundingClientRect(), leiste = document.querySelector('.kern-leiste');
+    const frei = leiste && getComputedStyle(leiste).position === 'fixed' ? leiste.getBoundingClientRect().top : innerHeight;
+    return {oben: Math.round(r.top), unten: Math.round(r.bottom), frei: Math.round(frei), fenster: innerHeight};
   });
-  assert.ok(lage.oben >= 0 && lage.unten <= lage.fenster, `nach der Zustimmung steht der Kartentitel im Fenster: ${JSON.stringify(lage)}`);
+  assert.ok(lage.oben >= 0 && lage.unten <= lage.frei, `nach der Zustimmung steht der Kartentitel im Fenster über der Leiste: ${JSON.stringify(lage)}`);
   await neuLaden();
   await rateMal(page).getByRole('heading', {name: 'Rate mal!', exact: true}).waitFor(WARTEN);
   assert.equal(await page.getByRole('button', {name: 'Die Erklärung anschauen', exact: true}).count(), 0, 'die Entscheidung bleibt nach Neuladen');
