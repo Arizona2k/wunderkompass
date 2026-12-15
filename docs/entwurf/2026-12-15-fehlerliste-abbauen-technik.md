@@ -257,10 +257,16 @@ Proben im Klon:
 
 ## Was daraus wurde
 
+Eingebaut in PR #160 (15.12.2026), zusammen mit der neuen Liste und dem Archiv `docs/archiv/fehler-geschuetzt.md`.
 
-
-- Befunde D1 bis D6: offen, Einbau im nächsten PR.
-
-- Ideen 1 und 2: offen.
-
-- „Für meine Anleitung“ 1 und 2: offen.
+- Befund D1 (Verweise als Test): übernommen in `tests/unterlagen.test.mjs`: „Fehlerliste: jeder Verweis auf einen Titel trifft die Liste“. Dazu feste Fälle und vier Gegenproben in `tests/gegenproben/unterlagen.mjs`. Die übrigen Verweisarten bleiben im BACKLOG.
+- Befund D2 (Kontaktbogen von Hand): offen, im BACKLOG als „Kontaktbogen der Kachelbilder von selbst“.
+- Befund D3 (behaupteter Satz): in der neuen Liste behoben; die Zeile nennt nur noch `bauplan` und `tests/foto-regeln.test.mjs`.
+- Befund D4 (falscher Punkt): in der neuen Liste behoben (Punkt 4).
+- Befund D5 (Anker der Gegenproben): behoben in `tests/gegenproben/unterlagen.mjs` (Deckel-Name, Anker, Füllung 1000 Zeilen). Das Lösen von `e5-suite-mit-zusatz-unbekannt` steht im BACKLOG.
+- Befund D6 (Hauptansicht fehlt im Rundgang): übernommen in `tests/browser-suites.test.mjs`: „Rundgang: jede Hauptansicht der App steht in ANSICHTEN“. Der Test fand gleich zwei Lücken: Erdinneres (`#layers`) und Tag und Nacht (`#day`) stehen jetzt in `tests/browser/rundgang.mjs`. Gegenproben in `tests/gegenproben/rundgang-werkzeug.mjs`.
+- Klein (Sätze nur im Archiv): Sortieren als Halbsatz in `code-pruefer` Punkt 3, die Tempo-Hinweise zu `kontrast` und `wissenskarte` in `/pruefen` Schritt 2.
+- Idee 1 (gemeinsame Hilfe für die Leiste): übernommen in `app/kern/sichtbar.ts`: „Jede Stelle in app/, die prüft, ob etwas im Bild steht, fragt hier“.
+- Idee 2 (Abarbeiten als fester Schritt): übernommen in `.claude/agents/schluss-pruefer.md`: „ohne eigene Aufräum-PRs“.
+- „Für meine Anleitung“ 1: übernommen in `.claude/agents/technik-pruefer.md`: „Lies dazu das Archiv“.
+- „Für meine Anleitung“ 2: übernommen in `.claude/agents/technik-pruefer.md`: „suchst du auch ihre Anker in den Gegenproben“.

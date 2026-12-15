@@ -7,6 +7,7 @@ import test, {mock} from 'node:test';
 import {SUITES} from './browser/suites.mjs';
 import {browserDateien} from './browser-dateien.mjs';
 import {newReport} from './browser/harness.mjs';
+import {ANSICHTEN as RUNDGANG} from './browser/rundgang.mjs';
 import {FIREFOX_BILD_NEUSTART_MS, FIREFOX_SPEICHERKOPIE_MS, browserErrorArrays, browserErrorsAssert, browserErrorsComplete, browserErrorsSettled, meldeBildabbrueche, monitorBrowserErrors} from '../scripts/browser-errors.mjs';
 
 const SETS = ['smoke', 'ci', 'full'];
@@ -57,6 +58,20 @@ test('Rauchtest, Pflicht- und Vollprüfung sind vollständig eingetragen', () =>
 
 test('CI-Satz enthält die Tempo-Prüfung', () => {
   assert.deepEqual(SUITES.filter(suite => suite.set === 'ci').map(suite => suite.name).sort(), [...CI].sort());
+});
+
+// Kontrast und Umbruch sehen nur die Ansichten des Rundgangs (ANSICHTEN in tests/browser/rundgang.mjs). Eine neue
+// Hauptansicht ohne Eintrag dort prüfte keine Suite: „Erdinneres“ und „Tag und Nacht“ fehlten (Abbau der Fehlerliste,
+// 15.12.2026, D6). Darum braucht jede Ansicht der App (Typ Mode in app/earth-data.ts) dort genau ihre Adresse.
+test('Rundgang: jede Hauptansicht der App steht in ANSICHTEN', () => {
+  const quelle = fs.readFileSync(new URL('../app/earth-data.ts', import.meta.url), 'utf8');
+  const typ = quelle.match(/export type Mode = ([^;]+);/);
+  assert.ok(typ, 'Typ Mode in app/earth-data.ts nicht gefunden');
+  const modi = [...typ[1].matchAll(/"([a-z]+)"/g)].map(treffer => treffer[1]);
+  assert.ok(modi.length >= 10, `nur ${modi.length} Ansichten im Typ Mode gelesen`);
+  const adressen = new Set(RUNDGANG.map(ansicht => ansicht.hash));
+  const fehlen = modi.filter(modus => !adressen.has(modus === 'home' ? '' : `#${modus}`));
+  assert.deepEqual(fehlen, [], 'Hauptansichten ohne Eintrag in ANSICHTEN (tests/browser/rundgang.mjs)');
 });
 
 test('Pass- und Offline-Suiten sind nicht auf Chromium beschränkt', () => {
