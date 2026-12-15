@@ -21,8 +21,9 @@ export async function nativeWorldSelectionReturns(chromium,options,base,report,s
    const result=await worldSelectionReturnPage(page,base,{touch:true,capture:()=>captureNativeViewport(page,path.join(shots,'journey-native-world-selection-native200-'+width+'.png'))});
    assert(result.departure.opener.height>dimensions.height,'the actual card is taller than this short native viewport');
    assert.equal(result.firstReturn.openerVisibility.oversized,true);assert.equal(result.firstReturn.openerVisibility.visible,true);
-   assert(Math.abs(result.firstReturn.finalMeasuredScroll-result.departure.scroll)<8,'same original trusted activation reading position at native200');
-   assert(Math.abs(result.filteredReturn.finalMeasuredScroll-result.filteredDeparture.scroll)<8,'filtered native200 article/reload return preserves the actual departure');
+   // Lesestelle = Lage der Karte im Fenster wie beim Tippen (returned in learning-navigation.mjs, seit PR #160).
+   assert(Math.abs(result.firstReturn.finalMeasuredTop-result.departure.opener.top)<8,'same original trusted activation reading position at native200');
+   assert(Math.abs(result.filteredReturn.finalMeasuredTop-result.filteredDeparture.opener.top)<8,'filtered native200 article/reload return preserves the actual departure');
    // Captured inside the shared helper at the genuine returned filtered opener,
    // before the independent direct-entry/fallback scenario changes the view.
    const capture=result.actualCapture;assert(capture);assert.equal(capture.cssWidth,width);assert.equal(capture.scale,2);assert.equal(capture.pixelWidth,width*2);

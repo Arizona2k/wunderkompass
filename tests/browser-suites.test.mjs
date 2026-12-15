@@ -7,6 +7,7 @@ import test, {mock} from 'node:test';
 import {SUITES} from './browser/suites.mjs';
 import {browserDateien} from './browser-dateien.mjs';
 import {newReport} from './browser/harness.mjs';
+import {ANSICHTEN as RUNDGANG} from './browser/rundgang.mjs';
 import {FIREFOX_BILD_NEUSTART_MS, FIREFOX_SPEICHERKOPIE_MS, browserErrorArrays, browserErrorsAssert, browserErrorsComplete, browserErrorsSettled, meldeBildabbrueche, monitorBrowserErrors} from '../scripts/browser-errors.mjs';
 
 const SETS = ['smoke', 'ci', 'full'];
@@ -27,7 +28,10 @@ const ANSICHTEN = ['reise-kapitel', 'solar-labels', 'globus-bedienung', 'spiel-f
 // auf allen Karten und Reisekapiteln (seit 01.12.2026; vorher fand das nur die Vollprüfung, spät), in allen
 // Spielräumen und Memory-Namen (seit dem Memory-PR, 14.12.2026).
 const UMBRUCH = ['umbruch', 'umbruch-karten', 'umbruch-reisen', 'umbruch-spiele'];
-const CI = [...PASS_OFFLINE, ...ANSICHTEN, 'performance', 'kontrast', ...UMBRUCH];
+// Rückwege an die Lesestelle (Karte aus der Tierwelt, „Nächste Seite“) in allen Engines, seit PR #160: Den gemeinsamen
+// Rückweg prüften vorher nur Voll-Suiten, und zwei Änderungen daran fielen erst in der Vollprüfung auf.
+const RUECKWEGE = ['rueckwege'];
+const CI = [...PASS_OFFLINE, ...ANSICHTEN, 'performance', 'kontrast', ...UMBRUCH, ...RUECKWEGE];
 // Die große Prüfung: alles, was die alten Läufe portable-smoke und journey-engines erreichten.
 const FULL = [
   'components', 'offline-resilience', 'research', 'journeys', 'home', 'home-visits',
@@ -57,6 +61,20 @@ test('Rauchtest, Pflicht- und Vollprüfung sind vollständig eingetragen', () =>
 
 test('CI-Satz enthält die Tempo-Prüfung', () => {
   assert.deepEqual(SUITES.filter(suite => suite.set === 'ci').map(suite => suite.name).sort(), [...CI].sort());
+});
+
+// Kontrast und Umbruch sehen nur die Ansichten des Rundgangs (ANSICHTEN in tests/browser/rundgang.mjs). Eine neue
+// Hauptansicht ohne Eintrag dort prüfte keine Suite: „Erdinneres“ und „Tag und Nacht“ fehlten (Abbau der Fehlerliste,
+// 15.12.2026, D6). Darum braucht jede Ansicht der App (Typ Mode in app/earth-data.ts) dort genau ihre Adresse.
+test('Rundgang: jede Hauptansicht der App steht in ANSICHTEN', () => {
+  const quelle = fs.readFileSync(new URL('../app/earth-data.ts', import.meta.url), 'utf8');
+  const typ = quelle.match(/export type Mode = ([^;]+);/);
+  assert.ok(typ, 'Typ Mode in app/earth-data.ts nicht gefunden');
+  const modi = [...typ[1].matchAll(/"([a-z]+)"/g)].map(treffer => treffer[1]);
+  assert.ok(modi.length >= 10, `nur ${modi.length} Ansichten im Typ Mode gelesen`);
+  const adressen = new Set(RUNDGANG.map(ansicht => ansicht.hash));
+  const fehlen = modi.filter(modus => !adressen.has(modus === 'home' ? '' : `#${modus}`));
+  assert.deepEqual(fehlen, [], 'Hauptansichten ohne Eintrag in ANSICHTEN (tests/browser/rundgang.mjs)');
 });
 
 test('Pass- und Offline-Suiten sind nicht auf Chromium beschränkt', () => {

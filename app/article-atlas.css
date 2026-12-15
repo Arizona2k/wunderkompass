@@ -41,7 +41,9 @@
 .route-station-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;list-style:none;padding:0;margin:12px 0 24px}
 .world-view .route-station-list button{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:10px;min-height:56px;font-size:16px;line-height:1.6;padding:14px;border:0;border-bottom:1px solid var(--wk-line);border-radius:0;background:transparent;color:var(--wk-ink)}
 .world-view .route-station-list button[aria-current]{background:#edf4f5;border-color:var(--wk-teal);font-weight:700}
-.world-view .route-progress-note{font-size:16px!important;line-height:1.6}
+/* Ankunft auf der Route: Diese Zeile steht oben, mit Abstand zum Rand (kartenTitelZeigen in app/hash-route.ts). Abstand nach
+   unten, sonst klebte sie mit 4 px an der Weltzeile der Karte (Design-Prüfung PR #160, F2). */
+.world-view .route-progress-note{font-size:16px!important;line-height:1.6;scroll-margin-top:16px;margin-bottom:12px}
 .large-reading .world-view :is(.world-route-stations>summary,.route-station-list button,.route-progress-note){font-size:20px!important}
 
 .world-view .sensitive-intro :is(h1,h2){font-size:clamp(26px,3vw,36px);line-height:1.25;margin:18px 0}.large-reading .world-route-heading h1{font-size:clamp(32px,4vw,48px)}

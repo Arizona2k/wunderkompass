@@ -58,6 +58,11 @@
 .kartenbild-kachel .kartenbild-motiv { min-height: 180px; padding: 14px 16px; }
 .kartenbild-kachel .kartenbild-symbol { width: 72px; height: 72px; }
 .kartenbild-kachel .kartenbild-motiv-titel { font-size: 19px; }
+/* Im Kartenkopf steht der echte Titel direkt darüber; die Kachel zeigt dort nur Weltfarbe und Zeichen und ist am Handy
+   flacher, damit „Rate mal!“ früher kommt (Entwurf 2026-12-15-titel-handy-entwurf, Entscheidung 2). Zeichen 88 px: Mit
+   112 px war die Kachel zwischen 561 und 899 px 152 statt 140 px hoch (Design-Prüfung PR #160, F3). */
+.kartenbild-gross .kartenbild-motiv { min-height: 140px; justify-content: center; align-items: center; }
+.kartenbild-gross .kartenbild-symbol { align-self: center; width: 88px; height: 88px; }
 
 /* Kennwort: Kinder sollen sehen, wenn ein Bild kein Foto von heute ist. Auch auf kleinen Kacheln lesbar. */
 .kartenbild-kennwort {
@@ -98,8 +103,10 @@
   overflow-wrap: anywhere;
 }
 .wissenskarte > * { min-width: 0; }
-.wissenskarte-kopf { display: grid; gap: 16px; }
+/* scroll-margin-top: Rollt die Ankunft den Kopf nach oben (kartenTitelZeigen in app/hash-route.ts), klebt er nicht am Rand. */
+.wissenskarte-kopf { display: grid; gap: 16px; scroll-margin-top: 16px; }
 .wissenskarte-kopftext { display: grid; gap: 10px; min-width: 0; }
+.wissenskarte-titelzeile { display: grid; gap: 10px; min-width: 0; }
 .wissenskarte-welt { margin: 0; font-size: 16px; font-weight: 700; color: var(--motiv-text); }
 .wissenskarte-kontext { font-weight: 600; }
 .wissenskarte-kopf :is(h1, h2) {
@@ -209,11 +216,24 @@
 .wissenskarte .wissenskarte-erwachsene a { display: inline-block; padding: 6px 0; }
 .wissenskarte .wissenskarte-erwachsene > :last-child { margin-bottom: 14px; }
 
+/* Unter 900 px eine Spalte: Weltzeile und Titel, dann das Bild, dann Einleitung und Knöpfe. So steht der Titel am Handy im
+   ersten Bildschirm (390 × 664: bei 186 statt 706 px), und wer auf die Karte kommt, sieht Titel und Fotoanfang zugleich.
+   Ab 900 px steht das Bild rechts neben Titel und Text, beide zusammen senkrecht mittig wie vorher (Flächen statt `order`,
+   denn Titel und Text liegen im Code jetzt in zwei Teilen um das Bild herum). */
 @media (min-width: 900px) {
   .wissenskarte { max-width: 1040px; }
   .wissenskarte > :not(.wissenskarte-kopf) { max-width: 760px; }
-  .wissenskarte-kopf { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 36px; }
-  .wissenskarte-bild { order: 2; }
+  .wissenskarte-kopf {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas: ". bild" "titel bild" "text bild" ". bild"; gap: 0 36px;
+  }
+  .wissenskarte-bild { grid-area: bild; align-self: center; }
+  .wissenskarte-titelzeile { grid-area: titel; }
+  .wissenskarte-kopftext { grid-area: text; margin-top: 10px; }
+  /* Neben dem Titel 200 statt 260 px: Ohne Titel in der Kachel wirkte die große, fast leere Fläche wie ein Platzhalter
+     (Design-Prüfung PR #160, F3). */
+  .kartenbild-gross .kartenbild-motiv { min-height: 200px; }
+  .kartenbild-gross .kartenbild-symbol { width: 112px; height: 112px; }
 }
 
 /* Kurz erklärt: Erklärzeichnung zur Fotosynthese und Personen-Ablauf (vorher in article-workshop.css der alten Karte) */

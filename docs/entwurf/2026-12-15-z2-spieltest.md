@@ -38,5 +38,5 @@ Ziel erreicht, keine Sackgasse, keine Meldungen in der Konsole. Nach „Die Erkl
 - Befund 4 (Feinschliff): Suche „Null“, „Stellenwertsystem“ und „50 Millionen“ in BACKLOG (g). „or“ im Bild: bleibt, denn es steht im Druck von 1887, und die geprüfte Bildunterschrift lenkt den Blick auf den Punkt; Naht und Streifen im Null-Bild stehen schon in BACKLOG (b). Weiche Fotos: kein Befund (nachgemessen, siehe oben). Tippfläche 38 px und Platzhalterkopf: schon im BACKLOG (Rest der Design-Prüfung des Bilder-Strangs; Kartenkopf in 3b1). Neuladen springt zur Ankunftsstelle: gehört zu Befund 1.
 - Idee 1 (Fragen zum Bild): BACKLOG (g), dieselbe Textrunde.
 - Idee 2 (Knopf „Zur Zeitreise“ in „Was ist neu?“): steht schon im BACKLOG (Design-Prüfung PR #156, (e): „Was ist neu?“ mit Sprung zur Karte).
-- „Für meine Anleitung“ 1: übernommen in `.claude/agents/spieltester.md`: „Karten in Trefferlisten und Welten sind Knöpfe“ und „macht jedes Bild dreimal so groß“.
+- „Für meine Anleitung“ 1: übernommen in `.claude/agents/spieltester.md`: „Suche: Auf der Startseite ist das Suchfeld ein Knopf“ (in PR #160 berichtigt: Treffer sind keine Knöpfe zum Entdecken) und „macht jedes Bild dreimal so groß“.
 - „Für meine Anleitung“ 2: übernommen in `.claude/agents/spieltester.md`: „Antworten wählst du nach ihrem Text“. Dazu aus der Nachmessung: „Ob ein Foto scharf genug ist“.

@@ -10,8 +10,10 @@ const VERLINKT = 'BACKLOG: jeder Bericht, dessen Entscheidungstabelle';
 const TABELLE = 'BACKLOG: Erkennen der Entscheidungstabelle';
 const VORSCHLAG = 'Berichte: jeder Vorschlag';
 const ERKENNEN = 'Berichte: Erkennen von Vorschlägen';
-const DECKEL = 'Fehlerliste: höchstens 40 000 Bytes';
+const DECKEL = 'Fehlerliste: höchstens 25 000 Bytes';
 const DECKELREGEL = 'Fehlerliste: der Deckel selbst';
+const VERWEIS = 'Fehlerliste: jeder Verweis auf einen Titel';
+const VERWEISREGEL = 'Fehlerliste: Verweise erkennen';
 const IDEEN = 'BACKLOG: Ideen-Sammlung mit höchstens 30 Ideen';
 const IDEENREGEL = 'BACKLOG: der Deckel der Ideen-Sammlung selbst';
 const CHANGELOG_DECKEL = 'CHANGELOG: jeder neue Eintrag höchstens 2500 Bytes';
@@ -92,18 +94,27 @@ export const fehler = [
   { kennung: 'a5-absaetze-als-einer', name: 'Vorschläge ohne Liste zählen nur einmal', datei: TEST,
     alt: String.raw`  return punkte || text.split(/\n\s*\n/).filter(teil => teil.trim()).length;`, neu: '  return punkte || 1;', erwartet: [ERKENNEN] },
   // Werkzeug-PR E, Schritt 5: Deckel der Fehlerliste, Pfade und Suiten darin, Suiten mit Zusatz in der Liste des Runners.
-  { kennung: 'e5-fehlerliste-zu-gross', name: 'Fehlerliste über 40 000 Bytes', datei: FEHLERLISTE,
-    alt: '## Limits und Sichern\n\n', neu: `## Limits und Sichern\n\n${'- **Füllzeile** (Probe): x.\n'.repeat(400)}`, erwartet: [DECKEL] },
+  { kennung: 'e5-fehlerliste-zu-gross', name: 'Fehlerliste über dem Deckel', datei: FEHLERLISTE,
+    alt: '## Limits und Sichern\n\n', neu: `## Limits und Sichern\n\n${'- **Füllzeile** (Probe): x.\n'.repeat(1000)}`, erwartet: [DECKEL] },
   { kennung: 'e5-fehlerliste-zeile-zu-lang', name: 'Ein Eintrag über 1000 Bytes', datei: FEHLERLISTE,
-    alt: '- **Fremddatei mit CRLF** (Schriften, 30.11.2026): ', neu: `- **Fremddatei mit CRLF** (Schriften, 30.11.2026): ${'x'.repeat(900)} `, erwartet: [DECKEL] },
+    alt: '- **Haken mit fehlendem Import hält jeden Befehl an** (Bau Werkzeug-PR E, 07.12.2026): ', neu: `- **Haken mit fehlendem Import hält jeden Befehl an** (Bau Werkzeug-PR E, 07.12.2026): ${'x'.repeat(900)} `, erwartet: [DECKEL] },
   { kennung: 'e5-fehlerliste-unterpunkt', name: 'Eingerückter Unterpunkt unter einem Eintrag', datei: FEHLERLISTE,
-    alt: '- **Fremddatei mit CRLF**', neu: '  - Unterpunkt zum Eintrag davor.\n- **Fremddatei mit CRLF**', erwartet: [DECKEL] },
+    alt: '- **Haken mit fehlendem Import hält jeden Befehl an**', neu: '  - Unterpunkt zum Eintrag davor.\n- **Haken mit fehlendem Import hält jeden Befehl an**', erwartet: [DECKEL] },
   { kennung: 'e5-fehlerliste-pfad-falsch', name: 'Pfad in der Fehlerliste gibt es nicht', datei: FEHLERLISTE,
     alt: '`scripts/ci-paketspiegel.sh`', neu: '`scripts/ci-paketspiegel-alt.sh`', erwartet: [PFAD] },
   { kennung: 'e5-zeichen-statt-bytes', name: 'Deckel zählt Zeichen statt Bytes', datei: TEST,
     alt: "    const zeileBytes = Buffer.byteLength(zeile, 'utf8');\n", neu: '    const zeileBytes = zeile.length;\n', erwartet: [DECKELREGEL] },
   { kennung: 'e5-kopf-nicht-frei', name: 'Kopftext vor dem ersten Abschnitt gilt als Eintrag', datei: TEST,
     alt: " else if (inAbschnitt && zeile !== ''", neu: " else if (zeile !== ''", erwartet: [DECKEL, DECKELREGEL] },
+  // Abarbeiten der Fehlerliste, D1 (15.12.2026): Verweise auf Titel der Liste.
+  { kennung: 'd1-titel-umbenannt', name: 'Titel in der Fehlerliste umbenannt, ein Kommentar zeigt ins Leere', datei: FEHLERLISTE,
+    alt: '„Eigene Kopie einer Testhilfe“', neu: '„Eigene Kopie einer Hilfe“', erwartet: [VERWEIS] },
+  { kennung: 'd1-ins-archiv-ohne-geschuetzt', name: 'Eintrag zieht ins Archiv, ohne in „Geschützt“ genannt zu sein', datei: FEHLERLISTE,
+    alt: '„Fremden Server beendet“ (`prozess-waechter.mjs`)', neu: '„Prozesse beenden“ (`prozess-waechter.mjs`)', erwartet: [VERWEIS] },
+  { kennung: 'd1-zeilen-nicht-zusammengefuegt', name: 'Verweis über einen Zeilenumbruch wird übersehen', datei: TEST,
+    alt: "    const text = inhalt.replace(/\\n\\s*(?:\\/\\/|#)\\s*/g, ' ');\n", neu: '    const text = inhalt;\n', erwartet: [VERWEISREGEL] },
+  { kennung: 'd1-nur-liste-geprueft', name: 'Titel wird nicht mehr gegen die Liste geprüft', datei: TEST,
+    alt: '      if (!liste.includes(titel)) funde.push(', neu: '      if (false) funde.push(', erwartet: [VERWEIS, VERWEISREGEL] },
   { kennung: 'e5-suite-mit-zusatz-unbekannt', name: 'Suite mit Zusatz „(ci, nur Chromium)“ gilt als unbekannt', datei: TEST,
     alt: '\\((?:smoke|ci|full)(?:, [^)]+)?\\)$/i', neu: '\\((?:smoke|ci|full)\\)$/i', erwartet: [SUITE] },
   // Werkzeug-PR D, Schritt 3: Deckel der Ideen-Sammlung und neuer CHANGELOG-Einträge, Links im Verlauf der Ideen.

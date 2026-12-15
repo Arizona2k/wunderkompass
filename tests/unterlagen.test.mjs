@@ -15,11 +15,12 @@ const lesen = pfad => readFileSync(new URL(`../${pfad}`, import.meta.url), 'utf8
 
 // Werkzeug-PR E, Schritt 5: Die Fehlerliste liest jeder Chat und jeder Helfer vor jedem Schritt ganz. Bei über 50 kB brach
 // das Lese-Werkzeug mittendrin ab, dahinter standen die neuesten Lehren (docs/fehler-nicht-wiederholen.md, „Lange Liste
-// nur halb gelesen“). Darum ein Deckel: höchstens 40 000 Bytes, je Eintrag genau eine Zeile von höchstens 1000 Bytes,
-// keine Folgezeilen und keine Unterpunkte (die wuchsen früher unbemerkt). Der Verlauf liegt in docs/archiv/.
+// nur halb gelesen“). Darum ein Deckel, seit dem Abarbeiten am 15.12.2026 höchstens 25 000 Bytes, je Eintrag genau eine
+// Zeile von höchstens 1000 Bytes, keine Folgezeilen und keine Unterpunkte (die wuchsen früher unbemerkt). Geschützte
+// Zeilen und der Verlauf liegen in docs/archiv/.
 const FEHLERLISTE = 'docs/fehler-nicht-wiederholen.md';
-const FEHLERLISTE_BYTES = 40000;
-const FEHLERLISTE_HINWEIS = 36000; // ab hier ein Hinweis im Testlauf, damit vor dem Deckel Zeit zum Zusammenlegen bleibt
+const FEHLERLISTE_BYTES = 25000;
+const FEHLERLISTE_HINWEIS = 20000; // ab hier ein Hinweis im Testlauf, damit vor dem Deckel Zeit zum Zusammenlegen bleibt
 const ZEILE_BYTES = 1000;
 const ZEILE_HINWEIS = 900; // ab hier ein Hinweis: sonst muss eine zusammengelegte Zeile beim nächsten Vorfall gleich wieder geteilt werden (Technik-Prüfung der Verdichtung, 09.12.2026, Idee 2)
 
@@ -219,10 +220,10 @@ function fehlerlisteFunde(text) {
   return funde;
 }
 
-test('Fehlerliste: höchstens 40 000 Bytes, je Eintrag eine Zeile von höchstens 1000 Bytes', (t) => {
+test('Fehlerliste: höchstens 25 000 Bytes, je Eintrag eine Zeile von höchstens 1000 Bytes', (t) => {
   const text = lesen(FEHLERLISTE);
   const bytes = Buffer.byteLength(text, 'utf8');
-  if (bytes > FEHLERLISTE_HINWEIS) t.diagnostic(`Fehlerliste bei ${bytes} Bytes, Deckel ${FEHLERLISTE_BYTES}: Doppeltes zusammenlegen (Vorrat im Bericht docs/entwurf/2026-12-07-werkzeug-e5-fehlerliste-pruefung.md)`);
+  if (bytes > FEHLERLISTE_HINWEIS) t.diagnostic(`Fehlerliste bei ${bytes} Bytes, Deckel ${FEHLERLISTE_BYTES}: zuerst abarbeiten (Zeilen, deren Test oder Haken bei einem Rückfall rot wird, wörtlich nach docs/archiv/fehler-geschuetzt.md)`);
   text.split('\n').forEach((zeile, i) => {
     const laenge = Buffer.byteLength(zeile, 'utf8');
     if (laenge > ZEILE_HINWEIS && laenge <= ZEILE_BYTES) t.diagnostic(`Fehlerliste Zeile ${i + 1} bei ${laenge} Bytes, Deckel ${ZEILE_BYTES}: verdichten oder eine Ausfallart in eine eigene Zeile ziehen`);
@@ -236,7 +237,53 @@ test('Fehlerliste: der Deckel selbst (feste Fälle)', () => {
   assert.equal(fehlerlisteFunde(`${kopf}- **Titel**: ${'ä'.repeat(500)}\n`).length, 1, 'Bytes zählen, nicht Zeichen');
   assert.match(fehlerlisteFunde(`${kopf}- **Titel**: a\n  Folgezeile\n`)[0], /Zeile 9: kein Eintrag/);
   assert.match(fehlerlisteFunde(`${kopf}- **Titel**: a\n  - Unterpunkt\n`)[0], /kein Eintrag/);
-  assert.match(fehlerlisteFunde(`${kopf}${'- **T**: x\n'.repeat(4000)}`)[0], /^\d+ Bytes, erlaubt sind 40000/);
+  assert.match(fehlerlisteFunde(`${kopf}${'- **T**: x\n'.repeat(4000)}`)[0], /^\d+ Bytes, erlaubt sind 25000/);
+});
+
+// Fehlerliste, „Regel geändert, alter Wortlaut blieb stehen“ (viermal), Bericht zum Abarbeiten der Liste
+// (docs/entwurf/2026-12-15-fehlerliste-abbauen-technik.md, D1): Ein Kommentar oder eine Unterlage, die mit einem Titel in
+// Anführungszeichen auf die Fehlerliste zeigt, muss den Titel dort finden, als Eintrag oder in einer Zeile „Geschützt“.
+// Wird ein Titel umbenannt oder zieht ein Eintrag ins Archiv, ohne in „Geschützt“ genannt zu sein, wird dieser Test rot.
+// Kommentarzeilen werden vorher zusammengefügt, weil ein Verweis über einen Zeilenumbruch gehen kann. Teil von BACKLOG
+// „Verweise als Test“; der CHANGELOG ist Verlauf und zählt nicht, Berichte und Archive auch nicht.
+const VERWEIS_AUF_FEHLERLISTE = /(?:Fehlerliste|fehler-nicht-wiederholen\.md)[,:]?\s*(?:Eintrag\s*)?„((?:[^„“]|„[^“]*“)+)“/g;
+const VERWEIS_ORTE = ['tests', 'scripts', '.claude', '.github', 'app', 'docs', 'BACKLOG.md', 'STATUS.md', 'CLAUDE.md'];
+
+function fehlerVerweisFunde(dateien, liste) {
+  const funde = [];
+  let zahl = 0;
+  for (const [datei, inhalt] of dateien) {
+    const text = inhalt.replace(/\n\s*(?:\/\/|#)\s*/g, ' ');
+    for (const treffer of text.matchAll(VERWEIS_AUF_FEHLERLISTE)) {
+      zahl++;
+      const titel = treffer[1].replace(/…$/, '').trim();
+      if (!liste.includes(titel)) funde.push(`${datei}: „${titel}“ steht nicht in ${FEHLERLISTE} (als Eintrag oder in „Geschützt“)`);
+    }
+  }
+  return { funde, zahl };
+}
+
+test('Fehlerliste: jeder Verweis auf einen Titel trifft die Liste', () => {
+  const dateien = gitDateien(WURZEL, ...VERWEIS_ORTE)
+    .filter(datei => /\.(mjs|cjs|js|ts|tsx|sh|md|css|yml)$/.test(datei) && !/^docs\/(entwurf|archiv)\//.test(datei) && datei !== FEHLERLISTE)
+    .map(datei => [datei, lesen(datei)]);
+  const { funde, zahl } = fehlerVerweisFunde(dateien, lesen(FEHLERLISTE));
+  assert.ok(zahl >= 20, `nur ${zahl} Verweise gefunden; erkennt das Muster die Verweise noch?`);
+  assert.deepEqual(funde, [], 'Titel im Verweis berichtigen oder den Eintrag in der Zeile „Geschützt“ seines Abschnitts nennen');
+});
+
+test('Fehlerliste: Verweise erkennen (feste Fälle)', () => {
+  const name = ['Fehler', 'liste'].join(''); // zusammengesetzt, damit diese Datei keine echten Verweise enthält
+  const liste = '## Fach\n\n- **Echter Titel** (Anlass): Gegenmittel.\n- **Geschützt** (Wortlaut im Archiv): „Alter Titel“ (`x`).\n';
+  const pruefe = text => fehlerVerweisFunde([['a.mjs', text]], liste);
+  assert.deepEqual(pruefe(`// ${name}, „Echter Titel“`), { funde: [], zahl: 1 });
+  assert.deepEqual(pruefe(`// ${name}: „Alter Titel“`).funde, [], 'Titel in „Geschützt“ trifft');
+  assert.deepEqual(pruefe(`// ${name}, „Echter Titel …“`).funde, [], 'Auslassung am Ende zählt nicht');
+  assert.equal(pruefe(`// ${name}, „Umbenannt“`).funde.length, 1, 'unbekannter Titel ist ein Fund');
+  assert.equal(pruefe(`// siehe ${name},\n// „Umbenannt über zwei Zeilen“`).funde.length, 1, 'Verweis über einen Zeilenumbruch');
+  assert.equal(pruefe(`# ${name}-ohne-Verweis „Echter Titel“`).zahl, 0, 'nur der Name der Liste vor dem Titel zählt');
+  const datei = ['fehler-nicht-', 'wiederholen.md'].join('');
+  assert.deepEqual(pruefe(`- (${datei}, „„Innen“ und außen“)`), { funde: [`a.mjs: „„Innen“ und außen“ steht nicht in ${FEHLERLISTE} (als Eintrag oder in „Geschützt“)`], zahl: 1 });
 });
 
 // Werkzeug-PR D, Schritt 3 (OK des Nutzers vom 02.12.2026, BACKLOG „Weniger Papier, gleiche Strenge“): Die Ideen-Sammlung
@@ -439,7 +486,7 @@ function verweise(zeile) {
 // Was eine Datei wörtlich in ein Archiv abgibt, bleibt für Stichwörter in „Was daraus wurde“ auffindbar: ein Bericht
 // mit „übernommen in `BACKLOG.md`: „…““ bleibt grün, wenn seine Idee später in den Verlauf zieht (Werkzeug-PR D,
 // Code-Prüfung V2). Ein neues Archiv kommt hier dazu.
-const ARCHIVE = { 'BACKLOG.md': [IDEEN_VERLAUF], 'docs/fehler-nicht-wiederholen.md': ['docs/archiv/fehler-verlauf-bis-2026-12-07.md'] };
+const ARCHIVE = { 'BACKLOG.md': [IDEEN_VERLAUF], 'docs/fehler-nicht-wiederholen.md': ['docs/archiv/fehler-verlauf-bis-2026-12-07.md', 'docs/archiv/fehler-geschuetzt.md'] };
 
 function berichtFunde(datei, text, dateiLesen) {
   const teile = abschnitte(text);

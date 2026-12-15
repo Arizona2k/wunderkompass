@@ -79,7 +79,9 @@ test('jede Wissensspur der Startseite zeigt auf beiden Seiten ein Bild',()=>{
 // Ersatz tot, und die Browser-Tests der Startseite erwarten ihn noch (PR #159: ISS-Zeichnung, erst in der Vollprüfung gefunden).
 test('Ersatzbilder der Startseite nur für Karten ohne eigenes Foto',()=>{
  const ersatz=startseitenErsatzIds();
- assert.ok(ersatz.length>=10,'die Listen werden wirklich gelesen');
+ // Fehlt eine Liste, wirft schon sourceConstant; hier nur: Es kam etwas an, und zwar Kennungen
+ // (eine feste Mindestzahl würde rot, sobald weitere Karten eigene Fotos bekommen).
+ assert.ok(ersatz.length>0&&ersatz.every(id=>typeof id==='string'),'die Listen werden wirklich gelesen');
  assert.deepEqual(ersatz.filter(id=>topics.find(t=>t.id===id)?.image),[],'diese Karten haben ein eigenes Foto: Ersatz streichen');
 });
 

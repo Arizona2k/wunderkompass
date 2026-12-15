@@ -34,21 +34,22 @@ export default function Kartenbild({topic, groesse, nachweis = false}: Kartenbil
         ? <WorldPhoto id={art.photoId} compact credit={false} immediatePhoto={topic.homePhoto}/>
         : <WorldPhoto id={art.photoId} credit={nachweis} eager immediatePhoto={topic.homePhoto}/>)}
       {art.art === 'zeichnung' && <TopicIllustration id={topic.id} compact={kachel}/>}
-      {art.art === 'motiv' && <Motivkachel topic={topic}/>}
+      {art.art === 'motiv' && <Motivkachel topic={topic} mitTitel={kachel}/>}
       {kennwort && <span className="kartenbild-kennwort">{kennwort}</span>}
     </div>
   );
 }
 
-// Kein Foto, keine Zeichnung: Weltfarbe, großes Weltsymbol und Titel. Rein schmückend,
-// denn der Titel steht auf jeder Karte und Kachel ohnehin als Text daneben.
-function Motivkachel({topic}: {topic: WorldEntry}) {
+// Kein Foto, keine Zeichnung: Weltfarbe, großes Weltsymbol und auf Kacheln der Titel. Rein schmückend,
+// denn der Titel steht auf jeder Karte und Kachel ohnehin als Text daneben. Im Kartenkopf steht der echte Titel direkt
+// darüber (seit 15.12.2026 über dem Bild); dort zeigte die Kachel ihn ein zweites Mal und schob „Rate mal!“ nach unten.
+function Motivkachel({topic, mitTitel}: {topic: WorldEntry; mitTitel: boolean}) {
   const welt = WORLD_CATEGORIES.find(c => c.id === topic.category);
   const Symbol = WORLD_ICONS[(welt?.icon ?? 'Search') as keyof typeof WORLD_ICONS];
   return (
     <div className="kartenbild-motiv" aria-hidden="true">
       <Symbol className="kartenbild-symbol" strokeWidth={1.5}/>
-      <span className="kartenbild-motiv-titel">{displayTopicTitle(topic.title)}</span>
+      {mitTitel && <span className="kartenbild-motiv-titel">{displayTopicTitle(topic.title)}</span>}
     </div>
   );
 }

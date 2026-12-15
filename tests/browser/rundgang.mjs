@@ -38,6 +38,10 @@ export const ANSICHTEN = [
   {name: 'Wissensbuch', hash: '#book', erwartet: '.book-tabs'},
   {name: 'Wort im Buch', hash: '#book/words/Meter', erwartet: '[data-route-focus="book-word-target-Meter"]'},
   {name: 'Globus', hash: '#globe', erwartet: '.map-kind-tabs'},
+  // Erdinneres und Tag und Nacht fehlten hier, bis der Test „Rundgang: jede Hauptansicht der App steht in ANSICHTEN“
+  // (tests/browser-suites.test.mjs) sie fand (Abbau der Fehlerliste, 15.12.2026, D6).
+  {name: 'Erdinneres', hash: '#layers', erwartet: '.layers-list'},
+  {name: 'Tag und Nacht', hash: '#day', erwartet: '.day-state'},
   // Der Pass liegt als Dialog über der Startseite; seine Leiste brach mit der Textschrift bei großer Schrift aus den
   // Knöpfen (01.12.2026), und keine Ansicht hier zeigte ihn. Den Knopf im Kopf über seinen Namen finden, nicht über die
   // Klasse: Der Stilvergleich fährt mit diesen Ansichten auch den alten Stand, und der Umbau der Hülle benennt Klassen
