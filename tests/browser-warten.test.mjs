@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {browserDateien} from './browser-dateien.mjs';
-import {ladeanfragen, ready, readyRuhig, RUHEZEIT} from './browser/harness.mjs';
+import {ladeanfragen, passBereit, passNeuBeginnen, ready, readyRuhig, RUHEZEIT} from './browser/harness.mjs';
 import {beobachteAnfragen, installiere} from '../scripts/seitenwechsel.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -417,4 +417,40 @@ test('ready: nennt nur eine Zeitüberschreitung „nach 26 s“ und reicht jeden
   await assert.rejects(ready(seiteMitFehler(zeit)), fehler => fehler.message.includes('nach 26 s') && fehler.cause === zeit);
   const zu = new Error('page.waitForFunction: Target page, context or browser has been closed');
   await assert.rejects(ready(seiteMitFehler(zu)), fehler => fehler === zu);
+});
+
+// Dasselbe für `passBereit` (Technik-Prüfung zum späten Fund „Pass neu beginnen“, B1): nur eine Zeitüberschreitung heißt „nach 15 s“.
+test('passBereit: nennt nur eine Zeitüberschreitung „nach 15 s“ und reicht jeden anderen Fehler unverändert weiter', async () => {
+  const zeit = Object.assign(new Error('page.waitForFunction: Timeout 15000ms exceeded.'), {name: 'TimeoutError'});
+  await assert.rejects(passBereit(seiteMitFehler(zeit)), fehler => fehler.message.includes('nach 15 s') && fehler.cause === zeit);
+  const zu = new Error('page.waitForFunction: Target page, context or browser has been closed');
+  await assert.rejects(passBereit(seiteMitFehler(zu)), fehler => fehler === zu);
+});
+
+// Bleibt die Bestätigung von „Pass neu beginnen“ aus, nennt die Meldung Lage des Knopfs, Platzhalter und Fokus. Die Funktion für
+// `page.evaluate` läuft in der Seite, nicht in Node: Hier läuft sie als Text in einem leeren vm-Kontext mit Ersatz-document. Vorher
+// las sie eine Konstante aus harness.mjs, warf in der Seite einen ReferenceError, und die Meldung sagte nur „nicht lesbar“
+// (Schluss-Nachprüfung PR #160, N1).
+test('passNeuBeginnen: Meldung ohne Bestätigung nennt die Lage des Knopfs aus der Seite', async () => {
+  const knopf = {textContent: 'Pass neu beginnen', outerHTML: '<button>Pass neu beginnen</button>', getBoundingClientRect: () => ({top: 3922, left: 24})};
+  const body = {outerHTML: '<body>'};
+  const seitenwelt = () => ({
+    document: {body, activeElement: knopf, querySelectorAll: s => s.includes('button') ? [knopf] : s.includes('[data-tone="loading"]') ? [{}, {}] : [], querySelector: () => null},
+    requestAnimationFrame: f => setTimeout(f, 1), setTimeout, clearTimeout, Math, JSON, Promise,
+  });
+  const seite = {
+    on() {}, waitForTimeout: ms => new Promise(r => setTimeout(r, ms)),
+    locator: () => ({waitFor: async () => {}}),
+    waitForFunction: async () => {},
+    evaluate: async (fn, arg) => vm.runInNewContext(`(${fn})(arg)`, {...seitenwelt(), arg}),
+    getByRole: rolle => rolle === 'alertdialog'
+      ? {waitFor: async () => { throw Object.assign(new Error('locator.waitFor: Timeout 10000ms exceeded.'), {name: 'TimeoutError'}); }}
+      : {page: () => seite, click: async () => {}},
+  };
+  await assert.rejects(passNeuBeginnen(seite), fehler => {
+    assert.match(fehler.message, /Bestätigung kam nicht/);
+    assert.ok(!fehler.message.includes('nicht lesbar'), `Seitenfunktion lief nicht: ${fehler.message}`);
+    assert.match(fehler.message, /"knopf":\{"oben":3922,"links":24\},"platzhalter":2,"fokus":"<button>Pass neu beginnen<\/button>"/);
+    return fehler.cause?.name === 'TimeoutError';
+  });
 });

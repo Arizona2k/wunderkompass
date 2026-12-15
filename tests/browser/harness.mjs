@@ -15,8 +15,12 @@
 //     Anfrage hält sonst `goto` auf (ein Rot rund 30 s nach Schrittbeginn ist eine Frist, kein `assert`).
 //  3. Klicks: auf etwas, das nachgeladene Teile noch verschieben können (vor allem den Fuß), mit `klickNachRuhe`; auf Antworten und
 //     Weiter-Knöpfe einer Spielrunde mit `klickNachBild` (die Seite rollt im nächsten Bild); auf einen Bereich der Leiste mit
-//     `bereichOeffnen` (verlangt die neue Adresse). tests/browser-tasten.test.mjs hält direkte Klicks in den Fuß, in Spielrunden
-//     und auf die Leiste an.
+//     `bereichOeffnen` (verlangt die neue Adresse); auf „Pass neu beginnen“ mit `passNeuBeginnen` (darüber laden Teile des Passes
+//     nach), auf andere Ziele weiter unten im eben geöffneten Pass erst nach `passBereit`. tests/browser-tasten.test.mjs hält
+//     direkte Klicks in den Fuß, in Spielrunden, auf die Leiste und auf „Pass neu beginnen“ an.
+//     `tap()` und `click()` rollen ihr Ziel vorher ganz ins Bild, am Handy bis an die Leiste (scroll-padding). Wer prüft, was mit
+//     der Lage vor dem Klick geschieht, tippt mit `page.touchscreen.tap(x, y)` oder `page.mouse.click(x, y)` auf den sichtbaren
+//     Teil und prüft vorher mit `elementFromPoint`, dass der Punkt das Ziel trifft (`dazuPasstZurueck`, PR #160).
 //  4. Tasten: eine Taste auf ein eben fokussiertes Ziel (`focus()`, dann Enter) mit `tasteAuf`; nach einer richtigen Antwort erst
 //     `fokusNachAntwort`. Viele Wege der Seite setzen den Fokus erst im nächsten Bild. Neue Stellen mit `focus()` und gleich danach
 //     `press(` hält tests/browser-tasten.test.mjs an.
@@ -313,6 +317,54 @@ export async function passSchliessen(page, optionen = {}) {
   else throw new Error(`passSchliessen: unbekannte art „${art}“, erlaubt sind klick, tippen und taste`);
   await page.locator('.passport-dialog').waitFor({state: 'hidden'});
   await fokusZurueck(oeffner, nachricht);
+}
+
+// Klickt im offenen Pass auf „Pass neu beginnen“ und gibt die Bestätigung zurück (alertdialog), sobald sie da ist. Über dem Knopf
+// stehen nachgeladene Teile („Deine Lernwege“ und „Deine Sicherung“, über Suspense): In Firefox rutscht er nach dem Öffnen binnen 0,4 s
+// um rund 1700 px nach unten (gemessen am 15.12.2026). Ein Klick in dieser Zeit verpufft, und „Pass zurücksetzen“ kommt nie
+// (später Fund PR #160, Engine-Schnellprüfung Firefox, Lauf 49617591425, Suite `spiel-auswahl`). Darum erst nach Ruhe klicken
+// (Regel 3), und vorher mit `passBereit` warten, bis kein Teil des Passes mehr lädt: Ob Playwright Anfragen sieht, die der Worker
+// der Seite bedient (`clients.claim` in build/learning-worker.js), ist nicht belegt; dann deckte nur die Ruhezeit das Rutschen
+// (Technik-Prüfung zum späten Fund, D1). Kommt die Bestätigung trotzdem nicht, sagt die Meldung das gleich, mit Lage des Knopfs,
+// übrigen Platzhaltern und Fokus (Regel 9), statt dass der nächste Knopf 30 s sucht. Nur eine echte Zeitüberschreitung bekommt
+// diese Meldung, ein anderer Fehler kommt unverändert durch (wie bei `ready`). Die Seitenfunktion bekommt die Auswahl der
+// Platzhalter als Argument: Eine Konstante dieser Datei gibt es in der Seite nicht, und die Meldung sagte nur „nicht lesbar“
+// (Schluss-Nachprüfung PR #160, N1); tests/browser-warten.test.mjs löst den Fall ohne Browser aus.
+// tests/browser-tasten.test.mjs hält Klick, Tippen und `activate(` auf den Knopf außerhalb dieser Datei an.
+export async function passNeuBeginnen(page) {
+  const knopf = page.getByRole('button', {name: 'Pass neu beginnen', exact: true});
+  await passBereit(page);
+  await klickNachRuhe(knopf);
+  const bestaetigung = page.getByRole('alertdialog');
+  await bestaetigung.waitFor({timeout: 10000}).catch(async fehler => {
+    if (fehler?.name !== 'TimeoutError') throw fehler;
+    const lage = await page.evaluate(auswahl => {
+      const ziel = [...document.querySelectorAll('.passport-dialog button')].find(b => b.textContent.trim() === 'Pass neu beginnen');
+      const rahmen = ziel?.getBoundingClientRect();
+      const fokus = document.activeElement;
+      return {
+        knopf: rahmen ? {oben: Math.round(rahmen.top), links: Math.round(rahmen.left)} : 'nicht da',
+        platzhalter: document.querySelectorAll(auswahl).length,
+        fokus: fokus === document.body ? 'BODY' : fokus?.outerHTML.slice(0, 90),
+      };
+    }, PASS_PLATZHALTER).catch(() => 'nicht lesbar');
+    throw new Error(`„Pass neu beginnen“ geklickt, aber die Bestätigung kam nicht (Klick verpufft?): ${JSON.stringify(lage)}`, {cause: fehler});
+  });
+  return bestaetigung;
+}
+
+// Wartet, bis im offenen Entdeckerpass kein nachgeladener Teil mehr seinen Platzhalter zeigt (`LearningStatus` mit
+// `data-tone="loading"` aus app/learning-components.tsx, Suspense für „Deine Lernwege“ und „Deine Sicherung“ in
+// app/earth-explorer.tsx). Erst dann stehen die Knöpfe darunter fest; vorher rutschen sie beim ersten Öffnen um rund 1700 px
+// (Firefox, 15.12.2026). Für Klicks und Tippen auf Ziele unter diesen Teilen (`passNeuBeginnen`, `passAuf` in
+// tests/browser/spiel-auswahl.mjs).
+const PASS_PLATZHALTER = '.passport-dialog [data-learning-component="status"][data-tone="loading"]';
+export async function passBereit(page) {
+  await page.locator('.passport-dialog').waitFor();
+  await page.waitForFunction(auswahl => !document.querySelector(auswahl), PASS_PLATZHALTER, {timeout: 15000}).catch(fehler => {
+    if (fehler?.name !== 'TimeoutError') throw fehler;
+    throw new Error('passBereit: Im Entdeckerpass lädt nach 15 s noch ein Teil (Platzhalter wie „Deine Lernwege kommen gleich …“ steht noch da).', {cause: fehler});
+  });
 }
 
 // Nach einer richtigen Antwort setzt die Seite den Fokus erst im nächsten Bild in den Rückmeldekasten (`zurRueckmeldung` in

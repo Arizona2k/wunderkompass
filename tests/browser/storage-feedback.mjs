@@ -1,7 +1,7 @@
 import fs from'node:fs/promises';
 import assert from'node:assert/strict';
 import {createSave} from'../../app/progress-storage.ts';
-import {passSchliessen} from './harness.mjs';
+import {passNeuBeginnen,passSchliessen} from './harness.mjs';
 
 export async function storageFeedbackFlow(browser,base,ready,monitor,report,shots,{width=320,height=568}={}){
  report.storageFeedback??=[];
@@ -23,7 +23,7 @@ export async function storageFeedbackFlow(browser,base,ready,monitor,report,shot
    assert.equal(await modal.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&e.scrollWidth<=e.clientWidth+1}),true,'normal/large storage error confirmation fits its actual viewport');
    if(width===320&&((mode==='denied'&&large)||(mode==='quota-and-idb-abort'&&!large)))await page.screenshot({path:shots+'/pass-storage-error-'+mode+(large?'-large':'')+'-320.png',animations:'disabled'});
    await modal.getByRole('button',{name:'Abbrechen',exact:true}).click();await modal.waitFor({state:'detached'});const after=await download('after');assert.deepEqual(after.progress,before.progress,'failed durable import never replaces the current in-memory session');
-   await page.getByRole('button',{name:'Pass neu beginnen',exact:true}).click();await modal.waitFor();assert.equal((await modal.getAttribute('class')).includes('large-reading'),large,'reset confirmation follows the same actual display setting');await modal.getByRole('button',{name:'Weiter sammeln',exact:true}).click();await modal.waitFor({state:'detached'});await close();report.storageFeedback.push({width,height,mode,large,inMemoryNoteDownloaded:true,failedImportPreservesSession:true,errorVisibleInsideModal:true,confirmationSettingsRetained:true});
+   await passNeuBeginnen(page);assert.equal((await modal.getAttribute('class')).includes('large-reading'),large,'reset confirmation follows the same actual display setting');await modal.getByRole('button',{name:'Weiter sammeln',exact:true}).click();await modal.waitFor({state:'detached'});await close();report.storageFeedback.push({width,height,mode,large,inMemoryNoteDownloaded:true,failedImportPreservesSession:true,errorVisibleInsideModal:true,confirmationSettingsRetained:true});
   }catch(error){await page.screenshot({path:shots+'/storage-feedback-failure-'+mode+'-'+width+(large?'-large':'')+'.png',animations:'disabled'}).catch(()=>{});throw error;}finally{await context.close();}
  }
  report.checks.push('Storage feedback '+width+': synthetic denial and journal-quota/database-abort, normal/large real notes and downloads, failed durable import leaves session unchanged and explains error inside its modal; reset/restore use the display setting');

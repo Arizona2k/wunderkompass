@@ -40,6 +40,7 @@ const QUIZ_EINTRAEGE=QUIZ_CATEGORIES.map(c=>[c,c] as const);
 import Kopfzeile from "./kern/kopfzeile";
 import Fusszeile from "./kern/fusszeile";
 import {bereichFuerRoute} from "./kern/bereiche";
+import {fokusInsBild} from "./kern/sichtbar";
 import {MISSION_RESEARCH} from "./mission-research";
 import {useDiscoverySelection} from "./discovery-selection";
 import {DiscoveryIntro,DiscoveryWorlds,DiscoveryConnections,DiscoveryActivities} from "./discovery-central";
@@ -113,7 +114,7 @@ export default function EarthExplorer(){
   const [mapLayer,setMapLayer]=useState<MapLayer>("plain");const [borders,setBorders]=useState(true);
   const searchOpener=useRef<HTMLElement|null>(null),searchNavigated=useRef(false),guideOpener=useRef<HTMLElement|null>(null),guideNavigated=useRef(false);
   function openGuide(event?:{currentTarget:EventTarget|null},setOpen=setHelp){guideNavigated.current=false;guideOpener.current=event?.currentTarget instanceof HTMLElement?event.currentTarget:document.activeElement as HTMLElement|null;setOpen(true);}
-  function returnGuideFocus(event:Event){event.preventDefault();if(help||parents||passport||guideNavigated.current)return;const opener=guideOpener.current,target=opener?.isConnected&&opener.getClientRects().length?opener:document.getElementById("learning-main");if(!target)return;target.focus({preventScroll:true});const box=target.getBoundingClientRect();if(box.top<8||box.bottom>innerHeight-8)target.scrollIntoView({block:"center",behavior:"instant"});}
+  function returnGuideFocus(event:Event){event.preventDefault();if(help||parents||passport||guideNavigated.current)return;const opener=guideOpener.current,target=opener?.isConnected&&opener.getClientRects().length?opener:document.getElementById("learning-main");if(!target)return;fokusInsBild(target);}
   function navigateFromGuide(action:()=>void){guideNavigated.current=true;const previous=location.hash;setHelp(false);setParents(false);setPassport(false);action();const next=location.hash.slice(1)||"home";if(location.hash===previous||next==="globe")scheduleRouteRestore(next);}
   function openSearch(){searchOpener.current=document.activeElement as HTMLElement|null;searchNavigated.current=false;setSearchOpen(true);}
   const [parents,setParents]=useState(false);const [searchOpen,setSearchOpen]=useState(false);const [help,setHelp]=useState(false);const [passport,setPassport]=useState(false);const [speechReady,setSpeechReady]=useState(false);const [speaking,setSpeaking]=useState(false);const [speechNotice,setSpeechNotice]=useState("");

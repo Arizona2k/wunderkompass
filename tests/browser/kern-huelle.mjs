@@ -3,7 +3,7 @@
 // die Hülle bei 320 und 390 px mit Touch sowie bei 768 und 1440 px; Kopf und Leiste zusätzlich in den Fällen von
 // KOPF_FAELLE (360, 899, 900 und 1200 px, auch mit „Größerer Schrift“).
 import assert from 'node:assert/strict';
-import {withPage, ready, ladeanfragen, klickNachRuhe, festeTagesentdeckung, dialogSchliessen, bereichOeffnen} from './harness.mjs';
+import {withPage, ready, ladeanfragen, klickNachRuhe, festeTagesentdeckung, dialogSchliessen, bereichOeffnen, passNeuBeginnen} from './harness.mjs';
 import {homeContrast} from './discovery-central.mjs';
 import {BEREICHE} from '../../app/kern/bereiche.ts';
 import {createSave, SAVE_KEY} from '../../app/progress-storage.ts';
@@ -1346,7 +1346,7 @@ export async function schutzraender(ctx) {
           const soll = view.height - 24 - rand.top - rand.bottom;
           assert.ok(kasten.height >= soll - 1, `schutzraender ${name}: Der Pass ist ${kasten.height} px hoch, der sichere Bereich lässt ${soll} px (Rand doppelt abgezogen?)`);
           // Die Bestätigung „Pass neu beginnen“ liegt als zweiter Dialog über dem Pass; „Weiter sammeln“ bricht ab (Code-Prüfung PR #155, K6).
-          await dialog.getByRole('button', {name: 'Pass neu beginnen', exact: true}).click();
+          await passNeuBeginnen(page);
           const bestaetigung = page.locator('.pass-confirmation');
           await bestaetigung.waitFor();
           await page.evaluate(() => new Promise(fertig => requestAnimationFrame(() => requestAnimationFrame(fertig))));

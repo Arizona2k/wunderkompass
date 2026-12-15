@@ -38,7 +38,13 @@ async function activateWithReadingPosition(page,control,touch){
  assert(Number.isFinite(observed.scroll)&&observed.scroll>=0,'actual activation reading position is finite');
  return observed;
 }
-async function returned(page,hash,opener,scroll){
+// Rückkehr an die Lesestelle heißt: Der Knopf, mit dem das Kind die Seite verließ, steht wieder dort im Fenster, wo er beim
+// echten Tippen stand (`departure.opener.top` aus activateWithReadingPosition). Bis PR #160 prüfte dieser Test die Rollhöhe.
+// Erscheint nach Zurück über dem Knopf etwas Neues („Weiter entdecken“, 85 bis 139 px), stand der Knopf bei gleicher
+// Rollhöhe um so viel tiefer, und der Test war trotzdem grün. Die App gleicht das seither aus (`wunderLage` in
+// app/hash-route.ts); gemessen wird, was das Kind sieht. Die Rollhöhe steht weiter im Bericht und in der Fehlermeldung.
+async function returned(page,hash,opener,departure){
+ const scroll=departure.scroll,top=departure.opener.top;
  await page.waitForFunction(hash=>location.hash===hash,hash);
  await opener.waitFor();
  await page.waitForFunction(element=>document.activeElement===element,await opener.elementHandle());
@@ -49,23 +55,27 @@ async function returned(page,hash,opener,scroll){
  assert(openerVisibility.visible,'actual returned opener is visible');
  const first=await page.evaluate(()=>scrollY),started=performance.now();
  // Focus can precede the asynchronous history/layout scroll completion.
- // Await the original scroll predicate; a lasting wrong position still fails.
- try{await page.waitForFunction(expected=>Math.abs(scrollY-expected)<8,scroll);}
+ // Await the reading position (opener within 8 px of its place at departure); a lasting wrong position still fails.
+ try{await page.waitForFunction(([element,expected])=>Math.abs(element.getBoundingClientRect().top-expected)<8,[await opener.elementHandle(),top]);}
  catch(error){
   // Preserve the original 20-second/8-pixel predicate. A final screenshot alone
   // cannot reveal the expected position, clipping, saved history or a late
   // layout change. Record these actual values before the caller closes the page.
-  error.originalReturnPosition={hash,expectedScroll:scroll,firstMeasuredScroll:first,completionWaitMs:performance.now()-started,...await page.evaluate(opener=>{
+  error.originalReturnPosition={hash,expectedTop:top,departureScroll:scroll,firstMeasuredScroll:first,completionWaitMs:performance.now()-started,...await page.evaluate(opener=>{
    const r=opener?.getBoundingClientRect();
    return {actualHash:location.hash,actualScroll:scrollY,viewport:{width:innerWidth,height:innerHeight},bodyHeight:document.body.scrollHeight,maximumScroll:document.documentElement.scrollHeight-innerHeight,history:history.state,active:document.activeElement?.outerHTML,opener:r?{top:r.top,bottom:r.bottom,height:r.height,focused:opener===document.activeElement}:null,fontsStatus:document.fonts.status,disclosures:[...document.querySelectorAll('details[data-history-disclosure]')].map(el=>({id:el.dataset.historyDisclosure,open:el.open,height:el.getBoundingClientRect().height})),pendingImages:[...document.images].filter(img=>!img.complete).map(img=>({src:img.getAttribute('src'),width:img.width,height:img.height}))};
   },await opener.elementHandle()).catch(observationError=>({observationFailure:String(observationError)}))};
-  throw error;
+  // Die Messwerte stehen auch in der Meldung selbst: Der Runner zeigt nur sie, und ohne erwartete und gemessene Lage war
+  // der späte Fund aus PR #160 (Rollhöhe statt Lage des Öffners) erst über Proben im Scratchpad zu verstehen.
+  const lage=error.originalReturnPosition,meldung=new Error('Rückweg nicht an der Lesestelle: '+JSON.stringify({hash,erwartetOben:top,gemessenOben:lage.opener?.top??null,scrollBeimWeggehen:scroll,scrollJetzt:lage.actualScroll??null,aktiv:String(lage.active??lage.observationFailure??'').slice(0,160)})+' · '+String(error.message).split('\n')[0],{cause:error});
+  meldung.originalReturnPosition=lage;
+  throw meldung;
  }
- const actual=await page.evaluate(()=>({scroll:scrollY,history:history.state,active:document.activeElement?.outerHTML,bodyHeight:document.body.scrollHeight}));assert(Math.abs(actual.scroll-scroll)<8,'original reading position is restored: '+JSON.stringify({expectedScroll:scroll,...actual}));
+ const actual=await opener.evaluate(element=>({top:element.getBoundingClientRect().top,scroll:scrollY,history:history.state,active:document.activeElement?.outerHTML,bodyHeight:document.body.scrollHeight}));assert(Math.abs(actual.top-top)<8,'original reading position is restored: '+JSON.stringify({expectedTop:top,departureScroll:scroll,...actual}));
  assert(await opener.evaluate(element=>document.activeElement===element),'scroll completion preserves exact returned opener focus');
  const returnedFocus=await opener.evaluate(element=>{const s=getComputedStyle(element);return{readingCard:element.dataset.routeFocus?.startsWith('world-topic-')===true,outlineStyle:s.outlineStyle,outlineWidth:parseFloat(s.outlineWidth),outlineColor:s.outlineColor,focusVisible:element.matches(':focus-visible')};});
  if(returnedFocus.readingCard)assert(returnedFocus.outlineStyle!=='none'&&returnedFocus.outlineWidth>=2&&!['transparent','rgba(0, 0, 0, 0)'].includes(returnedFocus.outlineColor),'actual returned reading card has a visible focus indicator');
- return {expectedScroll:scroll,firstMeasuredScroll:first,finalMeasuredScroll:actual.scroll,completionWaitMs:performance.now()-started,openerVisibility,returnedFocus};
+ return {expectedTop:top,finalMeasuredTop:actual.top,departureScroll:scroll,firstMeasuredScroll:first,finalMeasuredScroll:actual.scroll,completionWaitMs:performance.now()-started,openerVisibility,returnedFocus};
 }
 export async function chapterLaboratoryReturnPage(page,base,{touch=false,shots=null,engine='chromium'}={}){
  const rows=[];
@@ -82,7 +92,7 @@ export async function chapterLaboratoryReturnPage(page,base,{touch=false,shots=n
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const opener=page.locator('[data-route-focus="'+item.focus+'"]');assert.equal(await opener.innerText(),item.label);
   await opener.evaluate(element=>element.scrollIntoView({block:'center',behavior:'instant'}));const preparatoryScroll=await page.evaluate(()=>scrollY),before=preserved(await save(page));
-  const departure=await activateWithReadingPosition(page,opener,touch),scroll=departure.scroll;await page.waitForFunction(hash=>location.hash==='#'+hash,item.path);
+  const departure=await activateWithReadingPosition(page,opener,touch);await page.waitForFunction(hash=>location.hash==='#'+hash,item.path);
   if(item.path==='labs/water'){
    await page.getByRole('heading',{name:'Wasserkreislauf',exact:true,level:1}).waitFor();
    const input=page.locator('#active-research-lab').getByRole('slider').first();
@@ -91,10 +101,10 @@ export async function chapterLaboratoryReturnPage(page,base,{touch=false,shots=n
    assert.notEqual(Number(await input.getAttribute('aria-valuenow')),initial,'actual laboratory model responds before returning');
   }else await page.locator('.research-grid').waitFor();
   await activate(page,page.getByRole('button',{name:'Zurück zu deinem Ausgangskapitel',exact:true}),touch);
-  const firstReturn=await returned(page,'#'+item.chapter,opener,scroll);assert.deepEqual(preserved(await save(page)),before,'chapter stamps, saved resume and personal data stay unchanged');
+  const firstReturn=await returned(page,'#'+item.chapter,opener,departure);assert.deepEqual(preserved(await save(page)),before,'chapter stamps, saved resume and personal data stay unchanged');
   await page.goForward();await page.waitForFunction(hash=>location.hash==='#'+hash,item.path);await page.reload();await ready(page);
   await activate(page,page.getByRole('button',{name:'Zurück zu deinem Ausgangskapitel',exact:true}),touch);
-  const reloadedReturn=await returned(page,'#'+item.chapter,opener,scroll);assert.deepEqual(preserved(await save(page)),before);
+  const reloadedReturn=await returned(page,'#'+item.chapter,opener,departure);assert.deepEqual(preserved(await save(page)),before);
   if(shots)await page.screenshot({path:path.join(shots,`journey-engine-${engine}-chapter-lab-return-${item.focus}-${page.viewportSize().width}.png`),animations:'disabled'});
   rows.push({chapter:item.chapter,target:item.path,actualBackForwardReloadReturn:true,preparatoryScroll,departure,firstReturn,reloadedReturn,touch,personalDataAndChaptersUnchanged:true});
  }
@@ -111,9 +121,9 @@ export async function worldSelectionReturnPage(page,base,{touch=false,shots=null
  await page.goto(base+'/#world/animals/page/2');await ready(page);await page.getByText(`${animalCount} passende Entdeckerkarten · Seite 2 von ${Math.ceil(animalCount/12)}`,{exact:true}).waitFor();
  const orca=page.locator('[data-route-focus="world-topic-animal-orca"]');await orca.evaluate(element=>element.scrollIntoView({block:'center',behavior:'instant'}));
  const preparatoryScroll=await page.evaluate(()=>scrollY),before=preserved(await save(page)),initialFields=await selectionFields(page);
- const departure=await activateWithReadingPosition(page,orca,touch),scroll=departure.scroll;await page.locator('#world-topic-title').waitFor();
+ const departure=await activateWithReadingPosition(page,orca,touch);await page.locator('#world-topic-title').waitFor();
  await activate(page,zurAuswahl(page),touch);
- const firstReturn=await returned(page,'#world/animals/page/2',orca,scroll);assert.deepEqual(await selectionFields(page),initialFields);assert.deepEqual(preserved(await save(page)),before);
+ const firstReturn=await returned(page,'#world/animals/page/2',orca,departure);assert.deepEqual(await selectionFields(page),initialFields);assert.deepEqual(preserved(await save(page)),before);
  // Keep the original centered and filtered/reload paths. Add the actual
  // fully-visible-at-the-bottom geometry which previously recentered239px.
  // Two CSS pixels inside makes this a genuine fully-visible positive even
@@ -125,7 +135,7 @@ export async function worldSelectionReturnPage(page,base,{touch=false,shots=null
  try{if(edgeDeparture.opener.height<=edgeHeight){assert(edgeDeparture.opener.top>=0&&edgeDeparture.opener.bottom<=edgeHeight,'fitting reading card is fully visible at trusted edge departure');assert(edgeHeight-edgeDeparture.opener.bottom<8,'actual edge lies inside the old eight-pixel recentering reserve, not another centered card');}}
  catch(error){error.actualWorldCardEdgeDeparture={...edgeDeparture,viewportHeight:edgeHeight};throw error;}
  await page.locator('#world-topic-title').waitFor();await activate(page,zurAuswahl(page),touch);
- const edgeReturn=await returned(page,'#world/animals/page/2',orca,edgeDeparture.scroll);assert.deepEqual(await selectionFields(page),initialFields);assert.deepEqual(preserved(await save(page)),before);
+ const edgeReturn=await returned(page,'#world/animals/page/2',orca,edgeDeparture);assert.deepEqual(await selectionFields(page),initialFields);assert.deepEqual(preserved(await save(page)),before);
  if(shots)await page.screenshot({path:path.join(shots,`journey-links-world-card-edge-return-${engine}-${page.viewportSize().width}.png`),animations:'disabled'});
  const search=page.getByRole('textbox',{name:'Entdeckerkarten durchsuchen',exact:true});
  if(touch)await search.tap();else await search.focus();await page.keyboard.type('Orca');
@@ -136,9 +146,9 @@ export async function worldSelectionReturnPage(page,base,{touch=false,shots=null
  await page.getByRole('combobox',{name:'Lebensraum',exact:true}).selectOption(habitat);await orca.waitFor();
  const fields=await selectionFields(page);assert.deepEqual(fields,{query:'Orca',group:'Säugetiere',habitat});
  await orca.evaluate(element=>element.scrollIntoView({block:'center',behavior:'instant'}));const filteredPreparatoryScroll=await page.evaluate(()=>scrollY);
- const filteredDeparture=await activateWithReadingPosition(page,orca,touch),filteredScroll=filteredDeparture.scroll;await page.locator('#world-topic-title').waitFor();await page.reload();await ready(page);
+ const filteredDeparture=await activateWithReadingPosition(page,orca,touch);await page.locator('#world-topic-title').waitFor();await page.reload();await ready(page);
  await activate(page,zurAuswahl(page),touch);
- const filteredReturn=await returned(page,'#world/animals/page/1',orca,filteredScroll);assert.deepEqual(await selectionFields(page),fields);assert.deepEqual(preserved(await save(page)),before);
+ const filteredReturn=await returned(page,'#world/animals/page/1',orca,filteredDeparture);assert.deepEqual(await selectionFields(page),fields);assert.deepEqual(preserved(await save(page)),before);
  const actualCapture=capture?await capture():null;
  if(shots&&!capture)await page.screenshot({path:path.join(shots,`journey-engine-${engine}-filtered-world-selection-return-${page.viewportSize().width}.png`),animations:'disabled'});
  await page.goto(base+'/#world/topic/animal-orca');await ready(page);await page.locator('#world-topic-title').waitFor();
@@ -170,7 +180,7 @@ export async function volcanoChapterDestinationsPage(page,base,{touch=false}={})
  const rows=[];for(let index=0;index<5;index++){
   const route='journeys/volcanoes/'+(index+1),target=index===3?'labs/plates':'labs/volcano';await page.goto(base+'/#'+route);await ready(page);await page.locator('[data-chapter-inquiry="volcanoes:'+index+'"]').waitFor();
   const link=page.locator('.journey-chapter-link a');assert.equal(await link.getAttribute('href'),'#'+target,'existing canonical related destination is a relevant model, not an empty book query');await link.evaluate(element=>element.scrollIntoView({block:'center',behavior:'instant'}));const preparatoryScroll=await page.evaluate(()=>scrollY),before=preserved(await save(page));
-  const departure=await activateWithReadingPosition(page,link,touch),scroll=departure.scroll;await page.waitForFunction(hash=>location.hash===hash,'#'+target);await page.locator('#lab-heading').waitFor();await page.locator('#active-research-lab').waitFor();await activate(page,page.getByRole('button',{name:'Zurück zu deinem Ausgangskapitel',exact:true}),touch);const returnedView=await returned(page,'#'+route,link,scroll);assert.deepEqual(preserved(await save(page)),before);rows.push({route,target,actualBodyLinkAndExplicitChapterReturn:true,preparatoryScroll,departure,returnedView});
+  const departure=await activateWithReadingPosition(page,link,touch);await page.waitForFunction(hash=>location.hash===hash,'#'+target);await page.locator('#lab-heading').waitFor();await page.locator('#active-research-lab').waitFor();await activate(page,page.getByRole('button',{name:'Zurück zu deinem Ausgangskapitel',exact:true}),touch);const returnedView=await returned(page,'#'+route,link,departure);assert.deepEqual(preserved(await save(page)),before);rows.push({route,target,actualBodyLinkAndExplicitChapterReturn:true,preparatoryScroll,departure,returnedView});
  }return rows;
 }
 

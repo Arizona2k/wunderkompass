@@ -1,5 +1,7 @@
 // Gemeinsame Fokuswege der Spielrunden, für Welt-Spiele, Kreuz und quer und „Stimmt das wirklich?“/„Wer lebt wo?“ gleich
-// (Spieltest PR 2, Befunde 2 bis 4).
+// (Spieltest PR 2, Befunde 2 bis 4). Was über der Leiste sichtbar ist, sagt app/kern/sichtbar.ts; rollen und den Fokus
+// setzen die Wege hier selbst, weil jeder eine eigene Lage braucht (nearest, start).
+import { sichtbarerBereich } from './sichtbar';
 
 type Ref = { current: HTMLElement | null };
 
@@ -17,9 +19,9 @@ export function zurRueckmeldung(kasten: Ref, weiter?: Ref) {
   requestAnimationFrame(() => {
     const k = kasten.current;
     if (!k) return void weiter?.current?.focus({ preventScroll: true });
-    const leiste = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
+    const {oben, unten} = sichtbarerBereich();
     const rand = getComputedStyle(k), luft = (parseFloat(rand.scrollMarginTop) || 0) + (parseFloat(rand.scrollMarginBottom) || 0);
-    const passt = k.getBoundingClientRect().height + luft <= innerHeight - leiste;
+    const passt = k.getBoundingClientRect().height + luft <= unten - oben;
     k.scrollIntoView({ block: passt ? 'nearest' : 'start' });
     if (!weiter) return;
     const ziel = passt ? weiter.current : k.querySelector<HTMLElement>('[tabindex="-1"]') ?? weiter.current;
@@ -37,9 +39,8 @@ export function zurRueckmeldung(kasten: Ref, weiter?: Ref) {
 export function imKastenSichtbar(e: { target: EventTarget; currentTarget: HTMLElement; relatedTarget: EventTarget | null }) {
   const ziel = e.target as HTMLElement, vorher = e.relatedTarget as Node | null;
   if (!vorher || ziel === e.currentTarget || !e.currentTarget.contains(vorher)) return;
-  const leiste = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
   const rand = parseFloat(getComputedStyle(ziel).scrollMarginBottom) || 0;
-  if (ziel.getBoundingClientRect().bottom + rand > innerHeight - leiste) ziel.scrollIntoView({ block: 'nearest' });
+  if (ziel.getBoundingClientRect().bottom + rand > sichtbarerBereich().unten) ziel.scrollIntoView({ block: 'nearest' });
 }
 
 // Nach „Nächste Aufgabe“ oder „Noch eine Runde“ geht der Fokus auf die neue Frage. Liegt der Anfang des Spielbretts über dem
@@ -52,7 +53,7 @@ export function zurFrage(frage: () => HTMLElement | null) {
     if (!h) return;
     h.focus({ preventScroll: true });
     const brett = h.closest<HTMLElement>('.game-board') ?? h;
-    const leiste = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
-    if (brett.getBoundingClientRect().top < 0 || h.getBoundingClientRect().bottom > innerHeight - leiste) brett.scrollIntoView({ block: 'start' });
+    const {oben, unten} = sichtbarerBereich();
+    if (brett.getBoundingClientRect().top < oben || h.getBoundingClientRect().bottom > unten) brett.scrollIntoView({ block: 'start' });
   });
 }

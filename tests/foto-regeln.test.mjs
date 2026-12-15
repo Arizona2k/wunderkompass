@@ -2,7 +2,7 @@
 // Urheber und Quelle passen zur Commons-Datei, nie hochskaliert.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pruefeVorschlag, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, pruefeZeilen, zeilenBreite, vereinfacht, pruefeLizenzLink, bildBearbeitung, commonsBearbeitungAus, ergaenzeNeuExport, unsereBearbeitung, LABEL_IM_BESTAND} from '../scripts/foto-regeln.mjs';
+import {pruefeVorschlag, englischesZitat, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, pruefeZeilen, zeilenBreite, vereinfacht, pruefeLizenzLink, bildBearbeitung, commonsBearbeitungAus, ergaenzeNeuExport, unsereBearbeitung, LABEL_IM_BESTAND} from '../scripts/foto-regeln.mjs';
 import alleFotos from '../app/world-photos.json' with {type: 'json'};
 import {fotoKennwort} from '../app/kern/karte/karten-daten.ts';
 
@@ -280,4 +280,17 @@ test('jedes erlaubte label außer „Foto“ bekommt auf der Karte ein Schild', 
     if (label === 'Foto') assert.equal(fotoKennwort(imBestand), undefined, 'ein Foto bekommt kein Schild');
     else assert.ok(fotoKennwort(imBestand), `label „${label}“ (im Bestand „${imBestand}“) hat kein Kennwort`);
   }
+});
+
+// Bildschirmleser lesen `alt_de` deutsch vor (Ideen der kinder-redaktion, UNO und GPS, 15.12.2026). Feste Fälle und der Bestand.
+test('alt_de zitiert keine englischen Aufschriften', () => {
+  assert.equal(englischesZitat('Oben steht „Toward United Nations“.'), 'Toward United Nations');
+  assert.equal(englischesZitat('Auf dem Schild steht „NEW YORK“.'), 'NEW YORK');
+  assert.equal(englischesZitat('Darauf steht "the end".'), 'the end');
+  assert.equal(englischesZitat('Oben stehen drei englische Wörter.'), null);
+  assert.equal(englischesZitat('Das Schild sagt „Frieden für alle“.'), null, 'deutsches Zitat');
+  assert.equal(englischesZitat('Auf der Kiste steht „NASA“.'), null, 'ein Name allein');
+  assert.throws(() => pruefeVorschlag({karte: 'x', foto_id: 'x', commons_datei: 'x', author: 'x', license: 'x', license_url: 'x', source_page_url: 'x', alt_de: 'Oben steht „Toward United Nations“.'}, {fotos: {}, katalog: []}), /alt_de zitiert Englisch/);
+  const funde = Object.entries(alleFotos).filter(([, foto]) => englischesZitat(foto.alt_de)).map(([id]) => id);
+  assert.deepEqual(funde, []);
 });

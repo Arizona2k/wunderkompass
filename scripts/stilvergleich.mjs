@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Stilvergleich der Seiten (Bauplan Hülle, W.3; Technik-Prüfung M2): Für die 17 Ansichten des Rundgangs
+// Stilvergleich der Seiten (Bauplan Hülle, W.3; Technik-Prüfung M2): Für alle Ansichten des Rundgangs
 // (tests/browser/rundgang.mjs) bei 390 px (Handy mit Touch) und 1440 px liest das Werkzeug die berechneten Stile jedes
 // Elements in `main` und in offenen Dialogen aus zwei Builds und vergleicht sie. Kopf, Leiste und Fuß liegen außerhalb.
 // Wofür: Ein Umbau der Hülle (Schritt 3a) soll in den Seiten nichts ändern. Die statische Prüfung (scripts/css-reihenfolge.mjs)

@@ -105,8 +105,16 @@ export default function MehrErfahren({topic: t, actions: a, onTopic, verbindunge
                 ))}
               </div>
             )}
+            {/* Merker und Fokus vor dem Wechsel wie bei den Lernrouten: So findet „Zurück“ den Link wieder, statt zum Kartentitel
+                zu springen (Rollwege W1, 15.12.2026). Safari fokussiert Knöpfe beim Antippen nicht selbst. */}
             {links.map(l => (
-              <button type="button" className="knowledge-link" key={l.label} onClick={() => a.onNavigate(l.mode, l.id, l.iso)}>
+              <button
+                type="button"
+                className="knowledge-link"
+                key={l.label}
+                data-route-focus={`world-article-link-${t.id}-${l.mode}-${l.id ?? l.iso ?? l.label}`}
+                onClick={event => { event.currentTarget.focus({preventScroll: true}); a.onNavigate(l.mode, l.id, l.iso); }}
+              >
                 <span>{l.label}</span>
                 <ArrowRight size={17} aria-hidden="true"/>
               </button>

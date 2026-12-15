@@ -2,7 +2,7 @@
 // Ausprobieren, Dazu passt und Bildnachweise.
 // Jeder Fall mit Lernstand prüft auch den Pass nach Neuladen: Dort hängt der Lernstand der Kinder.
 import assert from 'node:assert/strict';
-import {festeTagesentdeckung, fokusZurueck, ready, withPage} from './harness.mjs';
+import {dialogSchliessen, festeTagesentdeckung, fokusZurueck, ladeanfragen, ready, tasteAuf, withPage} from './harness.mjs';
 import {BROWSER_ERROR_FIELDS, browserErrorArrays, browserErrorsSettled, monitorBrowserErrors} from '../../scripts/browser-errors.mjs';
 import {aufklapperErkennbar, bleibtGroesser, grosseSchriftWaechst, kontrast, schrift14, tippflaechen48, zeichenZeigtOffen} from './lesbarkeit.mjs';
 import {angezeigteFrage, antwortKnopf, antworteRichtig, ersteFrageAufStufe, falscheAntworten, ganzEinfach, hauptfrage, karteDa, mehrErfahren, rateMal, richtigeAntwort, richtigerKnopf, stufeWaehlen, zeigtFrage, zusatzfragen, zusatzfragenAufStufe} from './karte-hilfen.mjs';
@@ -41,6 +41,14 @@ const QUER = {width: 844, height: 390, touch: true};
 // Hochformat mit Adressleiste: Der Titel stand nach der Zustimmung im Fenster, aber hinter der festen Leiste unten
 // (Design-Nachprüfung 2, PR #159; betroffen bei 390 px etwa 747 bis 802 px Höhe).
 const KURZ_HOCH = {width: 390, height: 760, touch: true};
+// Kleines Handy (wie iPhone SE mit Adressleiste): Hier rollte das Foto beim Ankommen weg, als der Titel noch darunter stand
+// (Spieltest Z2, Entwurf 2026-12-15-titel-handy-entwurf).
+const ANKUNFT = {width: 390, height: 664, touch: true};
+// Rechner mit niedrigem Fenster: Ab 900 px steht das Kartenbild neben dem Titel (karte.css).
+const RECHNER_KURZ = {width: 1024, height: 700};
+// Großes Handy quer: zwei Spalten wie am Rechner, aber nur 428 px hoch. Mit dem Titel oben rollte das Foto hier 109 px
+// aus dem Fenster (Design-Prüfung PR #160, V1).
+const QUER_GROSS = {width: 926, height: 428, touch: true};
 const ROUTE = routen[0];
 // Route mit einer Pilot-Karte als erster Station (Elefant, mit Zusatzfragen).
 const SAFARI = routen.find(r => r.id === 'safari');
@@ -51,6 +59,15 @@ const verbindungenVon = id => verbindungen.connections
   .filter(c => c.fromId === id || c.toId === id)
   .map(c => ({...c, topic: c.fromId === id ? c.toId : c.fromId}));
 const titelVon = id => catalog.find(t => t.id === id).title;
+// Bis hierhin ist das Fenster frei: am Handy die Oberkante der festen Leiste unten, sonst die Fensterhöhe.
+const freiBis = page => page.evaluate(() => {
+  const leiste = document.querySelector('.kern-leiste');
+  return leiste && getComputedStyle(leiste).position === 'fixed' ? leiste.getBoundingClientRect().top : innerHeight;
+});
+const lageVon = ziel => ziel.evaluate(e => {
+  const r = e.getBoundingClientRect();
+  return {oben: Math.round(r.top), unten: Math.round(r.bottom)};
+});
 
 export async function wissenskarte(ctx) {
   for (const view of [HANDY, BREIT]) {
@@ -78,7 +95,7 @@ export async function wissenskarte(ctx) {
     await mitAdresse(ctx, view, 'world/route/' + SAFARI.id, pilotStation, passVorgeben(passMitFalscherHauptfrage()));
     ctx.report.checks.push(`Wissenskarte ${view.width}: Besuch im Pass, richtige Antwort schreibt „gelernt“ und Wiederholung, `
       + 'falsche Antwort ohne Erklärung, Merken an und aus, heikle Karte fragt vorher, Vorlesen liest Kopf und Frage (auch die Zusatzfrage nach „Noch eine Frage“) – jeweils auch nach Neuladen; '
-      + 'Dazu passt mit höchstens drei Kacheln ohne related, Zurück führt nach beantworteter Frage zur Kachel, Ausprobieren lädt erst beim Öffnen, Bildnachweise vollständig; '
+      + 'Dazu passt mit höchstens drei Kacheln ohne related, Zurück führt nach beantworteter Frage zur Kachel (über der Leiste), Ausprobieren lädt erst beim Öffnen, Bildnachweise vollständig; '
       + 'Aufklapper mit Zeichen, Tippflächen ab 48 px, Schrift ab 14 px, Buchstaben A/B/C mit Kontrast AA, „Größere Schrift“ vergrößert Frage und Einleitung; '
       + 'Rückweg direkt zur Welt und „Zurück“ nach Dazu passt; nach der Lernroute aus „Mehr erfahren“ und Zurück ist der Bereich offen, der Fokus am Routen-Knopf; Routen-Station ohne Rückweg, richtige Antwort schaltet die nächste Station frei, '
       + 'auch an der Pilot-Station über eine Zusatzfrage; '
@@ -100,6 +117,17 @@ export async function wissenskarte(ctx) {
     for (const t of heikleFotos) await inspectCatalogPhoto(page, t.image);
   });
   ctx.report.checks.push(`Fotohilfe der Vollprüfung auf heiklen Karten mit Foto (${heikleFotos.map(t => t.id).join(', ')}): Zustimmung, Foto und Bildnachweis`);
+  // Ankommen und Rückwege am kleinen Handy (Entwurf 2026-12-15-titel-handy-entwurf, Abschnitt „Prüfen“).
+  const fotoKarte = await mitKarte(ctx, ANKUNFT, ELEFANT.id, ankunftFotokarte);
+  await mitKarte(ctx, QUER_GROSS, ELEFANT.id, ankunftFotokarte);
+  // Die Route auch ab 900 px: Dort steht das Bild neben dem Titel und reicht höher hinauf (Code-Prüfung PR #160, V1).
+  for (const view of [ANKUNFT, RECHNER_KURZ]) await mitKarte(ctx, view, MOND.id, ankunftRoute);
+  await mitKarte(ctx, ANKUNFT, ELEFANT.id, zurueckNachWissenslink);
+  await mitKarte(ctx, ANKUNFT, ELEFANT.id, elternUeberLeiste);
+  ctx.report.checks.push(`Ankunft und Rückwege bei 390×664 (Touch): über „Dazu passt“ auf ${fotoKarte} Titel mit Fokus über der Leiste, Foto darunter `
+    + `und mindestens ${FOTO_SICHTBAR} px davon zu sehen, quer bei ${QUER_GROSS.width}×${QUER_GROSS.height} das ganze Foto neben dem Titel im Fenster; auf der Route vom Mond (390×664 und ${RECHNER_KURZ.width}×${RECHNER_KURZ.height}) die Zeile „Station 1/…“ oben (mindestens 12 px Abstand zur Karte), `
+    + 'Titel darunter über der Leiste, das ganze Bild oben im Fenster (am Handy auch unten über der Leiste); Zurück nach „Klima erkunden“: '
+    + 'der Link steht wieder an seiner Stelle im Fenster (±8 px), auch wenn darüber „Weiter entdecken“ erscheint; „Für Eltern“ steht nach dem Schließen über der Leiste, auch wenn der Knopf dahinter lag');
   // Teilschritt 3: Stufen auf der Karte (Wahl, Fragen je Stufe, Vorschläge).
   await karteStufen(ctx);
   await zusatzfrageImPass(ctx);
@@ -129,7 +157,7 @@ export async function wissenskarte(ctx) {
   await withPage(ctx, {...HANDY, vorbereiten: context => festeTagesentdeckung(context, 'world:' + KOMET.id)}, legendeInTagesentdeckung);
   const mondKopf = [];
   for (const view of [SCHMAL, HANDY]) mondKopf.push(await mitKarte(ctx, view, MOND.id, zeichnungImKopfHandy));
-  ctx.report.checks.push(`Kennwort auf dem Kartenbild ab 14 px; Motivkachel 320 px ohne Überlauf (${motivKarte}); Legende der Fotosynthese-Zeichnung gestaltet; `
+  ctx.report.checks.push(`Kennwort auf dem Kartenbild ab 14 px; Motivkachel im Kopf bei 320 px ohne Überlauf und ohne zweiten Titel, höchstens ${MOTIV_KOPF_HANDY} px hoch, der Kartentitel darüber (${motivKarte}); Legende der Fotosynthese-Zeichnung gestaltet; `
     + 'nummerierte Legende des Kometen linksbündig ohne Abstand darunter (390 und 1440 px, Tagesentdeckung 390 px); '
     + `Mondzeichnung im Kartenkopf ${mondKopf.join(' / ')} px hoch (320 / 390 px, höchstens ${ZEICHNUNG_KOPF_HANDY})`);
 }
@@ -313,17 +341,32 @@ async function dazuPasstZurueck(page, {touch}) {
   const schluessel = `world-connection-${ELEFANT.id}-${erste.topic}`;
   const kachel = dazuPasst(page).locator(`[data-route-focus="${schluessel}"]`);
   await kachel.scrollIntoViewIfNeeded();
-  await tippe(kachel, touch);
+  // Mit Leiste (Handy): die Kachel unten ins Fenster legen, ihr Ende hinter der Leiste. Zurück kommt sie dorthin zurück und muss
+  // dann über die Leiste rollen; ohne diesen Fall lag sie schon vorher darüber, und die Prüfung unten konnte nie rot werden
+  // (Code-Prüfung PR #160, K1). Ihr Ende liegt 12 px über dem Fensterrand: Wer nur gegen innerHeight prüft (8 px Rand), hält sie
+  // für sichtbar; mit 8 px lag sie nach dem Rollen auf halben Pixeln knapp darunter, und die Gegenprobe blieb grün.
+  // Getippt wird wie von einem Kind auf den sichtbaren Teil, 12 px über der Leiste: `tap()` rollt die Kachel vorher ganz ins
+  // Bild (mit scroll-padding genau bis an die Leiste), und die Gegenprobe war damit nur noch 2 px rot.
+  const frei = Math.round(await freiBis(page));
+  if (frei < await page.evaluate(() => innerHeight)) {
+    const vorher = await kachel.evaluate((e, f) => {
+      const r0 = e.getBoundingClientRect();
+      scrollBy({top: r0.bottom - (innerHeight - 12), behavior: 'instant'});
+      const r = e.getBoundingClientRect();
+      const x = Math.round(r.left + r.width / 2), y = f - 12;
+      return {oben: Math.round(r.top), unten: Math.round(r.bottom), x, y, getroffen: e.contains(document.elementFromPoint(x, y))};
+    }, frei);
+    assert.ok(vorher.unten > frei && vorher.oben < vorher.y && vorher.getroffen, `Testvoraussetzung: die Kachel liegt zum Teil hinter der Leiste, der Tipp-Punkt darüber trifft sie (${JSON.stringify({...vorher, frei})})`);
+    await (touch ? page.touchscreen.tap(vorher.x, vorher.y) : page.mouse.click(vorher.x, vorher.y));
+  } else await tippe(kachel, touch);
   await page.waitForFunction(t => document.getElementById('world-topic-title')?.getAttribute('aria-label') === t, titelVon(erste.topic), WARTEN);
   await page.goBack();
   await page.waitForFunction(t => document.getElementById('world-topic-title')?.getAttribute('aria-label') === t, ELEFANT.title, WARTEN);
   await page.waitForFunction(k => document.activeElement?.dataset?.routeFocus === k, schluessel, WARTEN);
   assert.equal(await kartenTitel(page), ELEFANT.title);
-  const lage = await page.evaluate(() => {
-    const r = document.activeElement.getBoundingClientRect();
-    return {oben: r.top, unten: r.bottom, hoehe: innerHeight};
-  });
-  assert.ok(lage.oben >= 0 && lage.unten <= lage.hoehe, `die Kachel liegt im Bild (${JSON.stringify(lage)})`);
+  // Im Bild heißt am Handy: über der festen Leiste unten (app/kern/sichtbar.ts), nicht nur im Fenster.
+  const lage = {...await lageVon(kachel), frei: Math.round(await freiBis(page))};
+  assert.ok(lage.oben >= 0 && lage.unten <= lage.frei, `die Kachel liegt im Bild über der Leiste (${JSON.stringify(lage)})`);
   assert.ok((await passLesen(page)).discoveries.includes('learned:' + ELEFANT.id), '„gelernt“ bleibt nach dem Rückweg');
   await angezeigteFrage(page, ELEFANT);
 }
@@ -549,6 +592,9 @@ async function kennwortLesbar(page) {
 }
 
 // Längster Titel unter den Karten ohne Foto, deren Kopf die Motivkachel zeigt (Karten mit Zeichnung zählen nicht).
+// Im Kopf zeigt die Kachel seit dem 15.12.2026 nur Weltfarbe und Zeichen, der echte Titel steht darüber; am Handy ist sie
+// flacher, damit „Rate mal!“ früher kommt (Entwurf 2026-12-15-titel-handy-entwurf, Entscheidung 2).
+const MOTIV_KOPF_HANDY = 140;
 async function motivkachel320(ctx) {
   const kandidaten = catalog.filter(t => !t.image).sort((a, b) => b.title.length - a.title.length);
   for (const karte of kandidaten) {
@@ -559,16 +605,20 @@ async function motivkachel320(ctx) {
       if (await bild.getAttribute('data-bildart') !== 'motiv') return;
       gefunden = true;
       const masse = await page.evaluate(() => {
-        const motivTitel = document.querySelector('.wissenskarte-kopf .kartenbild-motiv-titel');
+        const kopf = document.querySelector('.wissenskarte-kopf');
         const titel = document.getElementById('world-topic-title');
         return {
           seite: document.documentElement.scrollWidth,
-          motiv: [motivTitel.scrollWidth, motivTitel.clientWidth],
+          motivTitel: kopf.querySelectorAll('.kartenbild-motiv-titel').length,
+          motivHoehe: Math.round(kopf.querySelector('.kartenbild-motiv').getBoundingClientRect().height),
+          titelOben: titel.getBoundingClientRect().bottom <= kopf.querySelector('.kartenbild').getBoundingClientRect().top + 0.5,
           titel: [titel.scrollWidth, titel.clientWidth],
         };
       });
       assert.ok(masse.seite <= 320, `${karte.id}: Seite breiter als 320 px (${masse.seite})`);
-      assert.ok(masse.motiv[0] <= masse.motiv[1], `${karte.id}: Titel der Motivkachel abgeschnitten (${masse.motiv})`);
+      assert.equal(masse.motivTitel, 0, `${karte.id}: die Motivkachel im Kopf wiederholt den Titel`);
+      assert.ok(masse.motivHoehe <= MOTIV_KOPF_HANDY, `${karte.id}: Motivkachel im Kopf ${masse.motivHoehe} px hoch (höchstens ${MOTIV_KOPF_HANDY})`);
+      assert.ok(masse.titelOben, `${karte.id}: der Kartentitel steht über der Motivkachel`);
       assert.ok(masse.titel[0] <= masse.titel[1], `${karte.id}: Kartentitel abgeschnitten (${masse.titel})`);
     });
     if (gefunden) return karte.id;
@@ -633,6 +683,120 @@ async function mehrErfahrenNachRouteOffen(page) {
   await page.waitForFunction(k => document.activeElement?.dataset?.routeFocus === k, schluessel, WARTEN)
     .catch(() => assert.fail('nach Zurück hat der Routen-Knopf den Fokus: ' + schluessel));
   assert.equal(await page.locator('details.wissenskarte-mehr').evaluate(el => el.open), true, '„Mehr erfahren“ ist nach Zurück wieder offen');
+}
+
+// Ankommen auf einer Karte, wie ein Kind es tut: über die App, nicht per Link (Entwurf 2026-12-15-titel-handy-entwurf).
+// Der Titel steht oben mit Fokus über der Leiste, das Bild darunter. Früher stand der Titel unter dem Foto und wurde
+// in die Mitte gerollt; das Foto rollte dabei aus dem Bild (Spieltest Z2).
+const FOTO_SICHTBAR = 120;
+async function ankunftFotokarte(page, {touch}) {
+  const vorne = `world-connection-${ELEFANT.id}-`;
+  const schluessel = await dazuPasst(page).locator(`[data-route-focus^="${vorne}"]`).evaluateAll(k => k.map(e => e.dataset.routeFocus));
+  const ziel = schluessel.map(k => k.slice(vorne.length)).find(id => photos[catalog.find(t => t.id === id)?.image]);
+  assert.ok(ziel, `Testvoraussetzung: „Dazu passt“ beim Elefanten zeigt eine Karte mit Foto (${schluessel.join(', ')})`);
+  const kachel = dazuPasst(page).locator(`[data-route-focus="${vorne}${ziel}"]`);
+  await kachel.scrollIntoViewIfNeeded();
+  await ladeanfragen(page)();
+  await tippe(kachel, touch);
+  await page.waitForFunction(t => document.getElementById('world-topic-title')?.getAttribute('aria-label') === t, titelVon(ziel), WARTEN);
+  const titel = page.locator('#world-topic-title');
+  await fokusZurueck(titel, `nach der Ankunft auf ${ziel} liegt der Fokus auf dem Kartentitel`);
+  const bild = page.locator('.wissenskarte-kopf .wissenskarte-bild .kartenbild');
+  assert.equal(await bild.getAttribute('data-bildart'), 'foto', `${ziel} zeigt im Kopf ein Foto`);
+  const lage = {titel: await lageVon(titel), bild: await lageVon(bild), frei: Math.round(await freiBis(page))};
+  assert.ok(lage.titel.oben >= 0 && lage.titel.unten <= lage.frei, `${ziel}: der Titel steht über der Leiste (${JSON.stringify(lage)})`);
+  if (page.viewportSize().width >= 900) {
+    // Zwei Spalten: Das Foto steht neben dem Titel und muss ganz im Fenster sein (ohne die Bildunterschrift darunter).
+    const foto = {...lage, foto: await lageVon(bild.locator('img').first())};
+    assert.ok(foto.foto.oben >= 0 && foto.foto.unten <= foto.frei, `${ziel}: das ganze Foto steht neben dem Titel im Fenster (${JSON.stringify(foto)})`);
+    return ziel;
+  }
+  assert.ok(lage.bild.oben >= lage.titel.unten, `${ziel}: das Foto steht unter dem Titel (${JSON.stringify(lage)})`);
+  assert.ok(lage.bild.oben <= lage.frei - FOTO_SICHTBAR, `${ziel}: vom Foto sind mindestens ${FOTO_SICHTBAR} px über der Leiste zu sehen (${JSON.stringify(lage)})`);
+  return ziel;
+}
+
+// Auf der Lernroute liegt die Station weit unten, die Seite muss rollen. Dann steht oben die Zeile „Station 1/7 …“, damit das
+// Kind sieht, dass es auf einer Route ist (Spieltest PR #160: mit der Titelzeile ganz oben war das nicht zu erkennen), darunter
+// der Titel über der Leiste und das ganze Bild oben im Fenster; am Handy steht es unter dem Titel auch unten über der Leiste.
+// Ab 900 px steht das Bild neben dem Titel und reicht höher hinauf: Mit der Titelzeile oben fehlten 193 px davon (Code-Prüfung
+// PR #160, V1; dieser Schritt ist gegen den Stand b1d9f307 in beiden Fenstern rot).
+async function ankunftRoute(page) {
+  const knopf = (await mehrErfahren(page)).locator(`[data-route-focus="world-article-route-${MOND.id}-moon-to-sea"]`);
+  await knopf.scrollIntoViewIfNeeded();
+  await ladeanfragen(page)();
+  await tasteAuf(knopf);
+  await page.locator('.world-route-stations').waitFor(WARTEN);
+  const titel = page.locator('#world-topic-title');
+  await fokusZurueck(titel, 'nach der Ankunft auf der Route liegt der Fokus auf dem Titel der Station');
+  const lage = await titel.evaluate(t => {
+    const runde = r => [Math.round(r.top), Math.round(r.bottom)];
+    return {
+      gerollt: Math.round(scrollY), breite: innerWidth,
+      station: runde(document.querySelector('.route-progress-note').getBoundingClientRect()),
+      kopf: runde(t.closest('.wissenskarte-kopf').getBoundingClientRect()),
+      titel: runde(t.getBoundingClientRect()),
+      bild: runde(t.closest('.wissenskarte').querySelector('.wissenskarte-bild .kartenbild').getBoundingClientRect()),
+    };
+  });
+  lage.frei = Math.round(await freiBis(page));
+  const text = JSON.stringify(lage);
+  assert.ok(lage.gerollt > 0, `Testvoraussetzung: die Seite rollt zur Station (${text})`);
+  assert.ok(lage.station[0] >= 0 && lage.station[0] <= 24, `die Zeile „Station …“ steht oben (${text})`);
+  assert.ok(lage.kopf[0] - lage.station[1] >= 12, `zwischen der Zeile „Station …“ und der Karte liegen mindestens 12 px (${text})`);
+  assert.ok(lage.titel[0] >= lage.station[1] && lage.titel[1] <= lage.frei, `der Titel steht darunter über der Leiste (${text})`);
+  assert.ok(lage.bild[0] >= 0, `das Bild beginnt im Fenster, oben ist nichts abgeschnitten (${text})`);
+  if (lage.breite < 900) {
+    assert.ok(lage.bild[0] >= lage.titel[1] && lage.bild[1] <= lage.frei, `am Handy steht das ganze Bild unter dem Titel über der Leiste (${text})`);
+  }
+}
+
+// Zurück nach einem Wissenslink in „Mehr erfahren“: Die Seite steht wieder an der Lesestelle, der Fokus liegt auf dem Link
+// über der Leiste. Früher sprang sie zum Kartentitel (Rollwege W1, 15.12.2026).
+// Der Link wird über seinen Namen gesucht, nicht über den Merker: So wird der Schritt rot, wenn der Merker fehlt.
+async function zurueckNachWissenslink(page, {touch}) {
+  const link = (await mehrErfahren(page)).getByRole('button', {name: 'Klima erkunden', exact: true});
+  // Mittig hingerollt, damit der Link sicher über der Leiste steht: Sonst holte der Rückweg ihn mit Recht hervor.
+  await link.evaluate(e => e.scrollIntoView({block: 'center', behavior: 'instant'}));
+  const vorher = (await lageVon(link)).oben;
+  // Testvoraussetzung: Der Fall ist der Kasten „Weiter entdecken“, der erst nach Zurück über der Karte erscheint. Ohne ihn
+  // stünde der Link auch ohne Ausgleich an seiner Stelle, und der Schritt wäre grün, ohne seinen Fall zu prüfen (Schlussprüfung, V2).
+  const kasten = page.locator('.continue-card');
+  assert.equal(await kasten.count(), 0, 'Testvoraussetzung: vor dem Tippen steht „Weiter entdecken“ noch nicht über der Karte');
+  await ladeanfragen(page)();
+  await tippe(link, touch);
+  await page.waitForFunction(() => location.hash === '#journeys/climate', null, WARTEN);
+  await ladeanfragen(page)();
+  await page.goBack();
+  await page.waitForFunction(t => document.getElementById('world-topic-title')?.getAttribute('aria-label') === t, ELEFANT.title, WARTEN);
+  await fokusZurueck(link, 'nach Zurück hat der Wissenslink „Klima erkunden“ den Fokus');
+  // Gemessen wird die Lage des Links im Fenster, nicht scrollY: Über der Karte erscheint nach Zurück „Weiter entdecken“, und
+  // bei gleichem scrollY stand der Link 163 px tiefer (Code-Prüfung PR #160, W1; gegen den Stand b1d9f307 ist der Schritt rot).
+  const lage = {vorher, ...await lageVon(link), frei: Math.round(await freiBis(page)), kasten: await kasten.count()};
+  assert.ok(lage.kasten > 0, `Testvoraussetzung: nach Zurück steht „Weiter entdecken“ über der Karte (${JSON.stringify(lage)})`);
+  assert.ok(Math.abs(lage.oben - vorher) <= 8, `nach Zurück steht der Link wieder an seiner Stelle im Fenster (${JSON.stringify(lage)})`);
+  assert.ok(lage.oben >= 0 && lage.unten <= lage.frei, `der Link steht über der Leiste (${JSON.stringify(lage)})`);
+}
+
+// „Für Eltern“ gibt beim Schließen den Fokus an seinen Knopf zurück und rollt ihn über die Leiste (returnGuideFocus in
+// app/earth-explorer.tsx mit app/kern/sichtbar.ts). Vorher galt das ganze Fenster als Bild, ein Knopf hinter der Leiste blieb dort.
+// Gesucht über die Klasse des Fußes: Bei offenem Dialog ist die Seite dahinter für Rollen verborgen (aria-hidden).
+async function elternUeberLeiste(page) {
+  const eltern = page.locator('.kern-fuss-links button', {hasText: 'Für Eltern'});
+  await ladeanfragen(page)();
+  await tasteAuf(eltern);
+  const dialog = page.locator('.parent-guide');
+  await dialog.waitFor(WARTEN);
+  // Bei offenem Dialog den Knopf hinter die Leiste rollen; per Skript rollt die Seite auch dann.
+  const verdeckt = await eltern.evaluate(el => {
+    const leiste = document.querySelector('.kern-leiste').getBoundingClientRect().top;
+    scrollBy({top: el.getBoundingClientRect().top - leiste - 4, behavior: 'instant'});
+    return {oben: Math.round(el.getBoundingClientRect().top), leiste: Math.round(leiste)};
+  });
+  assert.ok(verdeckt.oben > verdeckt.leiste, `Testvoraussetzung: „Für Eltern“ liegt hinter der Leiste (${JSON.stringify(verdeckt)})`);
+  await dialogSchliessen(page, dialog, eltern, '„Für Eltern“ hat nach dem Schließen den Fokus');
+  const lage = {...await lageVon(eltern), frei: Math.round(await freiBis(page))};
+  assert.ok(lage.oben >= 0 && lage.unten <= lage.frei, `„Für Eltern“ steht nach dem Schließen über der Leiste (${JSON.stringify(lage)})`);
 }
 
 // Direkt geöffnet (frischer Kontext, kein Weg durch die App): Der Rückweg führt zur Welt der Karte.

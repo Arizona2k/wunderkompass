@@ -8,6 +8,7 @@ const BERICHT = 'Rundgang: Bericht nennt Überlauf';
 const UEBERLAUF = 'Rundgang: Überlauf gegen clientWidth';
 const SUITEN_UEBERLAUF = 'Überlauf-Prüfungen messen nicht gegen innerWidth';
 const SUITEN_FEHLER = 'Suiten prüfen Browserfehler nur nach dem Abwarten';
+const ANSICHT = 'Rundgang: jede Hauptansicht der App steht in ANSICHTEN';
 
 export const tests = ['tests/rundgang-werkzeug.test.mjs', 'tests/browser-suites.test.mjs'];
 
@@ -28,4 +29,9 @@ export const fehler = [
     alt: 'const ueberlauf = ergebnis.seitenBreite > ergebnis.fensterBreite;', neu: 'const ueberlauf = ergebnis.seitenBreite > innerWidth;', erwartet: [SUITEN_UEBERLAUF] },
   { kennung: 'rundgang-fehler-ohne-warten', name: 'Der Rundgang prüft Browserfehler, ohne die Entscheidung abzuwarten', datei: 'scripts/rundgang/rundgang.mjs',
     alt: "  await browserErrorsAssert(fehler, 'Browserfehler');", neu: "  if (!browserErrorsComplete(fehler)) throw new Error('Browserfehler');", erwartet: [SUITEN_FEHLER] },
+  // Abbau der Fehlerliste, 15.12.2026, D6: Eine Hauptansicht ohne Eintrag im Rundgang prüft weder kontrast noch umbruch.
+  { kennung: 'rundgang-ansicht-fehlt', name: 'Eine Ansicht der App fehlt in ANSICHTEN', datei: 'tests/browser/rundgang.mjs',
+    alt: "  {name: 'Tag und Nacht', hash: '#day', erwartet: '.day-state'},\n", neu: '', erwartet: [ANSICHT] },
+  { kennung: 'rundgang-neue-ansicht-ohne-eintrag', name: 'Die App bekommt eine neue Ansicht, der Rundgang nicht', datei: 'app/earth-data.ts',
+    alt: '| "labs" | "world";', neu: '| "labs" | "world" | "atlas";', erwartet: [ANSICHT] },
 ];
