@@ -276,6 +276,11 @@
 /* Ganz sichtbare Bilder gleich hoch wie Fotos: Sonst galt die stärkere Regel aus globals.css (190 px, am Handy 180 px),
    und Kacheln nebeneinander waren verschieden hoch (Code-Prüfung PR #159). */
 .dazu-passt-bild .world-photo.compact.media-contain img { height: 150px; }
+/* Ganz sichtbare Bilder sind oft Porträts im Hochformat; mit `cover` in der flachen Kachel (am Handy 104 px Bildfläche)
+   bliebe von der Mitte nur Kragen oder Bauch. Oben ansetzen, damit Gesicht und Kopf im Bild bleiben (an allen 29 Bildern
+   solcher Kacheln bei 390 px verglichen, Design-Nachprüfung PR #159). Ein `focus` am Foto (inline) geht vor: Mandela und
+   Payne-Gaposchkin (Gesicht in der Mitte), al-Chwarizmi und der Eiffelturm haben darum einen eigenen. */
+.dazu-passt-bild .world-photo.media-contain img { object-position: 50% 20%; }
 .dazu-passt-bild .kartenbild-motiv { min-height: 150px; }
 /* Motivkachel ohne eigenen Titel: Er steht direkt darunter als Kacheltitel und würde in der kleinen Fläche abgeschnitten. */
 .dazu-passt-bild .kartenbild-motiv { justify-content: center; }

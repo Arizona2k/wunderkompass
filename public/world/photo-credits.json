@@ -292,6 +292,7 @@
       "height": 1280,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 45%",
       "variants": [
         {
           "src": "/world/buildings/eiffel-tower-320.webp",
@@ -670,6 +671,7 @@
       "height": 985,
       "transformations_de": "Proportional auf 320, 640 und 735 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 35%",
       "label": "Darstellung",
       "variants": [
         {
@@ -858,6 +860,7 @@
       "height": 1431,
       "transformations_de": "Proportional in drei Größen verkleinert und als WebP gespeichert; Motiv und Bildgrenzen erhalten. Kein zusätzlicher Beschnitt.",
       "fit": "contain",
+      "focus": "50% 50%",
       "label": "Foto",
       "variants": [
         {
@@ -2026,6 +2029,7 @@
       "height": 1241,
       "transformations_de": "Auf Commons von mehreren Nutzern in Helligkeit, Farbe und Schärfe nachbearbeitet (Hintergrund weichgezeichnet). Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 50%",
       "label": "Foto",
       "variants": [
         {
