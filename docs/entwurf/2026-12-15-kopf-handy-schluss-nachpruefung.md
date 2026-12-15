@@ -97,4 +97,4 @@ Außerdem:
 | Idee 1 Seitenfunktionen ohne Modulkonstanten | übernommen in `BACKLOG.md`: „Seitenfunktionen ohne Modulkonstanten“ ((x)); heute deckt der neue Unit-Test nur `passNeuBeginnen`. |
 | Idee 2 | Keine (der Helfer nannte nur eine Idee). |
 | Anleitung 1 Fehlerzweig auslösen | übernommen in `.claude/agents/schluss-pruefer.md`: „Jede neue Testhilfe mit eigener Fehlermeldung löst du einmal im Fehlerzweig aus“ (Punkt 5). |
-| Anleitung 2 Suiten über Aufrufer zählen, Log-Ende | übernommen in `.claude/agents/schluss-pruefer.md`: „über die Aufrufer der Abläufe“ (Punkt 4) und „Exit: <Code>“ (Vorgehen 4). |
+| Anleitung 2 Suiten über Aufrufer zählen, Log-Ende | übernommen in `.claude/agents/schluss-pruefer.md`: „über die Aufrufer der Abläufe“ (Punkt 4) und „Exit: <Code>“ (Vorgehen 1; zuerst in Vorgehen 4, nach der [zweiten Nachprüfung](2026-12-15-kopf-handy-schluss-nachpruefung-2.md), K1, angeglichen). |

@@ -432,10 +432,10 @@ test('passBereit: nennt nur eine Zeitüberschreitung „nach 15 s“ und reicht 
 // las sie eine Konstante aus harness.mjs, warf in der Seite einen ReferenceError, und die Meldung sagte nur „nicht lesbar“
 // (Schluss-Nachprüfung PR #160, N1).
 test('passNeuBeginnen: Meldung ohne Bestätigung nennt die Lage des Knopfs aus der Seite', async () => {
-  const knopf = {textContent: 'Pass neu beginnen', getBoundingClientRect: () => ({top: 3922, left: 24})};
+  const knopf = {textContent: 'Pass neu beginnen', outerHTML: '<button>Pass neu beginnen</button>', getBoundingClientRect: () => ({top: 3922, left: 24})};
   const body = {outerHTML: '<body>'};
   const seitenwelt = () => ({
-    document: {body, activeElement: body, querySelectorAll: s => s.includes('button') ? [knopf] : [], querySelector: () => null},
+    document: {body, activeElement: knopf, querySelectorAll: s => s.includes('button') ? [knopf] : s.includes('[data-tone="loading"]') ? [{}, {}] : [], querySelector: () => null},
     requestAnimationFrame: f => setTimeout(f, 1), setTimeout, clearTimeout, Math, JSON, Promise,
   });
   const seite = {
@@ -450,7 +450,7 @@ test('passNeuBeginnen: Meldung ohne Bestätigung nennt die Lage des Knopfs aus d
   await assert.rejects(passNeuBeginnen(seite), fehler => {
     assert.match(fehler.message, /Bestätigung kam nicht/);
     assert.ok(!fehler.message.includes('nicht lesbar'), `Seitenfunktion lief nicht: ${fehler.message}`);
-    assert.match(fehler.message, /"knopf":\{"oben":3922,"links":24\},"platzhalter":0,"fokus":"BODY"/);
+    assert.match(fehler.message, /"knopf":\{"oben":3922,"links":24\},"platzhalter":2,"fokus":"<button>Pass neu beginnen<\/button>"/);
     return fehler.cause?.name === 'TimeoutError';
   });
 });
