@@ -11,8 +11,8 @@
 //   3. Auto-Merge einschalten (…/pulls/<n>/ccr/auto_merge, jede Methode außer GET und DELETE): nur, wenn alle Läufe
 //      außer dem Pflicht-Check fertig und grün sind, der PR nach test-live geht, kein Platzhalter #NNN neu kommt, der
 //      Titel keinen Zustand trägt und die Vollprüfung grün ist; der Pflicht-Check darf noch
-//      laufen, aber nicht rot sein (CLAUDE.md: „Auto-Merge darum erst einschalten, wenn auch die Engine-Schnellprüfung
-//      grün ist“). Grenze: Nach dem Einschalten prüft niemand einen späteren Push; GitHub wartet dann nur auf den
+//      laufen, aber nicht rot sein (CLAUDE.md: „Auto-Merge darum erst einschalten, wenn auch Engine-Schnellprüfung und
+//      Vollprüfung grün sind“). Grenze: Nach dem Einschalten prüft niemand einen späteren Push; GitHub wartet dann nur auf den
 //      Pflicht-Check. Darum danach nicht mehr pushen.
 //   4. Branches ändern sich nur mit git push, den der Push-Wächter prüft (Werkzeug-PR E, Schritt 3g; Nebenfund der
 //      Code-Prüfung, 01.12.2026). Streng angehalten wird jeder schreibende Aufruf an git/refs und git/ref (Branch
@@ -45,9 +45,9 @@
 // Merge und Auto-Merge verlangen darum für jede Gruppe aus tests/browser/shards.mjs einen Lauf „Vollprüfung (<Browser>
 // <Gruppe>)“ mit Ergebnis success, entweder auf dem Kopf selbst oder auf einem früheren Stand desselben Branch, der sich
 // vom Kopf nur in Übertrags-Pfaden unterscheidet (uebertragbar in scripts/beleg.mjs: Unterlagen, Anleitungen,
-// Unit-Tests). Frühere Stände sind die erfolgreichen Handstarte von quality.yml auf dem Branch des PR
+// Haken, Unit-Tests und Haken-Proben). Frühere Stände sind die erfolgreichen Handstarte von quality.yml auf dem Branch des PR
 // (actions/workflows/…/runs), die neuesten zuerst, höchstens VORGAENGER_HOECHSTENS an ihren Läufen geprüft; es zählen
-// die Läufe ihres Commits, nicht das Ergebnis des Workflows. Frei bleibt ein PR, der gegenüber seiner Basis nur
+// nur erfolgreiche Handstarte und von ihnen die Läufe ihres Commits. Frei bleibt ein PR, der gegenüber seiner Basis nur
 // Übertrags-Pfade ändert (git diff --name-only <Basis>...<Kopf>, lokal wie beim Platzhalter). Grenzen: Ein früherer
 // Stand zählt nur, wenn er lokal vorhanden ist; nach einem Merge von test-live in den Branch zählen dessen Änderungen
 // mit, und es braucht eine neue Vollprüfung.
@@ -114,11 +114,23 @@ let UMGEBUNG = process.env;
 // Ende der Gesamtfrist (Date.now()-Wert), gesetzt in `pruefen`.
 let ENDE = Infinity;
 
-// Zeit für den nächsten Aufruf: höchstens `je`, höchstens die Restzeit; ist sie um, hält der Wächter an.
-function frist(je) {
-  const rest = ENDE - Date.now();
+// Gesamtfrist in ms: FRIST; WK_BELEG_FRIST_MS kann sie nur verkürzen. Ausgelagert, damit der Test beide Grenzen ohne
+// Warten prüft (Code-Prüfung PR #158, K1).
+export function gesamtfrist(umgebung) {
+  const kuerzer = Number(umgebung.WK_BELEG_FRIST_MS);
+  return kuerzer > 0 ? Math.min(kuerzer, FRIST) : FRIST;
+}
+
+// Zeit für den nächsten Aufruf: höchstens `je`, höchstens die Restzeit bis `ende`; ist sie um, hält der Wächter an.
+// Bei genau 0 auch: `timeout: 0` hieße für execFileSync „ohne Frist“.
+export function fristBis(ende, je, jetzt = Date.now()) {
+  const rest = ende - jetzt;
   if (rest <= 0) stopp(`Die Prüfung braucht länger als ${Math.round(FRIST / 1000)} s; der Haken hat höchstens 120 s, danach ließe Claude Code den Befehl still durch. Im Zweifel halte ich an; bitte noch einmal versuchen.`);
   return Math.min(je, rest);
+}
+
+function frist(je) {
+  return fristBis(ENDE, je);
 }
 
 // Liefert { art, … } für einen Aufruf, der geprüft werden muss, sonst null.
@@ -390,7 +402,7 @@ async function vollpruefungPruefen(was, repo, pr, kopf, git, liste) {
       // scripts/beleg.mjs). Ein Merge von test-live dazwischen zählt so mit.
       const anders = mehr(dateien(sha, kopf, false));
       if (anders.length) {
-        hinweise.push(`${sha.slice(0, 7)} unterscheidet sich vom Kopf in mehr als Unterlagen (${anders.slice(0, 3).join(', ')}${anders.length > 3 ? ', …' : ''})`);
+        hinweise.push(`${sha.slice(0, 7)} unterscheidet sich vom Kopf in mehr als Übertrags-Pfaden (${anders.slice(0, 3).join(', ')}${anders.length > 3 ? ', …' : ''})`);
         continue;
       }
       if (geprueft++ >= VORGAENGER_HOECHSTENS) break;
@@ -401,7 +413,7 @@ async function vollpruefungPruefen(was, repo, pr, kopf, git, liste) {
   } else {
     hinweise.push(`der Branch des PR („${ref}“) ist nicht lesbar`);
   }
-  stopp(`${was}: Für ${kopf.slice(0, 7)} ist die Vollprüfung nicht grün belegt (fehlt: ${fehlt.join(', ')}). Der PR ändert mehr als Unterlagen (${imPr.slice(0, 3).join(', ')}${imPr.length > 3 ? ', …' : ''}). Bitte von Hand starten und abwarten (Kurzbefehl /pr, Schritt 5)${hinweise.length ? `; ältere Handstarte: ${hinweise.slice(0, 3).join('; ')}` : ''}.`);
+  stopp(`${was}: Für ${kopf.slice(0, 7)} ist die Vollprüfung nicht grün belegt (fehlt: ${fehlt.join(', ')}). Der PR ändert mehr als Übertrags-Pfade (${imPr.slice(0, 3).join(', ')}${imPr.length > 3 ? ', …' : ''}). Bitte von Hand starten und abwarten (Kurzbefehl /pr, Schritt 5)${hinweise.length ? `; ältere Handstarte: ${hinweise.slice(0, 3).join('; ')}` : ''}.`);
 }
 
 // Gemergt wird nur nach test-live (CLAUDE.md, „Git“). Die Basis eines PR lässt sich ändern (PATCH …/pulls/<n> mit
@@ -489,8 +501,7 @@ async function fundPruefen(fund, ordner) {
 
 export async function pruefen(eingabe, umgebung = process.env) {
   UMGEBUNG = umgebung;
-  const kuerzer = Number(umgebung.WK_BELEG_FRIST_MS);
-  ENDE = Date.now() + (kuerzer > 0 ? Math.min(kuerzer, FRIST) : FRIST);
+  ENDE = Date.now() + gesamtfrist(umgebung);
   try {
     await pruefeBefehl(eingabe);
     return DURCH;

@@ -18,7 +18,7 @@ Stand: 15.12.2026. Anlass: Der Nutzer hat am 14.12.2026 um 23:58 Uhr einen Testz
 Layout, Farben, Schriften, Abstände und Bewegung sind Code. Die baut Claude weiter selbst, kostenlos, im Plan 3b1/3b2. Higgsfield liefert **Bilder**. Dafür lohnt es sich:
 
 1. **Ein Maskottchen**, das Kinder durch die Seite begleitet: Begrüßung, leere Zustände, Lob am Spielende, Pass, „Was ist neu?“. Es braucht etwa 12 Posen im selben Stil.
-2. **Weltbilder** für die sieben Themenwelten (Tiere, Natur, Erde, Weltall, Menschen, Erfindungen, Geschichte) als Kopfbilder der Bereiche, wie Seiten eines gezeichneten Atlas.
+2. **Weltbilder** für die sechs Wissenswelten (`WORLD_CATEGORIES` in `app/world-index.ts`; `VISION.md` nennt noch sieben) als Kopfbilder der Bereiche, wie Seiten eines gezeichneten Atlas.
 3. **Stempel für den Entdeckerpass**, je Welt und für besondere Erfolge.
 4. **Bilder für Lernreisen, Spiele und Labore**, wo heute nur ein Symbol steht.
 
@@ -30,13 +30,26 @@ Grundlage ist die Stilprobe C „Kompass“: Kartenpapier `#EDF1EA`, Tinte `#153
 
 Für alle Aufträge gilt ein fester Stilsatz, damit alle Bilder zusammenpassen. Wurde ein Maskottchen gewählt, geht sein erstes Bild als Vorlage (`image_references`) in jeden weiteren Auftrag.
 
+**Entschieden am 15.12.2026** (der Nutzer um 01:07 Uhr: „Design Style egal was nutz es richtig aus mit den Helfern“; Stil und Maskottchen wählt Claude):
+
+- **Stil „3D-Diorama auf Kartenpapier“**, angelehnt an die ChatGPT-Beispiele des Nutzers (01:12 Uhr), aber in den Kompass-Farben und ruhiger: ein Hauptmotiv je Bild, viel freie Fläche, Platz für die Überschrift. Fester Stilsatz (englisch, an jeden Auftrag angehängt): „Premium handcrafted 3D diorama illustration, tactile materials (paper, wood, brass, clay), soft studio daylight, subtle gloss, gentle depth of field. Bright warm atlas-paper background (#EDF1EA) with faint topographic contour lines. Colour palette: deep ink blue #15314A, petrol #0B6B73, forest green #2E7A55, water blue #1F6FA8, orange #D9650A only as a small accent. Sophisticated, friendly and inviting for curious children aged 5 to 10. No people, no text, no letters, no numbers, no logos, no UI.“
+- Aus der Kritik am Beispiel: Ein Kompass im Bild trägt keine Buchstaben (im Beispiel stand „E“ statt „O“), und kein Bild ist so voll wie das Beispiel.
+- **Maskottchen: eine junge Suppenschildkröte** mit Umhängetasche. Sie findet über weite Meere zurück, wohl mit Hilfe des Erdmagnetfelds; das passt zum Kompass und ist echtes Wissen.
+- Schickt der Nutzer selbst Bilder aus ChatGPT, prüft Claude sie wie jedes KI-Bild und baut sie als „KI-Illustration“ ein, ohne seinen Namen.
+- Vorarbeit der Helfer: [Bildvorrat, 58 Motive nach Nutzen](2026-12-15-bildvorrat-ideen.md) (`ideen-scout`), [Bildplätze in der App](2026-12-15-bildplaetze-bestandsaufnahme.md) (Bestandsaufnahme).
+
 ## Ablauf
 
-1. Stilproben: vier Maskottchen, zwei Stile für ein Weltbild. **Der Nutzer wählt** (Richtung, „mehrere gute Wege“).
+1. Stilproben: Maskottchen und Weltbild. Die Wahl hat der Nutzer am 15.12.2026 an Claude gegeben (siehe „Entschieden“).
 2. Ganzer Satz im gewählten Stil, in Paketen zu je 2 Aufträgen.
 3. Jedes Bild kommt sofort ins Repository: das Original unverändert, dazu WebP in 320/640/960. Mit Nachweis: Modell, Datum, Auftragstext, „KI-Illustration“.
 4. `design-pruefer` prüft die Bilder an Screenshots. Fehlt etwas, kommt es noch in der Testphase als neue Erzeugung dazu.
 5. Der Einbau läuft ohne Zeitdruck in den nächsten PRs (3b1, 3b2), ohne Abhängigkeit von Higgsfield.
+
+## Vor dem Einbau
+
+- **Test „KI-Illustration nie im Kartenkopf“** (Idee 2 aus dem Bildvorrat-Bericht): Ein Unit-Test wird rot, wenn eine Datei aus `content/ki-illustrationen/` oder ihre WebP-Fassung in `app/world-photos.json` oder einer Kartenbild-Liste auftaucht, und verlangt je KI-Bild Auftragstext, Datum und die Kennzeichnung. Er kommt in den ersten PR, der ein Bild aus dem Vorrat einbaut.
+- **Das Maskottchen führt zu seiner Karte** (Idee 1 aus dem Bildvorrat-Bericht): Antippen der Schildkröte öffnet die Karte der Suppenschildkröte, dort ein Satz zum Magnetsinn mit Verbindung zu `science-magnetism`. Vorher bestätigt der `fakten-pruefer`, welche Art in den Studien untersucht wurde (Unechte Karettschildkröte sicher, Suppenschildkröte zu belegen); sonst wird das Maskottchen umbenannt, bevor es eingebaut wird.
 
 ## Offen
 

@@ -10,7 +10,7 @@ PR #158 setzt Vorschlag 9.3 aus dem [Vorausdenken zu PR #153](2026-12-14-technik
 - **Zeile „„Übernommen“ behauptet …“:** Der Unterlagen-Test liest jetzt auch neue, noch nicht vorgemerkte Dateien (`gitDateien` in `tests/unterlagen.test.mjs`, mit festem Fall und drei Gegenproben von Hand: ohne `--others`, ohne `--exclude-standard`, ohne den Filter auf vorhandene Dateien, alle drei rot). Der Satz „neue Berichte erst mit `git add` vormerken“ entfällt.
 - **Neue Zeile** am Ende von „Browser-Tests“: „Zustand gesetzt und neu geladen, der Zustand kam nie an“.
 
-Größe: 39 993 Bytes vorher, 37 682 Bytes nachher (mit der neuen Zeile). Längste Zeile: 935 Bytes („Text, Aufbau …“, unverändert lang).
+Größe: 39 993 Bytes vorher, 37 682 Bytes nachher (mit der neuen Zeile), nach den Nachträgen aus der Technik-Prüfung (V1, K5) 37 859 Bytes. Längste Zeile: 935 Bytes („Text, Aufbau …“, unverändert lang).
 
 ## Wohin die Einzelheiten zogen
 
@@ -21,7 +21,8 @@ Kein Gegenmittel und kein Test fällt weg. Was in der Liste nicht mehr steht, st
 | `befehl-teile.mjs` schneidet Pfade ab, `suchText`, `VORSATZ`, gebrauchte Formen wie `kill $!` | `docs/haken-proben.md` („Neue Fälle“, „Vorsätze und ihre Schalter“), `tests/haken.test.mjs` |
 | `GH_DEBUG=api`, echte Fälle mit `node scripts/beleg.mjs <sha>` nachfahren, Mutationsprobe | `docs/haken-proben.md` (Ablauf 3, Handproben 3, 5 und 7) |
 | unbekannte Formen an Merge- und Handstart-Endpunkten, `curl` und `wget` | `docs/haken-proben.md` („Beleg- und Text-Wächter“), weiter auch in der Liste |
-| der Beleg zählt jeden grünen Pflicht-Check der SHA | Kopf von `scripts/beleg.mjs` (Punkt 2) |
+| der Beleg zählt jeden grünen Pflicht-Check der SHA | Korrektur, kein Umzug: Der Kopf von `scripts/beleg.mjs` (Punkt 2) sagt richtiger „der neueste fertige“ (Technik-Prüfung PR #158, K4) |
+| in `offline-resilience` ist ein zweites Rot kein sicherer Fund (2 von 21) | wieder in der Liste (Zeile „Roter Engine-Lauf …“), nachgetragen nach der Technik-Prüfung PR #158, V1 |
 | fremde Werkzeuge echt proben oder „Annahme“ schreiben | Anleitung des `code-pruefer`, Punkt 4 |
 | `git log -z -c --no-renames --name-only` ohne `trim`, Symlinks (Modus `120000`), Unterordner alt gegen neu | `docs/haken-proben.md`, Handprobe 2 (neu ergänzt) |
 | „auch ein strengerer Teil braucht einen Fall“ | `docs/haken-proben.md`, Handprobe 5 |

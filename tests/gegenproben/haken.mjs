@@ -823,4 +823,11 @@ export const fehler = [
     alt: 'const VORGAENGER_HOECHSTENS = 2;', neu: 'const VORGAENGER_HOECHSTENS = 3;', erwartet: [VOLL] },
   { kennung: 'vp-ohne-gesamtfrist', name: 'Jeder Aufruf bekommt seine volle Einzelfrist', datei: BW,
     alt: '  return Math.min(je, rest);\n', neu: '  return je;\n', erwartet: [FRIST] },
+  // Code-Prüfung PR #158, K1 und K3.
+  { kennung: 'vp-frist-verlaengerbar', name: 'WK_BELEG_FRIST_MS kann die Gesamtfrist verlängern', datei: BW,
+    alt: 'kuerzer > 0 ? Math.min(kuerzer, FRIST) : FRIST', neu: 'kuerzer > 0 ? kuerzer : FRIST', erwartet: [FRIST] },
+  { kennung: 'vp-frist-null-ohne-halt', name: 'Bei genau 0 ms Restzeit läuft der Aufruf ohne Frist', datei: BW,
+    alt: '  if (rest <= 0) stopp(', neu: '  if (rest < 0) stopp(', erwartet: [FRIST] },
+  { kennung: 'vp-fehlender-stand-bricht-ab', name: 'Fehlt der neueste Handstart hier, werden ältere nicht mehr gefragt', datei: BW,
+    alt: '(git fetch origin ${ref})`);\n        continue;', neu: '(git fetch origin ${ref})`);\n        break;', erwartet: [VOLL] },
 ];

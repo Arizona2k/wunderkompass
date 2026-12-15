@@ -76,7 +76,18 @@ Nichts blockiert den Merge. Die Kürzung hat eine Lehre verloren, und an ihrem n
 
 ## Was daraus wurde
 
-- V1, V3, K1 bis K8: offen (Einbau in PR #158 nach dem Bericht des `code-pruefer`).
-- V2: offen, Frage an den Nutzer.
-- Ideen 1 und 2: offen.
-- „Für meine Anleitung“ 1 und 2: offen.
+- V1: Halbsatz wieder übernommen in `docs/fehler-nicht-wiederholen.md` („auch ein zweites Rot kein sicherer Fund“). Den Hinweis des Runners je Suite schärfen kostet eine Vollprüfung: übernommen in `BACKLOG.md` („Hinweis je Suite in“).
+- V2: offen, Frage an den Nutzer (steht in `STATUS.md`).
+- V3: übernommen in `.claude/skills/pr/SKILL.md` und `.claude/hooks/beleg-waechter.mjs` („wenn auch Engine-Schnellprüfung und Vollprüfung grün sind“).
+- K1: übernommen in `CLAUDE.md` („Unterlagen, Anleitungen, Haken und Unit-Tests“) und `.claude/skills/pruefen/SKILL.md` („Unit-Tests der obersten Ebene, Gegenproben und Haken-Proben“).
+- K2: übernommen in `BACKLOG.md` („PR-Vorlage als Übertrags-Pfad“); die Änderung an `scripts/beleg.mjs` kostet eine Vollprüfung und kommt in den nächsten Werkzeug-PR.
+- K3: übernommen in `BACKLOG.md` („Laufzeit-Kommentare“).
+- K4: übernommen in `docs/entwurf/2026-12-15-fehlerliste-kuerzung-haken-ci.md` („der neueste fertige“), dort als Korrektur benannt.
+- K5: übernommen in `BACKLOG.md` („(Vorgehen 1)“) und `docs/fehler-nicht-wiederholen.md` („Prüfliste 4“).
+- K6: übernommen in `BACKLOG.md` („Haken-Matrix mit Vollprüfungsfall“).
+- K7: gehört zur Frage V2; die Angleichung der Vorlage übernommen in `BACKLOG.md` („Vorlage beim Phasenende an“).
+- K8: übernommen in `BACKLOG.md` („Fehlerliste kürzen“).
+- Idee 1: übernommen in `BACKLOG.md` („rund 8 Minuten früher“).
+- Idee 2: übernommen in `BACKLOG.md` („K5 fand wieder drei Verweise“).
+- Für meine Anleitung 1: übernommen in `.claude/agents/technik-pruefer.md` („Klammersätze alt gegen neu“).
+- Für meine Anleitung 2: übernommen in `.claude/agents/technik-pruefer.md` („wie viele PRs sie getroffen hätte“).

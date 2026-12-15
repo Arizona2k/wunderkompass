@@ -131,5 +131,7 @@ Relevante Dateien: /home/user/wunderkompass/docs/entwurf/2026-12-15-higgsfield-d
 
 ## Was daraus wurde
 
-- Ideen 1 und 2: offen.
-- Für meine Anleitung 1 und 2: offen.
+- Idee 1: übernommen in `docs/entwurf/2026-12-15-higgsfield-design-bilder.md` („Das Maskottchen führt zu seiner Karte“), mit der Prüfung der Art durch den `fakten-pruefer` vor dem Einbau.
+- Idee 2: übernommen in `docs/entwurf/2026-12-15-higgsfield-design-bilder.md` („KI-Illustration nie im Kartenkopf“), als Test im ersten PR, der ein Bild aus dem Vorrat einbaut.
+- Für meine Anleitung 1: übernommen in `.claude/agents/ideen-scout.md` („Bild- und Design-Ideen“).
+- Für meine Anleitung 2: übernommen in `.claude/agents/ideen-scout.md` („Neue Themen“, „gilt das Format des Auftrags“).

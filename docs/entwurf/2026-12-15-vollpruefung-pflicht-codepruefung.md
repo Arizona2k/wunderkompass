@@ -136,6 +136,16 @@ Mit kleinen Änderungen bereit. Ich habe keinen Weg gefunden, auf dem der Beleg-
 
 ## Was daraus wurde
 
-- V1, V2, K1 bis K7: offen (Einbau in PR #158).
-- Ideen 1 und 2: offen.
-- Für meine Anleitung 1 und 2: offen.
+- V1: Der PR-Text wird vor dem Merge auf den letzten Stand neu geschrieben.
+- V2: übernommen in `.claude/skills/pr/SKILL.md` („zuerst nachziehen“).
+- K1: übernommen in `tests/haken.test.mjs` („Gesamtfrist nur kürzer“), als Test der ausgelagerten Fristrechnung in `.claude/hooks/beleg-waechter.mjs` („export function gesamtfrist“): Über den ganzen Haken bräuchte der Test über 100 s oder hinge an einer Millisekunde. Gegenproben in `tests/gegenproben/haken.mjs` („vp-frist-verlaengerbar“, „vp-frist-null-ohne-halt“).
+- K2: übernommen in `.claude/skills/pruefen/SKILL.md` („Den Abschnitt gleich beim Sichern anlegen“).
+- K3: übernommen in `tests/haken.test.mjs` („der neueste fehlt hier, ein älterer passt“), Gegenprobe in `tests/gegenproben/haken.mjs` („vp-fehlender-stand-bricht-ab“).
+- K4: übernommen in `.claude/hooks/beleg-waechter.mjs` („nur erfolgreiche Handstarte und von ihnen die Läufe ihres Commits“).
+- K5: übernommen in `CLAUDE.md` („Unterlagen, Anleitungen, Haken und Unit-Tests“) und in den Meldungen von `.claude/hooks/beleg-waechter.mjs` („mehr als Übertrags-Pfade“).
+- K6: übernommen in `tests/haken.test.mjs` („Object.keys(SHARDS)“); dass `quality.yml` dieselben Gruppen startet, prüft schon `tests/browser-shards.test.mjs`.
+- K7: Frage an den Nutzer, zusammen mit V2 der Technik-Prüfung (steht in `STATUS.md`).
+- Idee 1: übernommen in `BACKLOG.md` („Warnung beim Handstart ohne“).
+- Idee 2: übernommen in `BACKLOG.md` („Laufmarken atomar schreiben“).
+- Für meine Anleitung 1: übernommen in `.claude/agents/code-pruefer.md` („Felder an einem echten Lauf nach“).
+- Für meine Anleitung 2: übernommen in `.claude/agents/code-pruefer.md` („vor und nach der Probe“).
