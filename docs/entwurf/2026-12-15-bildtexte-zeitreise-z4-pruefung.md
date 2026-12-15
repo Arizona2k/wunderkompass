@@ -93,9 +93,102 @@ Die 10 Bildunterschriften verraten keine Antwort (`bildtextFunde` = 0) und versc
    - Vorschlag für die Anleitung: Jeder Vorschlag für einen Hinweis nennt beide Orte (Anlass: history-bronze, Z3).
 2. Für Prüfliste 4 „einzige ohne Übertreibung“ gibt es keinen Messweg; `verraeterischeWoerter` findet es nicht, weil die Absolutwörter wechseln. Vorschlag für die Anleitung: je Stufe mit dem regulären Ausdruck `\b(alle|alles|jede[rsmn]?|nur|immer|nie|niemand|grundsätzlich|nichts|kein[e]?)\b` zählen, ob die richtige Antwort die einzige mit oder die einzige ohne solches Wort ist (Anlass: Khipu, Mohenjo-Daro, Bronze, Z3/Z4).
 
+## Kinder
+
+Helfer: `kinder-redaktion`, 15.12.2026, ein Auftrag für Z3 und Z4. Hier steht wörtlich sein Teil Z4 mit Ideen und „Für meine Anleitung“; Teil Z3 steht in der [Prüfung Z3](2026-12-15-bildtexte-zeitreise-z3-pruefung.md).
+
+### 1. Gesamteindruck: gut
+Die Bildtexte sind kurz, nennen ein Alter statt einer zweiten Jahreszahl und verraten keine Antwort. Die Vorsicht des Autors bei Antwortwörtern („Händl“, „Schienen“, „Straße“, „niemand“) ist durchgehend gelungen. Zu beheben sind zweimal „Ihr“ oder „Ihre“ am Satzanfang (klingt nach Anrede), ein unklarer Bezug bei der Lok („Eröffnung“ steht vor der Einleitung), eine Ungenauigkeit im Alt-Text („kleiner Mann“) und kleine Abweichungen von den Bausteinen („heute“, „im heutigen …“).
+
+### 2. Befunde
+
+**history-medieval_cities, caption**
+- Fund: (a) „Marktstände in Lübeck, heute.“ ist ein anderes Muster als „wie es heute aussieht“ (Reichstag in Z3, Cheops-Pyramide im Bestand). (b) „Dahinter steht das alte Rathaus.“ sagt nicht, welches der vielen Häuser gemeint ist. „alte“ kann ein Kind als „ehemalig“ lesen, das Rathaus wird aber noch genutzt.
+- Vorschlag: „Der Marktplatz in Lübeck, wie er heute aussieht. Schon im Mittelalter war hier der Markt. Das dunkle Haus mit den grünen Türmchen ist das Rathaus.“ (8/7/10 Wörter). Das Bild zeigt die Türmchen groß. Die Fakten-Prüfung soll bestätigen, dass der dunkle Bau mit den Windlöchern das Rathaus ist.
+
+**history-voyages1492, caption**
+- Fund: keiner, der stört. „wissen wir nicht“ statt „weiß niemand“ ist die richtige Wahl (Falle „Dort lebte noch niemand“). „Das ist ein Nachbau …“ ist derselbe Baustein wie bei der Lok und beim Kanu. Gut.
+- Vorschlag: bleibt.
+
+**history-steam, caption**
+- Fund: „Ihr großer Holzbalken …“: „Ihr“ am Satzanfang klingt nach Anrede („euer Balken“), wie bei der UNO in Z2. Die „Wippe“ ist ein starkes Bild aus dem Alltag der Kinder.
+- Vorschlag Satz 3: „Der große Holzbalken oben bewegte sich wie eine Wippe.“ Sätze 1 und 2 bleiben.
+
+**history-steam, alt_de**
+- Fund: „Unten in der Mitte sitzt ein kleiner Mann.“ liest sich als „ein kleinwüchsiger Mann“. Gemeint ist: klein gezeichnet.
+- Vorschlag: „Unten in der Mitte sitzt ein Mann. Er ist sehr klein gezeichnet.“
+- Nachweiszeile: Ich stimme Offen 1 zu. „(1683–1744)“ bringt zwei Jahreszahlen neben „1712“ in die erste sichtbare Zeile. Darum die Lebensdaten weglassen.
+
+**history-railway, caption**
+- Fund: „die bei der Eröffnung fuhr“: Die caption steht vor der Einleitung, und welche Eröffnung gemeint ist, erfährt das Kind erst danach. „Die echte Lok gibt es noch.“ wirft die Frage auf: wo?
+- Vorschlag: „Das ist ein Nachbau der Lok von der Eröffnungsfahrt. Die echte Lok steht heute in einem Museum. Sie ist zu empfindlich zum Fahren.“ (9/8/6 Wörter)
+- Grund: „Eröffnungsfahrt“ ist das Wort aus „Kurz erklärt“ derselben Karte. „heute in einem Museum“ ist derselbe Baustein wie beim Khipu. Die Fakten-Prüfung soll den Museumsort bestätigen (laut NRM in der National Collection).
+
+**history-electric_light, caption**
+- Zu „Werkstatt“ oder „Labor“: „Werkstatt“ bleibt. Kinder kennen das Wort besser. Es passt zu Edisons „invention factory“ und stützt keine der beiden Antworten. „Labor“ heißt in der Zeitreise schon die ISS.
+- „Glühlampen“ bleibt. Die Erfinderkarte zum Licht und „Dazu passt“ sagen sechsmal „Glühlampe“. Nur der Einstieg „Ganz einfach“ dieser Karte sagt „Glühbirne“.
+- Vorschlag: bleibt.
+
+**history-electric_light, alt_de**
+- Fund: „einen Sockel mit Rillen aus Metall“: Sind die Rillen aus Metall oder der Sockel?
+- Vorschlag: „Die linke hat unten einen Sockel aus Metall mit Rillen.“
+
+**history-maya, caption**
+- Fund: (a) „Ihre Spitzen …“: Anrede am Satzanfang. (b) „weit über den Wald hinaus“ übertreibt etwas, im Bild ragen nur die oberen Teile über die Bäume.
+- Vorschlag: „Zwei Tempel in der Maya-Stadt Tikal, rund 1300 Jahre alt. Die Spitzen ragen über den Wald hinaus.“
+
+**history-greece, caption**
+- Zu „Agora“: Das Wort ist im nächsten Satz erklärt („So hieß der große Platz der Stadt“). Das passt. Gut, dass „Dort trafen sich die Menschen“ fehlt.
+- Vorschlag: bleibt.
+
+**history-rome, caption**
+- Zu „Frankreich“: Das Wort darf bleiben, denn „weit weg von Rom“ macht es zur Aussage über die Größe des Reiches und nicht zu einem zweiten Ort für dieselbe Sache. Für gleiche Dinge gehört aber dasselbe Wort: Die Orte der Karten heißen „im heutigen Italien“ und „im heutigen Pakistan“, und zur Römerzeit gab es kein Frankreich.
+- Zu „Aquädukt“: Das Wort bleibt ohne Erklärung, mit Absicht, denn die Frage „Rate mal!“ fragt genau danach. Klug, dass die caption trotzdem sagt, was man sieht: eine Brücke. „Aqua“ kennen Kinder vom Aquarium, das ist eine gute Brücke zum Raten. „Pont du Gard“ ist schwer zu lesen, darum steht es besser hinter „Brücke“.
+- Vorschlag: „Diese Brücke der Römer heißt Pont du Gard. Sie ist ein Aquädukt, rund 2000 Jahre alt. Sie steht im heutigen Frankreich, weit weg von Rom.“ (8/7/9 Wörter)
+
+**history-khipu, caption**
+- Fund: Die Sätze 2 und 3 (Hauptschnur, Schnüre, Knoten, Farben) wiederholen fast wörtlich „Kurz erklärt“, Absatz 1. Am Handy sind die Knoten nur 2 bis 3 px groß. Dem Bild fehlt ein Maß, ein Kind weiß nicht, wie groß das Stück ist.
+- Vorschlag: „Ein Khipu aus der Inka-Zeit, heute in einem Museum. An einer gebogenen Hauptschnur hängen viele Schnüre mit Knoten. Ausgebreitet ist es über einen Meter breit.“ Das geht nur, wenn die Fakten-Prüfung bestätigt, dass 108 cm (Cleveland 1940.469: 85 × 108 cm) die Breite ist. Sonst bleibt der Entwurf.
+- „Khipu“: Der Titel erklärt das Wort („Informationen in Schnüren“). Das genügt.
+
+**history-mohenjo-daro, caption**
+- Fund: „Mauern“ kommt dreimal und „hier“ zweimal in drei kurzen Sätzen vor. Satz 3 ist eine Beobachtung und kann zum Hinschauen auffordern (Prüfliste 3).
+- Vorschlag: „Ausgegrabene Mauern in Mohenjo-Daro. Hier wohnten vor über 4000 Jahren Menschen. Sieh mal, wie lang und gerade die Mauern sind.“
+
+**Bausteine über beide Pakete**
+- Nachbau: Die caption beginnt jedes Mal mit „Das ist ein Nachbau …“ beziehungsweise „Dieses Kanu ist ein Nachbau …“. Ein Feld `label` bekommt der Nachbau nicht, sonst stünde in der Nachweiszeile „Nachbau: Urheber“, und das liest sich falsch. Dem Autor von Z4 stimme ich zu.
+- „heute“: „wie er/es heute aussieht“ für Bauten (Reichstag, Lübeck), „heute in einem Museum“ für Stücke (Khipu, Lok), „noch heute“ und „Heute wächst er“ dort, wo der Satz es so will.
+- Orte: „im heutigen …“ (Rom, Bronze).
+- Alter statt Jahreszahl: In beiden Paketen ist das durchgehalten, nur der Reichstag hat „1990“ (siehe Z3).
+
+**Nebenbefunde in der Nähe (Kein Bestandsschutz)**
+- `:mini`-Hinweise, die fast die Antwort sagen oder Erwachsenensprache sind: history-khipu (`questionFeedback.hint` und `:mini`) enthält „Vorräten“ aus der richtigen Antwort. history-rome:mini enthält „Siedlung“ aus der richtigen Antwort. history-maya:mini und history-greece:mini sind abstrakt („berücksichtigt … Gegenwart“, „Bevölkerungsgruppen“). Das stützt Idee 2 des Z3-Entwurfs.
+- history-railway:mini „auf einer Karte“: In der App heißt „Karte“ die Wissenskarte. Besser „auf einer Landkarte“.
+- Muster `why` = `more[0]` auch bei medieval_cities, voyages1492, steam, railway und electric_light (z. B. Dampf: „Welche Arbeit …?“ → „Dampfmaschinen wurden wichtige Antriebe …“).
+
+### 3. Vorschlag für `more` („Mehr erfahren“)
+Für die Bildtexte nichts, Bildtexte haben kein `more`. Lebensdaten von Desaguliers, Tempelnamen in Tikal und der Fundort am Pont du Gard (Gardon, Nîmes) bleiben in Nachweis und Quellen. Die Verbindung zu `building-pont-du-gard` (Idee 1 des Autors) halte ich für sinnvoll: Das Bild mit dem Fluss darunter lädt zum Fehlschluss „Das Wasser kam aus dem Fluss“ ein, und genau den klärt die Bauwerkskarte.
+
+### 4. Unsicher
+- Ob der weiße Bau links am Lübecker Markt auch zum Rathaus gehört. Mein Vorschlag nennt nur das dunkle Haus und bleibt damit richtig.
+- Die Ausrichtung der Khipu-Maße (Breite oder Höhe).
+- Ob die echte Locomotion heute ausgestellt ist („steht in einem Museum“) oder im Magazin liegt.
+
+### Ideen
+
+1. **`why` ist eine Kopie von `more[0]` (Muster aus dem alten Generator).** Anlass: In diesen 17 Karten steht bei 10 der erste `more`-Satz wörtlich als Erklärung nach der richtigen Antwort (ww1, holocaust, berlin_wall_build, reunification, september11, medieval_cities, voyages1492, steam, railway, electric_light). Meist erklärt er nicht, warum die Antwort stimmt, und wer „Mehr erfahren“ öffnet, liest ihn zweimal. Nutzen: Ein Kind bekommt nach dem Treffer einen Satz, der die Antwort begründet (Dampf: „Wasser sammelte sich in Bergwerken. Die Maschine pumpte es heraus.“). Vorschlag: ein Unit-Test „`why` ist nicht gleich `more[0]`“ mit Bestandsliste, die nur kürzer werden darf, und eine Textrunde für die Geschichtskarten. Andere Kategorien habe ich nicht gezählt.
+2. **Hinweis der Hauptfrage an zwei Orten (Prüfung fehlt).** Anlass: Bei history-bronze steht derselbe Hinweis in `questionFeedback.hint` (Wissenskarte) und in `history-bronze:mini` (Kreuz und quer). Der Entwurf ändert nur einen, und `koederFunde` (`tests/bildtext-hinweise.test.mjs`) liest nur den Weg über `kartenFragen`. Hinweise in „Kreuz und quer“ prüft also kein Köder-Test. Nutzen gegen einen echten Fehler: Ein Unit-Test verlangt, dass `<id>:mini`.steps[0] gleich `questionFeedback.hint` ist, wo es beides gibt. Oder `koederFunde` liest zusätzlich `CHALLENGE_BANK` aus `app/knowledge-challenge.ts`.
+
+### Für meine Anleitung
+
+1. Im Abschnitt „Wo die Texte liegen“ ergänzen: „Hat eine Karte `questionFeedback.hint`, steht derselbe Hinweis meist auch in `<id>:mini` in `app/challenge-hints.json`. Die Wissenskarte zeigt den ersten, ‚Kreuz und quer‘ (`app/knowledge-challenge.ts`, nur Karten ohne `sensitive`) den zweiten. Ein geänderter Hinweis gilt erst, wenn beide gleich sind.“
+2. Bei den Bildtexten ergänzen: „Orte in einer `caption` wie in den Ortszeilen der Karten mit ‚im heutigen …‘ nennen. Die Regel zu ‚Ihr‘ oder ‚Ihre‘ am Satzanfang gilt auch für Bildunterschriften (Maya, Dampf; Z4).“
+
 ## Was daraus wurde (Claude, 15.12.2026)
 
 Weitere Berichte kommen über diesen Abschnitt; die Zählung läuft über die ganze Datei.
 
 - Ideen 1 und 2 (Stufen): offen
 - „Für meine Anleitung“ 1 und 2 (Stufen): offen
+- Ideen 3 und 4 (Kinder): offen
+- „Für meine Anleitung“ 3 und 4 (Kinder): offen
