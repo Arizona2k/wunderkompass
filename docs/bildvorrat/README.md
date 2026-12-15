@@ -11,7 +11,7 @@ Dieser Branch (`claude/bildvorrat-originale`) wird nie gemergt. Er hält die Ori
 
 ## Was im Herkunftszeichen steht
 
-Geprüft an allen fünf Dateien: Zertifikate des Anbieters und seiner Prüfstellen, Zeitstempel und die Auftragsnummer (dazu ein Textblock `hf-job-id`). Die Kennung `019bc403-5cd7-7669-afe6-fdb17177d428`, die in jedem Bild gleich ist, steht im Signaturzertifikat, das die Prüfstelle Trufo dem Anbieter ausgestellt hat; sie gehört zum Anbieter, nicht zu einem Konto. Kein Name, keine E-Mail.
+Geprüft an allen Dateien (zuletzt R20 und R21 am 15.12.2026): Zertifikate des Anbieters und seiner Prüfstellen, Zeitstempel und die Auftragsnummer (dazu ein Textblock `hf-job-id`). Die Kennung `019bc403-5cd7-7669-afe6-fdb17177d428`, die in jedem Bild gleich ist, steht im Signaturzertifikat, das die Prüfstelle Trufo dem Anbieter ausgestellt hat; sie gehört zum Anbieter, nicht zu einem Konto. Kein Name, keine E-Mail.
 
 ## Die Originale
 
@@ -22,6 +22,8 @@ Geprüft an allen fünf Dateien: Zertifikate des Anbieters und seiner Prüfstell
 | `originale/W29-tierwelt.png` | W29 | Tierwelt | gpt_image_2_6 | `0051f482-32c6-42c1-aea4-7c3196ab4c28` | 1344 × 752 | 1655689 | `ab523b6572b6faa5df0c6e7f387701aba4ad17281bdb8644b075515c21fe57bd` |
 | `originale/R19-spielplatz-band.png` | R19 | Spielplatz, Band | gpt_image_2_6 | `65cfc940-ffee-4797-b71b-3462915c0bb8` | 1344 × 752 | 1653773 | `4c4ec7c3103172d02ca9ef8974587cde9a385ee220e34807a143286a2a9c4a0c` |
 | `originale/M10-stempel-schildkroete.png` | M10 | Stempel-Schildkröte, freigestellt (Alpha) | gpt_image_2_6 | `ec245802-6965-4fd2-a8ce-3fd8f0ff7689` | 1024 × 1024 | 1807785 | `a11b3d61ec305552dc9f7845142328e262063cd354b52f41d4a916d924c2d174` |
+| `originale/R20-forscherlabor.png` | R20 | Forscherlabor: Forschertisch mit Lupe, Glaskolben und Fundgläsern | gpt_image_2_6 | `a1dc1f44-4c32-4040-8ce0-6faa0c77f6f2` | 1344 × 752 | 1596526 | `c2ccb3e395eeebcf9f2d1d208d9c49e72fe95b3505869ed5973a9fa957a5e7b9` |
+| `originale/R21-lernreisen.png` | R21 | Lernreisen: Weg mit Stationen bis zum Leuchtturm | gpt_image_2_6 | `05f2b227-a0e8-4388-89ba-b7f93e3ca9ec` | 1344 × 752 | 1402366 | `b954a999b64e97920ece2c78b0e2cc3b3892ac71b3ee72a13d219a20667d712e` |
 
 Die Auftragstexte stehen in `docs/entwurf/2026-12-15-bildvorrat-ideen.md` (auf `test-live`), der Ablauf der Testphase in `docs/entwurf/2026-12-15-higgsfield-design-bilder.md`.
 
@@ -30,7 +32,5 @@ Die Auftragstexte stehen in `docs/entwurf/2026-12-15-bildvorrat-ideen.md` (auf `
 | Nr. | Motiv | Modell | Auftragsnummer | Zustand |
 |---|---|---|---|---|
 | W30 | Zeitreise | gpt_image_2_6 | folgt | Die erste Fassung (Nano Banana, `73f90c19-52cd-449e-80ca-f14c019ec973`) passt nicht zum Stil und kommt nicht hierher; sie wird neu erzeugt. |
-| R20 | Forscherlabor | gpt_image_2_6 | `a1dc1f44-4c32-4040-8ce0-6faa0c77f6f2` | läuft |
-| R21 | Lernreisen | gpt_image_2_6 | `05f2b227-a0e8-4388-89ba-b7f93e3ca9ec` | läuft |
 
 Weitere Bilder kommen als eigene Commits auf diesen Branch, sobald sie fertig und angesehen sind. Bis 17.12.2026, 23:54 Uhr deutscher Zeit lassen sie sich über die Auftragsnummern beim Anbieter auch erneut holen.
