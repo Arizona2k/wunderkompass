@@ -4,7 +4,7 @@ Stand: 15.12.2026. Anlass: Der Nutzer hat am 14.12.2026 um 23:58 Uhr einen Testz
 
 ## Rahmen
 
-- **Zeit:** Die freien Erzeugungen enden am 17.12.2026 um 23:54 Uhr deutscher Zeit (`expires_at` 2026-12-17T22:54:08Z). Ohne Kündigung bucht Higgsfield am 17.12. 94,01 EUR ab, danach 129 $ im Monat. **Kündigen muss der Nutzer selbst, vor dem 17.12.** Claude erinnert ihn daran.
+- **Zeit:** Die freien Erzeugungen enden am 17.12.2026 um 23:54 Uhr deutscher Zeit (`expires_at` 2026-12-17T22:54:08Z). Ohne Kündigung bucht Higgsfield am 17.12. 94,01 EUR ab, danach 129 $ im Monat. **Gekündigt hat der Nutzer selbst (Bild aus dem Higgsfield-Konto, geschickt am 15.12.2026, 01:04 Uhr: „Kündigung geplant für 17. Dezember“, Zugang bis 17.12.2026, 22:54 UTC); es wird nichts abgebucht.**
 - **Nur freie Erzeugungen:** Claude erzeugt immer mit `use_unlim: true` und nie mit Guthaben (10 Credits bleiben unberührt).
 - **Gleichzeitig:** höchstens 2 Aufträge (gemessen: „max 2 concurrent job(s)“).
 - **Rechte** (Nutzungsbedingungen, „Last updated: October 23, 2026“, Abschnitt 4.4, gelesen am 15.12.2026): Higgsfield beansprucht kein Eigentum und schränkt die Nutzung nicht ein. Die Rechte an erzeugten und heruntergeladenen Bildern überdauern die Kündigung. Einschränkungen:
