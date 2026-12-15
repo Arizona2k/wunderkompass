@@ -40,6 +40,7 @@ export function pruefeVorschlag(vorschlag, {fotos, katalog}) {
   if (vorschlag.label != null && !Object.hasOwn(LABEL_IM_BESTAND, vorschlag.label)) throw new Error(`unbekanntes label „${vorschlag.label}“`);
   if (vorschlag.focus != null && !fokusGueltig(vorschlag.focus)) throw new Error(`focus „${vorschlag.focus}“ ist keine Angabe wie „50% 20%“`);
   if (vorschlag.zuschnitt != null) pruefeZuschnitt(vorschlag.zuschnitt);
+  if (vorschlag.zeilen != null) pruefeZeilen(vorschlag.zeilen);
   if (vorschlag.commons_bearbeitung != null && !/^\S.*\.$/s.test(String(vorschlag.commons_bearbeitung).trim())) {
     throw new Error('commons_bearbeitung muss ein ganzer Satz mit Punkt am Ende sein');
   }
@@ -67,12 +68,15 @@ export function pruefeVorschlag(vorschlag, {fotos, katalog}) {
 // vorhandenen Eintrag (commonsBearbeitungAus), damit er beim Neubau nicht verloren geht.
 export function bildBearbeitung(vorschlag, breiten) {
   const zahlen = breiten.length === 3 ? `${breiten[0]}, ${breiten[1]} und ${breiten[2]}` : `${breiten[0]} und ${breiten[1]}`;
-  const ausschnitt = vorschlag.zuschnitt ? `Ausschnitt aus dem Original (${vorschlag.zuschnitt.grund}), dann ` : '';
+  const schritte = [];
+  if (vorschlag.zuschnitt) schritte.push(`Ausschnitt aus dem Original (${vorschlag.zuschnitt.grund})`);
+  if (vorschlag.zeilen) schritte.push(`in zwei Zeilen gesetzt (${vorschlag.zeilen.grund}): Der rechte Teil steht unter dem linken, der freie Platz daneben hat die Papierfarbe des Bildes`);
+  const vorne = schritte.length ? `${schritte.join(', dann ')}, dann ` : '';
   const rest = vorschlag.zuschnitt ? 'kein weiterer Beschnitt' : 'Bildinhalt nicht beschnitten';
-  const unser = `${ausschnitt}${ausschnitt ? 'p' : 'P'}roportional auf ${zahlen} Pixel Breite verkleinert und als WebP gespeichert; ${rest}, keine KI-Bildänderung.`;
+  const unser = `${vorne[0]?.toUpperCase() ?? ''}${vorne.slice(1)}${vorne ? 'p' : 'P'}roportional auf ${zahlen} Pixel Breite verkleinert und als WebP gespeichert; ${rest}, keine KI-Bildänderung.`;
   const commons = vorschlag.commons_bearbeitung?.trim();
   if (!commons) return unser;
-  return `${commons} Von uns ${ausschnitt ? `bearbeitet: ${unser}` : `${unser[0].toLowerCase()}${unser.slice(1)}`}`;
+  return `${commons} Von uns ${vorne ? `bearbeitet: ${unser}` : `${unser[0].toLowerCase()}${unser.slice(1)}`}`;
 }
 
 // Unser eigener Teil enthält nie „ Von uns “; darum zählt die letzte Stelle (der Commons-Satz darf es enthalten).
@@ -103,7 +107,7 @@ function alterTextBleibt(alt, vorschlag) {
   if (vorschlag.commons_bearbeitung != null) return true;
   if (typeof vorschlag.bearbeitung_alt_ok === 'string' && vorschlag.bearbeitung_alt_ok.trim().length > 10) return true;
   const alteBreiten = (alt.variants ?? []).map(v => v.width);
-  return alteBreiten.length >= 2 && alterText === bildBearbeitung({zuschnitt: vorschlag.zuschnitt}, alteBreiten);
+  return alteBreiten.length >= 2 && alterText === bildBearbeitung({zuschnitt: vorschlag.zuschnitt, zeilen: vorschlag.zeilen}, alteBreiten);
 }
 
 // Vergleicht den Vorschlag mit dem, was Commons heute sagt: Lizenz, Breite, Urheber. Gibt zurück, wie der Urheber
@@ -184,6 +188,23 @@ export function pruefeZuschnitt(z) {
     throw new Error('zuschnitt braucht links, oben, breite und hoehe als Anteile zwischen 0 und 1');
   }
   if (z.breite === 0 || z.hoehe === 0 || z.links + z.breite > 1.0001 || z.oben + z.hoehe > 1.0001) throw new Error('zuschnitt liegt nicht ganz im Bild');
+}
+
+// Ein sehr breites Bild (z. B. ein Zahlenstreifen) in zwei Zeilen: Es wird bei schnitt (Anteil der Breite) senkrecht
+// geteilt, der rechte Teil kommt links bündig unter den linken. So wird es am Handy doppelt so groß. abstand ist die
+// Lücke zwischen den Zeilen als Anteil der Zeilenhöhe. Den Schnitt zwischen zwei Zeichen setzen und am Bild prüfen.
+export function pruefeZeilen(z) {
+  if (!z || typeof z !== 'object' || typeof z.schnitt !== 'number' || z.schnitt < 0.2 || z.schnitt > 0.8) {
+    throw new Error('zeilen braucht schnitt als Anteil der Breite zwischen 0.2 und 0.8');
+  }
+  if (typeof z.grund !== 'string' || !z.grund.trim()) throw new Error('zeilen braucht einen grund');
+  if (z.abstand != null && (typeof z.abstand !== 'number' || z.abstand < 0 || z.abstand > 0.5)) throw new Error('zeilen.abstand ist ein Anteil der Zeilenhöhe zwischen 0 und 0.5');
+}
+
+// Breite nach dem Setzen in zwei Zeilen: die breitere der beiden Zeilen (gleich gerundet wie beim Bauen).
+export function zeilenBreite(breite, zeilen) {
+  const links = Math.round(breite * zeilen.schnitt);
+  return Math.max(links, breite - links);
 }
 
 function commonsSeite(datei) {

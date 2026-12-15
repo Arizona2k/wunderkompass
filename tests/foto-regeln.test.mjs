@@ -2,7 +2,7 @@
 // Urheber und Quelle passen zur Commons-Datei, nie hochskaliert.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pruefeVorschlag, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, vereinfacht, pruefeLizenzLink, bildBearbeitung, commonsBearbeitungAus, ergaenzeNeuExport} from '../scripts/foto-regeln.mjs';
+import {pruefeVorschlag, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, pruefeZeilen, zeilenBreite, vereinfacht, pruefeLizenzLink, bildBearbeitung, commonsBearbeitungAus, ergaenzeNeuExport} from '../scripts/foto-regeln.mjs';
 
 const katalog = [
   {id: 'animal-orca', category: 'animals', image: 'orca'},
@@ -125,6 +125,26 @@ test('fokusGueltig und pruefeZuschnitt nehmen nur sinnvolle Angaben an', () => {
   assert.throws(() => pruefeZuschnitt({links: 0.7, oben: 0, breite: 0.4, hoehe: 1}), /nicht ganz im Bild/);
   assert.throws(() => pruefeZuschnitt({links: 0.3, oben: 0, breite: 0, hoehe: 1}), /nicht ganz im Bild/);
   assert.throws(() => pruefeZuschnitt({links: 0.3, oben: 0, breite: 0.4}), /Anteile/);
+});
+
+test('zeilen: ein breiter Streifen in zwei Zeilen, mit Prüfung und Bearbeitungstext', () => {
+  const zeilen = {schnitt: 0.49, grund: 'damit die Zeichen am Handy größer sind'};
+  assert.doesNotThrow(() => pruefeZeilen(zeilen));
+  assert.doesNotThrow(() => pruefeZeilen({...zeilen, abstand: 0.1}));
+  for (const falsch of [{grund: 'x'}, {schnitt: 0.1, grund: 'x'}, {schnitt: 0.9, grund: 'x'}, {schnitt: 0.5}, {schnitt: 0.5, grund: ' '}]) {
+    assert.throws(() => pruefeZeilen(falsch), /zeilen/, JSON.stringify(falsch));
+  }
+  assert.throws(() => pruefeZeilen({...zeilen, abstand: 0.8}), /abstand/);
+  assert.throws(() => pruefeVorschlag(vorschlag({zeilen: {schnitt: 0.95, grund: 'x'}}), bestand), /zeilen/);
+  // Die breitere Zeile bestimmt die Breite: 1958 px bei 0,49 → 959 oben, 999 unten.
+  assert.equal(zeilenBreite(1958, zeilen), 999);
+  assert.equal(zeilenBreite(2000, {schnitt: 0.6, grund: 'x'}), 1200);
+  // Der Text sagt, was wir gemacht haben; mit Zuschnitt in der Reihenfolge der Schritte.
+  const text = bildBearbeitung(vorschlag({zeilen}), [320, 640, 960]);
+  assert.match(text, /^In zwei Zeilen gesetzt \(damit die Zeichen am Handy größer sind\): Der rechte Teil steht unter dem linken, der freie Platz daneben hat die Papierfarbe des Bildes, dann proportional auf 320, 640 und 960 Pixel/);
+  assert.match(text, /Bildinhalt nicht beschnitten, keine KI-Bildänderung\.$/);
+  const beides = bildBearbeitung(vorschlag({zuschnitt: {links: 0, oben: 0, breite: 1, hoehe: 0.8, grund: 'Rand'}, zeilen, commons_bearbeitung: 'Auf Commons gedreht.'}), [320, 640]);
+  assert.match(beides, /^Auf Commons gedreht\. Von uns bearbeitet: Ausschnitt aus dem Original \(Rand\), dann in zwei Zeilen gesetzt/);
 });
 
 test('vereinfacht macht Schreibweisen von Namen vergleichbar', () => {

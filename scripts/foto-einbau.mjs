@@ -7,9 +7,9 @@
 //   node scripts/foto-einbau.mjs <vorschlaege.json>                    einbauen
 //
 // Einbauen heißt: Bild laden, als WebP in bis zu drei Breiten speichern (nie hochskaliert, beschnitten nur mit
-// Feld zuschnitt), Eintrag in app/world-photos.json, Feld image der Karte in app/world-catalog.json, Kennwort in
-// app/kern/karte/foto-kennwoerter.json. Danach erzeugt scripts/export-content.mjs die abgeleiteten Listen
-// (Foto-Index, Bildnachweis-Liste, Startseiten-Index, Exporte).
+// Feld zuschnitt, in zwei Zeilen gesetzt nur mit Feld zeilen), Eintrag in app/world-photos.json, Feld image der
+// Karte in app/world-catalog.json, Kennwort in app/kern/karte/foto-kennwoerter.json. Danach erzeugt
+// scripts/export-content.mjs die abgeleiteten Listen (Foto-Index, Bildnachweis-Liste, Startseiten-Index, Exporte).
 // Neue Foto-IDs kommen von selbst in tests/fixtures/stable-ids.json (Familie photos, wächst nur). Ein Foto, das
 // nach dem Einbau auf keiner Karte und keinem Naturort mehr steht, kommt in tests/fixtures/ersetzte-fotos.json:
 // Sein Nachweis bleibt, damit die ID nie wiederverwendet wird.
@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {pruefeVorschlag, vergleicheCommons, zielBreiten, bildBearbeitung, ergaenzeNeuExport, LABEL_IM_BESTAND, ORDNER_JE_WELT} from './foto-regeln.mjs';
+import {pruefeVorschlag, vergleicheCommons, zielBreiten, zeilenBreite, bildBearbeitung, ergaenzeNeuExport, LABEL_IM_BESTAND, ORDNER_JE_WELT} from './foto-regeln.mjs';
 // Dieselbe Hilfe wie für die Tests: App-Dateien laden JSON ohne Import-Attribut. So kommt das Kennwort aus
 // derselben Regel wie auf der Karte (fotoKennwort in app/kern/karte/karten-daten.ts).
 import './test-runtime.mjs';
@@ -93,7 +93,8 @@ for (const {vorschlag, karte} of geprueft) {
   try {
     const commons = commonsJeDatei.get(vorschlag.commons_datei);
     if (!commons) throw new Error(`Datei bei Commons nicht gefunden: ${vorschlag.commons_datei}`);
-    const breite = vorschlag.zuschnitt ? Math.floor(commons.breite * vorschlag.zuschnitt.breite) : commons.breite;
+    const ausschnittBreite = vorschlag.zuschnitt ? Math.floor(commons.breite * vorschlag.zuschnitt.breite) : commons.breite;
+    const breite = vorschlag.zeilen ? zeilenBreite(ausschnittBreite, vorschlag.zeilen) : ausschnittBreite;
     const urheber = vergleicheCommons(vorschlag, {...commons, breite});
     if (nurPruefen) {
       fertig.push(`${karte.id}: ${vorschlag.foto_id} (Lizenz ${commons.lizenz}, ${commons.breite} px, ${urheber})`);
@@ -245,11 +246,12 @@ function warten(ms) {
 
 // ---------- Bilder ----------
 
-// Lädt das Bild (für einen Ausschnitt das Original), schneidet wenn verlangt zu und baut die WebP-Größen.
+// Lädt das Bild (für einen Ausschnitt oder zwei Zeilen das Original), schneidet wenn verlangt zu, setzt es wenn
+// verlangt in zwei Zeilen und baut die WebP-Größen.
 // Gebaut wird immer im Arbeitsordner; `ziele` sagt, wohin jede Datei beim Einbauen kommt. So bleibt nach einem
 // Fehler nichts halb in public/ liegen.
 async function bildBauen(vorschlag, karte, commons) {
-  const adresse = vorschlag.zuschnitt ? commons.original : commons.vorschau;
+  const adresse = vorschlag.zuschnitt || vorschlag.zeilen ? commons.original : commons.vorschau;
   const cacheDatei = path.join(CACHE, vorschlag.foto_id + '-' + Buffer.from(adresse).toString('base64url').slice(-24) + path.extname(new URL(adresse).pathname));
   if (!fs.existsSync(cacheDatei)) fs.writeFileSync(cacheDatei, await holen(adresse, 'bytes'));
   // Erst drehen (Kameradaten), nach sRGB umrechnen und Metadaten entfernen, dann Größe messen.
@@ -264,6 +266,20 @@ async function bildBauen(vorschlag, karte, commons) {
     const ausschnitt = `${Math.round(w * z.breite)}x${Math.round(h * z.hoehe)}+${Math.round(w * z.links)}+${Math.round(h * z.oben)}`;
     execFileSync('convert', [basis, '-crop', ausschnitt, '+repage', basis]);
     [w, h] = masse(basis);
+  }
+  if (vorschlag.zeilen) {
+    // Papierfarbe: Mittelwert der Ecke oben links (8 × 8 Pixel); damit wird die kürzere Zeile aufgefüllt.
+    const farbe = execFileSync('convert', [basis, '-crop', '8x8+0+0', '+repage', '-resize', '1x1!', '-format', '%[pixel:p{0,0}]', 'info:']).toString().trim();
+    const x = Math.round(w * vorschlag.zeilen.schnitt);
+    const luecke = Math.round(h * (vorschlag.zeilen.abstand ?? 0));
+    const oben = path.join(arbeitsordner, vorschlag.foto_id + '-zeile-1.png');
+    const unten = path.join(arbeitsordner, vorschlag.foto_id + '-zeile-2.png');
+    execFileSync('convert', [basis, '-crop', `${x}x${h}+0+0`, '+repage', oben]);
+    execFileSync('convert', [basis, '-crop', `${w - x}x${h}+${x}+0`, '+repage', '-background', farbe, '-gravity', 'North', '-splice', `0x${luecke}`, unten]);
+    execFileSync('convert', [oben, unten, '-background', farbe, '-gravity', 'West', '-append', '+repage', basis]);
+    const [neuW, neuH] = masse(basis);
+    if (neuW !== Math.max(x, w - x) || neuH !== 2 * h + luecke) throw new Error(`zwei Zeilen: ${neuW} × ${neuH} statt ${Math.max(x, w - x)} × ${2 * h + luecke}`);
+    [w, h] = [neuW, neuH];
   }
   const breiten = zielBreiten(Math.min(w, commons.breite), vorschlag.mindestbreite_ok).filter(b => b <= w);
   const ordner = ORDNER_JE_WELT[karte.category];
