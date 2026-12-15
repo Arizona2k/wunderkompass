@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {pruefeVorschlag, vergleicheCommons, zielBreiten, zeilenBreite, bildBearbeitung, ergaenzeNeuExport, LABEL_IM_BESTAND, ORDNER_JE_WELT} from './foto-regeln.mjs';
+import {pruefeVorschlag, vergleicheCommons, zielBreiten, zeilenBreite, bildBearbeitung, bauplanAus, ergaenzeNeuExport, LABEL_IM_BESTAND, ORDNER_JE_WELT} from './foto-regeln.mjs';
 // Dieselbe Hilfe wie für die Tests: App-Dateien laden JSON ohne Import-Attribut. So kommt das Kennwort aus
 // derselben Regel wie auf der Karte (fotoKennwort in app/kern/karte/karten-daten.ts).
 import './test-runtime.mjs';
@@ -178,6 +178,7 @@ function eintrag(vorschlag, bild) {
     transformations_de: bildBearbeitung(vorschlag, bild.breiten),
     fit: vorschlag.fit,
     focus: vorschlag.focus,
+    bauplan: bauplanAus(vorschlag),
     label,
     variants: bild.varianten,
   };

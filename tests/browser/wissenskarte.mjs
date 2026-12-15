@@ -19,6 +19,8 @@ const {createSave, emptyProgress, SAVE_KEY} = await import('../../app/progress-s
 
 const ELEFANT = catalog.find(t => t.id === 'animal-african-savanna-elephant');
 const HEIKEL = catalog.find(t => t.id === 'history-holocaust');
+// Heikle Karte mit Foto (Denkmal auf der Westerplatte; am 15.12.2026 die einzige).
+const HEIKEL_FOTO = catalog.find(t => t.id === 'history-ww2');
 const FOTOSYNTHESE = catalog.find(t => t.id === 'science-photosynthesis');
 const GUTENBERG = catalog.find(t => t.id === 'person-johannes_gutenberg');
 // Karte ohne Häppchen mit „Ganz einfach“ (nicht Person): Der Satz steht offen, die Absätze unter „Für Große“ (Teilschritt 3, E12).
@@ -28,11 +30,13 @@ const EINE_FRAGE = catalog.find(t => t.id === 'animal-lion');
 // Karte mit großer Zeichnung im Kopf (Mondphasen) und Karte, deren Nachbarkachel diese Zeichnung zeigt (Apollo 11).
 const MOND = catalog.find(t => t.id === 'science-moon-phases');
 const APOLLO = catalog.find(t => t.id === 'history-apollo11');
+const KARL_BENZ = catalog.find(t => t.id === 'person-karl_benz');
 // Karte mit nummerierter Legende unter der Zeichnung (wie Wärme, Elastizität, Symmetrie und Zelle).
 const KOMET = catalog.find(t => t.id === 'science-comet');
 const HANDY = {width: 390, height: 844, touch: true};
 const BREIT = {width: 1440, height: 900};
 const SCHMAL = {width: 320, height: 700, touch: true};
+const QUER = {width: 844, height: 390, touch: true};
 const ROUTE = routen[0];
 // Route mit einer Pilot-Karte als erster Station (Elefant, mit Zusatzfragen).
 const SAFARI = routen.find(r => r.id === 'safari');
@@ -53,6 +57,7 @@ export async function wissenskarte(ctx) {
     await mitKarte(ctx, view, ELEFANT.id, stimmtDas);
     await mitKarte(ctx, view, ELEFANT.id, nachDemTippenLesbar);
     await mitKarte(ctx, view, APOLLO.id, zeichnungInDazuPasstKompakt);
+    await mitKarte(ctx, view, KARL_BENZ.id, ganzSichtbaresFotoInDazuPasst);
     await mitKarte(ctx, view, ELEFANT.id, merkenSchaltetFavoriten);
     await mitKarte(ctx, view, HEIKEL.id, heikleKarteFragtVorher);
     await mitKarte(ctx, view, ELEFANT.id, vorlesenLiestKopfUndFrage, vorleseAttrappe);
@@ -74,8 +79,14 @@ export async function wissenskarte(ctx) {
       + 'Rückweg direkt zur Welt und „Zurück“ nach Dazu passt; nach der Lernroute aus „Mehr erfahren“ und Zurück ist der Bereich offen, der Fokus am Routen-Knopf; Routen-Station ohne Rückweg, richtige Antwort schaltet die nächste Station frei, '
       + 'auch an der Pilot-Station über eine Zusatzfrage; '
       + 'Häppchen mit Überschrift und „Für Große“ (zu, mit dem ersten Absatz); „Stimmt das?“ löst auf, speichert ohne „gelernt“, bleibt nach Neuladen; '
-      + 'nach dem Tippen bleiben die übrigen Antworten unverblasst (Kontrast AA); Zeichnung als Nachbarkachel ohne Legende, so hoch wie eine Fotokachel');
+      + 'nach dem Tippen bleiben die übrigen Antworten unverblasst (Kontrast AA); Zeichnung als Nachbarkachel ohne Legende, so hoch wie eine Fotokachel; '
+      + 'ganz sichtbares Porträt als Nachbarkachel beschnitten wie ein Foto, ohne Innenabstand, so hoch und breit wie die Kachel');
   }
+  // Querformat am Handy, heikle Karte mit Foto: Nach der Zustimmung rollt die Seite zum Kopf der Karte, und das Foto füllt das
+  // Fenster; ohne eigenes Rollen stand der Titel darunter. Ohne Foto (Holocaust) steht er ohnehin im Bild.
+  assert.ok(photos[HEIKEL_FOTO.image], `${HEIKEL_FOTO.id} hat ein Foto, sonst prüft der Fall im Querformat nichts`);
+  await mitKarte(ctx, QUER, HEIKEL_FOTO.id, heikleKarteFragtVorher);
+  ctx.report.checks.push(`Heikle Karte mit Foto (${HEIKEL_FOTO.id}) im Querformat (844×390, Touch): nach der Zustimmung Fokus auf dem Kartentitel, der Titel steht im Fenster`);
   // Teilschritt 3: Stufen auf der Karte (Wahl, Fragen je Stufe, Vorschläge).
   await karteStufen(ctx);
   await zusatzfrageImPass(ctx);
@@ -208,6 +219,12 @@ async function heikleKarteFragtVorher(page, {neuLaden, touch}) {
   await page.locator('.world-short').waitFor(WARTEN);
   // Der Knopf verschwindet mit seinem Klick; der Fokus kommt auf den Titel, nicht auf BODY (Design-Prüfung PR #159, Befund 9).
   await fokusZurueck(page.locator('#world-topic-title'), 'nach der Zustimmung liegt der Fokus auf dem Kartentitel');
+  // Und der Titel steht im Fenster: Im Querformat lag er ohne eigenes Rollen darunter (Code-Nachprüfung PR #159, Frage 1).
+  const lage = await page.locator('#world-topic-title').evaluate(e => {
+    const r = e.getBoundingClientRect();
+    return {oben: Math.round(r.top), unten: Math.round(r.bottom), fenster: innerHeight};
+  });
+  assert.ok(lage.oben >= 0 && lage.unten <= lage.fenster, `nach der Zustimmung steht der Kartentitel im Fenster: ${JSON.stringify(lage)}`);
   await neuLaden();
   await rateMal(page).getByRole('heading', {name: 'Rate mal!', exact: true}).waitFor(WARTEN);
   assert.equal(await page.getByRole('button', {name: 'Die Erklärung anschauen', exact: true}).count(), 0, 'die Entscheidung bleibt nach Neuladen');
@@ -467,6 +484,30 @@ async function zeichnungInDazuPasstKompakt(page) {
   const grenze = masse.handy ? 120 : 150;
   assert.equal(masse.legende, false, 'keine Legende in der Nachbarkachel');
   assert.ok(masse.hoehe <= grenze, `Zeichnung in der Nachbarkachel ${masse.hoehe} px hoch (höchstens ${grenze})`);
+}
+
+// Ein ganz sichtbares Bild (fit „contain“, hier das Porträt von Bertha Benz) als Nachbarkachel: beschnitten wie jedes Foto,
+// so hoch und breit wie die Kachel, ohne den Innenabstand, der zu „contain“ gehört. Vorher stand es mit 8 px in einem hellen
+// Rahmen, den andere Fotokacheln nicht haben, und bei 460 px blieben von 428 × 120 px nur 412 × 104 px Bild (PR #159).
+async function ganzSichtbaresFotoInDazuPasst(page) {
+  assert.equal(verbindungenVon(KARL_BENZ.id)[0]?.topic, 'person-bertha_benz', 'die erste Verbindung von Karl Benz führt zu Bertha Benz');
+  const bild = dazuPasst(page).locator('.dazu-passt-kachel').first().locator('.world-photo.media-contain img');
+  await bild.waitFor(WARTEN);
+  const masse = await bild.evaluate(e => {
+    const stil = getComputedStyle(e);
+    const r = e.getBoundingClientRect();
+    return {
+      fit: stil.objectFit,
+      innen: [stil.paddingTop, stil.paddingRight, stil.paddingBottom, stil.paddingLeft].join(' '),
+      hoehe: Math.round(r.height), breite: Math.round(r.width),
+      kachel: Math.round(e.closest('.dazu-passt-bild').getBoundingClientRect().width),
+      handy: matchMedia('(max-width: 560px)').matches,
+    };
+  });
+  assert.equal(masse.fit, 'cover', 'beschnitten wie jedes Foto');
+  assert.equal(masse.innen, '0px 0px 0px 0px', 'ohne Innenabstand, also ohne hellen Rahmen');
+  assert.equal(masse.hoehe, masse.handy ? 120 : 150, 'so hoch wie eine Fotokachel');
+  assert.equal(masse.breite, masse.kachel, 'so breit wie die Kachel');
 }
 
 // Große Zeichnung im Kartenkopf (Mondphasen) am Handy: höchstens 400 px, damit Titel und „Rate mal!“ früh kommen

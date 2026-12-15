@@ -992,6 +992,12 @@
       "height": 567,
       "transformations_de": "In zwei Zeilen gesetzt (damit die Zeichen auf schmalen Bildschirmen groß genug bleiben): Der rechte Teil steht unter dem linken, der freie Platz daneben hat die Papierfarbe des Bildes, dann proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "bauplan": {
+        "zeilen": {
+          "schnitt": 0.49,
+          "grund": "damit die Zeichen auf schmalen Bildschirmen groß genug bleiben"
+        }
+      },
       "label": "Historischer Druck",
       "variants": [
         {
@@ -1435,6 +1441,7 @@
       "height": 960,
       "transformations_de": "Für die Veröffentlichung hat die NASA das Foto unten und an den Seiten beschnitten und oben um einen schwarzen Streifen ergänzt (Apollo Lunar Surface Journal). Auch ohne den Streifen ist der Himmel auf dem Mond schwarz. Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 8%",
       "variants": [
         {
           "src": "/world/history/aldrin-apollo-11-320.webp",
@@ -1897,6 +1904,7 @@
       "height": 1280,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 36%",
       "label": "Foto",
       "variants": [
         {
@@ -1954,6 +1962,7 @@
       "height": 1278,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 30%",
       "label": "Foto",
       "variants": [
         {
@@ -2223,7 +2232,8 @@
       "height": 1200,
       "transformations_de": "Proportional verkleinert und als WebP komprimiert; Bildinhalt nicht beschnitten.",
       "src": "/world/mae-jemison.webp",
-      "fit": "contain"
+      "fit": "contain",
+      "focus": "50% 30%"
     }
   },
   {
@@ -2355,6 +2365,7 @@
       "height": 800,
       "transformations_de": "Proportional auf höchstens 800 Pixel an der längsten Seite verkleinert und als WebP komprimiert. Kein Bildbeschnitt, keine Kolorierung und keine Veränderung von Gesichtern; kleinere Vorlagen nicht hochskaliert.",
       "fit": "contain",
+      "focus": "50% 30%",
       "caption": "Charles Darwin auf einem Foto von Herbert Rose Barraud, 1881.",
       "label": "Foto"
     }
@@ -5461,6 +5472,7 @@
       "height": 1275,
       "transformations_de": "Proportional in drei Größen verkleinert und als WebP gespeichert; Motiv und Bildgrenzen erhalten. Kein zusätzlicher Beschnitt.",
       "fit": "contain",
+      "focus": "50% 38%",
       "label": "Foto",
       "variants": [
         {
@@ -5756,6 +5768,7 @@
       "height": 734,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 30%",
       "label": "Foto",
       "variants": [
         {
@@ -5803,7 +5816,7 @@
       "height": 1241,
       "transformations_de": "Auf Commons von mehreren Nutzern in Helligkeit, Farbe und Schärfe nachbearbeitet (Hintergrund weichgezeichnet). Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
-      "focus": "50% 50%",
+      "focus": "50% 58%",
       "label": "Foto",
       "variants": [
         {
@@ -5990,6 +6003,7 @@
       "height": 1345,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 35%",
       "label": "Foto",
       "variants": [
         {

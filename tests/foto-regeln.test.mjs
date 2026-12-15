@@ -2,7 +2,8 @@
 // Urheber und Quelle passen zur Commons-Datei, nie hochskaliert.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pruefeVorschlag, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, pruefeZeilen, zeilenBreite, vereinfacht, pruefeLizenzLink, bildBearbeitung, commonsBearbeitungAus, ergaenzeNeuExport, LABEL_IM_BESTAND} from '../scripts/foto-regeln.mjs';
+import {pruefeVorschlag, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, pruefeZeilen, zeilenBreite, vereinfacht, pruefeLizenzLink, bildBearbeitung, commonsBearbeitungAus, ergaenzeNeuExport, unsereBearbeitung, LABEL_IM_BESTAND} from '../scripts/foto-regeln.mjs';
+import alleFotos from '../app/world-photos.json' with {type: 'json'};
 import {fotoKennwort} from '../app/kern/karte/karten-daten.ts';
 
 const katalog = [
@@ -214,8 +215,8 @@ test('ein Neu-Export verliert keinen Satz eines älteren Bearbeitungstexts still
 });
 
 test('ein Neu-Export verlangt zeilen und zuschnitt wieder, wenn das Bild bisher so gebaut war', () => {
-  // ergaenzeNeuExport übernimmt beide nicht aus dem Bestand; ohne sie würde die Null still wieder ein langer
-  // Streifen (Code-Prüfung PR #159, Befund 3).
+  // ergaenzeNeuExport übernimmt beide nur aus dem Feld bauplan des Fotoeintrags; fehlt es, würde die Null ohne sie
+  // still wieder ein langer Streifen (Code-Prüfung PR #159, Befund 3; Nachprüfung V1).
   const quelle = 'https://commons.wikimedia.org/wiki/File:Orca_breaching.jpg';
   const zeilen = {schnitt: 0.49, grund: 'damit die Zeichen am Handy größer sind'};
   const zuschnitt = {links: 0, oben: 0, breite: 1, hoehe: 0.8, grund: 'Rand'};
@@ -242,6 +243,33 @@ test('ein Neu-Export verlangt zeilen und zuschnitt wieder, wenn das Bild bisher 
   // Steht „Ausschnitt aus dem Original“ nur im Commons-Teil, zählt es nicht als unser Ausschnitt.
   const nurCommons = bestandMit({}, 'Auf Commons ein Ausschnitt aus dem Original (Rand weg).');
   assert.equal(pruefe(nurCommons).id, 'animal-orca');
+  // Mit bauplan im Fotoeintrag holt der Neu-Export beides von dort (Code-Nachprüfung PR #159, V1).
+  const mitBauplan = bestandMit({zuschnitt, zeilen});
+  mitBauplan.fotos.orca.bauplan = {zuschnitt, zeilen};
+  assert.equal(pruefe(mitBauplan).id, 'animal-orca');
+  assert.deepEqual(ergaenzeNeuExport(neu, mitBauplan.fotos).zeilen, zeilen);
+  assert.deepEqual(ergaenzeNeuExport(neu, mitBauplan.fotos).zuschnitt, zuschnitt);
+  const andereZeilen = {schnitt: 0.3, grund: 'anders'};
+  assert.deepEqual(ergaenzeNeuExport({...neu, zeilen: andereZeilen}, mitBauplan.fotos).zeilen, andereZeilen, 'der Vorschlag geht vor');
+});
+
+test('der Bauplan jedes Bilds mit Zuschnitt oder zwei Zeilen steht im Fotoeintrag', () => {
+  // Beides lässt sich aus dem fertigen Bild nicht zurückrechnen. Lag der Bauplan nur in einer Vorschlagsdatei im
+  // Scratchpad, müsste ein Neubau ihn nach einem Chatwechsel raten (Code-Nachprüfung PR #159, V1).
+  let mitPlan = 0;
+  for (const [id, foto] of Object.entries(alleFotos)) {
+    const unser = unsereBearbeitung(foto.transformations_de);
+    const zeilenGrund = /[Ii]n zwei Zeilen gesetzt \(([^)]*)\)/.exec(unser)?.[1];
+    const zuschnittGrund = /Ausschnitt aus dem Original \(([^)]*)\)/.exec(unser)?.[1];
+    assert.equal(foto.bauplan?.zeilen?.grund, zeilenGrund, `${id}: bauplan.zeilen passt nicht zum Bearbeitungstext`);
+    assert.equal(foto.bauplan?.zuschnitt?.grund, zuschnittGrund, `${id}: bauplan.zuschnitt passt nicht zum Bearbeitungstext`);
+    if (!foto.bauplan) continue;
+    mitPlan += 1;
+    assert.deepEqual(Object.keys(foto.bauplan).filter(f => f !== 'zuschnitt' && f !== 'zeilen'), [], `${id}: bauplan kennt nur zuschnitt und zeilen`);
+    if (foto.bauplan.zeilen) assert.doesNotThrow(() => pruefeZeilen(foto.bauplan.zeilen), id);
+    if (foto.bauplan.zuschnitt) assert.doesNotThrow(() => pruefeZuschnitt(foto.bauplan.zuschnitt), id);
+  }
+  assert.ok(mitPlan >= 1, 'mindestens die Null hat einen Bauplan');
 });
 
 // Die erlaubten label (LABEL_IM_BESTAND) und die Schilder auf der Karte (KENNWOERTER in app/kern/karte/karten-daten.ts)

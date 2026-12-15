@@ -5,15 +5,15 @@ Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG
 
 ## 15.12.2026 – Zeitreise Z2: sieben Bilder, Bildkopf passt sich an
 
-Sieben weitere Karten der Zeitreise haben Bilder: Gedenkort Westerplatte (Zweiter Weltkrieg), Brandenburger Tor im November 1989, drei Orangen in der ISS, ein Webb-Teleskopbild, der erste Webserver, die Zahlzeichen aus dem Bakhshali-Rechenbuch und ein chinesischer Schiffskompass. Das geplante UNO-Foto kam wieder heraus: Im Mittelpunkt standen zwei Nationalflaggen; ein neutrales Bild folgt (PR #159, BACKLOG Punkt 26, [Bilder Z2](docs/entwurf/2026-12-14-zeitreise-z2-bilder.md), [Prüfbericht der Bildtexte](docs/entwurf/2026-12-14-bildtexte-zeitreise-z2-pruefung.md)).
+Sieben weitere Karten der Zeitreise haben Bilder: Gedenkort Westerplatte, Brandenburger Tor im Dezember 1989, Orangen in der ISS, ein Webb-Teleskopbild, der erste Webserver, die Zahlzeichen aus dem Bakhshali-Rechenbuch und ein chinesischer Schiffskompass. Das UNO-Foto kam wieder heraus (zwei Nationalflaggen im Mittelpunkt); ein neutrales folgt (PR #159, BACKLOG Punkt 26, [Bilder Z2](docs/entwurf/2026-12-14-zeitreise-z2-bilder.md), [Bildtexte](docs/entwurf/2026-12-14-bildtexte-zeitreise-z2-pruefung.md)).
 
-- **Bildkopf:** Ganz sichtbare Bilder (`contain`) bekommen einen Rahmen in ihrer Höhe; oben und unten bleibt kein leerer Rand. Hohe Bilder bleiben, wie sie waren. Die Höhe steht schon vor dem Laden fest, auch in Firefox (neue Fälle in `kern-huelle`). Gemessen an allen 52 solchen Karten in 320, 390, 768 und 1280 px (Flugzeug bei 320 px 170 statt 260 px hoch). In „Dazu passt“ sind solche Bilder wieder 150 px hoch (am Handy 120) und oben angesetzt, damit Gesichter im Bild bleiben (vier Fotos mit eigenem Ausschnitt).
-- **Fokus:** Nach „Die Erklärung anschauen“ auf einer heiklen Karte springt der Fokus auf den Titel der Karte, nicht mehr an den Seitenanfang.
-- **Zwei Zeilen:** `scripts/foto-einbau.mjs` setzt sehr breite Streifen auf Wunsch in zwei Zeilen (Feld `zeilen`, mit Prüfung und Bearbeitungstext im Nachweis); zuerst für die Null.
-- **Texte:** neue Hinweise für Web, Mauerfall und Webb, UNO „Wo?“ richtiggestellt (gegründet in San Francisco), Webb-Bildtext kürzer, Alt-Text der Null erklärt das „or“, im Papier-Bildtext „rund 1500 Jahre“; das Label „Teleskopbild“ für Bilder aus Teleskopen.
-- **Mit dabei:** der neu gefasste [Einsatzplan der Higgsfield-Bilder](docs/entwurf/2026-12-15-bildvorrat-einsatzplan.md); Tests für Fotos heikler Karten (nur mit Grund) und für die Bild-Schilder; die Vorschau im Bild-Werkzeug rechnet wie der neue Bildkopf; Lehren in sechs Helfer-Anleitungen.
-- **Messwerte von PR #158:** *späte Funde:* keine (Test-Seite auf 30a58d0 gebaut); *Dauer:* rund 9½ Stunden (15.12.2026, 00:12 bis 09:50 Uhr), davon rund 6¾ Stunden Limit-Pause (02:25 bis 09:11 Uhr), Arbeit rund 3 Stunden.
-- **Messwerte:** *Funde vor dem Merge:* folgt; *späte Funde:* folgt; *Dauer:* folgt.
+- **Bildkopf:** Ganz sichtbare Bilder (`contain`) bekommen einen Rahmen in ihrer Höhe, ohne leeren Rand; die Höhe steht schon vor dem Laden fest, auch in Firefox. Gemessen an allen 52 solchen Karten in Chromium bei 320, 390, 768 und 1280 px; `kern-huelle` misst Sprung und Rahmen. In „Dazu passt“ sind sie wieder 150 px hoch (am Handy 120), ohne Innenabstand und oben angesetzt, damit Gesichter im Bild bleiben (zehn Fotos mit eigenem Ausschnitt).
+- **Fokus:** Nach „Die Erklärung anschauen“ auf einer heiklen Karte kommt der Fokus auf den Kartentitel, und der Titel steht im Bild, auch im Querformat am Handy.
+- **Zwei Zeilen:** `scripts/foto-einbau.mjs` setzt sehr breite Streifen auf Wunsch in zwei Zeilen; der Bauplan steht im Fotoeintrag (zuerst die Null).
+- **Texte:** neue Hinweise für Web, Mauerfall und Webb, UNO „Wo?“ klarer, Webb-Bildtext kürzer, Alt-Text der Null erklärt das „or“; Label „Teleskopbild“.
+- **Mit dabei:** [Einsatzplan der Higgsfield-Bilder](docs/entwurf/2026-12-15-bildvorrat-einsatzplan.md); Tests für Fotos heikler Karten und für die Bild-Schilder; Lehren in sechs Helfer-Anleitungen.
+- **Messwerte von PR #158:** *späte Funde:* keine; *Dauer:* rund 9½ Stunden (00:12 bis 09:50 Uhr), davon rund 6¾ Stunden Limit-Pause.
+- **Messwerte:** *Funde vor dem Merge:* Textrunde (drei Runden) Fakten 17, Kinder 27, Stufen 6, Design 5; `bild-recherche` 3; beim Bau 4 (zwei nach Fragen des `code-pruefer`); `code-pruefer` 3 und 10 kleinere (8 behoben, 2 BACKLOG); `design-pruefer` 5 (7 Feinschliff: 2 behoben, 4 BACKLOG, 1 nein); `spieltester` 10 (9 BACKLOG, 1 bleibt); nur der `schluss-pruefer` 6 vor dem Merge (u. a. Gesichter an breiten Handys, roter Firefox-Lauf nicht genannt) und 3 kleinere (alle behoben); *späte Funde:* folgt; *Dauer:* folgt.
 
 ## 15.12.2026 – Vollprüfung vor jedem Merge
 

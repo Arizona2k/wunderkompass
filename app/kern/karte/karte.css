@@ -274,13 +274,20 @@
 .dazu-passt-bild .kartenbild { border-radius: 0; }
 .dazu-passt-bild .world-photo img { width: 100%; height: 150px; object-fit: cover; }
 /* Ganz sichtbare Bilder gleich hoch wie Fotos: Sonst galt die stärkere Regel aus globals.css (190 px, am Handy 180 px),
-   und Kacheln nebeneinander waren verschieden hoch (Code-Prüfung PR #159). */
-.dazu-passt-bild .world-photo.compact.media-contain img { height: 150px; }
-/* Ganz sichtbare Bilder sind oft Porträts im Hochformat; mit `cover` in der flachen Kachel (am Handy 104 px Bildfläche)
-   bliebe von der Mitte nur Kragen oder Bauch. Oben ansetzen, damit Gesicht und Kopf im Bild bleiben (an allen 29 Bildern
-   solcher Kacheln bei 390 px verglichen, Design-Nachprüfung PR #159). Ein `focus` am Foto (inline) geht vor: Mandela und
-   Payne-Gaposchkin (Gesicht in der Mitte), al-Chwarizmi und der Eiffelturm haben darum einen eigenen. */
-.dazu-passt-bild .world-photo.media-contain img { object-position: 50% 20%; }
+   und Kacheln nebeneinander waren verschieden hoch (Code-Prüfung PR #159). Ohne den Innenrand von 8 px aus globals.css,
+   der zu `contain` gehört: Mit `cover` stand das Foto sonst in einem hellen Rahmen, anders als alle anderen Fotokacheln,
+   und von 428 × 120 px blieben 412 × 104 px Bild (gemessen, PR #159). Stärker als die Regel dort, damit die Reihenfolge
+   der CSS-Dateien nicht zählt. */
+.dazu-passt-bild .world-photo.compact.media-contain img { height: 150px; padding: 0; }
+/* Ganz sichtbare Bilder sind oft Porträts im Hochformat; mit `cover` in der flachen Kachel bliebe von der Mitte nur
+   Kragen oder Bauch. Oben ansetzen, damit Gesicht und Kopf im Bild bleiben. Am flachsten ist die Kachel an der breitesten
+   einspaltigen Breite (460 px, Bildfläche 428 × 120 px; ab 464 px zwei Spalten, gemessen); verglichen an allen 29 Bildern
+   solcher Kacheln von 320 bis 1280 px (Design-Nachprüfung und Schlussprüfung PR #159). Ein `focus` am Foto (inline) geht
+   vor: Leavitt, Tagore, Mae Jemison, Darwin, Karl und Bertha Benz, Octavia Butler (Gesicht weiter unten), Mandela,
+   Payne-Gaposchkin, al-Chwarizmi, der Eiffelturm und Apollo 11 haben darum einen eigenen. `cover` steht hier noch einmal, weil
+   `.world-photo.media-contain img` in globals.css gleich stark `contain` setzt: Sonst hinge die Kachel davon ab, welche
+   CSS-Datei zuletzt lädt (Code-Nachprüfung PR #159, B2). */
+.dazu-passt-bild .world-photo.media-contain img { object-fit: cover; object-position: 50% 20%; }
 .dazu-passt-bild .kartenbild-motiv { min-height: 150px; }
 /* Motivkachel ohne eigenen Titel: Er steht direkt darunter als Kacheltitel und würde in der kleinen Fläche abgeschnitten. */
 .dazu-passt-bild .kartenbild-motiv { justify-content: center; }

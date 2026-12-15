@@ -54,14 +54,14 @@ export function pruefeVorschlag(vorschlag, {fotos, katalog}) {
     if (!alt) throw new Error('neu_export braucht ein vorhandenes Foto mit dieser foto_id');
     if (karte.image !== vorschlag.foto_id) throw new Error('neu_export: die Karte zeigt dieses Foto nicht');
     if (seitenName(alt.source_page_url) !== seitenName(vorschlag.source_page_url)) throw new Error('neu_export nur aus demselben Original');
-    // zeilen und zuschnitt kommen nicht aus dem Bestand (ergaenzeNeuExport): Fehlen sie, würde das Bild still anders
-    // gebaut, etwa die Null wieder als langer Streifen (Code-Prüfung PR #159, Befund 3).
+    // zeilen und zuschnitt holt ergaenzeNeuExport aus dem Feld bauplan des Fotoeintrags. Fehlt es dort, würde das Bild
+    // still anders gebaut, etwa die Null wieder als langer Streifen (Code-Prüfung PR #159, Befund 3; Nachprüfung V1).
     const unserText = unsereBearbeitung(alt.transformations_de);
     if (/[Ii]n zwei Zeilen gesetzt \(/.test(unserText) && !vorschlag.zeilen) {
-      throw new Error('neu_export: das Bild steht bisher in zwei Zeilen; zeilen aus der alten Vorschlagsdatei wieder angeben');
+      throw new Error('neu_export: das Bild steht bisher in zwei Zeilen; zeilen angeben (der Fotoeintrag hat kein bauplan.zeilen)');
     }
     if (unserText.includes('Ausschnitt aus dem Original (') && !vorschlag.zuschnitt) {
-      throw new Error('neu_export: das Bild ist bisher ein Ausschnitt; zuschnitt aus der alten Vorschlagsdatei wieder angeben');
+      throw new Error('neu_export: das Bild ist bisher ein Ausschnitt; zuschnitt angeben (der Fotoeintrag hat kein bauplan.zuschnitt)');
     }
     if (!alterTextBleibt(alt, vorschlag)) {
       throw new Error('neu_export: der alte Bearbeitungstext hat eine ältere Form und ginge verloren; was davon bleibt, als commons_bearbeitung angeben (oder bearbeitung_alt_ok mit Grund)');
@@ -95,10 +95,17 @@ export function commonsBearbeitungAus(transformations) {
 }
 
 // Unser Teil des Bearbeitungstexts: alles ab dem letzten „ Von uns “, ohne Commons-Teil der ganze Text.
-function unsereBearbeitung(transformations) {
+export function unsereBearbeitung(transformations) {
   const text = String(transformations ?? '');
   const stelle = text.lastIndexOf(' Von uns ');
   return stelle > 0 ? text.slice(stelle) : text;
+}
+
+// Zuschnitt und zwei Zeilen lassen sich aus dem fertigen Bild nicht zurückrechnen. Darum stehen sie als bauplan im
+// Fotoeintrag; ein Neubau nimmt sie von dort (Code-Nachprüfung PR #159, V1: der Bauplan der Null lag nur im Scratchpad).
+export function bauplanAus(vorschlag) {
+  const plan = Object.fromEntries(['zuschnitt', 'zeilen'].filter(f => vorschlag[f]).map(f => [f, vorschlag[f]]));
+  return Object.keys(plan).length ? plan : undefined;
 }
 
 // Ein Neu-Export braucht nur foto_id, karte und neu_export: alles Übrige kommt aus dem vorhandenen Eintrag,
@@ -110,6 +117,7 @@ export function ergaenzeNeuExport(vorschlag, fotos) {
   const vomBestand = Object.fromEntries(felder.filter(f => alt[f] != null).map(f => [f, alt[f]]));
   const commonsBearbeitung = commonsBearbeitungAus(alt.transformations_de);
   if (commonsBearbeitung) vomBestand.commons_bearbeitung = commonsBearbeitung;
+  Object.assign(vomBestand, bauplanAus(alt.bauplan ?? {}));
   const seite = decodeURIComponent(new URL(alt.source_page_url).pathname.replace(/^\/wiki\//, ''));
   return {commons_datei: seite, ...vomBestand, ...vorschlag};
 }
