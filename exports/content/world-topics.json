@@ -3938,7 +3938,7 @@
     ],
     "more": [
       "Staaten bekamen einen gemeinsamen Ort, um Probleme zu besprechen und zusammenzuarbeiten.",
-      "Staaten beraten dort gemeinsam. Zusammenarbeit ist oft schwierig; Gespräche, Hilfsprogramme und gemeinsame Regeln bleiben trotzdem wichtig."
+      "Zusammenarbeit ist oft schwierig; Gespräche, Hilfsprogramme und gemeinsame Regeln bleiben trotzdem wichtig."
     ],
     "surprise": "Die Vereinten Nationen sind keine Regierung für die ganze Erde.",
     "locations": [
@@ -3988,8 +3988,9 @@
       "why": "Staaten bekamen einen gemeinsamen Ort, um Probleme zu besprechen und zusammenzuarbeiten."
     },
     "learning": {
-      "starter": "In der UNO treffen sich Länder aus der ganzen Welt. Dort sollen sie Streit mit Worten lösen, nicht mit Krieg. Ihr Ziel: Frieden und Schutz für alle Menschen."
-    }
+      "starter": "In der UNO treffen sich Länder aus der ganzen Welt. Dort sollen sie Streit mit Worten lösen, nicht mit Krieg. Das Ziel: Frieden und Schutz für alle Menschen."
+    },
+    "image": "un-briefmarke-1945"
   },
   {
     "id": "history-berlin_wall_build",
@@ -8813,7 +8814,7 @@
     ],
     "sources": [
       {
-        "label": "Fachquelle zum Lernmodell",
+        "label": "U.S. Energy Information Administration (Energy Kids)",
         "url": "https://www.eia.gov/kids/energy-sources/electricity/science-of-electricity.php"
       }
     ],
@@ -8861,7 +8862,7 @@
     ],
     "sources": [
       {
-        "label": "Fachquelle zum Lernmodell",
+        "label": "Internet Society",
         "url": "https://www.internetsociety.org/internet/history-internet/brief-history-internet/"
       }
     ],
@@ -8907,7 +8908,7 @@
     ],
     "sources": [
       {
-        "label": "Fachquelle zum Lernmodell",
+        "label": "NASA Glenn Research Center",
         "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/four-forces-on-an-airplane/"
       }
     ],
@@ -8932,7 +8933,7 @@
     "id": "science-gps",
     "category": "science",
     "title": "Wie findet GPS einen Ort?",
-    "intro": "Satelliten senden ihre Position und sehr genaue Zeitsignale.",
+    "intro": "GPS hilft Handys und Navis, den Weg zu finden. Dafür senden Satelliten ihren eigenen Ort und die genaue Uhrzeit.",
     "paragraphs": [
       "Ein Empfänger berechnet aus der Laufzeit, wie weit die Signale gereist sind. Mit vier oder mehr Satelliten kann er Ort und Zeitfehler bestimmen."
     ],
@@ -8953,8 +8954,12 @@
     ],
     "sources": [
       {
-        "label": "Fachquelle zum Lernmodell",
+        "label": "NASA Space Place",
         "url": "https://spaceplace.nasa.gov/gps/en/"
+      },
+      {
+        "label": "GPS.gov (US-Regierung)",
+        "url": "https://www.gps.gov/gps"
       }
     ],
     "aliases": [],
@@ -9002,7 +9007,7 @@
     ],
     "sources": [
       {
-        "label": "Fachquelle zum Lernmodell",
+        "label": "Computer History Museum",
         "url": "https://www.computerhistory.org/timeline/computers/"
       },
       {
@@ -9062,7 +9067,7 @@
     ],
     "sources": [
       {
-        "label": "Fachquelle zum Lernmodell",
+        "label": "NASA Science",
         "url": "https://science.nasa.gov/solar-system/skywatching/night-sky-network/tropical-solstice-shadows/"
       }
     ],

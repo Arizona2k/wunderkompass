@@ -28,6 +28,21 @@ export const LABEL_IM_BESTAND = {
 
 const PFLICHTFELDER = ['karte', 'foto_id', 'commons_datei', 'author', 'license', 'license_url', 'source_page_url', 'alt_de'];
 
+// Ein Bildschirmleser liest `alt_de` mit deutscher Stimme vor; englische Wörter klingen dann nach Unsinn. Steht auf dem Bild
+// eine fremde Aufschrift, sagt der Alt-Text, was dort steht („drei englische Wörter“), und die caption übersetzt
+// (Zeitreise Z2, Nachtrag; „Toward United Nations“ im UNO-Entwurf, 15.12.2026). Erkannt wird ein Zitat in Anführungszeichen
+// mit mindestens zwei Wörtern, von denen eines ein englisches Funktionswort ist, oder ganz in Großbuchstaben.
+const ENGLISCH = new Set(['the', 'of', 'and', 'to', 'toward', 'towards', 'for', 'with', 'from', 'at', 'by', 'is', 'are', 'we', 'you', 'our', 'your', 'this', 'that', 'united', 'nations', 'states']);
+export function englischesZitat(text) {
+  for (const [, zitat] of String(text ?? '').matchAll(/[„"“]([^„"“”]+)[“”"]/g)) {
+    const woerter = zitat.split(/[\s,.;:!?–-]+/).filter(Boolean);
+    if (woerter.length < 2) continue;
+    if (woerter.some(wort => ENGLISCH.has(wort.toLowerCase()))) return zitat;
+    if (woerter.every(wort => /^[A-Z]{2,}$/.test(wort))) return zitat;
+  }
+  return null;
+}
+
 // Prüft einen Vorschlag gegen den Bestand. Gibt die Karte zurück oder wirft einen Fehler mit Grund.
 // Neue Bilder brauchen eine neue Foto-ID. Mit neu_export wird ein vorhandenes Foto aus demselben Original
 // größer neu gebaut; die Foto-ID bleibt dann, denn es ist dasselbe Bild.
@@ -36,6 +51,8 @@ export function pruefeVorschlag(vorschlag, {fotos, katalog}) {
     if (typeof vorschlag[feld] !== 'string' || !vorschlag[feld].trim()) throw new Error(`Feld ${feld} fehlt`);
   }
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(vorschlag.foto_id)) throw new Error('foto_id ist keine kurze Kebab-ID');
+  const zitat = englischesZitat(vorschlag.alt_de);
+  if (zitat) throw new Error(`alt_de zitiert Englisch („${zitat}“); auf Deutsch sagen, was dort steht, und in der caption übersetzen`);
   if (vorschlag.label === 'KI-Bild') throw new Error('KI-Bilder kommen nicht über den Bilder-Strang');
   if (vorschlag.label != null && !Object.hasOwn(LABEL_IM_BESTAND, vorschlag.label)) throw new Error(`unbekanntes label „${vorschlag.label}“`);
   if (vorschlag.focus != null && !fokusGueltig(vorschlag.focus)) throw new Error(`focus „${vorschlag.focus}“ ist keine Angabe wie „50% 20%“`);

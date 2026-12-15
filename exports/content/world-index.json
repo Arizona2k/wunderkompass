@@ -1383,7 +1383,47 @@
     "year": 1945,
     "era": "Unsere jüngere Welt",
     "sensitive": false,
-    "date": "24. Oktober 1945"
+    "date": "24. Oktober 1945",
+    "image": "un-briefmarke-1945",
+    "homeQuestion": "Warum wurde die UNO gegründet?",
+    "homePhoto": {
+      "id": "un-briefmarke-1945",
+      "src": "/world/history/un-briefmarke-1945-960.webp",
+      "author": "Bureau of Engraving and Printing",
+      "license": "Public domain (PD-USGov)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:United_Nations_Conference_5c_1945_issue_U.S._stamp.jpg",
+      "alt_de": "Eine hellblaue Briefmarke mit dunkelblauer Schrift. Oben stehen in großen Buchstaben drei englische Wörter. Unter den Wörtern steht das Datum 25. April 1945. Unten liegt quer ein Zweig mit Blättern. Links unten steht der Preis: 5 Cent.",
+      "caption": "Eine Briefmarke aus den USA. Die englischen Wörter oben heißen auf Deutsch: „Auf dem Weg zu den Vereinten Nationen“. Darunter steht, wann ein großes Treffen vieler Länder anfing.",
+      "width": 960,
+      "height": 589,
+      "transformations_de": "Ausschnitt aus dem Original (Schwarzer Hintergrund und gezackter Rand der Marke weg), dann proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; kein weiterer Beschnitt, keine KI-Bildänderung.",
+      "fit": "contain",
+      "bauplan": {
+        "zuschnitt": {
+          "links": 0.05,
+          "oben": 0.065,
+          "breite": 0.9,
+          "hoehe": 0.855,
+          "grund": "Schwarzer Hintergrund und gezackter Rand der Marke weg"
+        }
+      },
+      "label": "Historischer Druck",
+      "variants": [
+        {
+          "src": "/world/history/un-briefmarke-1945-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/un-briefmarke-1945-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/un-briefmarke-1945-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-berlin_wall_build",
@@ -2990,7 +3030,7 @@
     "id": "science-gps",
     "category": "science",
     "title": "Wie findet GPS einen Ort?",
-    "intro": "Satelliten senden ihre Position und sehr genaue Zeitsignale.",
+    "intro": "GPS hilft Handys und Navis, den Weg zu finden. Dafür senden Satelliten ihren eigenen Ort und die genaue Uhrzeit.",
     "aliases": [],
     "locations": [],
     "model": "gps"
