@@ -29,14 +29,17 @@ test('Home photo questions grow from the canonical article and existing rights m
  const index=read('../app/world-index.json'),photos=read('../app/world-photos.json'),core=read('../app/world-photo-core.json');let eligible=0;
  for(const entry of index){const topic=topics.find(t=>t.id===entry.id);assert(topic,entry.id);
   if(entry.image&&photos[entry.image]&&!entry.sensitive&&!topic.history?.sensitive){eligible++;assert.equal(entry.image,topic.image);assert.equal(entry.homeQuestion,topic.question.prompt);assert.deepEqual(entry.homePhoto??core[entry.image],photos[entry.image],'every eligible Home motif has complete immediate canonical rights metadata');if(core[entry.image])assert.equal(entry.homePhoto,undefined,'reuse the six existing immediate credits without duplicating them');for(const field of['author','license','license_url','source_page_url','alt_de'])assert(photos[entry.image][field],entry.image+' '+field);}
-  else{assert.equal(entry.homeQuestion,undefined);assert.equal(entry.homePhoto,undefined);}
+  else{assert.equal(entry.homeQuestion,undefined,'keine Startfrage ohne Foto oder für heikle Karten');
+   if(entry.image&&photos[entry.image])assert.deepEqual(entry.homePhoto??core[entry.image],photos[entry.image],'auch heikle Karten bringen ihr Foto sofort mit');
+   else assert.equal(entry.homePhoto,undefined);}
  }
  assert(eligible>1,'several actual published motifs permit variety');
 });
 
 // Kacheln und Wissenskarte zeigen ihr Foto ohne die späte Liste aller Nachweise (PR #148): Jede Karte mit Foto bringt
-// ihre Fotodaten selbst mit, als homePhoto oder aus world-photo-core.json. Der Export setzt homePhoto nur für Karten, die
-// nicht heikel sind; bekäme eine heikle Karte ein Foto, lüde sie still wieder spät (Bericht des technik-pruefers, Befund 6).
+// ihre Fotodaten selbst mit, als homePhoto oder aus world-photo-core.json. Bis PR #159 setzte der Export homePhoto nur für
+// Karten, die nicht heikel sind; die Westerplatte (history-ww2) hätte ihr Foto still wieder spät geladen (Bericht des
+// technik-pruefers, Befund 6). Seitdem bekommt jede Karte mit Foto homePhoto, die Startfrage nur nicht heikle.
 test('jede Karte mit Foto hat ihre Fotodaten sofort (homePhoto oder world-photo-core.json)',()=>{
  const index=read('../app/world-index.json'),photos=read('../app/world-photos.json'),core=read('../app/world-photo-core.json');
  const mitFoto=topics.filter(t=>t.image&&photos[t.image]);assert(mitFoto.length>1);

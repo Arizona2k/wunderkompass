@@ -976,7 +976,39 @@
     "year": 628,
     "era": "Wissen & Städte",
     "sensitive": false,
-    "date": "628 n. Chr."
+    "date": "628 n. Chr.",
+    "image": "bakhshali-zahlzeichen-hoernle",
+    "homeQuestion": "Was ergibt 8 + 0?",
+    "homePhoto": {
+      "id": "bakhshali-zahlzeichen-hoernle",
+      "src": "/world/history/bakhshali-zahlzeichen-hoernle-960.webp",
+      "author": "Augustus Hoernle (1841-1918)",
+      "license": "Public domain (PD-US, PD-old-70)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-old-70",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Bakhshali_numerals_2.jpg",
+      "alt_de": "Auf altem Papier stehen geschwungene Zeichen in zwei Reihen. Bei manchen stehen zwei Formen nebeneinander. Unter jedem Zeichen steht unsere heutige Ziffer. Ganz unten rechts ist nur ein schwarzer Punkt.",
+      "caption": "So schrieb man Zahlen in einem uralten Rechenbuch auf Birkenrinde. Die Null war darin ein dicker Punkt.",
+      "width": 960,
+      "height": 567,
+      "transformations_de": "In zwei Zeilen gesetzt (damit die Zeichen auf schmalen Bildschirmen groß genug bleiben): Der rechte Teil steht unter dem linken, der freie Platz daneben hat die Papierfarbe des Bildes, dann proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "focus": "100% 50%",
+      "label": "Historischer Druck",
+      "variants": [
+        {
+          "src": "/world/history/bakhshali-zahlzeichen-hoernle-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/bakhshali-zahlzeichen-hoernle-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/bakhshali-zahlzeichen-hoernle-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-compass",
@@ -997,7 +1029,37 @@
     "year": 1050,
     "era": "Wissen & Städte",
     "sensitive": false,
-    "date": "nach 1000 n. Chr. (ungefähre Zeit)"
+    "date": "nach 1000 n. Chr. (ungefähre Zeit)",
+    "image": "chinesischer-schiffskompass-1760",
+    "homeQuestion": "Wobei hilft ein Kompass?",
+    "homePhoto": {
+      "id": "chinesischer-schiffskompass-1760",
+      "src": "/world/history/chinesischer-schiffskompass-1760-960.webp",
+      "author": "Victoria C",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Chinese_Mariner's_Compass_c._1760,_National_Maritime_Museum.jpg",
+      "alt_de": "Eine runde Dose aus Holz hat einen dunklen Ring mit Schriftzeichen. Eines davon ist rot. In der Mitte liegt eine kleine Nadel unter Glas. Rechts daneben liegt der Holzdeckel.",
+      "caption": "Ein Schiffskompass aus China, über 250 Jahre alt. Er ist nur knapp 9 Zentimeter breit.",
+      "width": 960,
+      "height": 638,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "variants": [
+        {
+          "src": "/world/history/chinesischer-schiffskompass-1760-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/chinesischer-schiffskompass-1760-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/chinesischer-schiffskompass-1760-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-medieval_cities",
@@ -1266,7 +1328,36 @@
     "year": 1939,
     "era": "Unsere jüngere Welt",
     "sensitive": true,
-    "date": "1939–1945"
+    "date": "1939–1945",
+    "image": "westerplatte-denkmal",
+    "homePhoto": {
+      "id": "westerplatte-denkmal",
+      "src": "/world/history/westerplatte-denkmal-960.webp",
+      "author": "Virtual-Pano",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:06561_Westerplatte_pillars_monument.jpg",
+      "alt_de": "Vorne stehen viele dunkle Säulen in verschiedenen Höhen. Dahinter wachsen Bäume und Büsche. Links oben ragt ein graues Steindenkmal in den Himmel. Darüber ziehen Wolken.",
+      "caption": "Oben auf dem Hügel siehst du ein hohes Denkmal aus Stein. Der Ort heißt Westerplatte und liegt an der Küste von Polen. Dort erinnern Menschen jedes Jahr am 1. September an den Kriegsbeginn.",
+      "width": 960,
+      "height": 640,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "30% 30%",
+      "variants": [
+        {
+          "src": "/world/history/westerplatte-denkmal-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/westerplatte-denkmal-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/westerplatte-denkmal-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-un",
@@ -1287,7 +1378,37 @@
     "year": 1945,
     "era": "Unsere jüngere Welt",
     "sensitive": false,
-    "date": "24. Oktober 1945"
+    "date": "24. Oktober 1945",
+    "image": "un-flaggen-new-york",
+    "homeQuestion": "Warum wurde die UNO gegründet?",
+    "homePhoto": {
+      "id": "un-flaggen-new-york",
+      "src": "/world/history/un-flaggen-new-york-960.webp",
+      "author": "Damzow",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Flags_at_the_United_Nations_headquarters_2.jpg",
+      "alt_de": "Bunte Flaggen hängen an hohen Masten. Oben auf jedem Mast sitzt eine goldene Kugel. Rechts sieht man den Rand eines hellen Gebäudes. Der Himmel ist hell.",
+      "caption": "Diese Flaggen wehen in New York vor dem Haus der Vereinten Nationen. Heute gehören 193 Länder dazu, fast alle der Welt.",
+      "width": 960,
+      "height": 640,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "50% 50%",
+      "variants": [
+        {
+          "src": "/world/history/un-flaggen-new-york-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/un-flaggen-new-york-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/un-flaggen-new-york-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-berlin_wall_build",
@@ -1379,7 +1500,37 @@
     "year": 1989,
     "era": "Unsere jüngere Welt",
     "sensitive": false,
-    "date": "1989 / 1991"
+    "date": "1989 / 1991",
+    "image": "nextcube-erster-webserver",
+    "homeQuestion": "Was stimmt über Web und Internet?",
+    "homePhoto": {
+      "id": "nextcube-erster-webserver",
+      "src": "/world/history/nextcube-erster-webserver-960.webp",
+      "author": "User:Coolcaesar at en.wikipedia",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:First_Web_Server.jpg",
+      "alt_de": "Ein alter Bildschirm steht neben einem schwarzen Kasten. Auf dem Kasten klebt ein weißes Schild mit roter Schrift. Davor liegen eine Tastatur und ein Blatt mit Kreisen und Pfeilen. Rechts liegt ein aufgeschlagenes Buch.",
+      "caption": "Auf diesem Computer war die erste Webseite der Welt gespeichert. Das weiße Schild warnt auf Englisch: Nicht ausschalten!",
+      "width": 960,
+      "height": 720,
+      "transformations_de": "Aufgenommen 2005 im Museum Microcosm am CERN. Auf Commons von anderen Nutzern nachbearbeitet: Flecken und Blitzlicht-Spiegelung entfernt, Kontrast, Klarheit und Farbe verstärkt. Von uns proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "fit": "contain",
+      "variants": [
+        {
+          "src": "/world/history/nextcube-erster-webserver-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/nextcube-erster-webserver-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/nextcube-erster-webserver-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-berlin_wall_fall",
@@ -1400,7 +1551,37 @@
     "year": 1989.9,
     "era": "Unsere jüngere Welt",
     "sensitive": false,
-    "date": "9. November 1989"
+    "date": "9. November 1989",
+    "image": "berlin-mauer-brandenburger-tor-1989",
+    "homeQuestion": "Wann wurden die Berliner Grenzübergänge geöffnet?",
+    "homePhoto": {
+      "id": "berlin-mauer-brandenburger-tor-1989",
+      "src": "/world/history/berlin-mauer-brandenburger-tor-1989-960.webp",
+      "author": "SSGT F. Lee Corkran",
+      "license": "Public domain (PD-USGov)",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:BrandenburgerTorDezember1989.jpg",
+      "alt_de": "Eine bunt bemalte Mauer zieht sich im Bogen durchs Bild. Davor drängen sich viele Leute. Dahinter steht ein großes Tor mit Säulen. Auch dort stehen viele Menschen. Der Himmel ist blau.",
+      "caption": "Das Brandenburger Tor im Dezember. An anderen Stellen war die Mauer schon offen. Hier gab es erst kurz vor Weihnachten einen Durchgang.",
+      "width": 960,
+      "height": 646,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "50% 40%",
+      "variants": [
+        {
+          "src": "/world/history/berlin-mauer-brandenburger-tor-1989-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/berlin-mauer-brandenburger-tor-1989-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/berlin-mauer-brandenburger-tor-1989-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-reunification",
@@ -1435,7 +1616,37 @@
     "year": 2000,
     "era": "Unsere jüngere Welt",
     "sensitive": false,
-    "date": "2. November 2000"
+    "date": "2. November 2000",
+    "image": "iss-expedition-1-orangen",
+    "homeQuestion": "Was ist die ISS?",
+    "homePhoto": {
+      "id": "iss-expedition-1-orangen",
+      "src": "/world/history/iss-expedition-1-orangen-960.webp",
+      "author": "NASA",
+      "license": "Public domain — NASA",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:ISS_Expedition_1_crew_portrait.jpg",
+      "alt_de": "Drei Männer lächeln in die Kamera. Zwei tragen blaue Anzüge. Einer trägt ein dunkles T-Shirt. Über ihren Händen hängen Orangen frei in der Luft. Dahinter sieht man Kabel und Geräte. Von links: Juri Gidsenko, William Shepherd und Sergei Krikaljow.",
+      "caption": "Die ersten Bewohner der Raumstation ISS, einige Wochen nach ihrem Einzug. Vor ihnen schweben drei Orangen.",
+      "width": 960,
+      "height": 640,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "50% 30%",
+      "variants": [
+        {
+          "src": "/world/history/iss-expedition-1-orangen-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/iss-expedition-1-orangen-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/iss-expedition-1-orangen-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "history-september11",
@@ -1472,7 +1683,38 @@
     "year": 2022,
     "era": "Unsere jüngere Welt",
     "sensitive": false,
-    "date": "12. Juli 2022 (erste vollständige Bildauswahl)"
+    "date": "12. Juli 2022 (erste vollständige Bildauswahl)",
+    "image": "webb-suedlicher-ringnebel",
+    "homeQuestion": "Wobei hilft das Webb-Teleskop?",
+    "homePhoto": {
+      "id": "webb-suedlicher-ringnebel",
+      "src": "/world/history/webb-suedlicher-ringnebel-960.webp",
+      "author": "NASA, ESA, CSA, STScI, and the Webb ERO Production Team",
+      "license": "Public domain — NASA",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Southern_Ring_Nebula_by_Webb_Telescope_(2022).jpg",
+      "alt_de": "Ein leuchtender Ring sieht aus wie ein Auge. Innen ist er hellblau und außen orange und rot. Ganz innen strahlt ein heller Stern. Ringsum funkeln viele kleine Lichtpunkte.",
+      "caption": "Diese riesige Wolke aus Gas und Staub heißt Südlicher Ringnebel. Ein Stern am Ende seines Lebens hat sie ins All geblasen. Das ist aber nicht der helle Stern in der Mitte. Es ist sein Nachbar, der hier nur schwach leuchtet.",
+      "width": 960,
+      "height": 894,
+      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
+      "focus": "50% 50%",
+      "label": "Teleskopbild",
+      "variants": [
+        {
+          "src": "/world/history/webb-suedlicher-ringnebel-320.webp",
+          "width": 320
+        },
+        {
+          "src": "/world/history/webb-suedlicher-ringnebel-640.webp",
+          "width": 640
+        },
+        {
+          "src": "/world/history/webb-suedlicher-ringnebel-960.webp",
+          "width": 960
+        }
+      ]
+    }
   },
   {
     "id": "person-marie_curie",
