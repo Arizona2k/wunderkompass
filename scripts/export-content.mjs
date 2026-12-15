@@ -65,8 +65,10 @@ const homeIndex=worldIndex.map(previous=>{
  const metadata={id:topic.id,category:topic.category,title:topic.title,intro:topic.intro,aliases:topic.aliases,locations:topic.locations,image:topic.image,model:topic.model,group:topic.animal?.group,habitat:topic.animal?.habitat,date:topic.history?.date??topic.invention?.date,year:topic.history?.year??topic.invention?.year,field:topic.person?.field,lifespan:topic.person?.lifespan,sensitive:topic.history?.sensitive};
  for(const [field,value]of Object.entries(metadata)){if(value===undefined)delete entry[field];else entry[field]=value;}
  if(!entry.image||!photoMetadata[entry.image])return entry;
- // Fotodaten sofort für jede Karte mit Foto, auch heikle (Kachel und Kartenkopf zeigen das Foto; seit PR #159 die
- // Westerplatte). Die Startfrage bekommen nur Karten, die nicht heikel sind: Nur sie kommen auf die Startseite.
+ // Fotodaten sofort für jede Karte mit Foto, auch heikle (seit PR #159 die Westerplatte). Ein Foto zeigen Kachel,
+ // Kartenkopf und die Tagesentdeckung der Startseite (discoveryDay wählt aus allen Karten, auch heiklen, und
+ // DiscoveryTopicMedia zeigt jedes image, vor der Zustimmung); das hängt an image, homePhoto macht es nur sofort
+ // sichtbar. Die Startfrage bekommen nur Karten, die nicht heikel sind: Nur sie werden Startmotiv.
  const homePhoto=corePhotoIds.includes(entry.image)?undefined:photoMetadata[entry.image];
  if(entry.sensitive||topic.history?.sensitive)return {...entry,homePhoto};
  if(topic.image!==entry.image||typeof topic.question?.prompt!=='string'||!topic.question.prompt.trim())throw Error('Stale photo/question discovery metadata '+entry.id);

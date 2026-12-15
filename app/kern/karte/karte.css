@@ -19,11 +19,21 @@
 .kartenbild-gross > .world-photo img { height: var(--kopf-hoehe); object-fit: cover; }
 /* Ganz sichtbare Bilder: Der Rahmen ist so hoch wie das Bild, höchstens so hoch wie ein Foto-Kopf. Breite Bilder
    (Zahlenstreifen, Landkarten, Drucke) haben so keinen leeren Rand mehr oben und unten; hohe bleiben wie bisher.
-   Kein Sprung beim Laden: Das Seitenverhältnis kommt aus width und height am Bild und gilt für das Bild ohne Rand. */
-.kartenbild-gross > .world-photo.media-contain img { height: auto; min-height: 150px; max-height: var(--kopf-hoehe); object-fit: contain; padding: 14px; }
+   Kein Sprung beim Laden: Die Höhe steht schon vor dem Laden fest, aus der Breite des Rahmens (cqw), den Maßen des Bilds
+   (--foto-b, --foto-h aus fotoMasse in app/world-media.tsx) und dem Innenabstand (14 px rundum = 28 px). Nur mit width und
+   height am Bild rechnete Firefox das Seitenverhältnis vor dem Laden auf das Bild samt Innenabstand: Bei 320 px sprang
+   der Kopf um bis zu 43 px (Design-Prüfung PR #159). Fehlen die Maße, gilt die Rechnung nicht und die Höhe ist „auto“. */
+.kartenbild-gross > .world-photo.media-contain { container-type: inline-size; }
+.kartenbild-gross > .world-photo.media-contain img {
+  height: calc((100cqw - 28px) * var(--foto-h) / var(--foto-b) + 28px);
+  min-height: 150px; max-height: var(--kopf-hoehe); object-fit: contain; padding: 14px;
+}
 /* Steht ein Kennwort („Gemälde“, „Spätere Darstellung“) oben links, beginnt ein ganz sichtbares Bild darunter:
-   Bei schmalen Hochformaten lag das Schild sonst auf Mütze oder Kopf (Design-Prüfung Bilder-Strang, 24.11.2026). */
-.kartenbild-gross:has(> .kartenbild-kennwort) > .world-photo.media-contain img { padding-top: 46px; }
+   Bei schmalen Hochformaten lag das Schild sonst auf Mütze oder Kopf (Design-Prüfung Bilder-Strang, 24.11.2026).
+   Innenabstand dann oben 46 px und unten 14 px, zusammen 60 px. */
+.kartenbild-gross:has(> .kartenbild-kennwort) > .world-photo.media-contain img {
+  height: calc((100cqw - 28px) * var(--foto-h) / var(--foto-b) + 60px); padding-top: 46px;
+}
 /* Ab Tablet-Breite ist das Bild so hoch wie neben dem Text (360 px); mit 260 px wirkten Hochformate
    im breiten Rahmen bei 768 px verloren (Design-Prüfung Bilder-Strang, 24.11.2026). */
 @media (min-width: 600px) {
@@ -263,6 +273,9 @@
 .dazu-passt-bild { display: block; min-width: 0; }
 .dazu-passt-bild .kartenbild { border-radius: 0; }
 .dazu-passt-bild .world-photo img { width: 100%; height: 150px; object-fit: cover; }
+/* Ganz sichtbare Bilder gleich hoch wie Fotos: Sonst galt die stärkere Regel aus globals.css (190 px, am Handy 180 px),
+   und Kacheln nebeneinander waren verschieden hoch (Code-Prüfung PR #159). */
+.dazu-passt-bild .world-photo.compact.media-contain img { height: 150px; }
 .dazu-passt-bild .kartenbild-motiv { min-height: 150px; }
 /* Motivkachel ohne eigenen Titel: Er steht direkt darunter als Kacheltitel und würde in der kleinen Fläche abgeschnitten. */
 .dazu-passt-bild .kartenbild-motiv { justify-content: center; }
@@ -313,6 +326,7 @@
   /* Modelle und Zeichnungen brauchen auf dem Handy jede Breite. */
   .wissenskarte-ausprobieren { padding: 0 12px; }
   .dazu-passt-bild .world-photo img, .dazu-passt-bild .kartenbild-motiv, .dazu-passt-symbol { height: 120px; min-height: 120px; }
+  .dazu-passt-bild .world-photo.compact.media-contain img { height: 120px; }
   /* Globus, Spiel, Labor und Reise als kompakte Zeilen: Symbol links, Titel und Satz rechts.
      Die Nachbarkarte bleibt eine große Bildkachel, damit ihr Satz „warum“ breit und gut lesbar bleibt. */
   .dazu-passt-kachel:is(.dazu-passt-globus, .dazu-passt-link, .dazu-passt-spiel) {

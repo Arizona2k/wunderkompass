@@ -2381,34 +2381,6 @@
       ]
     },
     {
-      "id": "un-flaggen-new-york",
-      "src": "/world/history/un-flaggen-new-york-960.webp",
-      "author": "Damzow",
-      "license": "CC BY-SA 3.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
-      "source_page_url": "https://commons.wikimedia.org/wiki/File:Flags_at_the_United_Nations_headquarters_2.jpg",
-      "alt_de": "Bunte Flaggen hängen an hohen Masten. Oben auf jedem Mast sitzt eine goldene Kugel. Rechts sieht man den Rand eines hellen Gebäudes. Der Himmel ist hell.",
-      "caption": "Diese Flaggen wehen in New York vor dem Haus der Vereinten Nationen. Heute gehören 193 Länder dazu, fast alle der Welt.",
-      "width": 960,
-      "height": 640,
-      "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
-      "focus": "50% 50%",
-      "variants": [
-        {
-          "src": "/world/history/un-flaggen-new-york-320.webp",
-          "width": 320
-        },
-        {
-          "src": "/world/history/un-flaggen-new-york-640.webp",
-          "width": 640
-        },
-        {
-          "src": "/world/history/un-flaggen-new-york-960.webp",
-          "width": 960
-        }
-      ]
-    },
-    {
       "id": "berlin-mauer-brandenburger-tor-1989",
       "src": "/world/history/berlin-mauer-brandenburger-tor-1989-960.webp",
       "author": "SSGT F. Lee Corkran",
@@ -2472,7 +2444,7 @@
       "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
       "source_page_url": "https://commons.wikimedia.org/wiki/File:Southern_Ring_Nebula_by_Webb_Telescope_(2022).jpg",
       "alt_de": "Ein leuchtender Ring sieht aus wie ein Auge. Innen ist er hellblau und außen orange und rot. Ganz innen strahlt ein heller Stern. Ringsum funkeln viele kleine Lichtpunkte.",
-      "caption": "Diese riesige Wolke aus Gas und Staub heißt Südlicher Ringnebel. Ein Stern am Ende seines Lebens hat sie ins All geblasen. Das ist aber nicht der helle Stern in der Mitte. Es ist sein Nachbar, der hier nur schwach leuchtet.",
+      "caption": "Ein Stern am Ende seines Lebens hat diese Wolke aus Gas und Staub ins All geblasen. Das war nicht der helle Stern in der Mitte, sondern sein Nachbar. Im Bild ist er kaum zu sehen.",
       "width": 960,
       "height": 894,
       "transformations_de": "Proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
@@ -2528,13 +2500,12 @@
       "license": "Public domain (PD-US, PD-old-70)",
       "license_url": "https://commons.wikimedia.org/wiki/Template:PD-old-70",
       "source_page_url": "https://commons.wikimedia.org/wiki/File:Bakhshali_numerals_2.jpg",
-      "alt_de": "Auf altem Papier stehen geschwungene Zeichen in zwei Reihen. Bei manchen stehen zwei Formen nebeneinander. Unter jedem Zeichen steht unsere heutige Ziffer. Ganz unten rechts ist nur ein schwarzer Punkt.",
+      "alt_de": "Auf einer alten Buchseite stehen geschwungene Zeichen in zwei Reihen. Bei manchen gibt es zwei Formen. Dazwischen steht das englische Wort für „oder“. Unter den Zeichen steht immer unsere heutige Ziffer. Das letzte Zeichen der unteren Reihe ist nur ein schwarzer Punkt.",
       "caption": "So schrieb man Zahlen in einem uralten Rechenbuch auf Birkenrinde. Die Null war darin ein dicker Punkt.",
       "width": 960,
       "height": 567,
       "transformations_de": "In zwei Zeilen gesetzt (damit die Zeichen auf schmalen Bildschirmen groß genug bleiben): Der rechte Teil steht unter dem linken, der freie Platz daneben hat die Papierfarbe des Bildes, dann proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; Bildinhalt nicht beschnitten, keine KI-Bildänderung.",
       "fit": "contain",
-      "focus": "100% 50%",
       "label": "Historischer Druck",
       "variants": [
         {

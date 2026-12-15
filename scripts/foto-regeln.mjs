@@ -54,6 +54,15 @@ export function pruefeVorschlag(vorschlag, {fotos, katalog}) {
     if (!alt) throw new Error('neu_export braucht ein vorhandenes Foto mit dieser foto_id');
     if (karte.image !== vorschlag.foto_id) throw new Error('neu_export: die Karte zeigt dieses Foto nicht');
     if (seitenName(alt.source_page_url) !== seitenName(vorschlag.source_page_url)) throw new Error('neu_export nur aus demselben Original');
+    // zeilen und zuschnitt kommen nicht aus dem Bestand (ergaenzeNeuExport): Fehlen sie, würde das Bild still anders
+    // gebaut, etwa die Null wieder als langer Streifen (Code-Prüfung PR #159, Befund 3).
+    const unserText = unsereBearbeitung(alt.transformations_de);
+    if (/[Ii]n zwei Zeilen gesetzt \(/.test(unserText) && !vorschlag.zeilen) {
+      throw new Error('neu_export: das Bild steht bisher in zwei Zeilen; zeilen aus der alten Vorschlagsdatei wieder angeben');
+    }
+    if (unserText.includes('Ausschnitt aus dem Original (') && !vorschlag.zuschnitt) {
+      throw new Error('neu_export: das Bild ist bisher ein Ausschnitt; zuschnitt aus der alten Vorschlagsdatei wieder angeben');
+    }
     if (!alterTextBleibt(alt, vorschlag)) {
       throw new Error('neu_export: der alte Bearbeitungstext hat eine ältere Form und ginge verloren; was davon bleibt, als commons_bearbeitung angeben (oder bearbeitung_alt_ok mit Grund)');
     }
@@ -83,6 +92,13 @@ export function bildBearbeitung(vorschlag, breiten) {
 export function commonsBearbeitungAus(transformations) {
   const stelle = String(transformations ?? '').lastIndexOf(' Von uns ');
   return stelle > 0 ? transformations.slice(0, stelle) : undefined;
+}
+
+// Unser Teil des Bearbeitungstexts: alles ab dem letzten „ Von uns “, ohne Commons-Teil der ganze Text.
+function unsereBearbeitung(transformations) {
+  const text = String(transformations ?? '');
+  const stelle = text.lastIndexOf(' Von uns ');
+  return stelle > 0 ? text.slice(stelle) : text;
 }
 
 // Ein Neu-Export braucht nur foto_id, karte und neu_export: alles Übrige kommt aus dem vorhandenen Eintrag,
@@ -197,6 +213,8 @@ export function pruefeZeilen(z) {
   if (!z || typeof z !== 'object' || typeof z.schnitt !== 'number' || z.schnitt < 0.2 || z.schnitt > 0.8) {
     throw new Error('zeilen braucht schnitt als Anteil der Breite zwischen 0.2 und 0.8');
   }
+  const fremd = Object.keys(z).filter(k => !['schnitt', 'grund', 'abstand'].includes(k));
+  if (fremd.length) throw new Error(`zeilen kennt nur schnitt, grund und abstand, nicht ${fremd.join(', ')}`);
   if (typeof z.grund !== 'string' || !z.grund.trim()) throw new Error('zeilen braucht einen grund');
   if (z.abstand != null && (typeof z.abstand !== 'number' || z.abstand < 0 || z.abstand > 0.5)) throw new Error('zeilen.abstand ist ein Anteil der Zeilenhöhe zwischen 0 und 0.5');
 }

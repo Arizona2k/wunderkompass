@@ -41,8 +41,11 @@ const QUALITAET = '78';
 const PAUSE_MS = 1500;
 // Wikimedia verlangt einen erkennbaren Client; keine persönlichen Daten.
 const KENNUNG = 'WunderKompass-Bildeinbau/1.0 (https://wunderkompass.vercel.app)';
-// So groß ist der Kartenkopf (app/kern/karte/karte.css: 260 px hoch) auf dem Handy und am Rechner.
-const KOPF_FORMATE = [{name: 'handy', breite: 320, hoehe: 260}, {name: 'rechner', breite: 700, hoehe: 260}];
+// So groß ist der Kartenkopf (app/kern/karte/karte.css, --kopf-hoehe) bei 320 px (Handy), 768 px (Tablet, eine Spalte)
+// und 1280 px (Rechner, zwei Spalten), gemessen in Chromium (PR #159). Ganz sichtbare Bilder (fit „contain“) sind niedriger.
+const KOPF_FORMATE = [{name: 'handy', breite: 292, hoehe: 260}, {name: 'tablet', breite: 722, hoehe: 360}, {name: 'rechner', breite: 502, hoehe: 360}];
+// Grund des Rahmens je Welt (--motiv-grund in app/kern/karte/karte.css); Tiere und Natur nehmen den Grundwert.
+const MOTIV_GRUND = {history: '#fbf1e2', people: '#efedf9', inventions: '#fff2df', buildings: '#e9f2fa', science: '#e6f3f5'};
 
 const argumente = process.argv.slice(2);
 const nurPruefen = argumente.includes('--nur-pruefen');
@@ -102,7 +105,7 @@ for (const {vorschlag, karte} of geprueft) {
     }
     const bild = await bildBauen(vorschlag, karte, commons);
     if (vorschauOrdner) {
-      tafel.push(...kopfVorschau(vorschlag, bild));
+      tafel.push(...kopfVorschau(vorschlag, bild, karte));
       fertig.push(`${karte.id}: ${vorschlag.foto_id} (Vorschau ${bild.breiten.join('/')} px)`);
       continue;
     }
@@ -308,15 +311,26 @@ async function bildBauen(vorschlag, karte, commons) {
   };
 }
 
-// Zeigt, was der Kartenkopf (260 px hoch, object-fit: cover und focus) auf Handy und Rechner sichtbar lässt.
-function kopfVorschau(vorschlag, bild) {
+// Zeigt, was der Kartenkopf auf Handy, Tablet und Rechner sichtbar lässt: Fotos füllen ihn (object-fit: cover, focus),
+// ganz sichtbare Bilder bekommen einen Rahmen in ihrer eigenen Höhe wie im CSS (app/kern/karte/karte.css): Innenabstand 14 px
+// rundum, mit Kennwort-Schild oben 46 px; Höhe aus der Breite, mindestens 150 px, höchstens die Kopfhöhe.
+function kopfVorschau(vorschlag, bild, karte) {
   const quelle = bild.dateien.at(-1);
   const [w, h] = masse(quelle);
   const [fx, fy] = (vorschlag.focus ?? '50% 50%').split(' ').map(p => Number.parseFloat(p) / 100);
+  const kennwort = fotoKennwort(vorschlag.label ? LABEL_IM_BESTAND[vorschlag.label] : fotos[vorschlag.foto_id]?.label);
+  const grund = MOTIV_GRUND[karte.category] ?? '#eaf5ef';
   return KOPF_FORMATE.map(format => {
     const ziel = path.join(vorschauOrdner, `${vorschlag.foto_id}-${format.name}.jpg`);
     if (vorschlag.fit === 'contain') {
-      execFileSync('convert', [quelle, '-resize', `${format.breite - 28}x${format.hoehe - 28}`, '-background', '#efedf9', '-gravity', 'center', '-extent', `${format.breite}x${format.hoehe}`, ziel]);
+      const oben = kennwort ? 46 : 14;
+      const innenBreite = format.breite - 28;
+      const hoehe = Math.min(format.hoehe, Math.max(150, Math.round(innenBreite * h / w + oben + 14)));
+      const innenHoehe = hoehe - oben - 14;
+      execFileSync('convert', [quelle, '-resize', `${innenBreite}x${innenHoehe}`, '-background', grund, '-gravity', 'center',
+        '-extent', `${innenBreite}x${innenHoehe}`, '-gravity', 'north', '-splice', `0x${oben}`, '-gravity', 'south', '-splice', '0x14',
+        '-gravity', 'west', '-splice', '14x0', '-gravity', 'east', '-splice', '14x0', ziel]);
+      if (kennwort) execFileSync('convert', [ziel, '-gravity', 'northwest', '-fill', '#333333', '-pointsize', '13', '-annotate', '+16+14', kennwort, ziel]);
     } else {
       const massstab = Math.max(format.breite / w, format.hoehe / h);
       const sw = Math.round(w * massstab), sh = Math.round(h * massstab);

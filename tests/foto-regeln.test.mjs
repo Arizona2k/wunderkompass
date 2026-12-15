@@ -2,7 +2,8 @@
 // Urheber und Quelle passen zur Commons-Datei, nie hochskaliert.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pruefeVorschlag, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, pruefeZeilen, zeilenBreite, vereinfacht, pruefeLizenzLink, bildBearbeitung, commonsBearbeitungAus, ergaenzeNeuExport} from '../scripts/foto-regeln.mjs';
+import {pruefeVorschlag, vergleicheCommons, lizenzArt, zielBreiten, fokusGueltig, pruefeZuschnitt, pruefeZeilen, zeilenBreite, vereinfacht, pruefeLizenzLink, bildBearbeitung, commonsBearbeitungAus, ergaenzeNeuExport, LABEL_IM_BESTAND} from '../scripts/foto-regeln.mjs';
+import {fotoKennwort} from '../app/kern/karte/karten-daten.ts';
 
 const katalog = [
   {id: 'animal-orca', category: 'animals', image: 'orca'},
@@ -135,6 +136,8 @@ test('zeilen: ein breiter Streifen in zwei Zeilen, mit Prüfung und Bearbeitungs
     assert.throws(() => pruefeZeilen(falsch), /zeilen/, JSON.stringify(falsch));
   }
   assert.throws(() => pruefeZeilen({...zeilen, abstand: 0.8}), /abstand/);
+  // Ein Tippfehler im Schlüssel fällt auf, statt still ohne Abstand zu bauen (Code-Prüfung PR #159, Befund 4).
+  assert.throws(() => pruefeZeilen({...zeilen, abstandt: 0.1}), /nur schnitt, grund und abstand, nicht abstandt/);
   assert.throws(() => pruefeVorschlag(vorschlag({zeilen: {schnitt: 0.95, grund: 'x'}}), bestand), /zeilen/);
   // Die breitere Zeile bestimmt die Breite: 1958 px bei 0,49 → 959 oben, 999 unten.
   assert.equal(zeilenBreite(1958, zeilen), 999);
@@ -208,4 +211,45 @@ test('ein Neu-Export verliert keinen Satz eines älteren Bearbeitungstexts still
   assert.throws(() => pruefeVorschlag(ergaenzeNeuExport({...neu, bearbeitung_alt_ok: 'kurz'}, fotosAlt), alt), /ältere Form/);
   assert.equal(pruefeVorschlag(ergaenzeNeuExport({...neu, commons_bearbeitung: 'Kein eigener Urheberrechtsanspruch am ursprünglichen US-Regierungswerk.'}, fotosAlt), alt).id, 'animal-orca');
   assert.equal(pruefeVorschlag(ergaenzeNeuExport({...neu, bearbeitung_alt_ok: 'Der alte Satz betraf nur die alte Größe.'}, fotosAlt), alt).id, 'animal-orca');
+});
+
+test('ein Neu-Export verlangt zeilen und zuschnitt wieder, wenn das Bild bisher so gebaut war', () => {
+  // ergaenzeNeuExport übernimmt beide nicht aus dem Bestand; ohne sie würde die Null still wieder ein langer
+  // Streifen (Code-Prüfung PR #159, Befund 3).
+  const quelle = 'https://commons.wikimedia.org/wiki/File:Orca_breaching.jpg';
+  const zeilen = {schnitt: 0.49, grund: 'damit die Zeichen am Handy größer sind'};
+  const zuschnitt = {links: 0, oben: 0, breite: 1, hoehe: 0.8, grund: 'Rand'};
+  const bestandMit = (bauplan, commons) => {
+    const unser = bildBearbeitung(bauplan, [320, 640]);
+    const text = commons ? `${commons} Von uns bearbeitet: ${unser}` : unser;
+    return {fotos: {orca: {id: 'orca', author: 'A. Fotograf', license: 'CC BY 4.0', license_url: 'https://creativecommons.org/licenses/by/4.0/',
+      source_page_url: quelle, alt_de: 'Ein Orca.', variants: [{width: 320}, {width: 640}], transformations_de: text}}, katalog};
+  };
+  const neu = {karte: 'animal-orca', foto_id: 'orca', neu_export: true};
+  const pruefe = (b, extra = {}) => pruefeVorschlag(ergaenzeNeuExport({...neu, ...extra}, b.fotos), b);
+  const zweiZeilen = bestandMit({zeilen});
+  assert.throws(() => pruefe(zweiZeilen), /bisher in zwei Zeilen; zeilen/);
+  assert.throws(() => pruefe(zweiZeilen, {bearbeitung_alt_ok: 'Der alte Text darf weg, er betraf nur die Größe.'}), /bisher in zwei Zeilen/);
+  assert.equal(pruefe(zweiZeilen, {zeilen}).id, 'animal-orca');
+  // auch mit Commons-Vorspann (dort wird „Von uns bearbeitet: In zwei Zeilen …“ groß geschrieben)
+  const mitVorspann = bestandMit({zeilen}, 'Auf Commons gedreht.');
+  assert.throws(() => pruefe(mitVorspann), /bisher in zwei Zeilen/);
+  assert.equal(pruefe(mitVorspann, {zeilen}).id, 'animal-orca');
+  const ausschnitt = bestandMit({zuschnitt, zeilen});
+  assert.throws(() => pruefe(ausschnitt, {zeilen}), /bisher ein Ausschnitt; zuschnitt/);
+  assert.throws(() => pruefe(ausschnitt, {zuschnitt}), /bisher in zwei Zeilen/);
+  assert.equal(pruefe(ausschnitt, {zuschnitt, zeilen}).id, 'animal-orca');
+  // Steht „Ausschnitt aus dem Original“ nur im Commons-Teil, zählt es nicht als unser Ausschnitt.
+  const nurCommons = bestandMit({}, 'Auf Commons ein Ausschnitt aus dem Original (Rand weg).');
+  assert.equal(pruefe(nurCommons).id, 'animal-orca');
+});
+
+// Die erlaubten label (LABEL_IM_BESTAND) und die Schilder auf der Karte (KENNWOERTER in app/kern/karte/karten-daten.ts)
+// werden an zwei Stellen gepflegt; „Teleskopbild“ musste in beide (Code-Prüfung PR #159, Befund 9). Nur ein Foto
+// bleibt ohne Schild.
+test('jedes erlaubte label außer „Foto“ bekommt auf der Karte ein Schild', () => {
+  for (const [label, imBestand] of Object.entries(LABEL_IM_BESTAND)) {
+    if (label === 'Foto') assert.equal(fotoKennwort(imBestand), undefined, 'ein Foto bekommt kein Schild');
+    else assert.ok(fotoKennwort(imBestand), `label „${label}“ (im Bestand „${imBestand}“) hat kein Kennwort`);
+  }
 });

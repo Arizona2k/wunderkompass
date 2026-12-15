@@ -2,7 +2,7 @@
 // Ausprobieren, Dazu passt und Bildnachweise.
 // Jeder Fall mit Lernstand prüft auch den Pass nach Neuladen: Dort hängt der Lernstand der Kinder.
 import assert from 'node:assert/strict';
-import {festeTagesentdeckung, ready, withPage} from './harness.mjs';
+import {festeTagesentdeckung, fokusZurueck, ready, withPage} from './harness.mjs';
 import {BROWSER_ERROR_FIELDS, browserErrorArrays, browserErrorsSettled, monitorBrowserErrors} from '../../scripts/browser-errors.mjs';
 import {aufklapperErkennbar, bleibtGroesser, grosseSchriftWaechst, kontrast, schrift14, tippflaechen48, zeichenZeigtOffen} from './lesbarkeit.mjs';
 import {angezeigteFrage, antwortKnopf, antworteRichtig, ersteFrageAufStufe, falscheAntworten, ganzEinfach, hauptfrage, karteDa, mehrErfahren, rateMal, richtigeAntwort, richtigerKnopf, stufeWaehlen, zeigtFrage, zusatzfragen, zusatzfragenAufStufe} from './karte-hilfen.mjs';
@@ -206,6 +206,8 @@ async function heikleKarteFragtVorher(page, {neuLaden, touch}) {
   await tippe(page.getByRole('button', {name: 'Die Erklärung anschauen', exact: true}), touch);
   await rateMal(page).getByRole('heading', {name: 'Rate mal!', exact: true}).waitFor(WARTEN);
   await page.locator('.world-short').waitFor(WARTEN);
+  // Der Knopf verschwindet mit seinem Klick; der Fokus kommt auf den Titel, nicht auf BODY (Design-Prüfung PR #159, Befund 9).
+  await fokusZurueck(page.locator('#world-topic-title'), 'nach der Zustimmung liegt der Fokus auf dem Kartentitel');
   await neuLaden();
   await rateMal(page).getByRole('heading', {name: 'Rate mal!', exact: true}).waitFor(WARTEN);
   assert.equal(await page.getByRole('button', {name: 'Die Erklärung anschauen', exact: true}).count(), 0, 'die Entscheidung bleibt nach Neuladen');

@@ -347,6 +347,10 @@ const LADEN_FAELLE = [
   {name: 'Startseite 1024', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: {width: 1024, height: 768}},
   {name: 'Startseite 1440', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: BREIT},
   {name: 'Eisbär-Karte 320', hash: '#world/topic/animal-polar-bear', titel: '#world-topic-title', foto: '[data-foto] img', view: SCHMAL},
+  // Ganz sichtbare Bilder (fit „contain“) mit Innenabstand, mit und ohne Kennwort: Firefox rechnete das Seitenverhältnis
+  // vor dem Laden auf das Bild samt Innenabstand, die Null-Karte sprang bei 320 px um 43 px (Design-Prüfung PR #159).
+  {name: 'Null-Karte 320', hash: '#world/topic/history-zero', titel: '#world-topic-title', foto: '.kartenbild-gross .world-photo img', view: SCHMAL},
+  {name: 'Flugzeug-Karte 1440', hash: '#world/topic/invention-airplane', titel: '#world-topic-title', foto: '.kartenbild-gross .world-photo img', view: BREIT},
   // Die Kacheln der Welt-Übersicht tragen ihren Nachweis; er muss mit dem Kartenverzeichnis kommen, nicht mit world-photos.json.
   {name: 'Tierwelt 390', hash: '#world/animals', titel: '#world-category-title', foto: '.world-topic-tile .world-photo img', view: {width: 390, height: 844, touch: true}},
 ];
