@@ -700,8 +700,8 @@ async function spielAusDialog({browser, base, ready, monitor, report}, {width, h
   monitor(page);
   const waehle = async knopf => { if (touch) await knopf.tap(); else await tasteAuf(knopf); };
   const pass = page.locator('.passport-dialog');
-  // Beim ersten Öffnen laden Lernstand und Fortschritt nach und schieben „Fünf Missionen“ nach unten; ein Tippen in dieser Zeit
-  // verpufft (Technik-Prüfung zum späten Fund in PR #160, B2). Darum erst nach `passBereit` wählen.
+  // Beim ersten Öffnen laden „Deine Lernwege“ und „Deine Sicherung“ nach und schieben „Fünf Missionen“ nach unten; ein Tippen
+  // in dieser Zeit verpufft (Technik-Prüfung zum späten Fund in PR #160, B2). Darum erst nach `passBereit` wählen.
   const passAuf = async () => {
     await waehle(page.getByRole('button', {name: 'Entdeckerpass öffnen', exact: true}));
     await pass.waitFor();

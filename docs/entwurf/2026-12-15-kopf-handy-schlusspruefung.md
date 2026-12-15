@@ -84,7 +84,7 @@ Keine.
 |---|---|
 | V1 Lage-Ausgleich bei Öffnern in der festen Leiste | Behoben in 3bb02b5e: `restoreRouteView` gleicht `wunderLage` nur für Öffner aus, die nicht in einem festen Behälter stehen (`inFestemBehaelter` aus `app/kern/sichtbar.ts`). Neuer Unit-Fall in `tests/route-view-restore.test.mjs`, Gegenprobe ohne die Änderung rot (genau dieser Fall). |
 | V2 `zurueckNachWissenslink` verlangt seinen Fall nicht | Behoben: Der Schritt sichert zu, dass „Weiter entdecken“ vor dem Tipp fehlt und nach Zurück über der Karte steht (`tests/browser/wissenskarte.mjs`). |
-| V3 Sätze in PR-Text, CHANGELOG und STATUS | Behoben: Fehlerliste 16 490 Bytes; „Station 1/7 · …“ statt „Station 1 von 7“; „bleibt oben“ nur, wenn die Seite rollt; nur Abstand und `scroll-margin-top` sind neu; offene Stellen im PR-Text gefüllt. |
+| V3 Sätze in PR-Text, CHANGELOG und STATUS | Behoben: Fehlerliste 17 387 Bytes (Stand nach der Schluss-Nachprüfung); „Station 1/7 · …“ statt „Station 1 von 7“; „bleibt oben“ nur, wenn die Seite rollt; nur Abstand und `scroll-margin-top` sind neu; offene Stellen im PR-Text gefüllt. |
 | V4 Vollprüfung auf dem Kopf | Lief auf 021fc8c2 und war rot (zwei späte Funde, siehe [später Fund Rückweg](2026-12-15-spaeter-fund-rueckweg.md)); behoben in 3bb02b5e, Vollprüfung danach neu auf dem Kopf. |
 | B1 UNO-Marke in „Entdeckung des Tages“ über der Mitte | BACKLOG (Phase 1, Punkt 26, Prüfungen von PR #160, (m)). |
 | B2 Kein Lage-Test für Stationswechsel | BACKLOG (ebenda, (n)). |

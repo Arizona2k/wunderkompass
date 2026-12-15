@@ -320,14 +320,16 @@ export async function passSchliessen(page, optionen = {}) {
 }
 
 // Klickt im offenen Pass auf „Pass neu beginnen“ und gibt die Bestätigung zurück (alertdialog), sobald sie da ist. Über dem Knopf
-// stehen nachgeladene Teile (Lernstand und Fortschritt, über Suspense): In Firefox rutscht er nach dem Öffnen des Passes binnen 0,4 s
+// stehen nachgeladene Teile („Deine Lernwege“ und „Deine Sicherung“, über Suspense): In Firefox rutscht er nach dem Öffnen binnen 0,4 s
 // um rund 1700 px nach unten (gemessen am 15.12.2026). Ein Klick in dieser Zeit verpufft, und „Pass zurücksetzen“ kommt nie
 // (später Fund PR #160, Engine-Schnellprüfung Firefox, Lauf 49617591425, Suite `spiel-auswahl`). Darum erst nach Ruhe klicken
 // (Regel 3), und vorher mit `passBereit` warten, bis kein Teil des Passes mehr lädt: Ob Playwright Anfragen sieht, die der Worker
 // der Seite bedient (`clients.claim` in build/learning-worker.js), ist nicht belegt; dann deckte nur die Ruhezeit das Rutschen
 // (Technik-Prüfung zum späten Fund, D1). Kommt die Bestätigung trotzdem nicht, sagt die Meldung das gleich, mit Lage des Knopfs,
 // übrigen Platzhaltern und Fokus (Regel 9), statt dass der nächste Knopf 30 s sucht. Nur eine echte Zeitüberschreitung bekommt
-// diese Meldung, ein anderer Fehler kommt unverändert durch (wie bei `ready`).
+// diese Meldung, ein anderer Fehler kommt unverändert durch (wie bei `ready`). Die Seitenfunktion bekommt die Auswahl der
+// Platzhalter als Argument: Eine Konstante dieser Datei gibt es in der Seite nicht, und die Meldung sagte nur „nicht lesbar“
+// (Schluss-Nachprüfung PR #160, N1); tests/browser-warten.test.mjs löst den Fall ohne Browser aus.
 // tests/browser-tasten.test.mjs hält Klick, Tippen und `activate(` auf den Knopf außerhalb dieser Datei an.
 export async function passNeuBeginnen(page) {
   const knopf = page.getByRole('button', {name: 'Pass neu beginnen', exact: true});
@@ -336,31 +338,32 @@ export async function passNeuBeginnen(page) {
   const bestaetigung = page.getByRole('alertdialog');
   await bestaetigung.waitFor({timeout: 10000}).catch(async fehler => {
     if (fehler?.name !== 'TimeoutError') throw fehler;
-    const lage = await page.evaluate(() => {
+    const lage = await page.evaluate(auswahl => {
       const ziel = [...document.querySelectorAll('.passport-dialog button')].find(b => b.textContent.trim() === 'Pass neu beginnen');
       const rahmen = ziel?.getBoundingClientRect();
       const fokus = document.activeElement;
       return {
         knopf: rahmen ? {oben: Math.round(rahmen.top), links: Math.round(rahmen.left)} : 'nicht da',
-        platzhalter: document.querySelectorAll(PASS_PLATZHALTER).length,
+        platzhalter: document.querySelectorAll(auswahl).length,
         fokus: fokus === document.body ? 'BODY' : fokus?.outerHTML.slice(0, 90),
       };
-    }).catch(() => 'nicht lesbar');
+    }, PASS_PLATZHALTER).catch(() => 'nicht lesbar');
     throw new Error(`„Pass neu beginnen“ geklickt, aber die Bestätigung kam nicht (Klick verpufft?): ${JSON.stringify(lage)}`, {cause: fehler});
   });
   return bestaetigung;
 }
 
 // Wartet, bis im offenen Entdeckerpass kein nachgeladener Teil mehr seinen Platzhalter zeigt (`LearningStatus` mit
-// `data-tone="loading"` aus app/learning-components.tsx, Suspense für Lernstand und Fortschritt in app/earth-explorer.tsx). Erst
-// dann stehen die Knöpfe darunter fest; vorher rutschen sie beim ersten Öffnen um rund 1700 px (Firefox, 15.12.2026). Für Klicks
-// und Tippen auf Ziele unter diesen Teilen (`passNeuBeginnen`, `passAuf` in tests/browser/spiel-auswahl.mjs).
+// `data-tone="loading"` aus app/learning-components.tsx, Suspense für „Deine Lernwege“ und „Deine Sicherung“ in
+// app/earth-explorer.tsx). Erst dann stehen die Knöpfe darunter fest; vorher rutschen sie beim ersten Öffnen um rund 1700 px
+// (Firefox, 15.12.2026). Für Klicks und Tippen auf Ziele unter diesen Teilen (`passNeuBeginnen`, `passAuf` in
+// tests/browser/spiel-auswahl.mjs).
 const PASS_PLATZHALTER = '.passport-dialog [data-learning-component="status"][data-tone="loading"]';
 export async function passBereit(page) {
   await page.locator('.passport-dialog').waitFor();
   await page.waitForFunction(auswahl => !document.querySelector(auswahl), PASS_PLATZHALTER, {timeout: 15000}).catch(fehler => {
     if (fehler?.name !== 'TimeoutError') throw fehler;
-    throw new Error('passBereit: Im Entdeckerpass lädt nach 15 s noch ein Teil (Platzhalter „wird geladen“ steht noch da).', {cause: fehler});
+    throw new Error('passBereit: Im Entdeckerpass lädt nach 15 s noch ein Teil (Platzhalter wie „Deine Lernwege kommen gleich …“ steht noch da).', {cause: fehler});
   });
 }
 
