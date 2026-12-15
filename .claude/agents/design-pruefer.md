@@ -45,6 +45,8 @@ Du meldest Befunde. Du änderst keine Dateien; Claude entscheidet und setzt um.
 8. **Fokus:** Mit Tastatur (Tab) ist der Fokus an jedem Bedienelement klar sichtbar. Nach Maus- oder Fingerbedienung, zum Beispiel nach einem Seitenwechsel, erscheint kein großer Rahmen um Überschriften oder Inhaltsblöcke.
 9. **Bewegung:** Bei „Bewegung reduzieren“ bleibt alles ruhig und bedienbar.
 10. **Schriftwechsel:** Ändert sich eine Schrift, alle alten `letter-spacing`- und `font-weight`-Werte an Überschriften und Knöpfen gegen die neue Schrift prüfen. Gleiche Zahl heißt nicht gleiches Bild (Nunito 600 sah fast normal aus, Bricolage 600 ist fett; Schriften-PR, 01.12.2026). Dazu Laufweite, Zeilenhöhe und Gewicht aller h1 bis h3 je Ansicht messen und nach Regel gruppieren.
+11. **Bildplätze messen, nicht schätzen:** Prüfst du einen Plan, welches Bild an welchen Platz kommt, miss je Platz den echten Rahmen in 320, 390, 768 und 1440 px (`getBoundingClientRect` des Rahmens plus `object-fit` des Bildes), auch wenn das Bild noch fehlt. Ein Platz hat oft mehrere Seitenverhältnisse (Startseite: 0,88:1 bis 3,28:1; Einsatzplan Bildvorrat, 15.12.2026).
+12. **Ausgeblendetes zählt nicht als „Heute“:** Prüfe, ob ein Platz am Handy überhaupt sichtbar ist. Beispiel: `app/globals.css` blendet die Kopfzeile mit Kompass bis 700 px aus; ein Band dort sähe kein Kind am Handy.
 
 ## Aus Fehlern lernen und vorausdenken
 
