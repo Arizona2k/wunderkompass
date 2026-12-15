@@ -1,6 +1,8 @@
 // Sperrklinke für scripts/test-runtime.mjs: Jeder Lauf von `pnpm test` sieht Git wie auf dem Runner der CI, ohne die
 // globalen Einstellungen, die System-Datei und die GIT_*-Angaben des Containers (später Fund im Pflicht-Check von
 // PR #140; Technik-Prüfung zum späten Fund von E). Gegenproben: tests/gegenproben/laufzeit.mjs.
+// Für Tests mit eigenem Git (Fehlerliste, „Test setzt den Container voraus“): Git-Helfer setzen ihre Identität selbst
+// (`-c user.name=… -c user.email=…`), der Runner hat keine globale.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

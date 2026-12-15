@@ -4,7 +4,8 @@
 // Male kamen späte Funde (Technik-Prüfung Schriften, 01.12.2026, D1). Der Beleg-Wächter
 // (.claude/hooks/beleg-waechter.mjs) fragt dieses Skript vor dem Handstart der Vollprüfung.
 //
-//   node scripts/beleg.mjs --start    erster Schritt von `pnpm run check`: merkt HEAD und ob alles gesichert ist
+//   node scripts/beleg.mjs --start    erster Schritt von `pnpm run check`: hält an, solange ein Browser-Lauf dist/ prüft
+//                                     (scripts/lauf-sperre.mjs), sonst merkt es HEAD und ob alles gesichert ist
 //   node scripts/beleg.mjs --merken   letzter Schritt von `pnpm run check` (läuft nur, wenn alles davor grün war, die
 //                                     Kette ist mit && verbunden): schreibt den Beleg für den Commit vom Start
 //   node scripts/beleg.mjs <commit>   Exit 0, wenn der Commit belegt ist, sonst Exit 1, jeweils mit Grund
@@ -32,6 +33,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sperrgrund } from './lauf-sperre.mjs';
 
 export const PFLICHT_CHECK = 'Required quality checks';
 const ORDNERNAME = 'wk-beleg';
@@ -188,8 +190,16 @@ function hauptprogramm([erstes]) {
       console.log(`Beleg: ${erstes} gilt nur als Schritt von \`pnpm run check\`, nichts geändert.`);
       return 0;
     }
-    if (erstes === '--start') start(git);
-    else merken(git);
+    if (erstes === '--start') {
+      // Die Kette baut dist/ neu: Prüft ein Lauf es gerade, hält sie vor dem ersten Schritt an, nicht erst nach allen
+      // Unit-Tests beim Build. Gefragt wird für dist/ dieses Arbeitsordners, wie es `pnpm run build` baut.
+      const grund = sperrgrund(path.join(git('rev-parse', '--show-toplevel').trim(), 'dist'), { wer: 'Prüfkette' });
+      if (grund) {
+        console.error(grund);
+        return 1;
+      }
+      start(git);
+    } else merken(git);
     return 0;
   }
   if (!erstes || erstes.startsWith('-')) {

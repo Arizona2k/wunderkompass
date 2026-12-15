@@ -14,7 +14,9 @@
 - [ ] Entdeckerpass, IDs und alte Links unverändert oder Kompatibilität belegt
 - [ ] Neue Bilder mit vollständigem Nachweis (Urheber, Lizenz, Quelle)
 - [ ] Keine echten Pässe, persönlichen Daten oder Zugangsdaten
-- [ ] Nur am Phasenende: `test:full` in Chromium, Firefox und WebKit (lokal oder CI-Job „Vollprüfung“ von Hand)
+- [ ] Vollprüfung von Hand grün auf dem Kopf oder auf einem Stand, der sich nur in Übertrags-Pfaden unterscheidet (Pflicht außer bei reinen Übertrags-PRs; `/pruefen`, Schritt 2)
+- [ ] Code-Commits nach dem letzten Prüfstand eines Helfers: keine / nachgeprüft von … (Helfer und Stand nennen)
+- [ ] Nur am Phasenende: `test:full` lokal in Chromium, Firefox und WebKit und die Schlussprüfung des ganzen Branches (`/pruefen`, Schritt 7)
 
 ## Was ist zu entscheiden?
 

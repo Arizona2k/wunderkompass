@@ -3,6 +3,17 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 15.12.2026 – Vollprüfung vor jedem Merge
+
+Werkzeug-PR: Vor jedem Merge läuft jetzt die große Prüfung in drei Browsern, und die Fehlerliste ist wieder kürzer (PR #158, [Vorausdenken zu PR #153](docs/entwurf/2026-12-14-technik-vorausdenken-pr153.md), 9.2 und 9.3).
+
+- **Vollprüfung als Pflicht:** Der Beleg-Wächter lässt Merge und Auto-Merge nur zu, wenn alle sieben Gruppen der Vollprüfung grün sind, auf dem Kopf oder auf einem früheren Stand, der sich nur in Übertrags-Pfaden unterscheidet (nach Inhalt verglichen, höchstens zwei frühere Stände, eine Frist für alle Anfragen). Reine Übertrags-PRs bleiben frei. `CLAUDE.md`, `/pruefen`, `/pr`, `/textrunde`, `schluss-pruefer` und PR-Vorlage sagen es; es fallen nur die festen Zusatzläufe nach Kartenaufbau und nach Startseite oder Fotos weg.
+- **Fehlerliste entlastet:** Haken und CI stehen dort nur noch mit Titel, Anlass und Verweis; die Einzelheiten stehen in `docs/haken-proben.md` und in den Köpfen der Skripte und Tests ([alter Wortlaut](docs/entwurf/2026-12-15-fehlerliste-kuerzung-haken-ci.md)). Neu ist die Lehre „Zustand gesetzt und neu geladen, der Zustand kam nie an“ (Nachprüfung PR #156). 37 859 statt 39 993 Bytes.
+- **Kleine Werkzeuge:** Der Unterlagen-Test liest auch neue, noch nicht vorgemerkte Berichte. `pnpm run check` hält schon im ersten Schritt an, wenn ein Browser-Lauf `dist/` prüft (Gegenproben in `tests/gegenproben/lauf-sperre.mjs`). Die PR-Vorlage fragt nach Code-Commits nach dem letzten Prüfstand eines Helfers.
+- **Mit dabei:** die Entscheidungen der Textrunden Z2–Z4 und der Plan der Higgsfield-Testphase (`STATUS.md`).
+- **Messwerte von PR #157:** *späte Funde:* keine (Test-Seite auf 369fd6a gebaut); *Dauer:* rund 3½ Stunden.
+- **Messwerte:** *Funde vor dem Merge:* beim Bau 4 (Haken-Test ohne grüne Vollprüfung, veraltete Gegenproben `pr151-titel-merge` und `a5-pfad-fehlt`, altes Stichwort im Restbilder-Bericht); `technik-pruefer` 3 vor dem Merge (verlorene Lehre, alter Wortlaut zu Auto-Merge, Frage „später Fund“ an den Nutzer) und 8 kleinere (3 behoben, 5 ins BACKLOG); `code-pruefer` 2 vor dem Merge (PR-Text, Nachziehen vor dem Handstart) und 7 kleinere (6 behoben mit 1 neuen Test, 1 neuen Fall und 3 Gegenproben; 1 Frage); nur `schluss-pruefer` 2 vor dem Merge (`/pruefen` gegen `CLAUDE.md`, PR-Text und CHANGELOG ungenau) und 5 kleinere (1 behoben, 3 ins BACKLOG, 1 Notiz); *späte Funde:* folgt; *Dauer:* folgt (Beginn 15.12.2026, 00:12 Uhr).
+
 ## 14.12.2026 – Bilder für die Zeitreise
 
 Acht Karten der Zeitreise haben jetzt Bilder: Steinwerkzeug, Tontafel, Pyramide, Papier, Gutenberg-Bibel, Timbuktu, erster Motorflug und Mondlandung (PR #157, BACKLOG Punkt 26, [Bilder Z1](docs/entwurf/2026-12-14-zeitreise-z1-bilder.md), [Prüfbericht der Bildtexte](docs/entwurf/2026-12-14-bildtexte-zeitreise-z1-pruefung.md)).

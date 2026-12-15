@@ -10,6 +10,8 @@
 // Bekannte Grenzen (Nachprüfung, N4): Nur eine Richtung, ein Lauf, der während eines Builds startet, hält nicht an.
 // Eigene Vorschau-Server ohne run.mjs (Spieltester, Proben der Helfer) setzen keine Marke. `vite build` direkt geht
 // an der Sperre vorbei; Anleitungen und Skripte bauen nur mit `pnpm run build`. Ideen dazu im BACKLOG.
+// `pnpm run check` fragt die Sperre schon im ersten Schritt (scripts/beleg.mjs --start): Sonst liefen Typen, Lint und
+// alle Unit-Tests, bevor der Build anhält, und der Lauf war umsonst (Schluss-Nachprüfung PR #148, Idee 2; PR #158).
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,14 +74,15 @@ export function laufendeLaeufe(dist, { ordner = ORDNER } = {}) {
   return laeufe;
 }
 
-// Meldung, wenn der Build warten muss, sonst null.
-export function sperrgrund(dist, optionen) {
+// Meldung, wenn der Build (oder die Prüfkette, die ihn baut: wer) warten muss, sonst null.
+export function sperrgrund(dist, { wer = 'Build', ...optionen } = {}) {
   const laeufe = laufendeLaeufe(dist, optionen);
   if (!laeufe.length) return null;
+  const name = path.relative(PROJEKT, dist);
   const liste = laeufe.map(lauf => `PID ${lauf.pid}, gestartet ${lauf.start?.replace('T', ' ').replace(/(\.\d+)?Z$/, ' UTC') ?? 'unbekannt'}`).join('; ');
-  return `Build angehalten: Ein Browser-Lauf prüft gerade ${path.relative(PROJEKT, dist) || dist}/ (${liste}). `
+  return `${wer} angehalten: Ein Browser-Lauf prüft gerade ${name && !name.startsWith('..') ? name : dist}/ (${liste}). `
     + 'Ein Neubau jetzt ändert, was der Lauf prüft, und er belegt danach keinen Commit mehr. '
-    + 'Erst das Ende abwarten oder den Lauf beenden (TaskStop), dann neu bauen.';
+    + `Erst das Ende abwarten oder den Lauf beenden (TaskStop), dann ${wer === 'Build' ? 'neu bauen' : 'neu starten'}.`;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

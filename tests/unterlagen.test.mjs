@@ -2,7 +2,8 @@
 // sonst nur in Anleitungen stünden und darum durchrutschten.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -160,8 +161,39 @@ function pfadFunde(text, datei, git) {
   return funde;
 }
 
+// Dateien, die Git kennt, dazu neue, noch nicht vorgemerkte (ohne Ignoriertes): Ein neuer Bericht zählt so schon vor
+// `git add` (PR #146: der Test sah ihn erst danach; Fehlerliste, „„Übernommen“ behauptet, aber nicht eingetragen“).
+// Gelöschte, noch nicht vorgemerkte Dateien fallen weg, sonst bräche `lesen` ab. Die CI hat nur Committetes.
+function gitDateien(ordner = WURZEL, ...pfade) {
+  const liste = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...pfade], { cwd: ordner, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+  return [...new Set(liste)].filter(datei => existsSync(join(ordner, datei)));
+}
+
+test('Unterlagen: Dateiliste kennt neue, noch nicht vorgemerkte Dateien, aber nichts Ignoriertes und nichts Gelöschtes', () => {
+  const ordner = mkdtempSync(join(tmpdir(), 'wk-unterlagen-'));
+  try {
+    const mail = ['test', 'example.invalid'].join('@');
+    const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', `user.email=${mail}`, ...args], { cwd: ordner, stdio: 'pipe' });
+    git('init', '-q');
+    mkdirSync(join(ordner, 'docs/entwurf'), { recursive: true });
+    writeFileSync(join(ordner, '.gitignore'), 'docs/entwurf/*.log\n');
+    writeFileSync(join(ordner, 'docs/entwurf/alt.md'), 'alt');
+    writeFileSync(join(ordner, 'docs/entwurf/weg.md'), 'weg');
+    git('add', '.');
+    git('commit', '-qm', 'Start');
+    writeFileSync(join(ordner, 'docs/entwurf/neu.md'), 'neu, ohne git add');
+    writeFileSync(join(ordner, 'docs/entwurf/lauf.log'), 'ignoriert');
+    rmSync(join(ordner, 'docs/entwurf/weg.md'));
+    writeFileSync(join(ordner, 'oben.md'), 'außerhalb des Ordners');
+    assert.deepEqual(gitDateien(ordner, 'docs/entwurf').sort(), ['docs/entwurf/alt.md', 'docs/entwurf/neu.md']);
+    assert.deepEqual(gitDateien(ordner).sort(), ['.gitignore', 'docs/entwurf/alt.md', 'docs/entwurf/neu.md', 'oben.md']);
+  } finally {
+    rmSync(ordner, { recursive: true, force: true });
+  }
+});
+
 function gitStand() {
-  const dateien = execFileSync('git', ['ls-files', '-z'], { cwd: WURZEL, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+  const dateien = gitDateien();
   const ordner = new Set(dateien.flatMap(datei => datei.split('/').slice(0, -1).map((_, i, teile) => teile.slice(0, i + 1).join('/'))));
   return { dateien: new Set(dateien), ordner, oben: new Set(dateien.map(datei => datei.split('/')[0])), namen: new Set(dateien.map(datei => datei.split('/').pop())) };
 }
@@ -342,7 +374,7 @@ test('BACKLOG: jeder Link auf eine Datei im Repository führt zu einer vorhanden
 
 test('BACKLOG: jeder Bericht, dessen Entscheidungstabelle etwas ins BACKLOG schiebt, ist dort verlinkt', () => {
   const verlinkt = new Set(backlogLinks().map(link => link.pfad));
-  const berichte = execFileSync('git', ['ls-files', '-z', '--', 'docs/entwurf'], { cwd: WURZEL, encoding: 'utf8' }).split('\0').filter(datei => datei.endsWith('.md'));
+  const berichte = gitDateien(WURZEL, 'docs/entwurf').filter(datei => datei.endsWith('.md'));
   assert.ok(berichte.length > 50, `nur ${berichte.length} Berichte in docs/entwurf/ gefunden`);
   const mitBacklog = berichte.filter(datei => schiebtInsBacklog(lesen(datei)));
   assert.ok(mitBacklog.length >= 30, `nur ${mitBacklog.length} Berichte mit Entscheidungstabelle und „BACKLOG“ erkannt; liest der Test die Tabellen noch?`);
@@ -453,7 +485,7 @@ const ALTBERICHTE = 77; // so viele stehen in tests/fixtures/unterlagen-altberic
 
 test('Berichte: jeder Vorschlag aus „Ideen“ und „Für meine Anleitung“ steht in „Was daraus wurde“', () => {
   const alt = JSON.parse(lesen('tests/fixtures/unterlagen-altberichte.json'));
-  const berichte = execFileSync('git', ['ls-files', '-z', '--', 'docs/entwurf'], { cwd: WURZEL, encoding: 'utf8' }).split('\0').filter(datei => datei.endsWith('.md'));
+  const berichte = gitDateien(WURZEL, 'docs/entwurf').filter(datei => datei.endsWith('.md'));
   const funde = [];
   const nochAlt = new Set();
   for (const datei of berichte) {

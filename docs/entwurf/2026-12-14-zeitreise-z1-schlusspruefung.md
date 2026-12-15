@@ -105,7 +105,7 @@ Arbeitsdateien: `/tmp/claude-0/s/245646116875/scratchpad/schluss/` (unter andere
 - S1 (Stil, „rund 1500 Jahre“): kommt mit dem Z2-PR, weil es eine Änderung an der App ist; vermerkt in `STATUS.md`.
 - Frage 1: am gebauten Stand der Vorschau nachgesehen (Flug bei 320 px: Wilbur ganz im Bild; Pyramide in der Kachel „Dazu passt“ auf der Giza-Karte, 358 × 120 px: Spitze im Bild). In Ordnung.
 - Frage 2: übernommen in `BACKLOG.md` beim Werkzeug-PR „Vollprüfung als Pflicht“: „Ausnahme für Übertrags-Pfade“.
-- Idee 1: übernommen in `BACKLOG.md` beim Werkzeug-PR „Vollprüfung als Pflicht“: „Pflicht-Suiten aus den geänderten Pfaden“.
+- Idee 1: übernommen in `BACKLOG.md` beim Werkzeug-PR „Vollprüfung als Pflicht“, mit ihm entfallen (PR #158): „Pflicht-Suiten aus den Pfaden“.
 - Idee 2: übernommen in `BACKLOG.md` beim Bilder-Strang: „Neu-Export über den ganzen Bestand“.
 - „Für meine Anleitung“ 1: übernommen in `.claude/agents/schluss-pruefer.md`: „je geänderter Dateiart die Pflicht-Zusatzläufe“.
 - „Für meine Anleitung“ 2: übernommen in `.claude/agents/schluss-pruefer.md`: „gebündelt ab“.

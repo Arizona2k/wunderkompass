@@ -59,6 +59,8 @@ Ich empfehle bei dem Survivor Tree zu bleiben.
 **Karte:** Titel „Eine Maschine arbeitet mit Dampf“. Hauptsatz: „Thomas Newcomen entwickelte eine Dampfmaschine, die Wasser aus Bergwerken pumpte.“ Watt wird nur erwähnt („Später verbesserten andere Erfinder, darunter James Watt“). Das Motiv muss also eine Newcomen-Maschine sein, mit Jahr 1712 und Ort England, nicht Watt und nicht allgemein eine Lokomotive.
 
 ### Empfohlen: Kupferstich von 1734 (Public domain)
+
+**Berichtigung (15.12.2026):** Die Tafel steht in Band 2, und der erschien 1744 (Titelblatt „M.DCC.XLIV“, archive.org `0028ACOU`). Das Jahr 1734 im Commons-Titel gilt für Band 1. Die Bildtexte nennen darum kein Jahr, die Foto-ID bekommt keins ([Prüfung Z4](2026-12-15-bildtexte-zeitreise-z4-pruefung.md), Fakten, Idee 1).
 - **Motiv:** Ein Stich aus „A Course of Experimental Philosophy“ (Desaguliers, 1734, Band 2, Tafel XXXVII). Er zeigt die Newcomen-Maschine im Schnitt: Backsteinhaus mit rauchendem Schornstein, Kessel (Ofen darunter), Zylinder, oben der schwere Balken mit zwei Bögen, rechts Ketten und Pumpenstange. In der Mitte sitzt eine kleine Figur. Das ist eine zeitgenössische Darstellung, nur gut 20 Jahre nach der ersten Maschine, und sie erklärt genau das, was die Karte sagt: Dampf, Zylinder, Balken, Pumpe.
 - **Datei:** https://commons.wikimedia.org/wiki/File:A_Course_of_Experimental_Philosophy,_1734,_vol._2_Plate_37.jpg
   - Original 1060×1076, also über 960 px. Der Einbau macht daraus 320, 640 und 960 px.

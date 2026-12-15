@@ -11,13 +11,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { befehlLesen, befehlTeile, gitOrt, hakenPruefen, pfadLesen } from '../.claude/hooks/befehl-teile.mjs';
-import { haken as belegHaken } from '../.claude/hooks/beleg-waechter.mjs';
+import { haken as belegHaken, fristBis, gesamtfrist } from '../.claude/hooks/beleg-waechter.mjs';
 import { haken as langHaken } from '../.claude/hooks/lange-pruefung.mjs';
 import { haken as prozessHaken } from '../.claude/hooks/prozess-waechter.mjs';
 import { haken as pushHaken } from '../.claude/hooks/push-waechter.mjs';
 import { haken as textHaken } from '../.claude/hooks/text-waechter.mjs';
 import { FRIST_JE_SATZ_MS, SAETZE } from '../scripts/suiten-im-text.mjs';
 import { uebertragbar } from '../scripts/beleg.mjs';
+import { SHARDS, shardsOf } from './browser/shards.mjs';
 
 // Wie auf dem Runner der CI: keine globalen Git-Einstellungen, also weder Name noch Mail. Der Container hat beides global;
 // ein Wegwerf-Repository ohne eigene Identität fiel darum erst im Pflicht-Check auf (PR #140, Fehlerliste). In `pnpm test`
@@ -1372,18 +1373,28 @@ const BELEG = fileURLToPath(new URL('../scripts/beleg.mjs', import.meta.url));
 const R = 'repos/Beispiel/projekt';
 // Je Lauf: Name, Status, Ergebnis und (für mehrere Läufe mit demselben Namen) die ID; sonst zählt die Reihenfolge.
 const laeufe = (...liste) => JSON.stringify({ check_runs: liste.map(([name, status, conclusion = null, id], i) => ({ id: id ?? i + 1, name, status, conclusion })) });
-const GRUEN = laeufe(['Required quality checks', 'completed', 'success'], ['Engine-Schnellprüfung (firefox)', 'completed', 'success'],
-  ['Engine-Schnellprüfung (webkit)', 'completed', 'success'], ['Vollprüfung (${{ matrix.browser }} ${{ matrix.shard }})', 'completed', 'skipped']);
+// Die Gruppen der Vollprüfung aus tests/browser/shards.mjs (Werkzeug-PR „Vollprüfung als Pflicht“): Merge und
+// Auto-Merge verlangen sie für einen PR, der mehr als Übertrags-Pfade ändert. Abgeleitet, damit eine neue Gruppe die
+// Tests nicht rot macht (Code-Prüfung PR #158, K6); dass quality.yml dieselben Gruppen startet, prüft
+// tests/browser-shards.test.mjs, die Namen bildet dieser Test selbst.
+const VOLL_GRUPPEN = Object.keys(SHARDS).flatMap(engine => shardsOf(engine).map(gruppe => `${engine} ${gruppe}`));
+const VOLL_GRUEN = VOLL_GRUPPEN.map(gruppe => [`Vollprüfung (${gruppe})`, 'completed', 'success']);
+const OHNE_VOLL = [['Required quality checks', 'completed', 'success'], ['Engine-Schnellprüfung (firefox)', 'completed', 'success'],
+  ['Engine-Schnellprüfung (webkit)', 'completed', 'success'], ['Vollprüfung (${{ matrix.browser }} ${{ matrix.shard }})', 'completed', 'skipped']];
+const GRUEN = laeufe(...OHNE_VOLL, ...VOLL_GRUEN);
 
 function belegUmgebung(t) {
   const basis = mkdtempSync(path.join(tmpdir(), 'wk-beleg-'));
   t.after(() => rmSync(basis, { recursive: true, force: true }));
   const bin = path.join(basis, 'bin');
   mkdirSync(bin);
+  // Läufe je SHA: WK_GH_CHECKS_<sha> vor WK_GH_CHECKS (Vorgänger mit Vollprüfung); WK_GH_SCHLAF hält gh auf (Gesamtfrist).
   writeFileSync(path.join(bin, 'gh'), `#!/bin/sh
 printf '%s\\n' "$*" >> "$WK_GH_LOG"
+if [ -n "$WK_GH_SCHLAF" ]; then exec sleep "$WK_GH_SCHLAF"; fi
 case "$2" in
-  */check-runs*) printf '%s' "$WK_GH_CHECKS" ;;
+  */check-runs*) sha=$(printf '%s' "$2" | sed -n 's#.*/commits/\\([0-9a-f]*\\)/check-runs.*#\\1#p'); eval "wert=\\\${WK_GH_CHECKS_$sha:-\\$WK_GH_CHECKS}"; printf '%s' "$wert" ;;
+  */runs*) printf '%s' "$WK_GH_RUNS" ;;
   */branches/*) printf '%s' "$WK_GH_BRANCH" ;;
   */pulls/*) printf '%s' "$WK_GH_PR" ;;
   *) echo "unbekannter Endpunkt $2" >&2; exit 1 ;;
@@ -1398,7 +1409,7 @@ exit "\${WK_GH_EXIT:-0}"
   writeFileSync(path.join(arbeit, '.gitignore'), '.qa-output/\n');
   const schreiben = (datei, inhalt) => { mkdirSync(path.dirname(path.join(arbeit, datei)), { recursive: true }); writeFileSync(path.join(arbeit, datei), inhalt); };
   const commit = (datei, inhalt) => { schreiben(datei, inhalt); git('add', '-A'); git('commit', '-qm', `ändert ${datei}`); return git('rev-parse', 'HEAD'); };
-  const umgebung = (extra = {}) => ({ PATH: `${bin}:${process.env.PATH}`, WK_GH_LOG: log, WK_GH_CHECKS: laeufe(), WK_GH_BRANCH: '{}', WK_GH_PR: '{}', QA_DIST: '', npm_lifecycle_event: '', ...extra });
+  const umgebung = (extra = {}) => ({ PATH: `${bin}:${process.env.PATH}`, WK_GH_LOG: log, WK_GH_CHECKS: laeufe(), WK_GH_RUNS: '{"workflow_runs":[]}', WK_GH_BRANCH: '{}', WK_GH_PR: '{}', QA_DIST: '', npm_lifecycle_event: '', ...extra });
   // Wie in `pnpm run check`: beide Schritte mit npm_lifecycle_event=check.
   const beleg = (args, extra = {}, cwd = arbeit) => {
     const lauf = spawnSync(process.execPath, [BELEG, ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...umgebung(extra) } });
@@ -1598,7 +1609,7 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
     'gh api graphql -F query=@/tmp/abfrage.graphql',
   ]) assert.equal((await waechter(befehl, { WK_GH_CHECKS: GRUEN })).exit, 2, `angehalten: ${befehl}`);
   // Zweite Check-Suite auf derselben SHA (W1): Ein älterer abgebrochener Lauf sperrt nicht, ein neuerer roter schon.
-  const zweiSuiten = (alt, neu) => laeufe(['Required quality checks', 'completed', alt, 3], ['Engine-Schnellprüfung (webkit)', 'completed', 'success', 4], ['Required quality checks', 'completed', neu, 8]);
+  const zweiSuiten = (alt, neu) => laeufe(['Required quality checks', 'completed', alt, 3], ['Engine-Schnellprüfung (webkit)', 'completed', 'success', 4], ['Required quality checks', 'completed', neu, 8], ...VOLL_GRUEN.map(lauf => [...lauf, 20]));
   assert.equal((await waechter(merge, { WK_GH_CHECKS: zweiSuiten('cancelled', 'success') })).exit, 0, 'älterer Lauf abgebrochen, neuerer grün');
   assert.match((await waechter(merge, { WK_GH_CHECKS: zweiSuiten('success', 'failure') })).text, /rot: „Required quality checks“ \(failure\)/);
   // Engine-Schnellprüfung noch nicht begonnen (Schlussprüfung, K6): Merge hält an, auch wenn der Pflicht-Check grün ist.
@@ -1614,7 +1625,7 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
   ]) assert.match((await waechter(befehl, { WK_GH_CHECKS: GRUEN })).text, /GitHub nur über gh api/, befehl);
 
   // Auto-Merge: jede Methode außer GET und DELETE; der Pflicht-Check darf noch laufen, alles andere muss grün sein.
-  const pflichtLaeuft = laeufe(['Required quality checks', 'in_progress'], ['Engine-Schnellprüfung (firefox)', 'completed', 'success'], ['Engine-Schnellprüfung (webkit)', 'completed', 'success']);
+  const pflichtLaeuft = laeufe(['Required quality checks', 'in_progress'], ['Engine-Schnellprüfung (firefox)', 'completed', 'success'], ['Engine-Schnellprüfung (webkit)', 'completed', 'success'], ...VOLL_GRUEN);
   for (const methode of ['PUT', 'POST', 'PATCH']) {
     const auto = `gh api -X ${methode} ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`;
     assert.equal((await waechter(auto, { WK_GH_PR: pr, WK_GH_CHECKS: pflichtLaeuft })).exit, 0, `${methode}: Pflicht-Check läuft noch`);
@@ -1691,6 +1702,149 @@ test('Beleg-Wächter: Merge und Auto-Merge nur bei grünen Läufen, Vollprüfung
   assert.match((await waechter(voll, { WK_GH_BRANCH: branch })).text, /Erst pushen/);
   assert.equal((await waechter(`gh api -X POST ${R}/actions/workflows/quality.yml/dispatches -f ref=claude/anders`, { WK_GH_BRANCH: branch })).exit, 0, 'anderer Branch mit belegtem Stand');
   assert.ok(git);
+});
+
+// Werkzeug-PR „Vollprüfung als Pflicht“ (Vorausdenken PR #153, 9.2): Merge und Auto-Merge verlangen für jede Gruppe aus
+// tests/browser/shards.mjs einen grünen Lauf „Vollprüfung (<Browser> <Gruppe>)“ auf dem Kopf oder auf einem früheren
+// Handstart, dessen Stand sich vom Kopf nur in Übertrags-Pfaden unterscheidet. Frei bleibt ein PR, der nur
+// Übertrags-Pfade ändert.
+test('Beleg-Wächter: Merge und Auto-Merge verlangen eine grüne Vollprüfung, außer bei reinen Unterlagen', async t => {
+  const { git, schreiben, commit, waechter: waechterRoh, ghAufrufe } = belegUmgebung(t);
+  const B = commit('app/basis.ts', 'export const basis = 1;\n');
+  const S = commit('app/a.ts', 'export const a = 1;\n');
+  const pr = kopf => JSON.stringify({ head: { sha: kopf, ref: 'claude/x' }, base: { sha: B, ref: 'test-live' } });
+  const merge = kopf => `gh api -X PUT ${R}/pulls/7/merge -f merge_method=merge -f sha=${kopf}`;
+  const auto = `gh api -X PUT ${R}/pulls/7/ccr/auto_merge -f merge_method=merge`;
+  const beide = async (kopf, extra) => [await waechterRoh(merge(kopf), { WK_GH_PR: pr(kopf), ...extra }), await waechterRoh(auto, { WK_GH_PR: pr(kopf), ...extra })];
+  const pflichtLaeuft = (...voll) => laeufe(['Required quality checks', 'in_progress'], ...OHNE_VOLL.slice(1), ...voll);
+  const ohne = laeufe(...OHNE_VOLL);
+
+  // Kopf mit App-Änderung: ohne Vollprüfung angehalten, mit allen sieben Gruppen frei.
+  for (const halt of await beide(S, { WK_GH_CHECKS: ohne })) {
+    assert.equal(halt.exit, 2, halt.text);
+    assert.match(halt.text, /: Für [0-9a-f]{7} ist die Vollprüfung nicht grün belegt \(fehlt: Vollprüfung \(chromium reisen\), Vollprüfung \(chromium kern\), .*Vollprüfung \(webkit rest\)\)\. Der PR ändert mehr als Übertrags-Pfade \(app\/a\.ts\)\. Bitte von Hand starten und abwarten \(Kurzbefehl \/pr, Schritt 5\)/);
+  }
+  assert.equal((await waechterRoh(merge(S), { WK_GH_PR: pr(S), WK_GH_CHECKS: GRUEN })).exit, 0, 'Merge: alle Gruppen grün');
+  assert.equal((await waechterRoh(auto, { WK_GH_PR: pr(S), WK_GH_CHECKS: pflichtLaeuft(...VOLL_GRUEN) })).exit, 0, 'Auto-Merge: alle Gruppen grün, Pflicht-Check läuft');
+  // Eine Gruppe fehlt, ist übersprungen, rot oder läuft noch.
+  const ohneGruppe = VOLL_GRUEN.filter(([name]) => name !== 'Vollprüfung (webkit rest)');
+  for (const [anders, muster] of [
+    [[], /fehlt: Vollprüfung \(webkit rest\)\)/],
+    [[['Vollprüfung (webkit rest)', 'completed', 'skipped']], /fehlt: Vollprüfung \(webkit rest\)\)/],
+    [[['Vollprüfung (webkit rest)', 'completed', 'failure']], /rot: „Vollprüfung \(webkit rest\)“ \(failure\)/],
+    [[['Vollprüfung (webkit rest)', 'completed', 'cancelled']], /rot: „Vollprüfung \(webkit rest\)“ \(cancelled\)/],
+    [[['Vollprüfung (webkit rest)', 'in_progress']], /noch: „Vollprüfung \(webkit rest\)“/],
+  ]) {
+    const merged = await waechterRoh(merge(S), { WK_GH_PR: pr(S), WK_GH_CHECKS: laeufe(...OHNE_VOLL, ...ohneGruppe, ...anders) });
+    assert.equal(merged.exit, 2, merged.text);
+    assert.match(merged.text, muster);
+    const autoHalt = await waechterRoh(auto, { WK_GH_PR: pr(S), WK_GH_CHECKS: pflichtLaeuft(...ohneGruppe, ...anders) });
+    assert.equal(autoHalt.exit, 2, autoHalt.text);
+    assert.match(autoHalt.text, muster);
+  }
+
+  // Nur Übertrags-Pfade gegenüber der Basis: frei ohne Vollprüfung, ohne Frage nach Handstarten.
+  const vorDoku = ghAufrufe().length;
+  git('checkout', '-q', '-b', 'claude/doku', B);
+  schreiben('docs/entwurf/bericht.md', '# Bericht\n');
+  schreiben('.claude/agents/helfer.md', 'Anleitung\n');
+  schreiben('tests/neu.test.mjs', '// Probe\n');
+  const D = commit('STATUS.md', '# Stand\n');
+  for (const frei of await beide(D, { WK_GH_CHECKS: ohne })) assert.equal(frei.exit, 0, `nur Unterlagen: ${frei.text}`);
+  assert.doesNotMatch(ghAufrufe().slice(vorDoku), /\/runs\?/, 'reine Unterlagen: keine Frage nach Handstarten');
+  // Die Basis ist inzwischen weiter (test-live bekam App-Code): Verglichen wird ab dem gemeinsamen Vorfahren, der
+  // Unterlagen-PR bleibt frei.
+  git('checkout', '-q', '-b', 'test-live-weiter', B);
+  const B2 = commit('app/weiter.ts', 'export const w = 1;\n');
+  const weiter = JSON.stringify({ head: { sha: D, ref: 'claude/doku' }, base: { sha: B2, ref: 'test-live' } });
+  assert.equal((await waechterRoh(merge(D), { WK_GH_PR: weiter, WK_GH_CHECKS: ohne })).exit, 0, 'Basis weiter, PR nur Unterlagen');
+  // Dazu eine Datei, die kein Übertrags-Pfad ist (scripts/, tests/browser/, .github/): angehalten.
+  for (const datei of ['scripts/neu.mjs', 'tests/browser/neu.mjs', '.github/workflows/neu.yml', 'package.json']) {
+    git('checkout', '-q', D);
+    const M = commit(datei, '// neu\n');
+    const halt = await waechterRoh(merge(M), { WK_GH_PR: pr(M), WK_GH_CHECKS: ohne });
+    assert.equal(halt.exit, 2, datei);
+    assert.ok(halt.text.includes(`Der PR ändert mehr als Übertrags-Pfade (${datei})`), `${datei}: ${halt.text}`);
+  }
+
+  // Vorgänger: grüne Vollprüfung auf S (Handstart auf claude/x), danach nur Unterlagen: frei.
+  git('checkout', '-q', S);
+  const Ka = commit('docs/a.md', 'a\n');
+  const Kb = commit('tests/b.test.mjs', '// b\n');
+  schreiben('CHANGELOG.md', '# CHANGELOG\n');
+  const K = commit('docs/nachtrag.md', 'Nachtrag\n');
+  const start = (sha, id, conclusion = 'success', status = 'completed') => ({ id, head_sha: sha, head_branch: 'claude/x', event: 'workflow_dispatch', status, conclusion });
+  const runs = (...liste) => JSON.stringify({ total_count: liste.length, workflow_runs: liste });
+  const vorher = { [`WK_GH_CHECKS_${S}`]: GRUEN, WK_GH_CHECKS: ohne };
+  for (const frei of await beide(K, { ...vorher, WK_GH_RUNS: runs(start(S, 40)) })) assert.equal(frei.exit, 0, `Vorgänger S, danach nur Unterlagen: ${frei.text}`);
+  assert.match(ghAufrufe(), /api repos\/Beispiel\/projekt\/actions\/workflows\/quality\.yml\/runs\?event=workflow_dispatch&branch=claude%2Fx&status=success&per_page=20/);
+  // Der Handstart war rot, abgebrochen oder läuft noch; oder seine Läufe zeigen keine grüne Vollprüfung: angehalten.
+  for (const [lauf, extra, muster] of [
+    [start(S, 41, 'failure'), {}, /ist die Vollprüfung nicht grün belegt/],
+    [start(S, 42, null, 'in_progress'), {}, /ist die Vollprüfung nicht grün belegt/],
+    [start(S, 43), { [`WK_GH_CHECKS_${S}`]: ohne }, /ältere Handstarte: auf [0-9a-f]{7} fehlt: Vollprüfung \(chromium reisen\)/],
+  ]) {
+    const halt = await waechterRoh(merge(K), { WK_GH_PR: pr(K), ...vorher, WK_GH_RUNS: runs(lauf), ...extra });
+    assert.equal(halt.exit, 2, halt.text);
+    assert.match(halt.text, muster);
+  }
+  // Nach dem Vorgänger kommt eine App-Änderung: angehalten, mit Hinweis.
+  const K2 = commit('app/c.ts', 'export const c = 1;\n');
+  const nachApp = await waechterRoh(merge(K2), { WK_GH_PR: pr(K2), ...vorher, WK_GH_RUNS: runs(start(S, 40)) });
+  assert.equal(nachApp.exit, 2, nachApp.text);
+  assert.match(nachApp.text, new RegExp(`ältere Handstarte: ${S.slice(0, 7)} unterscheidet sich vom Kopf in mehr als Übertrags-Pfaden \\(app/c\\.ts\\)`));
+  // Verglichen werden die Stände, nicht die Abstammung: Ein grüner Handstart auf einem Seitenzweig mit demselben Code
+  // zählt; einer mit anderem Code (oder dessen Stand hier fehlt) nicht.
+  git('checkout', '-q', '-b', 'claude/seite', S);
+  const X = commit('docs/anders.md', 'anders\n');
+  assert.equal((await waechterRoh(merge(K), { WK_GH_PR: pr(K), [`WK_GH_CHECKS_${X}`]: GRUEN, WK_GH_CHECKS: ohne, WK_GH_RUNS: runs(start(X, 45)) })).exit, 0, 'kein Vorfahre, aber derselbe Code');
+  git('checkout', '-q', '-b', 'claude/neben', B);
+  const N = commit('app/neben.ts', 'export const n = 1;\n');
+  const fremd = await waechterRoh(merge(K), { WK_GH_PR: pr(K), [`WK_GH_CHECKS_${N}`]: GRUEN, WK_GH_CHECKS: ohne, WK_GH_RUNS: runs(start(N, 50)) });
+  assert.equal(fremd.exit, 2, 'anderer Code');
+  assert.match(fremd.text, new RegExp(`${N.slice(0, 7)} unterscheidet sich vom Kopf in mehr als Übertrags-Pfaden \\(app/a\\.ts, app/neben\\.ts\\)`));
+  const weg = 'f'.repeat(40);
+  const fehlt = await waechterRoh(merge(K), { WK_GH_PR: pr(K), [`WK_GH_CHECKS_${weg}`]: GRUEN, WK_GH_CHECKS: ohne, WK_GH_RUNS: runs(start(weg, 51)) });
+  assert.equal(fehlt.exit, 2, 'Stand fehlt lokal');
+  assert.match(fehlt.text, /ffffff fehlt hier \(git fetch origin claude\/x\)/);
+  // Der neueste passende Vorgänger zählt, auch wenn ein älterer fehlt; höchstens zwei werden an ihren Läufen geprüft.
+  assert.equal((await waechterRoh(merge(K), { WK_GH_PR: pr(K), ...vorher, WK_GH_RUNS: runs(start(weg, 30), start(S, 60)) })).exit, 0, 'neuester zuerst');
+  assert.equal((await waechterRoh(merge(K), { WK_GH_PR: pr(K), ...vorher, WK_GH_RUNS: runs(start(weg, 70), start(S, 60)) })).exit, 0, 'der neueste fehlt hier, ein älterer passt');
+  const ueberzaehlt = await waechterRoh(merge(K), { WK_GH_PR: pr(K), ...vorher, WK_GH_RUNS: runs(start(S, 10), start(K, 70), start(B, 69), start(K, 68)) });
+  assert.equal(ueberzaehlt.exit, 0, `Kopf selbst, Doppelte und Stände mit anderem App-Code zählen nicht mit: ${ueberzaehlt.text}`);
+  const leer = { [`WK_GH_CHECKS_${Ka}`]: ohne, [`WK_GH_CHECKS_${Kb}`]: ohne };
+  const zuViele = await waechterRoh(merge(K), { WK_GH_PR: pr(K), ...vorher, ...leer, WK_GH_RUNS: runs(start(S, 10), start(Ka, 11), start(Kb, 12)) });
+  assert.equal(zuViele.exit, 2, 'der dritte Vorgänger wird nicht mehr gefragt');
+  assert.match(zuViele.text, new RegExp(`auf ${Kb.slice(0, 7)} fehlt: .*; auf ${Ka.slice(0, 7)} fehlt: `));
+  assert.equal((await waechterRoh(merge(K), { WK_GH_PR: pr(K), ...vorher, ...leer, WK_GH_RUNS: runs(start(S, 12), start(Ka, 11), start(Kb, 10)) })).exit, 0, 'S als neuester');
+  // Handstarte nicht abfragbar: angehalten.
+  const kaputt = await waechterRoh(merge(K), { WK_GH_PR: pr(K), WK_GH_CHECKS: ohne, WK_GH_RUNS: 'kein json' });
+  assert.match(kaputt.text, /Handstarte der Vollprüfung auf claude\/x konnte ich bei GitHub nicht nachfragen/);
+});
+
+// Gesamtfrist (Kopfkommentar des Beleg-Wächters): Jeder Aufruf bekommt höchstens die Restzeit. Ein hängendes gh hält an,
+// bevor die 120 s des Hakens um sind; WK_BELEG_FRIST_MS verkürzt die Frist für den Test, verlängern kann sie nicht.
+test('Beleg-Wächter: Gesamtfrist begrenzt jeden Aufruf an GitHub', async t => {
+  const { commit, waechter } = belegUmgebung(t);
+  const S = commit('app/a.ts', 'export const a = 1;\n');
+  const anfang = Date.now();
+  const halt = await waechter(`gh api -X PUT ${R}/pulls/7/merge -f sha=${S}`, { WK_GH_SCHLAF: '5', WK_BELEG_FRIST_MS: '600' });
+  const dauer = Date.now() - anfang;
+  assert.equal(halt.exit, 2, halt.text);
+  assert.match(halt.text, /Den PR konnte ich bei GitHub nicht nachfragen/);
+  assert.ok(dauer < 3000, `angehalten nach ${dauer} ms statt nach 5 s`);
+});
+
+// Die beiden Grenzen der Gesamtfrist ohne Warten (Code-Prüfung PR #158, K1): Über den ganzen Haken bräuchte der Test
+// über 100 s oder hinge an einer Millisekunde.
+test('Beleg-Wächter: Gesamtfrist nur kürzer, bei null Restzeit angehalten', () => {
+  assert.equal(gesamtfrist({}), 100_000);
+  assert.equal(gesamtfrist({ WK_BELEG_FRIST_MS: '600' }), 600);
+  assert.equal(gesamtfrist({ WK_BELEG_FRIST_MS: '999999' }), 100_000, 'verlängern geht nicht');
+  assert.equal(gesamtfrist({ WK_BELEG_FRIST_MS: 'viel' }), 100_000);
+  assert.equal(fristBis(100_000, 15_000, 0), 15_000);
+  assert.equal(fristBis(1000, 15_000, 400), 600);
+  for (const jetzt of [1000, 1001]) assert.throws(() => fristBis(1000, 15_000, jetzt), /braucht länger als 100 s/, `Restzeit ${1000 - jetzt} ms`);
 });
 
 // Werkzeug-PR A4 (BACKLOG, Platzhalter für die PR-Nummer): In CHANGELOG, STATUS und BACKLOG steht `PR #NNN`, solange es
