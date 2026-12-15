@@ -14,16 +14,20 @@
 .kartenbild-kachel { border-radius: 0; }
 .kartenbild > .world-photo { margin: 0; max-width: none; }
 /* Großes Kartenbild: Fotos füllen die Fläche (wie die alte Karte), Abbildungen mit fit „contain“ bleiben ganz sichtbar. */
+.kartenbild-gross { --kopf-hoehe: 260px; }
 .kartenbild-gross > .world-photo { border-radius: 18px; background: var(--motiv-grund); }
-.kartenbild-gross > .world-photo img { height: 260px; object-fit: cover; }
-.kartenbild-gross > .world-photo.media-contain img { object-fit: contain; padding: 14px; }
+.kartenbild-gross > .world-photo img { height: var(--kopf-hoehe); object-fit: cover; }
+/* Ganz sichtbare Bilder: Der Rahmen ist so hoch wie das Bild, höchstens so hoch wie ein Foto-Kopf. Breite Bilder
+   (Zahlenstreifen, Landkarten, Drucke) haben so keinen leeren Rand mehr oben und unten; hohe bleiben wie bisher.
+   Kein Sprung beim Laden: Das Seitenverhältnis kommt aus width und height am Bild und gilt für das Bild ohne Rand. */
+.kartenbild-gross > .world-photo.media-contain img { height: auto; min-height: 150px; max-height: var(--kopf-hoehe); object-fit: contain; padding: 14px; }
 /* Steht ein Kennwort („Gemälde“, „Spätere Darstellung“) oben links, beginnt ein ganz sichtbares Bild darunter:
    Bei schmalen Hochformaten lag das Schild sonst auf Mütze oder Kopf (Design-Prüfung Bilder-Strang, 24.11.2026). */
 .kartenbild-gross:has(> .kartenbild-kennwort) > .world-photo.media-contain img { padding-top: 46px; }
 /* Ab Tablet-Breite ist das Bild so hoch wie neben dem Text (360 px); mit 260 px wirkten Hochformate
    im breiten Rahmen bei 768 px verloren (Design-Prüfung Bilder-Strang, 24.11.2026). */
 @media (min-width: 600px) {
-  .kartenbild-gross > .world-photo img { height: 360px; }
+  .kartenbild-gross { --kopf-hoehe: 360px; }
 }
 /* Bildunterschrift (Foto & Quelle): Lesegröße wie der übrige Text, mit größerer Schrift mitwachsend. */
 .kartenbild-gross > .world-photo figcaption { padding: 8px 16px; background: #fff; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
