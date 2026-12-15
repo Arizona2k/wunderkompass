@@ -136,7 +136,7 @@ Mit kleinen Änderungen bereit. Ich habe keinen Weg gefunden, auf dem der Beleg-
 
 ## Was daraus wurde
 
-- V1: Der PR-Text wird vor dem Merge auf den letzten Stand neu geschrieben.
+- V1: Der PR-Text ist am 15.12.2026 um 01:40 Uhr auf den Stand e7915054 neu geschrieben (alle Teile des PR, 15 Gegenproben, Häkchen nach Stand).
 - V2: übernommen in `.claude/skills/pr/SKILL.md` („zuerst nachziehen“).
 - K1: übernommen in `tests/haken.test.mjs` („Gesamtfrist nur kürzer“), als Test der ausgelagerten Fristrechnung in `.claude/hooks/beleg-waechter.mjs` („export function gesamtfrist“): Über den ganzen Haken bräuchte der Test über 100 s oder hinge an einer Millisekunde. Gegenproben in `tests/gegenproben/haken.mjs` („vp-frist-verlaengerbar“, „vp-frist-null-ohne-halt“).
 - K2: übernommen in `.claude/skills/pruefen/SKILL.md` („Den Abschnitt gleich beim Sichern anlegen“).
