@@ -271,5 +271,6 @@ Alle drei liegen zwischen 20 und 350 Zeichen.
 
 ## Was daraus wurde
 
-- Ideen 1 und 2: offen (Entscheidung nach der Prüfung).
-- Für meine Anleitung 1 und 2: offen.
+- Idee 1 (Label „Nachbau“): nicht übernommen, weil `label` der Anfang der Nachweiszeile ist; den Nachbau nennt die caption ([Prüfung Z3](2026-12-15-bildtexte-zeitreise-z3-pruefung.md), Entscheidung).
+- Idee 2 (`:mini`-Hinweise durchgehen): übernommen in `BACKLOG.md`: „behebt Z3/Z4“
+- Anleitung 1 und 2: übernommen in `.claude/agents/karten-autor.md`: „LABEL_IM_BESTAND“, „stiftung-berliner-mauer.de“

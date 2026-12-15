@@ -498,9 +498,47 @@ Schwach sind zwei Stellen: Den Museumstext des Canadian War Museum kenne ich nur
 - Commons-Rohtexte: File:Hokule'a.jpg, File:Bronze_tools_-_Derbeden_treasure_-_Bashkortostan_National_Museum.jpg, File:Reichstag_building_Berlin_view_from_west_before_sunset.jpg, File:Vivian_Cummings_-_A_Poppy_Field,_France_CWM_20110004-024.jpeg, File:Stolpersteine_Stierstraße_21_Berlin-Friedenau_01.jpg, File:Berlin_Wall_Memorial_at_Bernauer_Straße_01.jpg, File:The_Survivor_Tree_of_the_World_Trade_Center.jpg
 - Nur als Wegweiser (nicht als Beleg): de.wikipedia.org „Gedenkstätte Berliner Mauer“ und „Berliner Mauer“ (action=raw)
 
+## Entscheidung (Claude, 15.12.2026)
+
+Richtig geht vor einfach. Wo Fakten und Kinder-Redaktion verschiedene Fassungen vorschlagen, steht hier die zusammengeführte. Geänderte Texte gehen in die Nachprüfung (unten), nur an das berührte Fach.
+
+| Text | Fakten | Kinder | Stufen | Entscheidung und Grund |
+|---|---|---|---|---|
+| polynesia, caption | Das Foto zeigt die Rückkehr nach Hawaii, nicht die Fahrt ohne Instrumente | Namen „Hōkūleʻa“ weglassen, „Dabei“ bindet den Satz an die Fahrt | passt (Z3-9) | **Neu:** „Dieses Kanu ist ein Nachbau der alten Reisekanus aus Polynesien. Vor über 50 Jahren segelte es nach Tahiti. Dabei fand ein Seefahrer den Weg ohne Kompass und Karte. Das Foto zeigt, wie es nach Hawaii zurückkam.“ Der letzte Satz macht wahr, was das Foto zeigt. „Über einen Monat“ fällt weg, sonst hätte Satz 2 vierzehn Wörter. |
+| polynesia, alt_de | „An den Masten wehen zwei Flaggen“ ist genauer | „Hinten“ ist doppeldeutig (Heck) | – | **Beide übernommen:** „An den Masten wehen zwei Flaggen.“ und „Im Hintergrund liegen Berge.“ |
+| polynesia:mini | stimmt | „Die Seefahrer“ ist nur männlich | empfohlen (Z3-8) | **Fassung der Kinder-Redaktion:** „Auf den Kanus gab es kein Gerät mit Strom. Wohin konnte man nachts und am Tag schauen?“ Gilt auf Karte und in Kreuz und quer (kein `questionFeedback`). |
+| polynesia, Nachweis | Tagesdatum aus Commons ist falsch | – | – | Kein Tagesdatum; wenn eines nötig ist, „Juli 1976“. |
+| polynesia, Titel „Über den Pazifik ohne GPS“ | – | „GPS“ ist eine unerklärte Abkürzung (Nebenbefund) | – | **Vorschlag:** „Über den Pazifik ohne Navi“. Geht in die Nachprüfung der Kinder-Redaktion; vor dem Einbau Tests auf den alten Titel suchen. |
+| bronze, caption | „Werkzeuge“ passt nicht für Beschlag und Pfeilspitze; Sicheln für Gras und Getreide | „im heutigen …“ wie die Ortszeilen | „alle“ stützt die Falle (Z3-3), „an einer Stelle“ zeigt den Einzelfund | **Neu:** „Diese Fundstücke aus Bronze sind über 3000 Jahre alt. Man fand sie zusammen an einer Stelle im heutigen Russland. Die langen, gebogenen Klingen sind Sicheln. Damit schnitt man Gras und Getreide.“ Alle drei Funde zusammengeführt; „Stein“ bleibt draußen. |
+| bronze, alt_de | „Tuch“ ist nicht sicher | „Spitze“ ist doppeldeutig, „Zettel“ gegen „Schild“ in Z2 | – | **Übernommen:** „Auf einer grauen Fläche liegen viele alte Dinge aus grünlichem Metall.“, „Unten liegt eine kleine Pfeilspitze.“, „Links unten liegt ein Schild mit Schrift.“ |
+| bronze, Hinweis | stimmt; steht an zwei Orten | an beiden Orten ändern | an beiden Orten ändern (Z3-1) | **Neuer Text an beiden Orten** (`questionFeedback.hint` und `history-bronze:mini`): „Bronzezeit ist nur der Name einer langen Zeit. Er sagt nicht, woraus jedes einzelne Ding gemacht war.“ Den Köder-Eintrag `history-bronze: gegenstands ~ gegenstand` streichen und `BESTAND_HOECHSTENS` um 1 senken (Z3-2; der Endwert hängt davon ab, ob Z2 vorher kommt). |
+| bronze, Hauptfrage | – | – | für 6-Jährige zu schwer (Z3-4) | **Neu, Antworten bleiben:** „Forscher finden einen Hammer aus Stein. Er stammt aus der Bronzezeit. Was passt dazu?“ Den Wortlaut prüft die Kinder-Redaktion nach. |
+| bronze:limits, Absolutwort | – | – | Ratemuster (Z3-5) | Ins BACKLOG zu „Experte ehrlich machen“, zusammen mit Khipu und Mohenjo-Daro (Z4-6). Kein Teil des Bildtext-Einbaus. |
+| reunification, caption | stimmt | „Reichstag“ wie auf der Karte, Jahr steht in der Einleitung | passt (Z3-6) | **Fassung der Kinder-Redaktion:** „Der Reichstag in Berlin, wie er heute aussieht. Hier feierten in der Nacht zum 3. Oktober Hunderttausende Menschen. Um Mitternacht zogen Sportler aus Ost und West eine riesige Fahne hoch.“ Kein Satz zur Fahne im Bild: Fahne und Mast wurden ersetzt, und die caption würde zu lang. |
+| reunification, alt_de | nur zwei Türme zu sehen | ebenso | – | **Neu:** „Links und rechts steht je ein eckiger Turm.“ „Viele Säulen“ bleibt in einem eigenen Satz. |
+| reunification:mini | – | „Staat“ kennen Kleine kaum | nötig, passt (Z3-7) | **Fassung der Kinder-Redaktion:** „Früher war Deutschland in Ost und West geteilt. Was geschah am 3. Oktober mit den beiden Teilen?“ Das Datum trägt auch in Kreuz und quer, wo die caption fehlt. |
+| reunification, Nachweis | „aus fünf Einzelaufnahmen“ | – | – | **Übernommen:** „Vom Fotografen aus fünf Einzelaufnahmen zu einem Panorama zusammengesetzt.“ |
+| ww1, caption | Anstecker im November; erinnert wird an die Soldaten | „letztes Kriegsjahr“ klingt nach „voriges Jahr“; „anstecken“ | passt (Z3-10) | **Neu:** „Ein Soldat aus Kanada malte dieses Mohnfeld im letzten Jahr des Krieges. In Kanada und Großbritannien stecken sich viele im November eine Mohnblume an. So erinnern sie an die Soldaten, die in Kriegen gestorben sind.“ „Aus Papier“ fehlt mit Absicht: belegt ist es nur für Großbritannien, die Legion in Kanada sagt „lapel Poppy“. |
+| holocaust, caption | stimmt | bleibt | passt | Bleibt. |
+| holocaust, alt_de | „Granit“ und „Kante“ nicht belegt | – | – | **Übernommen:** „Vorne liegen große graue Steinplatten.“ Im Bild sind 13 Steine, der Kindertext nennt keine Zahl. |
+| holocaust, `more` | Zitat stammt von einem Schüler | zwei Sätze vorgeschlagen | – | **Ergänzen:** „Die Nationalsozialisten, kurz Nazis, regierten Deutschland von 1933 bis 1945.“ und „Ein Schüler hat einmal gesagt: Über einen Stolperstein fällt man nicht hin. Man stolpert mit dem Kopf und mit dem Herzen.“ Beides geht in die Fakten-Nachprüfung (deutscher Wortlaut des Zitats). |
+| berlin_wall_build, caption | stimmt | zwei „wo“ in einem Satz | passt | **Neu, Satz 2:** „Daneben zeigen rostrote Stangen, wo die Mauer früher stand.“ |
+| berlin_wall_build, alt_de | „Löcher“ ungenau | Ergänzung zu den Löchern lieber nicht | – | **Übernommen:** „Unten ist viel Beton abgeschlagen. Dort sieht man rostige Eisenstäbe.“ Die freiwillige Ergänzung zu den Löchern fällt weg. |
+| september11, caption | stimmt | bleibt | passt | Bleibt. |
+| Lücken der Stufen (reunification, polynesia, bronze) | – | – | Experten-Fragen fehlen | Ins BACKLOG zu „Experte ehrlich machen“. |
+| Z2 offen: UNO-Hinweis und Satz zu Genf und Wien | – | erinnert daran | – | Gehören in den PR Z2, nicht in Z3. |
+
+### Nachprüfung (nur Geändertes)
+
+- `fakten-pruefer`: Nazi-Satz in `more`, deutscher Wortlaut des Stolperstein-Zitats, Bronze-caption („Fundstücke“, „im heutigen Russland“), ww1-caption.
+- `kinder-redaktion`: Bronze-Hauptfrage, Bronze-caption, Polynesien-caption, Titel „ohne Navi“, ww1-caption, Stolperstein-Satz.
+- `stufen-pruefer`: Bronze-Hauptfrage gegen die Fallen, Hinweise reunification und polynesia in der zusammengeführten Fassung.
+
 ## Was daraus wurde (Claude, 15.12.2026)
 
 Weitere Berichte kommen über diesen Abschnitt; die Zählung läuft über die ganze Datei.
 
-- Ideen 1 und 2 (Fakten): offen
-- „Für meine Anleitung“ 1 und 2 (Fakten): offen
+- Idee 1 (Fakten, 11. November in der Mohn-caption): nicht übernommen, weil Satz 2 sonst zu lang wird und die Karte den Waffenstillstand im November 1918 schon nennt.
+- Idee 2 (Fakten, Seefahrer aus Mikronesien): übernommen in `BACKLOG.md`: „ein Seefahrer aus Mikronesien half“
+- Anleitung 1 (Fakten): übernommen in `.claude/agents/fakten-pruefer.md`: „Tagesbeleg des Ereignisses“
+- Anleitung 2 (Fakten): übernommen in `.claude/agents/fakten-pruefer.md`: „stiftung-berliner-mauer.de“, „Royal British Legion per curl“, „wer spricht“

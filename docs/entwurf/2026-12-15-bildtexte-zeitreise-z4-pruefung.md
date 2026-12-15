@@ -434,13 +434,49 @@ Arbeitsdateien (nicht im Repo):
 - /tmp/claude-0/s/245646116875/scratchpad/fakten-z4/karten.txt
 - /tmp/claude-0/s/245646116875/scratchpad/fakten-z4/img/
 
+## Entscheidung (Claude, 15.12.2026)
+
+Richtig geht vor einfach. Wo Fakten und Kinder-Redaktion verschiedene Fassungen vorschlagen, steht hier die zusammengeführte. Geänderte Texte gehen in die Nachprüfung (unten), nur an das berührte Fach.
+
+| Text | Fakten | Kinder | Stufen | Entscheidung und Grund |
+|---|---|---|---|---|
+| medieval_cities, caption | „das alte Rathaus“ liest sich als „früheres“ | Muster „wie er heute aussieht“; welches Haus? | passt (Z4-8) | **Fassung der Kinder-Redaktion:** „Der Marktplatz in Lübeck, wie er heute aussieht. Schon im Mittelalter war hier der Markt. Das dunkle Haus mit den grünen Türmchen ist das Rathaus.“ Die Fakten-Nachprüfung bestätigt, dass es heute noch als Rathaus dient. |
+| voyages1492, caption | „Wie sie genau aussah, wissen wir nicht“ ist nur bei Wikipedia belegt | bleibt | passt, „wissen wir nicht“ meidet die Falle „niemand“ | Bleibt, Quellen RMG und Florida Museum. Die Fakten-Nachprüfung sucht eine Fachquelle (etwa: keine Baupläne erhalten); fehlt sie, kommt ein Ersatzsatz zum Strandgut vor Haiti Weihnachten 1492. „Weiß heute niemand sicher“ fällt aus, wegen der Falle „Dort lebte noch niemand“. |
+| steam, caption | stimmt | „Ihr“ am Satzanfang klingt nach Anrede | passt | **Neu, Satz 3:** „Der große Holzbalken oben bewegte sich wie eine Wippe.“ |
+| steam, alt_de | „Zeichnung“ widerspricht dem Label „Historischer Druck“ | „kleiner Mann“ liest sich als kleinwüchsig | – | **Übernommen:** „Ein altes Bild in Schwarz und Weiß.“ und „Unten in der Mitte sitzt ein Mann. Er ist sehr klein gezeichnet.“ |
+| steam, Nachweis und Foto-ID | Tafel aus Band 2 von 1744, nicht 1734 | Lebensdaten weglassen | – | Foto-ID ohne Jahr (etwa `desaguliers-newcomen-maschine`), Nachweis „Bd. 2, 1744“, Urheber ohne Lebensdaten. Im Ersatzbericht vom 14.12. steht jetzt eine Berichtigung. |
+| railway, caption | stimmt | „Eröffnung“ unklar; wo steht die echte Lok? | passt | **Vorläufig:** „Das ist ein Nachbau der Lok von der Eröffnungsfahrt. Die echte Lok gibt es noch. Sie ist zu empfindlich zum Fahren.“ Bestätigt die Fakten-Nachprüfung, dass die echte Lok ausgestellt ist (Shildon), kommt die Fassung der Kinder-Redaktion: „Die echte Lok steht heute in einem Museum.“ Quelle: Blog des NRM. |
+| railway:mini | – | „Karte“ heißt in der App die Wissenskarte | – | „Karte“ → „Landkarte“. |
+| electric_light, caption | „Werkstatt“ ungenau, als Vereinfachung vertretbar | „Werkstatt“ kennen Kinder besser | gleich schwer (Z4-7) | Bleibt mit „Werkstatt“. URL sparkmuseum.org/edisons-screwed-up-idea/. |
+| electric_light, alt_de | – | „Rillen aus Metall“ unklar; Schilder | – | **Übernommen:** „Die linke hat unten einen Sockel aus Metall mit Rillen.“ und „Daneben liegen kleine Schilder auf Englisch.“ |
+| electric_light:mini | – | – | alter Köder `alles ~ alles` (Z4-7) | **Neu:** „Für helles Licht im Haus braucht es Lampen, Kabel, Schalter und Kraftwerke. Schafft so viel Arbeit ein Mensch, oder braucht es eine große Gruppe?“ Den Köder-Eintrag streichen, `BESTAND_HOECHSTENS` um 1 senken. Die Kraftwerke prüft der `fakten-pruefer` nach (Edison 1882, Pearl Street). |
+| maya, caption | „weit“ ist nicht belegt | „Ihre“ am Satzanfang | passt (Z4-5) | **Neu:** „Zwei Tempel in der Maya-Stadt Tikal, rund 1300 Jahre alt. Die Spitzen ragen über den Wald hinaus.“ Quelle Penn Museum. |
+| maya, alt_de | „nah beieinander“ ist falsch | – | – | **Neu, Anfang:** „Zu sehen sind zwei hohe Tempel aus hellem Stein. Von hier aus steht einer hinter dem anderen.“ |
+| greece, caption | stimmt | bleibt | passt | Bleibt, Quelle Villanova. |
+| rome, caption | „ist ein Aquädukt“ ungenau: die Brücke ist ein Teil der Leitung | Brücke zuerst, „im heutigen Frankreich“ | passt (Z4-2) | **Neu:** „Diese Brücke der Römer heißt Pont du Gard. Sie ist Teil eines Aquädukts und rund 2000 Jahre alt. Sie steht im heutigen Frankreich, weit weg von Rom.“ So lernt kein Kind „Aquädukt = hohe Brücke“, und `more` der Karte bleibt wahr. |
+| rome:mini | – | „Siedlung“ steckt in der richtigen Antwort | Tipp schickt zum falschen Namen, „Leitung“ stützt „Nachrichten“ (Z4-1) | **Neu (Stufen):** „Die Menschen in römischen Städten brauchten jeden Tag viel zum Trinken und Waschen. Das holte man oft aus Quellen weit weg. Was brachte ein Aquädukt also in die Stadt?“ Nachprüfung: Fakten zu „Quellen weit weg“ (Uzès nach Nîmes), Kinder zum Wortlaut. |
+| khipu, caption | „gebogen“ nur für die Ausstellung; Maße laut Museum 113 × 137,2 cm | Sätze 2 und 3 doppeln „Kurz erklärt“; ein Maß fehlt | „Knoten“ vertretbar (Z4-3) | **Neu:** „Ein Khipu aus der Inka-Zeit, heute in einem Museum. An einer Hauptschnur hängen viele Schnüre mit Knoten. Ausgebreitet ist es über einen Meter breit.“ Beide Maße liegen über 1 m, die Ausrichtung spielt also keine Rolle; der `fakten-pruefer` bestätigt es. Maße im Nachweis 113 × 137,2 cm. |
+| mohenjo-daro, caption | stimmt | „Mauern“ dreimal; zum Hinschauen auffordern | passt (Z4-4) | **Fassung der Kinder-Redaktion:** „Ausgegrabene Mauern in Mohenjo-Daro. Hier wohnten vor über 4000 Jahren Menschen. Sieh mal, wie lang und gerade die Mauern sind.“ |
+| mohenjo-daro, alt_de und Nachweis | „Stapel“ ungenau; GPS ist ein alter Standort | – | – | **Übernommen:** „Rechts stehen niedrige Reste aus Ziegeln.“ Die GPS-Koordinaten nicht als Ort verwenden. |
+| Verbindung `history-rome` ↔ `building-pont-du-gard` | fachlich echt, mit „Teil eines Aquädukts“ | sinnvoll | – | Kommt mit dem Einbau Z3/Z4; der Satz sagt „Teil eines Aquädukts“. |
+| Profi-Fragen Khipu und Mohenjo-Daro (Absolutwort) | – | – | Ratemuster (Z4-6) | Ins BACKLOG zu „Experte ehrlich machen“, zusammen mit Bronze (Z3-5). |
+| Lücken der Stufen (alle zehn Karten) | – | – | Experten-Fragen fehlen | Ins BACKLOG zu „Experte ehrlich machen“. |
+
+### Nachprüfung (nur Geändertes)
+
+- `fakten-pruefer`: Lübecker Rathaus heute noch Rathaus, Fachbeleg für „Wie sie genau aussah, wissen wir nicht“ (Santa Maria), Locomotion heute ausgestellt, Khipu über 1 m, „Quellen weit weg“ im Rom-Hinweis, Kraftwerke im Edison-Hinweis, Rom-caption mit „Teil eines Aquädukts“.
+- `kinder-redaktion`: Rom-caption, Rom-Hinweis, Edison-Hinweis, Khipu-caption, Maya-alt.
+- `stufen-pruefer`: Rom- und Edison-Hinweis in der zusammengeführten Fassung gegen die Fallen.
+
 ## Was daraus wurde (Claude, 15.12.2026)
 
 Weitere Berichte kommen über diesen Abschnitt; die Zählung läuft über die ganze Datei.
 
-- Ideen 1 und 2 (Stufen): offen
-- „Für meine Anleitung“ 1 und 2 (Stufen): offen
-- Ideen 3 und 4 (Kinder): offen
-- „Für meine Anleitung“ 3 und 4 (Kinder): offen
-- Ideen 5 und 6 (Fakten): offen
-- „Für meine Anleitung“ 5 und 6 (Fakten): offen
+- Ideen 1 und 2 (Stufen): übernommen in `BACKLOG.md`: „Längenmuster“, „Hinweise der Bank“
+- Anleitung 1 und 2 (Stufen): übernommen in `.claude/agents/stufen-pruefer.md`: „steht der Hinweis an zwei Orten“, „die einzige mit oder die einzige ohne solches Wort“
+- Idee 3 (Kinder): übernommen in `BACKLOG.md`: „wörtlich als Erklärung“
+- Idee 4 (Kinder): übernommen in `BACKLOG.md`: „an beiden Orten gleich ist oder mit Grund abweicht“
+- Anleitung 3 und 4 (Kinder): übernommen in `.claude/agents/kinder-redaktion.md`: „Ein geänderter Hinweis gilt erst, wenn beide gleich sind“, „klingt nach Anrede“
+- Idee 5 (Fakten): Berichtigung übernommen in `docs/entwurf/2026-12-14-zeitreise-z3-z4-ersatz.md`: „M.DCC.XLIV“; Foto-ID ohne Jahr und der Nachweis Bd. 2, 1744 kommen mit dem Einbau Z3/Z4.
+- Idee 6 (Fakten): kommt mit dem Einbau Z3/Z4 (Verbindungssatz mit „Teil eines Aquädukts“), siehe Entscheidung.
+- Anleitung 5 und 6 (Fakten): übernommen in `.claude/agents/fakten-pruefer.md`: „Bot-Sperre“, „alter Standort“, „Titelblatt des Bandes“

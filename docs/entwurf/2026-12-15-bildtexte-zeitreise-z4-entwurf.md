@@ -249,5 +249,6 @@ Sources:
 
 ## Was daraus wurde
 
-- Ideen 1 und 2: offen (Entscheidung nach der Prüfung).
-- Für meine Anleitung 1 und 2: offen.
+- Idee 1 (Verbindung Rom und Pont du Gard): kommt mit dem Einbau Z3/Z4, der Satz sagt „Teil eines Aquädukts“ ([Prüfung Z4](2026-12-15-bildtexte-zeitreise-z4-pruefung.md), Entscheidung).
+- Idee 2 (Jahreszahlen in Commons-Titeln): übernommen in `.claude/agents/bild-recherche.md`: „Jahreszahlen in Commons-Titeln nicht ungeprüft übernehmen“
+- Anleitung 1 und 2: übernommen in `.claude/agents/karten-autor.md`: „Anfang der Nachweiszeile“, „Titelblatt des Bandes“
