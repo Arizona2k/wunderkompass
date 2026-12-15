@@ -3,6 +3,17 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 15.12.2026 – Zeitreise Z2: acht Bilder, Bildkopf passt sich an
+
+Acht weitere Karten der Zeitreise haben Bilder: Gedenkort Westerplatte (Zweiter Weltkrieg), Flaggen vor dem UNO-Haus, Brandenburger Tor im November 1989, drei Orangen in der ISS, ein Webb-Teleskopbild, der erste Webserver, die Zahlzeichen aus dem Bakhshali-Rechenbuch und ein chinesischer Schiffskompass (PR #159, BACKLOG Punkt 26, [Bilder Z2](docs/entwurf/2026-12-14-zeitreise-z2-bilder.md), [Prüfbericht der Bildtexte](docs/entwurf/2026-12-14-bildtexte-zeitreise-z2-pruefung.md)).
+
+- **Bildkopf:** Ganz sichtbare Bilder (`contain`) bekommen einen Rahmen in ihrer Höhe; oben und unten bleibt kein leerer Rand. Hohe Bilder bleiben, wie sie waren. Gemessen an allen 54 solchen Karten in 320, 390, 768 und 1280 px (Flugzeug bei 320 px 170 statt 260 px hoch).
+- **Zwei Zeilen:** `scripts/foto-einbau.mjs` setzt sehr breite Streifen auf Wunsch in zwei Zeilen (Feld `zeilen`, mit Prüfung und Bearbeitungstext im Nachweis); zuerst für die Null.
+- **Texte:** neue Hinweise für Web, Mauerfall und Webb, UNO „Wo?“ richtiggestellt (gegründet in San Francisco), im Papier-Bildtext „rund 1500 Jahre“; das Label „Teleskopbild“ für Bilder aus Teleskopen.
+- **Mit dabei:** der neu gefasste [Einsatzplan der Higgsfield-Bilder](docs/entwurf/2026-12-15-bildvorrat-einsatzplan.md) nach der Prüfung des `design-pruefer`, zwei Lehren in seiner Anleitung.
+- **Messwerte von PR #158:** *späte Funde:* keine (Test-Seite auf 30a58d0 gebaut); *Dauer:* rund 9½ Stunden (15.12.2026, 00:12 bis 09:50 Uhr), davon rund 6¾ Stunden Limit-Pause (02:25 bis 09:11 Uhr), Arbeit rund 3 Stunden.
+- **Messwerte:** *Funde vor dem Merge:* folgt; *späte Funde:* folgt; *Dauer:* folgt.
+
 ## 15.12.2026 – Vollprüfung vor jedem Merge
 
 Werkzeug-PR: Vor jedem Merge läuft jetzt die große Prüfung in drei Browsern, und die Fehlerliste ist wieder kürzer (PR #158, [Vorausdenken zu PR #153](docs/entwurf/2026-12-14-technik-vorausdenken-pr153.md), 9.2 und 9.3).
