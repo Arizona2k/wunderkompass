@@ -618,7 +618,7 @@ h1, h2, h3 { font-family: var(--kern-schrift-kopf); font-optical-sizing: auto; }
 }
 .offline-learning > div { flex: 1 1 100%; }
 .offline-learning strong { color: var(--kern-text); }
-.offline-learning p { margin-top: 4px; font-size: 16px; line-height: 1.5; }
+.offline-learning p { margin-top: 4px; font-size: 16px; line-height: 1.5; text-wrap: pretty; }
 .offline-progress progress { margin-inline: auto; }
 .offline-message { flex-basis: 100%; }
 .offline-ready { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--kern-richtig); font-weight: 700; }

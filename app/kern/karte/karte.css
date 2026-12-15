@@ -59,9 +59,10 @@
 .kartenbild-kachel .kartenbild-symbol { width: 72px; height: 72px; }
 .kartenbild-kachel .kartenbild-motiv-titel { font-size: 19px; }
 /* Im Kartenkopf steht der echte Titel direkt darüber; die Kachel zeigt dort nur Weltfarbe und Zeichen und ist am Handy
-   flacher, damit „Rate mal!“ früher kommt (Entwurf 2026-12-15-titel-handy-entwurf, Entscheidung 2). */
+   flacher, damit „Rate mal!“ früher kommt (Entwurf 2026-12-15-titel-handy-entwurf, Entscheidung 2). Zeichen 88 px: Mit
+   112 px war die Kachel zwischen 561 und 899 px 152 statt 140 px hoch (Design-Prüfung PR #160, F3). */
 .kartenbild-gross .kartenbild-motiv { min-height: 140px; justify-content: center; align-items: center; }
-.kartenbild-gross .kartenbild-symbol { align-self: center; }
+.kartenbild-gross .kartenbild-symbol { align-self: center; width: 88px; height: 88px; }
 
 /* Kennwort: Kinder sollen sehen, wenn ein Bild kein Foto von heute ist. Auch auf kleinen Kacheln lesbar. */
 .kartenbild-kennwort {
@@ -102,7 +103,8 @@
   overflow-wrap: anywhere;
 }
 .wissenskarte > * { min-width: 0; }
-.wissenskarte-kopf { display: grid; gap: 16px; }
+/* scroll-margin-top: Rollt die Ankunft den Kopf nach oben (kartenTitelZeigen in app/hash-route.ts), klebt er nicht am Rand. */
+.wissenskarte-kopf { display: grid; gap: 16px; scroll-margin-top: 16px; }
 .wissenskarte-kopftext { display: grid; gap: 10px; min-width: 0; }
 .wissenskarte-titelzeile { display: grid; gap: 10px; min-width: 0; }
 .wissenskarte-welt { margin: 0; font-size: 16px; font-weight: 700; color: var(--motiv-text); }
@@ -228,7 +230,10 @@
   .wissenskarte-bild { grid-area: bild; align-self: center; }
   .wissenskarte-titelzeile { grid-area: titel; }
   .wissenskarte-kopftext { grid-area: text; margin-top: 10px; }
-  .kartenbild-gross .kartenbild-motiv { min-height: 260px; }
+  /* Neben dem Titel 200 statt 260 px: Ohne Titel in der Kachel wirkte die große, fast leere Fläche wie ein Platzhalter
+     (Design-Prüfung PR #160, F3). */
+  .kartenbild-gross .kartenbild-motiv { min-height: 200px; }
+  .kartenbild-gross .kartenbild-symbol { width: 112px; height: 112px; }
 }
 
 /* Kurz erklärt: Erklärzeichnung zur Fotosynthese und Personen-Ablauf (vorher in article-workshop.css der alten Karte) */

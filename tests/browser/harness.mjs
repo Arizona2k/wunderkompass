@@ -17,6 +17,9 @@
 //     Weiter-Knöpfe einer Spielrunde mit `klickNachBild` (die Seite rollt im nächsten Bild); auf einen Bereich der Leiste mit
 //     `bereichOeffnen` (verlangt die neue Adresse). tests/browser-tasten.test.mjs hält direkte Klicks in den Fuß, in Spielrunden
 //     und auf die Leiste an.
+//     `tap()` und `click()` rollen ihr Ziel vorher ganz ins Bild, am Handy bis an die Leiste (scroll-padding). Wer prüft, was mit
+//     der Lage vor dem Klick geschieht, tippt mit `page.touchscreen.tap(x, y)` oder `page.mouse.click(x, y)` auf den sichtbaren
+//     Teil und prüft vorher mit `elementFromPoint`, dass der Punkt das Ziel trifft (`dazuPasstZurueck`, PR #160).
 //  4. Tasten: eine Taste auf ein eben fokussiertes Ziel (`focus()`, dann Enter) mit `tasteAuf`; nach einer richtigen Antwort erst
 //     `fokusNachAntwort`. Viele Wege der Seite setzen den Fokus erst im nächsten Bild. Neue Stellen mit `focus()` und gleich danach
 //     `press(` hält tests/browser-tasten.test.mjs an.

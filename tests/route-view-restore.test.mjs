@@ -91,11 +91,16 @@ test('an opener taller than the area above the bar waits one more frame, as on a
 },{hoehe:430,leiste:64}));
 
 // Karte ohne gemerkten Knopf. W1: Zurück auf eine gemerkte Lesestelle rollt nicht mehr zum Titel; der Titel bekommt den
-// Fokus nur, wenn er im Bild steht. Ankunft ohne Lesestelle: Muss gerollt werden, kommt die Titelzeile oben ins Bild.
-function karte(state,titelRect,{leiste=0}={}){
+// Fokus nur, wenn er im Bild steht. Ankunft ohne Lesestelle: Muss gerollt werden, kommt der Kopf der Karte oben ins Bild,
+// auf einer Lernroute die Zeile „Station …“ davor (kartenTitelZeigen). `nachStation`: Lage des Titels, nachdem die Zeile
+// oben steht; ohne sie bleibt der Titel, wo er war.
+function karte(state,titelRect,{leiste=0,route=false,nachStation}={}){
  const calls={focus:[],reveal:[],scroll:[]};
- const zeile={scrollIntoView:options=>calls.reveal.push(['zeile',options])};
- const titel={id:'world-topic-title',parentElement:null,getBoundingClientRect:()=>titelRect,focus:()=>calls.focus.push('titel'),scrollIntoView:options=>calls.reveal.push(['titel',options]),closest:sel=>sel==='.wissenskarte-titelzeile'?zeile:null};
+ let rect=titelRect;
+ const kopf={scrollIntoView:options=>calls.reveal.push(['kopf',options])};
+ const station={classList:{contains:name=>name==='route-progress-note'},scrollIntoView:options=>{calls.reveal.push(['station',options]);if(nachStation)rect=nachStation;}};
+ const wissenskarte={previousElementSibling:route?station:{classList:{contains:()=>false}}};
+ const titel={id:'world-topic-title',parentElement:null,getBoundingClientRect:()=>rect,focus:()=>calls.focus.push('titel'),scrollIntoView:options=>calls.reveal.push(['titel',options]),closest:sel=>({'.wissenskarte-kopf':kopf,'.wissenskarte':wissenskarte})[sel]??null};
  const main={focus:()=>calls.focus.push('main')};
  mitUmgebung({
   window:{scrollTo:options=>calls.scroll.push(options)},
@@ -110,9 +115,38 @@ test('W1: returning to a saved reading position without its opener keeps the pos
  const sichtbar=karte({wunderScroll:0,wunderFocus:'gone'},{top:100,bottom:140,height:40});
  assert.deepEqual(sichtbar.focus,['titel']);assert.deepEqual(sichtbar.reveal,[]);
 });
-test('arrival on a card brings the title row to the top only when the title is not in view',()=>{
+test('arrival on a card brings the head of the card to the top only when the title is not in view',()=>{
  assert.deepEqual(karte(null,{top:100,bottom:140,height:40}).reveal,[],'title already in view: nothing moves');
  const unten=karte(null,{top:440,bottom:480,height:40},{leiste:64});
  assert.deepEqual(unten.focus,['titel']);
- assert.deepEqual(unten.reveal,[['zeile',{block:'start',behavior:'instant'}]],'title behind the bar: the whole title row comes to the top');
+ // Der Kopf, nicht die Titelzeile: Ab 900 px reicht das Bild neben dem Titel höher hinauf (Code-Prüfung PR #160, V1).
+ assert.deepEqual(unten.reveal,[['kopf',{block:'start',behavior:'instant'}]],'title behind the bar: the head of the card comes to the top');
+});
+test('on a learning route the line „Station …“ comes to the top above the card, the head only if the title still does not fit',()=>{
+ const route=karte(null,{top:440,bottom:480,height:40},{leiste:64,route:true,nachStation:{top:120,bottom:160,height:40}});
+ assert.deepEqual(route.focus,['titel']);
+ assert.deepEqual(route.reveal,[['station',{block:'start',behavior:'instant'}]],'the station line is on top, the title below it in view');
+ const kurz=karte(null,{top:440,bottom:480,height:40},{leiste:64,route:true});
+ assert.deepEqual(kurz.reveal,[['station',{block:'start',behavior:'instant'}],['kopf',{block:'start',behavior:'instant'}]],'very short window: the head comes up');
+ assert.deepEqual(karte(null,{top:100,bottom:140,height:40},{route:true}).reveal,[],'title in view: nothing moves');
+});
+
+// W1 (Code-Prüfung PR #160): Nach Zurück erschien über der Karte „Weiter entdecken“, der Knopf stand 163 px tiefer als beim
+// Weggehen, obwohl scrollY gleich war. Mit der gemerkten Lage (`wunderLage`) rollt die Seite um den Unterschied nach.
+function zurueckMitLage(state,oben){
+ const calls={scroll:[],by:[],reveal:[]};
+ const opener={dataset:{routeFocus:'world-article-link-a'},parentElement:null,getClientRects:()=>[{}],getBoundingClientRect:()=>({top:oben,bottom:oben+56,height:56}),focus:()=>{},scrollIntoView:options=>calls.reveal.push(options)};
+ mitUmgebung({
+  window:{scrollTo:options=>calls.scroll.push(options),scrollBy:options=>calls.by.push(options)},
+  document:{querySelectorAll:selector=>selector==='[data-route-focus]'?[opener]:[]},
+  history:{state},innerHeight:664,
+ },{leiste:64},()=>restoreRouteView('world/topic/animal-a'));
+ return calls;
+}
+test('W1: an opener that moved since leaving is scrolled back to where it stood',()=>{
+ const lage={merker:'world-article-link-a',oben:274};
+ assert.deepEqual(zurueckMitLage({wunderScroll:3559,wunderFocus:'world-article-link-a',wunderLage:lage},437).by,[{top:163,behavior:'instant'}]);
+ assert.deepEqual(zurueckMitLage({wunderScroll:3559,wunderFocus:'world-article-link-a',wunderLage:lage},274.4).by,[],'less than a pixel: nothing moves');
+ assert.deepEqual(zurueckMitLage({wunderScroll:3559,wunderFocus:'world-article-link-a',wunderLage:{merker:'other',oben:274}},437).by,[],'the saved place belongs to another control');
+ assert.deepEqual(zurueckMitLage({wunderFocus:'world-article-link-a',wunderLage:lage},437).by,[],'no saved reading position: nothing to correct');
 });

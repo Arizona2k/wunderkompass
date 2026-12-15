@@ -2583,6 +2583,7 @@
       "height": 589,
       "transformations_de": "Ausschnitt aus dem Original (Schwarzer Hintergrund und gezackter Rand der Marke weg), dann proportional auf 320, 640 und 960 Pixel Breite verkleinert und als WebP gespeichert; kein weiterer Beschnitt, keine KI-Bildänderung.",
       "fit": "contain",
+      "focus": "50% 45%",
       "bauplan": {
         "zuschnitt": {
           "links": 0.05,
