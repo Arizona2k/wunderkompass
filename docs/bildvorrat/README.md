@@ -1,0 +1,36 @@
+# Bildvorrat: KI-Illustrationen aus der Higgsfield-Testphase
+
+Dieser Branch (`claude/bildvorrat-originale`) wird nie gemergt. Er hält die Originale der KI-Illustrationen für das neue Design fest, unverändert und mit dem Herkunftszeichen (C2PA) des Anbieters. Entstanden sind sie in der Testphase vom 15. bis 17.12.2026 (Entscheidung des Nutzers vom 14.12.2026, 23:58 Uhr; Stil und Maskottchen wählte Claude am 15.12.2026).
+
+## Warum ein eigener Branch
+
+- Das Herkunftszeichen (C2PA-Block `caBX` in der PNG-Datei, 23 bis 39 KB) darf nicht entfernt werden (Nutzungsbedingungen des Anbieters, 5.5 und 6.4). Eine Umwandlung nach WebP verliert es. Darum bleiben die Originale hier erhalten.
+- Jedes Original ist rund 1,7 MB groß. Im Baum von `test-live` würden sie jeden CI-Lauf und jeden Build größer machen. Eine eigene Veröffentlichung („Release“) war geplant, ist aus den Sitzungen von Claude aber nicht erlaubt (GitHub antwortet mit 403). Darum dieser Branch.
+- Auf der Seite erscheinen die Bilder nur als WebP in 320, 640 und 960 px und immer mit dem Hinweis „KI-Illustration“. Der Bildnachweis (Modell, Datum, Auftragstext, Auftragsnummer, SHA-256 und Größe des Originals) kommt mit dem Design-PR, der ein Bild zuerst benutzt.
+- Keine Bilder von Kindern, keine echten Menschen. Wissenskarten behalten echte Fotos.
+
+## Was im Herkunftszeichen steht
+
+Geprüft an allen fünf Dateien: Zertifikate des Anbieters und seiner Prüfstellen, Zeitstempel und die Auftragsnummer (dazu ein Textblock `hf-job-id`). Die Kennung `019bc403-5cd7-7669-afe6-fdb17177d428`, die in jedem Bild gleich ist, steht im Signaturzertifikat, das die Prüfstelle Trufo dem Anbieter ausgestellt hat; sie gehört zum Anbieter, nicht zu einem Konto. Kein Name, keine E-Mail.
+
+## Die Originale
+
+| Datei | Nr. | Motiv | Modell | Auftragsnummer | Größe | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| `originale/A1-schildkroete.png` | A1 | Schildkröte, Grundfigur und Vorlage für alle Posen | gpt_image_2_6 | `4d821682-09df-46ee-85d6-76e8e083c4a4` | 1024 × 1024 | 1876736 | `23c6b5285b6a8fcf723478fb26e94486e7e6ee11ffe1d10551a6cc13bb0f8578` |
+| `originale/Start-startbild.png` | Start | Startbild | gpt_image_2_6 | `9b912f7e-6796-4749-b819-7f399b4303c4` | 1344 × 752 | 1743398 | `d1504f4ec5b51a316804cccfbe98d15ade53ccfe857b78db71a3263c382bf510` |
+| `originale/W29-tierwelt.png` | W29 | Tierwelt | gpt_image_2_6 | `0051f482-32c6-42c1-aea4-7c3196ab4c28` | 1344 × 752 | 1655689 | `ab523b6572b6faa5df0c6e7f387701aba4ad17281bdb8644b075515c21fe57bd` |
+| `originale/R19-spielplatz-band.png` | R19 | Spielplatz, Band | gpt_image_2_6 | `65cfc940-ffee-4797-b71b-3462915c0bb8` | 1344 × 752 | 1653773 | `4c4ec7c3103172d02ca9ef8974587cde9a385ee220e34807a143286a2a9c4a0c` |
+| `originale/M10-stempel-schildkroete.png` | M10 | Stempel-Schildkröte, freigestellt (Alpha) | gpt_image_2_6 | `ec245802-6965-4fd2-a8ce-3fd8f0ff7689` | 1024 × 1024 | 1807785 | `a11b3d61ec305552dc9f7845142328e262063cd354b52f41d4a916d924c2d174` |
+
+Die Auftragstexte stehen in `docs/entwurf/2026-12-15-bildvorrat-ideen.md` (auf `test-live`), der Ablauf der Testphase in `docs/entwurf/2026-12-15-higgsfield-design-bilder.md`.
+
+## Noch offen
+
+| Nr. | Motiv | Modell | Auftragsnummer | Zustand |
+|---|---|---|---|---|
+| W30 | Zeitreise | gpt_image_2_6 | folgt | Die erste Fassung (Nano Banana, `73f90c19-52cd-449e-80ca-f14c019ec973`) passt nicht zum Stil und kommt nicht hierher; sie wird neu erzeugt. |
+| R20 | Forscherlabor | gpt_image_2_6 | `a1dc1f44-4c32-4040-8ce0-6faa0c77f6f2` | läuft |
+| R21 | Lernreisen | gpt_image_2_6 | `05f2b227-a0e8-4388-89ba-b7f93e3ca9ec` | läuft |
+
+Weitere Bilder kommen als eigene Commits auf diesen Branch, sobald sie fertig und angesehen sind. Bis 17.12.2026, 23:54 Uhr deutscher Zeit lassen sie sich über die Auftragsnummern beim Anbieter auch erneut holen.
