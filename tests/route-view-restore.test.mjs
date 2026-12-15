@@ -4,21 +4,33 @@ import {restoreRouteView,scheduleRouteRestore} from '../app/hash-route.ts';
 
 // Rectangles include the actual200%-zoom640x475 failure: a503px opener
 // cannot fit completely. Revealing it again moved the reading position14px.
-function observe(rect,height=475,focusKey='small-control'){
- const originals=new Map(['window','document','history','innerHeight'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
- const calls={scroll:[],focus:[],reveal:[]};
- const opener={dataset:{routeFocus:focusKey},getClientRects:()=>[rect],getBoundingClientRect:()=>rect,focus:options=>calls.focus.push(options),scrollIntoView:options=>calls.reveal.push(options)};
+// Sichtbar heißt über der Leiste (app/kern/sichtbar.ts): Die Hilfe liest scroll-padding an <html> und sucht feste Behälter.
+// Darum ersetzt jeder Fall auch getComputedStyle, documentElement und body (Rollwege W3, 15.12.2026). `leiste` ist die Höhe
+// der Leiste unten (scroll-padding-bottom), `fest` setzt den Knopf in einen Behälter mit position: fixed.
+const GLOBALE=['window','document','history','innerHeight','getComputedStyle','requestAnimationFrame','cancelAnimationFrame'];
+function mitUmgebung(werte,{leiste=0,fest=new Set()}={},fn){
+ const originals=new Map(GLOBALE.map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+ const html={},body={};
+ const stil=el=>({scrollPaddingTop:'0px',scrollPaddingBottom:el===html?leiste+'px':'0px',position:fest.has(el)?'fixed':'static'});
  try{
-  Object.defineProperty(globalThis,'window',{configurable:true,value:{scrollTo:options=>calls.scroll.push(options)}});
-  Object.defineProperty(globalThis,'document',{configurable:true,value:{querySelectorAll:selector=>selector==='[data-route-focus]'?[opener]:[]}});
-  Object.defineProperty(globalThis,'history',{configurable:true,value:{state:{wunderScroll:670.5,wunderFocus:opener.dataset.routeFocus,wunderOpen:[]}}});
-  Object.defineProperty(globalThis,'innerHeight',{configurable:true,value:height});
+  for(const[key,value]of Object.entries({getComputedStyle:stil,...werte,document:{documentElement:html,body,...werte.document}}))Object.defineProperty(globalThis,key,{configurable:true,value});
+  return fn();
+ }finally{for(const[key,descriptor]of originals)if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}
+}
+function observe(rect,height=475,focusKey='small-control',{leiste=0,fest=false}={}){
+ const calls={scroll:[],focus:[],reveal:[]};
+ const leistenKasten={parentElement:null};
+ const opener={dataset:{routeFocus:focusKey},parentElement:fest?leistenKasten:null,getClientRects:()=>[rect],getBoundingClientRect:()=>rect,focus:options=>calls.focus.push(options),scrollIntoView:options=>calls.reveal.push(options)};
+ return mitUmgebung({
+  window:{scrollTo:options=>calls.scroll.push(options)},
+  document:{querySelectorAll:selector=>selector==='[data-route-focus]'?[opener]:[]},
+  history:{state:{wunderScroll:670.5,wunderFocus:opener.dataset.routeFocus,wunderOpen:[]}},
+  innerHeight:height,
+ },{leiste,fest:new Set(fest?[leistenKasten]:[])},()=>{
   restoreRouteView('world/animals/page/2');
   assert.deepEqual(calls.scroll,[{top:670.5,behavior:'instant'}]);assert.deepEqual(calls.focus,[{preventScroll:true}]);
   return calls.reveal;
- }finally{
-  for(const[key,descriptor]of originals)if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];
- }
+ });
 }
 test('already visible oversized openers keep the saved reading position while an entirely offscreen oversized opener is revealed',()=>{
  assert.deepEqual(observe({top:0.1484375,bottom:503.109375,height:502.9609375}),[],'actual503px card already intersects the475px viewport');
@@ -37,15 +49,13 @@ test('fully visible world reading cards keep the saved position at viewport edge
  for(const rect of[{top:-.1,bottom:299.9,height:300},{top:175.1,bottom:475.1,height:300}])assert.deepEqual(observe(rect,475,card),[{block:'center',behavior:'instant'}],'reading card still requires complete visibility when it fits');
 });
 
-function scheduled(observe,{oversized=true}={}){
- const originals=new Map(['window','document','history','innerHeight','requestAnimationFrame','cancelAnimationFrame'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)])),frames=new Map(),listeners=new Map(),calls=[];let id=0;
- try{
-  const opener={dataset:{routeFocus:'world-topic-animal-orca'},getClientRects:()=>[{}],getBoundingClientRect:()=>({height:oversized?503:60})};
-  const globals={window:{location:{hash:'#world/animals/page/2'},scrollTo:value=>calls.push(value),addEventListener:(type,fn)=>listeners.set(type,fn),removeEventListener:(type,fn)=>{if(listeners.get(type)===fn)listeners.delete(type);}},document:{querySelectorAll:()=>[opener]},history:{state:{wunderScroll:560.5,wunderFocus:'world-topic-animal-orca'}},innerHeight:475,requestAnimationFrame:fn=>{frames.set(++id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id)};
-  for(const[key,value]of Object.entries(globals))Object.defineProperty(globalThis,key,{configurable:true,value});
+function scheduled(observe,{oversized=true,hoehe=oversized?503:60,leiste=0}={}){
+ const frames=new Map(),listeners=new Map(),calls=[];let id=0;
+ const opener={dataset:{routeFocus:'world-topic-animal-orca'},parentElement:null,getClientRects:()=>[{}],getBoundingClientRect:()=>({height:hoehe})};
+ mitUmgebung({window:{location:{hash:'#world/animals/page/2'},scrollTo:value=>calls.push(value),addEventListener:(type,fn)=>listeners.set(type,fn),removeEventListener:(type,fn)=>{if(listeners.get(type)===fn)listeners.delete(type);}},document:{querySelectorAll:()=>[opener]},history:{state:{wunderScroll:560.5,wunderFocus:'world-topic-animal-orca'}},innerHeight:475,requestAnimationFrame:fn=>{frames.set(++id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id)},{leiste},()=>{
   const cancel=scheduleRouteRestore('world/animals/page/2',false),frame=()=>{const pending=[...frames];frames.clear();for(const[,fn]of pending)fn();};
   observe({calls,listeners,frames,frame,cancel});
- }finally{for(const[key,descriptor]of originals)if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}
+ });
 }
 test('deferred return restores after the following layout frame, not the intermediate return layout',()=>scheduled(({calls,frame,frames,listeners})=>{
  assert.equal(calls.length,0);frame();assert.equal(calls.length,0,'the first frame can still have the intermediate return layout');assert.equal(frames.size,1);
@@ -63,3 +73,46 @@ test('explicit cancellation and a changed route prevent a delayed old restore',(
 test('fitting controls retain the original single-frame schedule',()=>scheduled(({calls,frame,frames,listeners})=>{
  frame();assert.deepEqual(calls,[{top:560.5,behavior:'instant'}]);assert.equal(frames.size,0);assert.equal(listeners.size,0);
 },{oversized:false}));
+
+// Rollwege, 15.12.2026: Am Handy liegt unten die Leiste (64 px). Ein Knopf dahinter ist nicht sichtbar und kommt ins Bild;
+// ohne Leiste steht derselbe Knopf im Bild. Ein Knopf in einem festen Behälter (der Leiste selbst) rollt nie.
+test('a control hidden behind the bottom bar is revealed, one in a fixed container is not',()=>{
+ const rect={top:400,bottom:460,height:60};
+ assert.deepEqual(observe(rect,475,'small-control',{leiste:64}),[{block:'center',behavior:'instant'}]);
+ assert.deepEqual(observe(rect,475,'small-control'),[]);
+ assert.deepEqual(observe({top:430,bottom:490,height:60},475,'small-control',{leiste:64,fest:true}),[]);
+});
+test('with the bar, a card taller than the area above it keeps the reading position while it intersects',()=>{
+ assert.deepEqual(observe({top:0,bottom:430,height:430},475,'world-topic-animal-orca',{leiste:64}),[],'430 px is taller than the 411 px above the bar');
+ assert.deepEqual(observe({top:420,bottom:850,height:430},475,'world-topic-animal-orca',{leiste:64}),[{block:'center',behavior:'instant'}],'starts below the bar: revealed');
+});
+test('an opener taller than the area above the bar waits one more frame, as on a short screen',()=>scheduled(({calls,frame,frames})=>{
+ frame();assert.equal(calls.length,0);assert.equal(frames.size,1);frame();assert.deepEqual(calls,[{top:560.5,behavior:'instant'}]);
+},{hoehe:430,leiste:64}));
+
+// Karte ohne gemerkten Knopf. W1: Zurück auf eine gemerkte Lesestelle rollt nicht mehr zum Titel; der Titel bekommt den
+// Fokus nur, wenn er im Bild steht. Ankunft ohne Lesestelle: Muss gerollt werden, kommt die Titelzeile oben ins Bild.
+function karte(state,titelRect,{leiste=0}={}){
+ const calls={focus:[],reveal:[],scroll:[]};
+ const zeile={scrollIntoView:options=>calls.reveal.push(['zeile',options])};
+ const titel={id:'world-topic-title',parentElement:null,getBoundingClientRect:()=>titelRect,focus:()=>calls.focus.push('titel'),scrollIntoView:options=>calls.reveal.push(['titel',options]),closest:sel=>sel==='.wissenskarte-titelzeile'?zeile:null};
+ const main={focus:()=>calls.focus.push('main')};
+ mitUmgebung({
+  window:{scrollTo:options=>calls.scroll.push(options)},
+  document:{querySelectorAll:()=>[],getElementById:id=>({'world-topic-title':titel,'learning-main':main})[id]??null},
+  history:{state},innerHeight:475,
+ },{leiste},()=>restoreRouteView('world/topic/history-un'));
+ return calls;
+}
+test('W1: returning to a saved reading position without its opener keeps the position',()=>{
+ const weg=karte({wunderScroll:900,wunderFocus:'world-article-link-history-un-topic-gone'},{top:-400,bottom:-360,height:40});
+ assert.deepEqual(weg,{focus:['main'],reveal:[],scroll:[{top:900,behavior:'instant'}]},'title out of view: focus the learning area, do not move');
+ const sichtbar=karte({wunderScroll:0,wunderFocus:'gone'},{top:100,bottom:140,height:40});
+ assert.deepEqual(sichtbar.focus,['titel']);assert.deepEqual(sichtbar.reveal,[]);
+});
+test('arrival on a card brings the title row to the top only when the title is not in view',()=>{
+ assert.deepEqual(karte(null,{top:100,bottom:140,height:40}).reveal,[],'title already in view: nothing moves');
+ const unten=karte(null,{top:440,bottom:480,height:40},{leiste:64});
+ assert.deepEqual(unten.focus,['titel']);
+ assert.deepEqual(unten.reveal,[['zeile',{block:'start',behavior:'instant'}]],'title behind the bar: the whole title row comes to the top');
+});
