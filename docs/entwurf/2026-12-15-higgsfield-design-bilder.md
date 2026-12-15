@@ -34,7 +34,7 @@ Für alle Aufträge gilt ein fester Stilsatz, damit alle Bilder zusammenpassen. 
 
 - **Stil „3D-Diorama auf Kartenpapier“**, angelehnt an die ChatGPT-Beispiele des Nutzers (01:12 Uhr), aber in den Kompass-Farben und ruhiger: ein Hauptmotiv je Bild, viel freie Fläche, Platz für die Überschrift. Fester Stilsatz (englisch, an jeden Auftrag angehängt): „Premium handcrafted 3D diorama illustration, tactile materials (paper, wood, brass, clay), soft studio daylight, subtle gloss, gentle depth of field. Bright warm atlas-paper background (#EDF1EA) with faint topographic contour lines. Colour palette: deep ink blue #15314A, petrol #0B6B73, forest green #2E7A55, water blue #1F6FA8, orange #D9650A only as a small accent. Sophisticated, friendly and inviting for curious children aged 5 to 10. No people, no text, no letters, no numbers, no logos, no UI.“
 - Aus der Kritik am Beispiel: Ein Kompass im Bild trägt keine Buchstaben (im Beispiel stand „E“ statt „O“), und kein Bild ist so voll wie das Beispiel.
-- **Maskottchen: eine junge Suppenschildkröte** mit Umhängetasche. Sie findet über weite Meere zurück, wohl mit Hilfe des Erdmagnetfelds; das passt zum Kompass und ist echtes Wissen.
+- **Maskottchen: eine junge Grüne Meeresschildkröte** mit Umhängetasche (so heißt ihre Karte `animal-green-sea-turtle`). Sie spürt das Erdmagnetfeld; das passt zum Kompass und ist echtes Wissen. **Faktenstand** ([Prüfung](2026-12-15-maskottchen-schildkroete-fakten.md), 15.12.2026): Belegt ist bei dieser Art, dass junge Tiere am Magnetfeld merken, in welche Richtung ihr Futterplatz liegt (Lohmann u. a. 2004), und dass erwachsene Weibchen mit Magneten am Kopf längere Heimwege schwimmen (Luschi u. a. 2007). Nicht belegt ist bei ihr, dass sie damit ihren Geburtsstrand finden, und wie das Spüren geht, suchen Forscher noch. Auf der Karte stehen Wissen und Vermutung darum getrennt. Nicht „Suppenschildkröte“ (der Name stammt von der Jagd), und kein grasgrüner Panzer: „grün“ kommt vom Fett, nicht vom Panzer; im Bild olivbraun.
 - Schickt der Nutzer selbst Bilder aus ChatGPT, prüft Claude sie wie jedes KI-Bild und baut sie als „KI-Illustration“ ein, ohne seinen Namen.
 - Vorarbeit der Helfer: [Bildvorrat, 58 Motive nach Nutzen](2026-12-15-bildvorrat-ideen.md) (`ideen-scout`), [Bildplätze in der App](2026-12-15-bildplaetze-bestandsaufnahme.md) (Bestandsaufnahme).
 
@@ -48,10 +48,31 @@ Für alle Aufträge gilt ein fester Stilsatz, damit alle Bilder zusammenpassen. 
 
 **Verlauf:** Runde 1 (flach gezeichnet, vor der Entscheidung): Schildkröte mit Rucksack, Kompass-Wesen, dazu Fuchs und Eule (Fuchs und Eule gesendet um 01:03 Uhr, fertig gegen 02:03 Uhr: rund eine Stunde Wartezeit). Alle vier sind Stilproben und kommen nicht ins Repository: Fuchs und Eule haben keine fachliche Verbindung zum Kompass, die Eule ist zu nah an Duolingo, und das Kompass-Wesen ist ein Ding mit Gesicht ([Bildvorrat](2026-12-15-bildvorrat-ideen.md), Punkt 2 und „Bekannten Figuren ähneln“). Runde 2 im gewählten Diorama-Stil: Schildkröte A1 (1:1) und Startbild (16:9), gesendet um 02:04 Uhr. `model: auto` nimmt dafür jetzt `gpt_image_2_6`; in Runde 1 war es `nano_banana_2_1`.
 
+## Abgleich mit den ChatGPT-Beispielen des Nutzers
+
+Der Nutzer schickte am 15.12.2026 (01:12 Uhr und noch einmal um 02:06 Uhr) ein Startbild aus ChatGPT und dessen Liste mit 6 Aufträgen und 20 Motiven. Abgleich mit dem [Bildvorrat](2026-12-15-bildvorrat-ideen.md) (Nr. dort):
+
+| ChatGPT | Bei uns | Grund |
+|---|---|---|
+| 01 Startseite (Atlas, Erde, Rakete, Kompass) | Startbild, gesendet am 15.12.2026 um 02:04 Uhr | Gleiche Idee, aber ruhiger: ein Hauptmotiv, Kompass ohne Buchstaben (im Beispiel „E“ statt „O“), linkes Drittel frei für die Überschrift |
+| 02 Sieben Welten in einem Bild | Sechs Einzelbilder, Nr. 29 bis 34 | Die App hat sechs Welten; ein Bild für alle wird zu voll |
+| 03 Spielplatz, 04 Forscherlabor, 05 Lernreisen, 06 Wissensbuch | Nr. 19 bis 22 | Gleiche Plätze. Vom Forscherlabor übernommen: das Prisma, das Licht in Farben zerlegt |
+| Safari-Diorama, Tiefsee, Innenleben einer Maschine, Zeitreise, Kleine Forschungsstation, Verlorener Kompass | Nr. 29, 51, 32, 30, 16, 14 | Schon im Vorrat |
+| **Regenwald im Miniaturformat** | neu, für das Lebensraum-Paket | Fehlt bei uns; passt zum nächsten Inhalt |
+| **Entdecker-Rucksack** (Pass) | neu, neben Nr. 17 | Die Tasche der Schildkröte als Pass-Bild; verbindet Pass und Maskottchen |
+| Erdmittelpunkt, Vulkan im Querschnitt, Sonnensystem | nicht | Schaubilder gehören richtig und beschriftet in den Code (Bildvorrat, Abschnitt 3) |
+| Mondstation, Werkstatt der Zukunft | nicht | Ausgedacht; auf einer Wissensseite verwechselbar mit echt |
+| Menschlicher Körper | nicht | Ohne Menschen nur ein Skelett-Modell, das die KI unzuverlässig zeichnet |
+| Welt der Dinosaurier | Nr. 54 (Fossilien) | Dinosaurier nur als benannte Rekonstruktion; Fossilien sind echt |
+| Ägyptische Entdeckerwelt | nicht | Echte Bauwerke zeigen freie Fotos |
+| Globus-Einstieg | nicht | Der Globus ist echtes 3D im Code |
+| Magischer Kompass | nicht | Das Zeichen der Seite ist Code |
+| Entdecker-Zertifikat | nicht | Am Ende kommt der Stempel, keine Urkunde (Entscheidung 25.11.2026) |
+
 ## Vor dem Einbau
 
 - **Test „KI-Illustration nie im Kartenkopf“** (Idee 2 aus dem Bildvorrat-Bericht): Ein Unit-Test wird rot, wenn eine Datei aus `content/ki-illustrationen/` oder ihre WebP-Fassung in `app/world-photos.json` oder einer Kartenbild-Liste auftaucht, und verlangt je KI-Bild Auftragstext, Datum und die Kennzeichnung. Er kommt in den ersten PR, der ein Bild aus dem Vorrat einbaut.
-- **Das Maskottchen führt zu seiner Karte** (Idee 1 aus dem Bildvorrat-Bericht): Antippen der Schildkröte öffnet die Karte der Suppenschildkröte, dort ein Satz zum Magnetsinn mit Verbindung zu `science-magnetism`. Vorher bestätigt der `fakten-pruefer`, welche Art in den Studien untersucht wurde (Unechte Karettschildkröte sicher, Suppenschildkröte zu belegen); sonst wird das Maskottchen umbenannt, bevor es eingebaut wird.
+- **Das Maskottchen führt zu seiner Karte** (Idee 1 aus dem Bildvorrat-Bericht): Antippen der Schildkröte öffnet die Karte der Grünen Meeresschildkröte, dort der Satz „Forscher fanden heraus: Junge Grüne Meeresschildkröten spüren das Erdmagnetfeld. Daran merken sie, in welche Richtung ihr Futterplatz liegt.“ (Quelle Lohmann u. a. 2004, DOI 10.1038/428909a, auch in `app/animal-inquiries.json`; nicht direkt hinter dem Satz zum Geburtsstrand) und die Verbindung zu `science-magnetism`: „Eine Kompassnadel wird vom Erdmagnetfeld ungefähr nach Norden gedreht. Meeresschildkröten spüren dasselbe Feld und merken daran, wo sie ungefähr sind.“ Die Art hat der `fakten-pruefer` am 15.12.2026 bestätigt ([Prüfung](2026-12-15-maskottchen-schildkroete-fakten.md)); vor dem Einbau lesen `kinder-redaktion` und `stufen-pruefer` die Sätze.
 
 ## Offen
 

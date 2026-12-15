@@ -467,6 +467,7 @@ Richtig geht vor einfach. Wo Fakten und Kinder-Redaktion verschiedene Fassungen 
 - `fakten-pruefer`: Lübecker Rathaus heute noch Rathaus, Fachbeleg für „Wie sie genau aussah, wissen wir nicht“ (Santa Maria), Locomotion heute ausgestellt, Khipu über 1 m, „Quellen weit weg“ im Rom-Hinweis, Kraftwerke im Edison-Hinweis, Rom-caption mit „Teil eines Aquädukts“.
 - `kinder-redaktion`: Rom-caption, Rom-Hinweis, Edison-Hinweis, Khipu-caption, Maya-alt.
 - `stufen-pruefer`: Rom- und Edison-Hinweis in der zusammengeführten Fassung gegen die Fallen.
+- Ergebnis: [Nachprüfung Runde 2 für Z3 und Z4](2026-12-15-bildtexte-zeitreise-z34-nachpruefung.md) mit eigener Entscheidung; dort stehen die Fassungen, die für den Einbau gelten, wo sie von dieser Tabelle abweichen.
 
 ## Was daraus wurde (Claude, 15.12.2026)
 

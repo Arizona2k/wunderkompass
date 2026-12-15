@@ -533,6 +533,7 @@ Richtig geht vor einfach. Wo Fakten und Kinder-Redaktion verschiedene Fassungen 
 - `fakten-pruefer`: Nazi-Satz in `more`, deutscher Wortlaut des Stolperstein-Zitats, Bronze-caption („Fundstücke“, „im heutigen Russland“), ww1-caption.
 - `kinder-redaktion`: Bronze-Hauptfrage, Bronze-caption, Polynesien-caption, Titel „ohne Navi“, ww1-caption, Stolperstein-Satz.
 - `stufen-pruefer`: Bronze-Hauptfrage gegen die Fallen, Hinweise reunification und polynesia in der zusammengeführten Fassung.
+- Ergebnis: [Nachprüfung Runde 2 für Z3 und Z4](2026-12-15-bildtexte-zeitreise-z34-nachpruefung.md) mit eigener Entscheidung; dort stehen die Fassungen, die für den Einbau gelten, wo sie von dieser Tabelle abweichen.
 
 ## Was daraus wurde (Claude, 15.12.2026)
 

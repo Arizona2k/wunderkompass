@@ -29,7 +29,7 @@ Für Karten (Häppchen, „Stimmt das?“, Fragen je Stufe, Fallen, Tipps, Hinwe
    - `stufen-pruefer`: nur wenn Fragen, Fallen, Hinweise oder Stufen dabei sind. Fair für Kleine, fordernd für Große, keine Ratemuster.
    - Jeder Auftrag enthält die Pflichtsätze aus Schritt 2.
    - Berichte sofort als Abschnitt in `…-pruefung.md` anhängen.
-5. **Entscheiden:** Claude führt alles in einer Tabelle zusammen: Text-ID | Fund Fakten | Fund Kinder | Fund Stufen | Entscheidung mit Grund. Als Abschnitt „Entscheidung“ in `…-pruefung.md`.
+5. **Entscheiden:** Claude führt alles in einer Tabelle zusammen: Text-ID | Fund Fakten | Fund Kinder | Fund Stufen | Entscheidung mit Grund. Als Abschnitt „Entscheidung“ in `…-pruefung.md`. Wird eine Hauptfrage umgeschrieben, kommen `why` und `wrongReasons` derselben Karte in denselben Auftrag, damit die Auflösung im Ton zur Frage passt (Bronze, Zeitreise Z3).
    - Richtig geht vor einfach. Widersprechen sich Fakten und Kindersprache, wird der richtige Inhalt einfacher gesagt, nicht weggelassen.
    - Reine Geschmacksfragen entscheidet Claude im Ton der übrigen Seite.
 6. **Nachprüfen, nur Geändertes:** Nur die geänderten Texte gehen noch einmal hinaus, und nur an den Prüfer, dessen Fach berührt ist. Höchstens zwei Runden. Danach entscheidet Claude und notiert den offenen Punkt im Abschnitt „Entscheidung“.

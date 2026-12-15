@@ -99,7 +99,7 @@ Der Körper (VISION) fehlt in der Liste mit Absicht: Ohne Menschen im Bild bleib
 | [NASA Space Place](https://spaceplace.nasa.gov/menu/play/earth) | Einheitlich gezeichnete Symbole für die Bereiche, Fotos für Fakten, eine lächelnde Erde als einzige Figur | Gleich gezeichnete Bereichsbilder (Nr. 19 bis 22), keine Gesichter an Dingen |
 | [Klexikon](https://klexikon.zum.de/wiki/Klexikon:Willkommen_im_Klexikon) (kostenlos) | Kein Maskottchen, Fotos von Wikimedia Commons | Bestätigt unsere Regel „zuerst freie Originale“. Ein Maskottchen muss sich seinen Platz verdienen und erscheint nur in Momenten (Start, Fehler, Lob, Leere) |
 
-Weitere Quelle zum Maskottchen: [NSF zu magnetischen Orientierungspunkten bei Schildkröten](https://www.nsf.gov/news/geomagnetic-landmarks-give-turtles-sense-where), [Lohmann-Labor](https://lohmannlab.web.unc.edu/?p=61).
+Weitere Quelle zum Maskottchen (am 15.12.2026 nach der [Faktenprüfung](2026-12-15-maskottchen-schildkroete-fakten.md) ersetzt: Die NSF-Seite gab 404 und galt der Unechten Karettschildkröte, das Lohmann-Labor sperrt Abrufe): [Lohmann u. a. 2022, „Magnetic maps in animal navigation“](https://pmc.ncbi.nlm.nih.gov/articles/PMC8918461/), [Pressemeldung der UNC zu jungen Grünen Meeresschildkröten](https://www.eurekalert.org/news-releases/837568).
 
 ### 3. Was KI-Bilder hier nicht sollen
 
