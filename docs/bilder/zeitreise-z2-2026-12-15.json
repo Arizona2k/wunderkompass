@@ -1,0 +1,94 @@
+[
+  {
+    "karte": "history-ww2",
+    "foto_id": "westerplatte-denkmal",
+    "commons_datei": "File:06561 Westerplatte pillars monument.jpg",
+    "author": "Virtual-Pano",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source_page_url": "https://commons.wikimedia.org/wiki/File:06561_Westerplatte_pillars_monument.jpg",
+    "alt_de": "Vorne stehen viele dunkle Säulen in verschiedenen Höhen. Dahinter wachsen Bäume und Büsche. Links oben ragt ein graues Steindenkmal in den Himmel. Darüber ziehen Wolken.",
+    "caption": "Oben auf dem Hügel siehst du ein hohes Denkmal aus Stein. Der Ort heißt Westerplatte und liegt an der Küste von Polen. Dort erinnern Menschen jedes Jahr am 1. September an den Kriegsbeginn.",
+    "focus": "30% 30%"
+  },
+  {
+    "karte": "history-berlin_wall_fall",
+    "foto_id": "berlin-mauer-brandenburger-tor-1989",
+    "commons_datei": "File:BrandenburgerTorDezember1989.jpg",
+    "author": "SSGT F. Lee Corkran",
+    "license": "Public domain (PD-USGov)",
+    "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov",
+    "source_page_url": "https://commons.wikimedia.org/wiki/File:BrandenburgerTorDezember1989.jpg",
+    "alt_de": "Eine bunt bemalte Mauer zieht sich im Bogen durchs Bild. Davor drängen sich viele Leute. Dahinter steht ein großes Tor mit Säulen. Auch dort stehen viele Menschen. Der Himmel ist blau.",
+    "caption": "Das Brandenburger Tor im Dezember. An anderen Stellen war die Mauer schon offen. Hier gab es erst kurz vor Weihnachten einen Durchgang.",
+    "focus": "50% 40%"
+  },
+  {
+    "karte": "history-iss",
+    "foto_id": "iss-expedition-1-orangen",
+    "commons_datei": "File:ISS Expedition 1 crew portrait.jpg",
+    "author": "NASA",
+    "license": "Public domain — NASA",
+    "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+    "source_page_url": "https://commons.wikimedia.org/wiki/File:ISS_Expedition_1_crew_portrait.jpg",
+    "alt_de": "Drei Männer lächeln in die Kamera. Zwei tragen blaue Anzüge. Einer trägt ein dunkles T-Shirt. Über ihren Händen hängen Orangen frei in der Luft. Dahinter sieht man Kabel und Geräte. Von links: Juri Gidsenko, William Shepherd und Sergei Krikaljow.",
+    "caption": "Die ersten Bewohner der Raumstation ISS, einige Wochen nach ihrem Einzug. Vor ihnen schweben drei Orangen.",
+    "focus": "50% 30%"
+  },
+  {
+    "karte": "history-webb",
+    "foto_id": "webb-suedlicher-ringnebel",
+    "commons_datei": "File:Southern Ring Nebula by Webb Telescope (2022).jpg",
+    "author": "NASA, ESA, CSA, STScI, and the Webb ERO Production Team",
+    "license": "Public domain — NASA",
+    "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",
+    "source_page_url": "https://commons.wikimedia.org/wiki/File:Southern_Ring_Nebula_by_Webb_Telescope_(2022).jpg",
+    "autor_abweichung_ok": "Commons-Artist ist eine Liste mit Links (NASA, ESA, CSA, STScI); der Nachweis nennt die Credit-Zeile der Quelle (esawebb.org, weic2207b), die ESA/Webb unter CC BY 4.0 unverändert verlangt",
+    "alt_de": "Ein leuchtender Ring sieht aus wie ein Auge. Innen ist er hellblau und außen orange und rot. Ganz innen strahlt ein heller Stern. Ringsum funkeln viele kleine Lichtpunkte.",
+    "caption": "Ein Stern am Ende seines Lebens hat diese Wolke aus Gas und Staub ins All geblasen. Das war nicht der helle Stern in der Mitte, sondern sein Nachbar. Im Bild ist er kaum zu sehen.",
+    "label": "Teleskopbild",
+    "focus": "50% 50%"
+  },
+  {
+    "karte": "history-web",
+    "foto_id": "nextcube-erster-webserver",
+    "commons_datei": "File:First Web Server.jpg",
+    "author": "User:Coolcaesar at en.wikipedia",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source_page_url": "https://commons.wikimedia.org/wiki/File:First_Web_Server.jpg",
+    "alt_de": "Ein alter Bildschirm steht neben einem schwarzen Kasten. Auf dem Kasten klebt ein weißes Schild mit roter Schrift. Davor liegen eine Tastatur und ein Blatt mit Kreisen und Pfeilen. Rechts liegt ein aufgeschlagenes Buch.",
+    "caption": "Auf diesem Computer war die erste Webseite der Welt gespeichert. Das weiße Schild warnt auf Englisch: Nicht ausschalten!",
+    "commons_bearbeitung": "Aufgenommen 2005 im Museum Microcosm am CERN. Auf Commons von anderen Nutzern nachbearbeitet: Flecken und Blitzlicht-Spiegelung entfernt, Kontrast, Klarheit und Farbe verstärkt.",
+    "fit": "contain"
+  },
+  {
+    "karte": "history-zero",
+    "foto_id": "bakhshali-zahlzeichen-hoernle",
+    "commons_datei": "File:Bakhshali numerals 2.jpg",
+    "author": "Augustus Hoernle (1841-1918)",
+    "license": "Public domain (PD-US, PD-old-70)",
+    "license_url": "https://commons.wikimedia.org/wiki/Template:PD-old-70",
+    "source_page_url": "https://commons.wikimedia.org/wiki/File:Bakhshali_numerals_2.jpg",
+    "alt_de": "Auf einer alten Buchseite stehen geschwungene Zeichen in zwei Reihen. Bei manchen gibt es zwei Formen. Dazwischen steht das englische Wort für „oder“. Unter den Zeichen steht immer unsere heutige Ziffer. Das letzte Zeichen der unteren Reihe ist nur ein schwarzer Punkt.",
+    "caption": "So schrieb man Zahlen in einem uralten Rechenbuch auf Birkenrinde. Die Null war darin ein dicker Punkt.",
+    "label": "Historischer Druck",
+    "fit": "contain",
+    "zeilen": {
+      "schnitt": 0.49,
+      "grund": "damit die Zeichen auf schmalen Bildschirmen groß genug bleiben"
+    }
+  },
+  {
+    "karte": "history-compass",
+    "foto_id": "chinesischer-schiffskompass-1760",
+    "commons_datei": "File:Chinese Mariner's Compass c. 1760, National Maritime Museum.jpg",
+    "author": "Victoria C",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source_page_url": "https://commons.wikimedia.org/wiki/File:Chinese_Mariner's_Compass_c._1760,_National_Maritime_Museum.jpg",
+    "alt_de": "Eine runde Dose aus Holz hat einen dunklen Ring mit Schriftzeichen. Eines davon ist rot. In der Mitte liegt eine kleine Nadel unter Glas. Rechts daneben liegt der Holzdeckel.",
+    "caption": "Ein Schiffskompass aus China, über 250 Jahre alt. Er ist nur knapp 9 Zentimeter breit.",
+    "fit": "contain"
+  }
+]

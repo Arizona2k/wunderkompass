@@ -7,9 +7,9 @@
 //   node scripts/foto-einbau.mjs <vorschlaege.json>                    einbauen
 //
 // Einbauen heißt: Bild laden, als WebP in bis zu drei Breiten speichern (nie hochskaliert, beschnitten nur mit
-// Feld zuschnitt), Eintrag in app/world-photos.json, Feld image der Karte in app/world-catalog.json, Kennwort in
-// app/kern/karte/foto-kennwoerter.json. Danach erzeugt scripts/export-content.mjs die abgeleiteten Listen
-// (Foto-Index, Bildnachweis-Liste, Startseiten-Index, Exporte).
+// Feld zuschnitt, in zwei Zeilen gesetzt nur mit Feld zeilen), Eintrag in app/world-photos.json, Feld image der
+// Karte in app/world-catalog.json, Kennwort in app/kern/karte/foto-kennwoerter.json. Danach erzeugt
+// scripts/export-content.mjs die abgeleiteten Listen (Foto-Index, Bildnachweis-Liste, Startseiten-Index, Exporte).
 // Neue Foto-IDs kommen von selbst in tests/fixtures/stable-ids.json (Familie photos, wächst nur). Ein Foto, das
 // nach dem Einbau auf keiner Karte und keinem Naturort mehr steht, kommt in tests/fixtures/ersetzte-fotos.json:
 // Sein Nachweis bleibt, damit die ID nie wiederverwendet wird.
@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {pruefeVorschlag, vergleicheCommons, zielBreiten, bildBearbeitung, ergaenzeNeuExport, LABEL_IM_BESTAND, ORDNER_JE_WELT} from './foto-regeln.mjs';
+import {pruefeVorschlag, vergleicheCommons, zielBreiten, zeilenBreite, bildBearbeitung, bauplanAus, ergaenzeNeuExport, LABEL_IM_BESTAND, ORDNER_JE_WELT} from './foto-regeln.mjs';
 // Dieselbe Hilfe wie für die Tests: App-Dateien laden JSON ohne Import-Attribut. So kommt das Kennwort aus
 // derselben Regel wie auf der Karte (fotoKennwort in app/kern/karte/karten-daten.ts).
 import './test-runtime.mjs';
@@ -41,8 +41,11 @@ const QUALITAET = '78';
 const PAUSE_MS = 1500;
 // Wikimedia verlangt einen erkennbaren Client; keine persönlichen Daten.
 const KENNUNG = 'WunderKompass-Bildeinbau/1.0 (https://wunderkompass.vercel.app)';
-// So groß ist der Kartenkopf (app/kern/karte/karte.css: 260 px hoch) auf dem Handy und am Rechner.
-const KOPF_FORMATE = [{name: 'handy', breite: 320, hoehe: 260}, {name: 'rechner', breite: 700, hoehe: 260}];
+// So groß ist der Kartenkopf (app/kern/karte/karte.css, --kopf-hoehe) bei 320 px (Handy), 768 px (Tablet, eine Spalte)
+// und 1280 px (Rechner, zwei Spalten), gemessen in Chromium (PR #159). Ganz sichtbare Bilder (fit „contain“) sind niedriger.
+const KOPF_FORMATE = [{name: 'handy', breite: 292, hoehe: 260}, {name: 'tablet', breite: 722, hoehe: 360}, {name: 'rechner', breite: 502, hoehe: 360}];
+// Grund des Rahmens je Welt (--motiv-grund in app/kern/karte/karte.css); Tiere und Natur nehmen den Grundwert.
+const MOTIV_GRUND = {history: '#fbf1e2', people: '#efedf9', inventions: '#fff2df', buildings: '#e9f2fa', science: '#e6f3f5'};
 
 const argumente = process.argv.slice(2);
 const nurPruefen = argumente.includes('--nur-pruefen');
@@ -93,7 +96,8 @@ for (const {vorschlag, karte} of geprueft) {
   try {
     const commons = commonsJeDatei.get(vorschlag.commons_datei);
     if (!commons) throw new Error(`Datei bei Commons nicht gefunden: ${vorschlag.commons_datei}`);
-    const breite = vorschlag.zuschnitt ? Math.floor(commons.breite * vorschlag.zuschnitt.breite) : commons.breite;
+    const ausschnittBreite = vorschlag.zuschnitt ? Math.floor(commons.breite * vorschlag.zuschnitt.breite) : commons.breite;
+    const breite = vorschlag.zeilen ? zeilenBreite(ausschnittBreite, vorschlag.zeilen) : ausschnittBreite;
     const urheber = vergleicheCommons(vorschlag, {...commons, breite});
     if (nurPruefen) {
       fertig.push(`${karte.id}: ${vorschlag.foto_id} (Lizenz ${commons.lizenz}, ${commons.breite} px, ${urheber})`);
@@ -101,7 +105,7 @@ for (const {vorschlag, karte} of geprueft) {
     }
     const bild = await bildBauen(vorschlag, karte, commons);
     if (vorschauOrdner) {
-      tafel.push(...kopfVorschau(vorschlag, bild));
+      tafel.push(...kopfVorschau(vorschlag, bild, karte));
       fertig.push(`${karte.id}: ${vorschlag.foto_id} (Vorschau ${bild.breiten.join('/')} px)`);
       continue;
     }
@@ -174,6 +178,7 @@ function eintrag(vorschlag, bild) {
     transformations_de: bildBearbeitung(vorschlag, bild.breiten),
     fit: vorschlag.fit,
     focus: vorschlag.focus,
+    bauplan: bauplanAus(vorschlag),
     label,
     variants: bild.varianten,
   };
@@ -245,11 +250,12 @@ function warten(ms) {
 
 // ---------- Bilder ----------
 
-// Lädt das Bild (für einen Ausschnitt das Original), schneidet wenn verlangt zu und baut die WebP-Größen.
+// Lädt das Bild (für einen Ausschnitt oder zwei Zeilen das Original), schneidet wenn verlangt zu, setzt es wenn
+// verlangt in zwei Zeilen und baut die WebP-Größen.
 // Gebaut wird immer im Arbeitsordner; `ziele` sagt, wohin jede Datei beim Einbauen kommt. So bleibt nach einem
 // Fehler nichts halb in public/ liegen.
 async function bildBauen(vorschlag, karte, commons) {
-  const adresse = vorschlag.zuschnitt ? commons.original : commons.vorschau;
+  const adresse = vorschlag.zuschnitt || vorschlag.zeilen ? commons.original : commons.vorschau;
   const cacheDatei = path.join(CACHE, vorschlag.foto_id + '-' + Buffer.from(adresse).toString('base64url').slice(-24) + path.extname(new URL(adresse).pathname));
   if (!fs.existsSync(cacheDatei)) fs.writeFileSync(cacheDatei, await holen(adresse, 'bytes'));
   // Erst drehen (Kameradaten), nach sRGB umrechnen und Metadaten entfernen, dann Größe messen.
@@ -264,6 +270,20 @@ async function bildBauen(vorschlag, karte, commons) {
     const ausschnitt = `${Math.round(w * z.breite)}x${Math.round(h * z.hoehe)}+${Math.round(w * z.links)}+${Math.round(h * z.oben)}`;
     execFileSync('convert', [basis, '-crop', ausschnitt, '+repage', basis]);
     [w, h] = masse(basis);
+  }
+  if (vorschlag.zeilen) {
+    // Papierfarbe: Mittelwert der Ecke oben links (8 × 8 Pixel); damit wird die kürzere Zeile aufgefüllt.
+    const farbe = execFileSync('convert', [basis, '-crop', '8x8+0+0', '+repage', '-resize', '1x1!', '-format', '%[pixel:p{0,0}]', 'info:']).toString().trim();
+    const x = Math.round(w * vorschlag.zeilen.schnitt);
+    const luecke = Math.round(h * (vorschlag.zeilen.abstand ?? 0));
+    const oben = path.join(arbeitsordner, vorschlag.foto_id + '-zeile-1.png');
+    const unten = path.join(arbeitsordner, vorschlag.foto_id + '-zeile-2.png');
+    execFileSync('convert', [basis, '-crop', `${x}x${h}+0+0`, '+repage', oben]);
+    execFileSync('convert', [basis, '-crop', `${w - x}x${h}+${x}+0`, '+repage', '-background', farbe, '-gravity', 'North', '-splice', `0x${luecke}`, unten]);
+    execFileSync('convert', [oben, unten, '-background', farbe, '-gravity', 'West', '-append', '+repage', basis]);
+    const [neuW, neuH] = masse(basis);
+    if (neuW !== Math.max(x, w - x) || neuH !== 2 * h + luecke) throw new Error(`zwei Zeilen: ${neuW} × ${neuH} statt ${Math.max(x, w - x)} × ${2 * h + luecke}`);
+    [w, h] = [neuW, neuH];
   }
   const breiten = zielBreiten(Math.min(w, commons.breite), vorschlag.mindestbreite_ok).filter(b => b <= w);
   const ordner = ORDNER_JE_WELT[karte.category];
@@ -292,15 +312,26 @@ async function bildBauen(vorschlag, karte, commons) {
   };
 }
 
-// Zeigt, was der Kartenkopf (260 px hoch, object-fit: cover und focus) auf Handy und Rechner sichtbar lässt.
-function kopfVorschau(vorschlag, bild) {
+// Zeigt, was der Kartenkopf auf Handy, Tablet und Rechner sichtbar lässt: Fotos füllen ihn (object-fit: cover, focus),
+// ganz sichtbare Bilder bekommen einen Rahmen in ihrer eigenen Höhe wie im CSS (app/kern/karte/karte.css): Innenabstand 14 px
+// rundum, mit Kennwort-Schild oben 46 px; Höhe aus der Breite, mindestens 150 px, höchstens die Kopfhöhe.
+function kopfVorschau(vorschlag, bild, karte) {
   const quelle = bild.dateien.at(-1);
   const [w, h] = masse(quelle);
   const [fx, fy] = (vorschlag.focus ?? '50% 50%').split(' ').map(p => Number.parseFloat(p) / 100);
+  const kennwort = fotoKennwort(vorschlag.label ? LABEL_IM_BESTAND[vorschlag.label] : fotos[vorschlag.foto_id]?.label);
+  const grund = MOTIV_GRUND[karte.category] ?? '#eaf5ef';
   return KOPF_FORMATE.map(format => {
     const ziel = path.join(vorschauOrdner, `${vorschlag.foto_id}-${format.name}.jpg`);
     if (vorschlag.fit === 'contain') {
-      execFileSync('convert', [quelle, '-resize', `${format.breite - 28}x${format.hoehe - 28}`, '-background', '#efedf9', '-gravity', 'center', '-extent', `${format.breite}x${format.hoehe}`, ziel]);
+      const oben = kennwort ? 46 : 14;
+      const innenBreite = format.breite - 28;
+      const hoehe = Math.min(format.hoehe, Math.max(150, Math.round(innenBreite * h / w + oben + 14)));
+      const innenHoehe = hoehe - oben - 14;
+      execFileSync('convert', [quelle, '-resize', `${innenBreite}x${innenHoehe}`, '-background', grund, '-gravity', 'center',
+        '-extent', `${innenBreite}x${innenHoehe}`, '-gravity', 'north', '-splice', `0x${oben}`, '-gravity', 'south', '-splice', '0x14',
+        '-gravity', 'west', '-splice', '14x0', '-gravity', 'east', '-splice', '14x0', ziel]);
+      if (kennwort) execFileSync('convert', [ziel, '-gravity', 'northwest', '-fill', '#333333', '-pointsize', '13', '-annotate', '+16+14', kennwort, ziel]);
     } else {
       const massstab = Math.max(format.breite / w, format.hoehe / h);
       const sw = Math.round(w * massstab), sh = Math.round(h * massstab);

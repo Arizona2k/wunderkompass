@@ -42,7 +42,7 @@ Für alle Aufträge gilt ein fester Stilsatz, damit alle Bilder zusammenpassen. 
 
 1. Stilproben: Maskottchen und Weltbild. Die Wahl hat der Nutzer am 15.12.2026 an Claude gegeben (siehe „Entschieden“).
 2. Ganzer Satz im gewählten Stil, in Paketen zu je 2 Aufträgen.
-3. Jedes Bild kommt sofort ins Repository: das Original unverändert, dazu WebP in 320/640/960. Mit Nachweis: Modell, Datum, Auftragstext, „KI-Illustration“.
+3. Jedes Bild wird sofort gesichert: das Original unverändert auf dem Branch `claude/bildvorrat-originale` (wird nie gemergt; Gründe und Liste aller Dateien mit SHA-256 im README dort, Ordner docs/bildvorrat). Erst der PR, der ein Bild einbaut, bringt seine WebP-Fassungen in 320/640/960 und den Nachweis (Modell, Datum, Auftragstext, Auftragsnummer, „KI-Illustration“) in den Arbeitsstand.
 4. `design-pruefer` prüft die Bilder an Screenshots. Fehlt etwas, kommt es noch in der Testphase als neue Erzeugung dazu.
 5. Der Einbau läuft ohne Zeitdruck in den nächsten PRs (3b1, 3b2), ohne Abhängigkeit von Higgsfield.
 
@@ -76,5 +76,5 @@ Der Nutzer schickte am 15.12.2026 (01:12 Uhr und noch einmal um 02:06 Uhr) ein S
 
 ## Offen
 
-- Wo die Originale liegen und wie groß sie sein dürfen (Repository-Größe). Vorschlag: Originale in `content/ki-illustrationen/`, nicht in `public/`, damit sie nicht ins Offline-Paket kommen.
+- Entschieden am 15.12.2026: Die Originale (je rund 1,7 MB, mit Herkunftszeichen C2PA, das eine WebP-Fassung verliert) liegen auf dem Branch `claude/bildvorrat-originale`, nicht in `test-live`. Gesichert sind bis 15.12.2026, 13:50 Uhr: A1 (Schildkröte), Startbild, W29 (Tierwelt), W30 (Zeitreise, zweite Fassung), R19 (Spielplatz), R20 (Forscherlabor), R21 (Lernreisen), R22 (Wissensbuch), M10 (Stempel-Schildkröte, freigestellt). Als Nächstes: W31 bis W34, dann M2 bis M12 mit A1 als Vorlage.
 - Ob Weltbilder die Fotos in den Welt-Kacheln ersetzen oder nur die Bereichsköpfe schmücken. Das entscheidet ein Screenshot-Vergleich mit dem `design-pruefer`.

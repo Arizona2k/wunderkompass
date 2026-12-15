@@ -3,6 +3,18 @@
 Was sich geändert hat, in einfachen Worten. Neueste Einträge oben.
 Der Verlauf vor dem 21.11.2026 steht im alten Stand: `git show b53f75f:CHANGELOG.md`.
 
+## 15.12.2026 – Zeitreise Z2: sieben Bilder, Bildkopf passt sich an
+
+Sieben weitere Karten der Zeitreise haben Bilder: Gedenkort Westerplatte, Brandenburger Tor im Dezember 1989, Orangen in der ISS, ein Webb-Teleskopbild, der erste Webserver, die Zahlzeichen aus dem Bakhshali-Rechenbuch und ein chinesischer Schiffskompass. Das UNO-Foto kam wieder heraus (zwei Nationalflaggen im Mittelpunkt); ein neutrales folgt (PR #159, BACKLOG Punkt 26, [Bilder Z2](docs/entwurf/2026-12-14-zeitreise-z2-bilder.md), [Bildtexte](docs/entwurf/2026-12-14-bildtexte-zeitreise-z2-pruefung.md)).
+
+- **Bildkopf:** Ganz sichtbare Bilder (`contain`) bekommen einen Rahmen in ihrer Höhe, ohne leeren Rand; die Höhe steht schon vor dem Laden fest, auch in Firefox. Gemessen an allen 52 solchen Karten; `kern-huelle` misst Sprung und Rahmen. In „Dazu passt“ sind sie wieder 150 px hoch (am Handy 120), ohne Innenabstand und oben angesetzt, damit Gesichter im Bild bleiben (eigene Ausschnitte, auch für Murasaki und Hokusais Welle).
+- **Fokus:** Nach „Die Erklärung anschauen“ auf einer heiklen Karte kommt der Fokus auf den Kartentitel, und der Titel steht über der unteren Leiste, auch quer und bei kurzen Handys.
+- **Zwei Zeilen:** `scripts/foto-einbau.mjs` setzt sehr breite Streifen auf Wunsch in zwei Zeilen; der Bauplan steht im Fotoeintrag (zuerst die Null).
+- **Texte:** neue Hinweise (Web, Mauerfall, Webb), UNO „Wo?“ klarer, Webb-Bildtext kürzer, Null-Alt-Text erklärt das „or“.
+- **Mit dabei:** [Einsatzplan der Higgsfield-Bilder](docs/entwurf/2026-12-15-bildvorrat-einsatzplan.md); Tests für Fotos heikler Karten und für die Bild-Schilder; Lehren in acht Helfer-Anleitungen; vier Zeilen der Fehlerliste verdichtet.
+- **Messwerte von PR #158:** *späte Funde:* keine; *Dauer:* rund 9½ h, davon 6¾ h Limit-Pause.
+- **Messwerte:** *Funde vor dem Merge:* Textrunde (drei Runden) Fakten 17, Kinder 27, Stufen 6, Design 5; `bild-recherche` 3; beim Bau 4 (zwei nach Fragen des `code-pruefer`); `code-pruefer` 3 und 10 kleinere (8 behoben, 2 BACKLOG); `design-pruefer` 5 und 3 (Hokusai, Murasaki, Titel hinter der Leiste; 9 Feinschliff: 2 behoben, 6 BACKLOG, 1 nein); `spieltester` 10 (9 BACKLOG, 1 bleibt); nur der `schluss-pruefer` 6 vor dem Merge (u. a. Gesichter an breiten Handys) und 3 kleinere (alle behoben); *späte Funde:* 2 in der Vollprüfung (ISS-Bild der Startseite, Fototest auf heikler Karte), dazu `technik-pruefer` 2 und 3 kleinere (alle behoben); *Dauer:* folgt.
+
 ## 15.12.2026 – Vollprüfung vor jedem Merge
 
 Werkzeug-PR: Vor jedem Merge läuft jetzt die große Prüfung in drei Browsern, und die Fehlerliste ist wieder kürzer (PR #158, [Vorausdenken zu PR #153](docs/entwurf/2026-12-14-technik-vorausdenken-pr153.md), 9.2 und 9.3).
@@ -12,7 +24,7 @@ Werkzeug-PR: Vor jedem Merge läuft jetzt die große Prüfung in drei Browsern, 
 - **Kleine Werkzeuge:** Der Unterlagen-Test liest auch neue, noch nicht vorgemerkte Berichte. `pnpm run check` hält schon im ersten Schritt an, wenn ein Browser-Lauf `dist/` prüft (Gegenproben in `tests/gegenproben/lauf-sperre.mjs`). Die PR-Vorlage fragt nach Code-Commits nach dem letzten Prüfstand eines Helfers.
 - **Mit dabei:** die Entscheidungen der Textrunden Z2–Z4 und der Plan der Higgsfield-Testphase (`STATUS.md`).
 - **Messwerte von PR #157:** *späte Funde:* keine (Test-Seite auf 369fd6a gebaut); *Dauer:* rund 3½ Stunden.
-- **Messwerte:** *Funde vor dem Merge:* beim Bau 4 (Haken-Test ohne grüne Vollprüfung, veraltete Gegenproben `pr151-titel-merge` und `a5-pfad-fehlt`, altes Stichwort im Restbilder-Bericht); `technik-pruefer` 3 vor dem Merge (verlorene Lehre, alter Wortlaut zu Auto-Merge, Frage „später Fund“ an den Nutzer) und 8 kleinere (3 behoben, 5 ins BACKLOG); `code-pruefer` 2 vor dem Merge (PR-Text, Nachziehen vor dem Handstart) und 7 kleinere (6 behoben mit 1 neuen Test, 1 neuen Fall und 3 Gegenproben; 1 Frage); nur `schluss-pruefer` 2 vor dem Merge (`/pruefen` gegen `CLAUDE.md`, PR-Text und CHANGELOG ungenau) und 5 kleinere (1 behoben, 3 ins BACKLOG, 1 Notiz); *späte Funde:* folgt; *Dauer:* folgt (Beginn 15.12.2026, 00:12 Uhr).
+- **Messwerte:** *Funde vor dem Merge:* beim Bau 4 (Haken-Test ohne grüne Vollprüfung, veraltete Gegenproben `pr151-titel-merge` und `a5-pfad-fehlt`, altes Stichwort im Restbilder-Bericht); `technik-pruefer` 3 vor dem Merge (verlorene Lehre, alter Wortlaut zu Auto-Merge, Frage „später Fund“ an den Nutzer) und 8 kleinere (3 behoben, 5 ins BACKLOG); `code-pruefer` 2 vor dem Merge (PR-Text, Nachziehen vor dem Handstart) und 7 kleinere (6 behoben mit 1 neuen Test, 1 neuen Fall und 3 Gegenproben; 1 Frage); nur `schluss-pruefer` 2 vor dem Merge (`/pruefen` gegen `CLAUDE.md`, PR-Text und CHANGELOG ungenau) und 5 kleinere (1 behoben, 3 ins BACKLOG, 1 Notiz); *späte Funde:* keine; *Dauer:* rund 9,5 h (00:12 bis 09:50 Uhr, mit Limit-Pause).
 
 ## 14.12.2026 – Bilder für die Zeitreise
 

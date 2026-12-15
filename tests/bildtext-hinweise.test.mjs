@@ -24,7 +24,7 @@ import {kartenFragen} from '../app/kern/karte/karten-daten.ts';
 
 const BESTAND_DATEI = new URL('./fixtures/hinweis-koeder-bestand.json', import.meta.url);
 // Zahl der Einträge in der Bestandsliste; sinkt mit jedem gesichteten Paar, steigt nie.
-const BESTAND_HOECHSTENS = 100;
+const BESTAND_HOECHSTENS = 99;
 
 // Geprüfte Paare: Frage-ID, Wort im Hinweis, Wort in der falschen Antwort, Grund.
 const AUSNAHMEN = [

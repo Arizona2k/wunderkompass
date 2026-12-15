@@ -355,6 +355,7 @@ const KENNWOERTER: Record<string, string> = {
   'Darstellung': 'Spätere Darstellung',
   'Historischer Druck': 'Historischer Druck',
   'Gemälde': 'Gemälde',
+  'Teleskopbild': 'Teleskopbild',
 };
 
 export function fotoKennwort(label: string | undefined): string | undefined {

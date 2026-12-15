@@ -63,7 +63,7 @@ export async function kernHuelle(ctx) {
   ctx.report.checks.push(`Schriften verzögert geladen (320): Absatz, Überschrift und Hauptknopf behalten ihre Zeilenhöhe (± ${ZEILE_GRENZE_PX} px), die Breite des Texts ändert sich um höchstens ${SPRUNG_GRENZE * 100} %`
     + `${sprung.ohneOptischeGroesse ? ' (WebKit ohne optische Größe: Breite nur beim Absatz)' : ''}; Startseite lädt genau die drei Startdateien, keine Erweiterung. Gemessen: ${JSON.stringify(sprung)}`);
   const ruhig = await ladenOhneSprung(ctx);
-  ctx.report.checks.push(`Laden ohne Sprung (Startseite 390, 1024 und 1440, Eisbär-Karte 320, Tierwelt 390; Fotos und Schriften festgehalten): Sobald die Überschrift steht, bleibt der Fuß bis ${FUSS_SPRUNG_PX} px an seinem Platz, auch wenn die Fotos kommen und die Seite bis unten rollt. Gemessen: ${JSON.stringify(ruhig)}`);
+  ctx.report.checks.push(`Laden ohne Sprung (Startseite 390, 1024 und 1440, Eisbär-Karte 320, Null-Karte 320 und Flugzeug-Karte 1440 mit ganz sichtbarem Bild mit und ohne Kennwort, Tierwelt 390; Fotos und Schriften festgehalten): Sobald die Überschrift steht, bleibt der Fuß bis ${FUSS_SPRUNG_PX} px an seinem Platz, auch wenn die Fotos kommen und die Seite bis unten rollt; bei Null und Flugzeug ist der Rahmen danach so hoch wie Bild und Innenabstand (bis 2 px). Gemessen: ${JSON.stringify(ruhig)}`);
   for (const view of [SCHMAL, BREIT]) {
     await withPage(ctx, view, async page => {
       const width = view.width;
@@ -347,6 +347,13 @@ const LADEN_FAELLE = [
   {name: 'Startseite 1024', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: {width: 1024, height: 768}},
   {name: 'Startseite 1440', hash: '', titel: '#discovery-title', foto: TAGESFOTO, view: BREIT},
   {name: 'Eisbär-Karte 320', hash: '#world/topic/animal-polar-bear', titel: '#world-topic-title', foto: '[data-foto] img', view: SCHMAL},
+  // Ganz sichtbare Bilder (fit „contain“) mit Innenabstand, mit und ohne Kennwort: Firefox rechnete das Seitenverhältnis
+  // vor dem Laden auf das Bild samt Innenabstand, die Null-Karte sprang bei 320 px um 43 px (Design-Prüfung PR #159).
+  // Den Sprung fängt nur eine fehlende Rechnung (Maße fehlen, Höhe „auto“). Fällt eine der beiden Höhenregeln in karte.css
+  // weg, gilt die feste Kopfhöhe: kein Sprung, aber leerer Rand. Darum misst `rahmenWieBild` nach dem Laden eigens, dass der
+  // Rahmen so hoch ist wie Bild und Innenabstand (Gegenprobe PR #159: ohne die Regel ohne Kennwort blieb der Sprung-Fall grün).
+  {name: 'Null-Karte 320', hash: '#world/topic/history-zero', titel: '#world-topic-title', foto: '.kartenbild-gross .world-photo img', view: SCHMAL, rahmenWieBild: true},
+  {name: 'Flugzeug-Karte 1440', hash: '#world/topic/invention-airplane', titel: '#world-topic-title', foto: '.kartenbild-gross .world-photo img', view: BREIT, rahmenWieBild: true},
   // Die Kacheln der Welt-Übersicht tragen ihren Nachweis; er muss mit dem Kartenverzeichnis kommen, nicht mit world-photos.json.
   {name: 'Tierwelt 390', hash: '#world/animals', titel: '#world-category-title', foto: '.world-topic-tile .world-photo img', view: {width: 390, height: 844, touch: true}},
 ];
@@ -407,6 +414,18 @@ async function ladenOhneSprung(ctx) {
       assert.ok(sprung <= FUSS_SPRUNG_PX, `Laden ohne Sprung, ${fall.name}: Der Fuß springt nach der Überschrift um ${sprung} px`
         + ` (Spur in ms und px: ${spur.map(punkt => `${punkt.t}:${punkt.y}`).join(' ')}; ${bilder} Fotos festgehalten)`);
       gemessen[fall.name] = {sprung, fotos: bilder};
+      if (fall.rahmenWieBild) {
+        const rahmen = await page.locator(fall.foto).first().evaluate(bild => {
+          const s = getComputedStyle(bild);
+          const px = wert => parseFloat(wert) || 0;
+          const innen = bild.clientWidth - px(s.paddingLeft) - px(s.paddingRight);
+          const soll = innen * bild.naturalHeight / bild.naturalWidth + px(s.paddingTop) + px(s.paddingBottom);
+          return {ist: Math.round(bild.getBoundingClientRect().height), soll: Math.round(soll), oben: px(s.paddingTop)};
+        });
+        assert.ok(Math.abs(rahmen.ist - rahmen.soll) <= 2, `Laden ohne Sprung, ${fall.name}: Der Rahmen des ganz sichtbaren Bilds ist`
+          + ` ${rahmen.ist} px hoch, Bild und Innenabstand ${rahmen.soll} px (leerer Rand oder beschnittenes Bild)`);
+        gemessen[fall.name].rahmen = rahmen;
+      }
     } finally {
       schriftenFrei();
       bilderFrei();
