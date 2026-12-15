@@ -11,7 +11,7 @@ Dieser Branch (`claude/bildvorrat-originale`) wird nie gemergt. Er hält die Ori
 
 ## Was im Herkunftszeichen steht
 
-Geprüft an allen Dateien (zuletzt W33 und W34 am 15.12.2026): Zertifikate des Anbieters und seiner Prüfstellen, Zeitstempel und die Auftragsnummer (dazu ein Textblock `hf-job-id`). Die Kennung `019bc403-5cd7-7669-afe6-fdb17177d428`, die in jedem Bild gleich ist, steht im Signaturzertifikat, das die Prüfstelle Trufo dem Anbieter ausgestellt hat; sie gehört zum Anbieter, nicht zu einem Konto. Kein Name, keine E-Mail.
+Geprüft an allen Dateien (zuletzt W35 und W36 am 15.12.2026): Zertifikate des Anbieters und seiner Prüfstellen, Zeitstempel und die Auftragsnummer (dazu ein Textblock `hf-job-id`). Die Kennung `019bc403-5cd7-7669-afe6-fdb17177d428`, die in jedem Bild gleich ist, steht im Signaturzertifikat, das die Prüfstelle Trufo dem Anbieter ausgestellt hat; sie gehört zum Anbieter, nicht zu einem Konto. Kein Name, keine E-Mail.
 
 ## Die Originale
 
@@ -30,11 +30,13 @@ Geprüft an allen Dateien (zuletzt W33 und W34 am 15.12.2026): Zertifikate des A
 | `originale/W32-erfindungen.png` | W32 | Erfindungen: Werkbank mit Zahnrädern, Glühbirne, Fahrradrad, Kompass ohne Beschriftung und Papierflieger | gpt_image_2_6 | `cea5a8fe-f6bb-4ddb-bf9f-9eae1f48b7c7` | 1344 × 752 | 1595042 | `320412b7f798360bd39992913fed7f1af1ea2c75d0c4ef1580e396746e4bb3fe` |
 | `originale/W33-bruecken.png` | W33 | Brücken: Steinbogenbrücke und Hängebrücke über einem Fluss, davor eine Schleuse mit kleinem Boot (Qualität „low“, 1k) | gpt_image_2_6 | `5605e9dd-6d71-4ba5-a8e7-c047b93d4e85` | 1344 × 752 | 1764017 | `bb401160ce41e1c548e157aebdb19732aed80993554cd54a284c25dea4a24966` |
 | `originale/W34-mondkueste.png` | W34 | Mondküste: Vollmond über dem Meer, Flutsaum auf nassem Sand, kleines Fernrohr und Laterne (Qualität „low“, 1k) | gpt_image_2_6 | `990ada5c-236c-4a4a-a2c7-d3d275876ac1` | 1344 × 752 | 1688222 | `846955eed21d1e925399b336707b89c592797ab63c25c8c7c55604f30fb0e1d7` |
+| `originale/W35-erde-mond.png` | W35 | Erde und Mond: Globus aus Ton auf Messingständer, der Mond auf seiner Bahn, links die Sonne (Qualität „low“, 1k) | gpt_image_2_6 | `202e5330-bbb6-46e7-b8ef-faa1c5c1524d` | 1344 × 752 | 1670450 | `77ae8fc004881308af4edfdf7010ac8e678ef8bf8f9b4aca5bdaf10964edd2e6` |
+| `originale/W36-flusstal-schichten.png` | W36 | Flusstal: Felswand mit sichtbaren Gesteinsschichten, Wald und ein ruhender Vulkan in der Ferne (Qualität „low“, 1k) | gpt_image_2_6 | `d08dcd70-5be3-4eae-8039-7424625719bb` | 1344 × 752 | 1738509 | `3ca259e2e4b26de67c6dba1b7837155b10bfbdc3d53705b5f984c47019b2b783` |
 
 Die Auftragstexte stehen in `docs/entwurf/2026-12-15-bildvorrat-ideen.md` (auf `test-live`), der Ablauf der Testphase in `docs/entwurf/2026-12-15-higgsfield-design-bilder.md`.
 
 ## Noch offen
 
-W33 und W34 entstanden in der Stufe „low“ (1k), weil der Auftragstext keine Qualität nannte; sie sehen gut aus und bleiben. Die übrigen Bilder (W35, W36, M2 bis M12) sollen in der höchsten Stufe entstehen, die das unbegrenzte Kontingent erlaubt. Was als Nächstes entsteht, steht in den Auftragstexten.
+W33 bis W36 entstanden in der Stufe „low“ (1k). Mehr liefert das unbegrenzte Kontingent nicht; sie sehen gut aus und bleiben. Offen sind noch M2 bis M12 (M2 und M3 laufen seit dem 15.12.2026). Was als Nächstes entsteht, steht in den Auftragstexten.
 
 Weitere Bilder kommen als eigene Commits auf diesen Branch, sobald sie fertig und angesehen sind. Bis 17.12.2026, 23:54 Uhr deutscher Zeit lassen sie sich über die Auftragsnummern beim Anbieter auch erneut holen.
