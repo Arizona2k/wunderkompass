@@ -46,6 +46,8 @@ Für alle Aufträge gilt ein fester Stilsatz, damit alle Bilder zusammenpassen. 
 4. `design-pruefer` prüft die Bilder an Screenshots. Fehlt etwas, kommt es noch in der Testphase als neue Erzeugung dazu.
 5. Der Einbau läuft ohne Zeitdruck in den nächsten PRs (3b1, 3b2), ohne Abhängigkeit von Higgsfield.
 
+**Verlauf:** Runde 1 (flach gezeichnet, vor der Entscheidung): Schildkröte mit Rucksack, Kompass-Wesen, dazu Fuchs und Eule (Fuchs und Eule gesendet um 01:03 Uhr, fertig gegen 02:03 Uhr: rund eine Stunde Wartezeit). Alle vier sind Stilproben und kommen nicht ins Repository: Fuchs und Eule haben keine fachliche Verbindung zum Kompass, die Eule ist zu nah an Duolingo, und das Kompass-Wesen ist ein Ding mit Gesicht ([Bildvorrat](2026-12-15-bildvorrat-ideen.md), Punkt 2 und „Bekannten Figuren ähneln“). Runde 2 im gewählten Diorama-Stil: Schildkröte A1 (1:1) und Startbild (16:9), gesendet um 02:04 Uhr. `model: auto` nimmt dafür jetzt `gpt_image_2_6`; in Runde 1 war es `nano_banana_2_1`.
+
 ## Vor dem Einbau
 
 - **Test „KI-Illustration nie im Kartenkopf“** (Idee 2 aus dem Bildvorrat-Bericht): Ein Unit-Test wird rot, wenn eine Datei aus `content/ki-illustrationen/` oder ihre WebP-Fassung in `app/world-photos.json` oder einer Kartenbild-Liste auftaucht, und verlangt je KI-Bild Auftragstext, Datum und die Kennzeichnung. Er kommt in den ersten PR, der ein Bild aus dem Vorrat einbaut.
